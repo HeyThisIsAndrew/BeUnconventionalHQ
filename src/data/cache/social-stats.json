@@ -1,17 +1,17 @@
 {
   "youtube": {
-    "followerCount": 647,
-    "viewCount": 430761,
-    "videoCount": 262
+    "followerCount": 650,
+    "viewCount": 438414,
+    "videoCount": 270
   },
   "tiktok": {
-    "followerCount": 582,
-    "heartCount": 35443,
-    "videoCount": 199
+    "followerCount": 585,
+    "heartCount": 35590,
+    "videoCount": 209
   },
   "instagram": {
-    "followerCount": 363,
-    "mediaCount": 216
+    "followerCount": 365,
+    "mediaCount": 227
   },
-  "lastSyncedAt": "2026-11-22T10:31:01.952Z"
+  "lastSyncedAt": "2026-11-29T11:14:15.336Z"
 }
