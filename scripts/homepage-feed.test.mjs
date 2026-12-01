@@ -162,19 +162,18 @@ test('a category takes its newest story whether article or video, even from the 
   assert.equal(new Set(ids).size, ids.length, 'the hero and Featured never repeat a story');
 });
 
-test('hero category panels open on heroPicks, and LATEST stays the newest story left', () => {
-  /* Andrew's preferred mix is the production Featured Highlights pick. An
-     older picked story beats a newer unpicked one in its category, and the
-     newest unpicked story is what LATEST shows. */
-  const articles = [art(1, { category: 'Events' })];
+test('newest wins: an older story never outranks a newer one in its tile unless pinned', () => {
+  /* Andrew, 2026-12, "newest wins". The tiles used to prefer the Featured
+     Highlights mix, which held a Nov 6 article over a Nov 26 Hexed video.
+     A stray heroPicks option must change nothing. */
+  const articles = [art(1, { category: 'Film', isoDate: '2026-11-06T12:00:00Z' })];
   const videos = [
-    vid(1, { category: 'Film', title: 'Resident Evil We Were Wrong', publishedAt: '2026-09-01T12:00:00Z' }),
-    vid(2, { category: 'Film', title: 'Coyote vs Acme', publishedAt: '2026-09-16T12:00:00Z' }),
+    vid(1, { category: 'Film', title: 'Hexed Early Reaction', publishedAt: '2026-11-26T12:00:00Z' }),
+    vid(2, { category: 'Film', title: 'Avengers Doomsday Trailer', publishedAt: '2026-11-30T12:00:00Z' }),
   ];
-  const feed = buildHomepageFeed(articles, videos, { heroPicks: ['video:v1', 'article:g1'] });
-  assert.equal(feed.hero.find((p) => p.key === 'film').story.id, 'video:v1', 'the pick, not the newer Film video');
-  assert.equal(feed.hero.find((p) => p.key === 'events').story.id, 'article:g1');
-  assert.equal(feed.hero.find((p) => p.key === 'latest').story.id, 'video:v2', 'LATEST is the newest left');
+  const feed = buildHomepageFeed(articles, videos, { heroPicks: ['article:g1'] });
+  assert.equal(feed.hero.find((p) => p.key === 'latest').story.id, 'video:v2');
+  assert.equal(feed.hero.find((p) => p.key === 'film').story.id, 'video:v1', 'the newer video, not the older article');
 });
 
 test('category panels prioritize category-featured stories over unfeatured picks or newer unfeatured stories', () => {

@@ -466,9 +466,6 @@ export function buildHomepageFeed(
     featured?: FeaturedWorldConfig | null;
     intelOrbit?: number;
     railLimit?: number;
-    /** Story ids the category panels should show first (the production
-        Featured Highlights mix, src/lib/featured-highlights.ts). */
-    heroPicks?: string[];
     /** Featured chooses its four stories first. Reserve their video/link
         keys from the hero; latest-content shelves remain independent. */
     reservedKeys?: ReadonlySet<string>;
@@ -491,11 +488,12 @@ export function buildHomepageFeed(
   };
   const free = (s: HomeStory) => !used.has(s.id);
 
-  /* 1. Hero, from the unreserved pool. Each category shows its `heroPicks` story when one of
-        them is in that category (the production Featured Highlights mix,
-        which Andrew prefers: a featured/recent video per category, the best
-        performer and the newest article), otherwise its newest story with
-        art, article or video. LATEST takes the newest story before any
+  /* 1. Hero, from the unreserved pool. Each category shows a story the
+        owner pinned (`featured`), otherwise its newest story with art,
+        article or video. Nothing else outranks newest: the tiles used to
+        prefer the Featured Highlights mix (`heroPicks`), and that held an
+        older article over newer coverage (Andrew, 2026-12, "newest wins").
+        LATEST takes the newest story before any
         category does (see below), so the categories get the rest. The hero
         runs after the homepage reserves only its four Featured items.
         A category with nothing to show drops its panel rather than
@@ -503,7 +501,6 @@ export function buildHomepageFeed(
   const withArt = (s: HomeStory) => Boolean(s.image);
   const hero: HeroPanel[] = [];
   const catKey: Record<HomeCategory, HeroPanel['key']> = { Film: 'film', TV: 'tv', Games: 'games', Events: 'events' };
-  const picked = new Set(Array.isArray(opts.heroPicks) ? opts.heroPicks : []);
   const inCat = (cat: HomeCategory) => (s: HomeStory) => free(s) && withArt(s) && s.category === cat;
   /* LATEST claims FIRST: it is always the newest story (Andrew, 2026-12:
      when the Avengers Doomsday trailer landed it went to the Film tile and
@@ -514,7 +511,6 @@ export function buildHomepageFeed(
   for (const cat of HOME_CATEGORIES) {
     const story = claim(
       all.find((s) => s.featured && inCat(cat)(s)) ??
-      all.find((s) => picked.has(s.id) && inCat(cat)(s)) ??
       all.find(inCat(cat))
     );
     if (story) hero.push({ key: catKey[cat], label: HERO_LABELS[catKey[cat]], story });

@@ -10,8 +10,7 @@
  * This file is only the binding to the real stores. (Featured is dealt
  * separately and reserved first: src/data/homepage-featured.ts.)
  */
-import { getAllArticles, getPublishedArticles, articleHref, isExternalArticle, type ArticleRecord } from '../lib/articles';
-import { pickFeaturedHighlights } from '../lib/featured-highlights';
+import { getAllArticles, articleHref, isExternalArticle, type ArticleRecord } from '../lib/articles';
 import { getVideosUnified } from '../lib/videos-source';
 import { buildImageSet, getEventsLocal } from '../lib/local-content';
 import { formatEventDateRange, formatLocation, getEventTypeLabel } from '../lib/events';
@@ -119,19 +118,9 @@ export function getHomepageFeed(reservedKeys: ReadonlySet<string> = new Set()): 
     } catch (err) {
       console.error('[homepage-feed] videos unavailable:', err);
     }
-    /* The hero's category panels open on the production Featured
-       Highlights mix. Ids in HomeStory's own format (see mapArticle /
-       mapVideo), so the builder can match them without the raw records. */
-    let heroPicks: string[] = [];
-    try {
-      heroPicks = pickFeaturedHighlights(await getVideosUnified(), getPublishedArticles(), (a) => articleHref(a))
-        .map((item: any) => (item.youtubeId ? `video:${item.youtubeId}` : `article:${item.guid || item.slug || item.title}`));
-    } catch (err) {
-      console.error('[homepage-feed] highlight picks unavailable:', err);
-    }
     /* No `featured` world here: the Featured section uses its own CMS setting (src/data/homepage-featured.ts), reserved before the
        hero by the page. */
-    const feed = buildHomepageFeed(articles, videos, { heroPicks, reservedKeys: reserved });
+    const feed = buildHomepageFeed(articles, videos, { reservedKeys: reserved });
     /* The hero's art (the page's LCP image) comes from our own origin; see
        firstPartyHeroSrcset(). Copies, so no other section's story changes. */
     /* The Events tile ALONE carries live-event candidates. Its `story` stays
