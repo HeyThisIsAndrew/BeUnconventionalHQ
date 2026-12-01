@@ -495,7 +495,8 @@ export function buildHomepageFeed(
         them is in that category (the production Featured Highlights mix,
         which Andrew prefers: a featured/recent video per category, the best
         performer and the newest article), otherwise its newest story with
-        art, article or video. LATEST is then the newest story left. The hero
+        art, article or video. LATEST takes the newest story before any
+        category does (see below), so the categories get the rest. The hero
         runs after the homepage reserves only its four Featured items.
         A category with nothing to show drops its panel rather than
         rendering an empty one. */
@@ -504,6 +505,12 @@ export function buildHomepageFeed(
   const catKey: Record<HomeCategory, HeroPanel['key']> = { Film: 'film', TV: 'tv', Games: 'games', Events: 'events' };
   const picked = new Set(Array.isArray(opts.heroPicks) ? opts.heroPicks : []);
   const inCat = (cat: HomeCategory) => (s: HomeStory) => free(s) && withArt(s) && s.category === cat;
+  /* LATEST claims FIRST: it is always the newest story (Andrew, 2026-12:
+     when the Avengers Doomsday trailer landed it went to the Film tile and
+     pushed Hexed into LATEST, the reverse of what a reader expects). The
+     story it displaces then drops into its own category tile. A pinned
+     (`featured`) story is left for the tile it is pinned to. */
+  const latest = claim(all.find((s) => free(s) && withArt(s) && !s.featured));
   for (const cat of HOME_CATEGORIES) {
     const story = claim(
       all.find((s) => s.featured && inCat(cat)(s)) ??
@@ -512,7 +519,6 @@ export function buildHomepageFeed(
     );
     if (story) hero.push({ key: catKey[cat], label: HERO_LABELS[catKey[cat]], story });
   }
-  const latest = claim(all.find((s) => free(s) && withArt(s)));
   if (latest) hero.push({ key: 'latest', label: HERO_LABELS.latest, story: latest });
 
   /* 2. Featured world, from what the hero left. The lead is the newest

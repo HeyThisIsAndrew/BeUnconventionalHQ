@@ -131,7 +131,7 @@ test('latest-content shelves stay fresh independently of hero and Featured place
   }
 });
 
-test('hero panels keep the fixed order; each takes its newest, LATEST the newest left', () => {
+test('hero panels keep the fixed order; LATEST takes the newest, each category its newest left', () => {
   const articles = [
     art(1, { category: 'Film' }),
     art(2, { category: 'TV' }),
@@ -141,9 +141,9 @@ test('hero panels keep the fixed order; each takes its newest, LATEST the newest
   ];
   const feed = buildHomepageFeed(articles, []);
   assert.deepEqual(feed.hero.map((p) => p.key), ['film', 'tv', 'games', 'events', 'latest']);
-  assert.equal(feed.hero[0].story.id, 'article:g5', 'FILM shows the newest Film story');
+  assert.equal(feed.hero[0].story.id, 'article:g1', 'FILM shows the newest Film story LATEST left');
   const latest = feed.hero.at(-1);
-  assert.equal(latest.story.id, 'article:g1', 'LATEST is the newest story the categories left');
+  assert.equal(latest.story.id, 'article:g5', 'LATEST is the newest story of all');
   assert.equal('isNew' in latest, false, 'NEW is decided in the browser from newUntil(), not baked into the build');
 });
 
@@ -151,7 +151,8 @@ test('a category takes its newest story whether article or video, even from the 
   /* Andrew's report: the TV panel showed an older article while the newest
      TV piece was a Lanterns video, because articles led every category and
      Featured claimed the whole Lanterns world before the hero picked. */
-  const articles = [art(1, { category: 'TV' })];
+  /* g9 is the newest story of all, so LATEST takes it and TV gets its own. */
+  const articles = [art(1, { category: 'TV' }), art(9, { category: 'Games', isoDate: '2026-12-01T12:00:00Z' })];
   const videos = [vid(1, { category: 'TV', title: 'Lanterns Episode 9', publishedAt: '2026-09-20T12:00:00Z' })];
   const feed = buildHomepageFeed(articles, videos, { featured: { title: 'Lanterns', match: 'lanterns' } });
   const tv = feed.hero.find((p) => p.key === 'tv');
@@ -212,6 +213,26 @@ test('pickFeaturedHighlights: featured first, distinct categories, best performe
   ];
   const picksWithFeaturedArt = pickFeaturedHighlights(videos, featuredArticles, (a) => `/intel/${a.slug}`);
   assert.ok(picksWithFeaturedArt.some((p) => p.slug === 'featured'), 'manually featured article is picked over a newer unfeatured article');
+});
+
+test('a newer story takes LATEST and the one it displaces drops into its category tile', () => {
+  /* Andrew, 2026-12: the Avengers Doomsday trailer went to Film and pushed
+     Hexed into LATEST. LATEST is the newest story; Hexed moves to Film. */
+  const videos = [
+    vid(1, { category: 'Film', title: 'Hexed Early Reaction', publishedAt: '2026-11-26T00:00:00Z' }),
+    vid(2, { category: 'Film', title: 'Avengers Doomsday Trailer', publishedAt: '2026-11-30T00:00:00Z' }),
+  ];
+  const feed = buildHomepageFeed([], videos);
+  assert.equal(feed.hero.find((p) => p.key === 'latest').story.id, 'video:v2');
+  assert.equal(feed.hero.find((p) => p.key === 'film').story.id, 'video:v1');
+});
+
+test('a pinned (featured) story keeps its category tile and never moves to LATEST', () => {
+  const articles = [art(1, { category: 'Film', isoDate: '2026-11-30T12:00:00Z', editorial: { featured: true } })];
+  const videos = [vid(1, { category: 'TV', title: 'Older TV', publishedAt: '2026-11-01T12:00:00Z' })];
+  const feed = buildHomepageFeed(articles, videos);
+  assert.equal(feed.hero.find((p) => p.key === 'film').story.id, 'article:g1');
+  assert.equal(feed.hero.find((p) => p.key === 'latest').story.id, 'video:v1');
 });
 
 test('a category with no stories drops its panel instead of rendering empty', () => {
