@@ -181,6 +181,17 @@ features unless the owner asks.
    never their players: FeaturedHighlights used to pause and play its own.
    `scripts/embed-pause.test.mjs` guards all of it.
 
+13. **Never set `featured` / `editorial.featured` on anything. Featuring is
+   the owner's manual call, and only his.** Pinning a story is not a fix for
+   a homepage tile showing the wrong thing: a pin beats every newer story in
+   its category and the Substack sync preserves `editorial` forever, so it
+   never expires. Three agent sessions "fixed" hero tiles this way (Clayface,
+   GTA VI, and Godzilla Minus Zero, the last slipped into a navbar PR, #305),
+   and Film sat on Godzilla for a month after newer coverage shipped. When a
+   tile is wrong, fix the selection in `buildHomepageFeed()`
+   (`src/lib/homepage-feed.ts`), never the data. Removing a pin also needs
+   the owner's say-so.
+
 ## Data flow
 
 **Architecture pivot (in progress):** video/short/live/event/featuredBrand content
