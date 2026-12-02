@@ -593,9 +593,9 @@ const sortedYears = Object.keys(groupedEvents).sort((a, b) => Number(a) - Number
   }
 
   .uel-title {
-    font-family: var(--font-display, 'Syne Variable', sans-serif);
+    font-family: var(--font-story, var(--font-display, 'Syne Variable', sans-serif));
     font-size: 1.3rem;
-    font-weight: 700;
+    font-weight: var(--font-story-weight, 700);
     margin: 0;
     line-height: 1.2;
     transition: color 0.3s ease;

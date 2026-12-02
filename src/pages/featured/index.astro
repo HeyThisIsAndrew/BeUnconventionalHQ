@@ -451,7 +451,7 @@ ${activeFonts
     />
   )}
   <style is:inline set:html={fontCss}></style>
-  <main class="featured-directory-page" data-title-font={IS_DEV ? 'demo' : PROD_FONT}>
+  <main class="featured-directory-page" data-story-font="off" data-title-font={IS_DEV ? 'demo' : PROD_FONT}>
     {/* The page is the accordion, with no visible title, but it still needs
         its one h1 (axe page-has-heading-one): the rows' h2s sit under it. */}
     <h1 class="sr-only">Featured Hubs</h1>

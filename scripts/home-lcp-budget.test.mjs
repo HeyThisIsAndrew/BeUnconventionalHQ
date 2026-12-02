@@ -7,7 +7,7 @@
     1. HERO_SIZES describes the OPEN PANEL, not the viewport, and uses the
        same strip width home.css does. `100vw` took YouTube's 1280px JPEG
        originals on desktop (660 KiB in PageSpeed's desktop report).
-    2. Only the headline face (Syne) is preloaded. Preloading Inter as well
+    2. Only the headline face (Oswald, --font-story) is preloaded. Preloading Inter as well
        split Slow 4G bandwidth with the hero art (real LCP 1.44s -> 1.10s).
     3. The homepage's compact Intel spread holds its images in data-defer-*
        until load. `loading="lazy"` alone does not: Chrome starts lazy images
@@ -65,7 +65,8 @@ test('HERO_SIZES uses the same strip width and gaps as home.css', () => {
 
 test('only the headline face is preloaded', () => {
   const layout = code('src/layouts/Layout.astro');
-  assert.match(layout, /<Font cssVariable="--font-display" preload=\{true\} \/>/, 'Syne (the hero headline) keeps its preload');
+  assert.match(layout, /<Font cssVariable="--font-story" preload=\{true\} \/>/, 'Oswald (the hero headline) keeps its preload');
+  assert.match(layout, /<Font cssVariable="--font-display" preload=\{false\} \/>/, 'Syne is no longer the headline face: one font preload, not two');
   assert.match(layout, /<Font cssVariable="--font-body" preload=\{false\} \/>/, 'Inter must not be preloaded: it races the hero art on Slow 4G');
 });
 

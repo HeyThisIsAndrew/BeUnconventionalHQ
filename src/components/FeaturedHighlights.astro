@@ -456,9 +456,9 @@ const highlightedItems = curated && curated.length > 0 ? curated.filter(Boolean)
 
   .fh-row-title {
     margin: 0;
-    font-family: var(--font-display, 'Syne', sans-serif);
+    font-family: var(--font-story, var(--font-display, 'Syne', sans-serif));
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: var(--font-story-weight, 700);
     line-height: 1.3;
     display: -webkit-box;
     -webkit-line-clamp: 2;

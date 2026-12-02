@@ -3,6 +3,15 @@
 
 
 :root {
+  /* The story-headline face (Oswald SemiBold; --font-story itself comes from
+     the Astro Fonts API, astro.config.mjs). Rules read these with the face
+     they had before as the fallback, e.g.
+       font-family: var(--font-story, var(--font-display));
+       font-weight: var(--font-story-weight, 700);
+     so data-story-font="off" (below) puts any page back exactly. */
+  --font-story-weight: 600;
+  --font-story-tracking: 0.01em;
+  --font-story-leading: 1.05;
   --color-black: #0a0a0a;
   --color-surface: #111111;
   --color-surface-2: #1a1a1a;
@@ -602,4 +611,14 @@ a:has(> .yt-mark) {
   display: inline-flex;
   align-items: center;
   gap: 0.55em;
+}
+
+/* /featured keeps its own fonts (owner, 2026-12): the story face is switched
+   off on both of its pages. `initial` makes each var() take its fallback,
+   which is the face the rule had before. */
+[data-story-font='off'] {
+  --font-story: initial;
+  --font-story-weight: initial;
+  --font-story-tracking: initial;
+  --font-story-leading: initial;
 }

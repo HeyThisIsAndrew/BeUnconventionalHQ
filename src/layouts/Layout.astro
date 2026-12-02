@@ -201,11 +201,18 @@ const fallbackMark = await getImage({
       ~150ms later than it used to, straight after the first style pass. The
       fallback faces carry metric overrides, so the swap moves nothing (CLS 0).
 
-      Do not drop Syne's preload as well to chase more: removing both was
-      faster still for a real phone but Lighthouse's simulation charged ~440ms
-      to FCP for it, because it models the late-discovered font as blocking.
+      Do not drop the headline face's preload as well to chase more: removing
+      both was faster still for a real phone but Lighthouse's simulation
+      charged ~440ms to FCP for it, because it models the late-discovered font
+      as blocking.
+
+      The headline face is OSWALD now (--font-story, 2026-12), so the one
+      preload moved from Syne to it: same count, and smaller (28 KiB vs 34).
+      Syne still sets the nav and labels, and swaps in on its metric-matched
+      fallback like Inter does.
     */}
-    <Font cssVariable="--font-display" preload={true} />
+    <Font cssVariable="--font-story" preload={true} />
+    <Font cssVariable="--font-display" preload={false} />
     <Font cssVariable="--font-body" preload={false} />
     {/*
       The hashed URL of the fallback brand mark, handed to CSS. A stylesheet

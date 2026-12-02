@@ -664,6 +664,25 @@ export default defineConfig({
       },
     },
     {
+      // The STORY-HEADLINE face (owner, 2026-12): the home and /feed heroes,
+      // story cards, article and Intel feature titles, event names. Read as
+      // var(--font-story, <the old face>) so /featured, which keeps its own
+      // fonts, switches it off with data-story-font="off" (global-base.css).
+      // One latin variable file, @fontsource-variable/oswald 5.3.0, SIL OFL.
+      name: 'Oswald',
+      cssVariable: '--font-story',
+      provider: fontProviders.local(),
+      weights: [600],
+      options: {
+        variants: [
+          {
+            src: ['./public/fonts/oswald-latin.woff2'],
+            weight: '200 700',
+          },
+        ],
+      },
+    },
+    {
       name: 'Inter',
       cssVariable: '--font-body',
       provider: fontProviders.local(),

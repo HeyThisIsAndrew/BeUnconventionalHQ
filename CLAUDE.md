@@ -624,6 +624,16 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   owner's call). `scripts/e2e-tap-targets.test.mjs` taps each one on phone
   and desktop and asserts what happened, so add a check there for a new
   card type.
+- **Story headlines are Oswald SemiBold (`--font-story`), owner's call
+  2026-12.** It covers the titles of a STORY: both heroes (home accordion,
+  /feed and category), story cards, article and Intel feature titles,
+  related-story titles, the homepage Featured rows, event names and stage
+  items. Section headings, brand lockups, nav, labels, chips and buttons stay
+  on Syne/Inter. Every rule reads `var(--font-story, <its old face>)` with
+  `--font-story-weight` / `-tracking` / `-leading` the same way, so
+  `data-story-font="off"` puts a page back exactly: both /featured pages carry
+  it (the owner keeps their fonts). Oswald is the one preloaded font now (it
+  is the hero headline face; see Layout.astro and home-lcp-budget.test.mjs).
 - `docs/` is **gitignored** — put operator docs in `scripts/*.md`.
 - Offline test suites live in `scripts/*.test.mjs`, run by plain `node`
   (Node 22 native type-stripping; src/lib imports use explicit `.ts`
