@@ -29,6 +29,11 @@ jobs:
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     steps:
       - uses: actions/checkout@v4
+        # A queued run must start from main as it is NOW, not the commit that
+        # existed when it was triggered: from the stale one it rebuilt the data
+        # and its push conflicted with the run ahead of it (2026-12-02).
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
