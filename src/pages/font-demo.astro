@@ -1,0 +1,182 @@
+---
+/**
+ * /font-demo: a hero headline font comparison (preview branch only).
+ *
+ * The REAL home hero accordion, fed by the same getHomepageFeed() call as the
+ * homepage, reordered so the LATEST panel (Hexed) opens first and the FILM
+ * panel (Avengers) follows. The switcher above it changes ONE thing:
+ * `.acc-title-box` inside `.font-demo`. Every rule below is under
+ * `.font-demo`, so nothing leaks to another page (Astro bundles a page's
+ * styles for that route alone).
+ *
+ * Fonts: all self-hosted in public/fonts/demo/ (fontsource packages, OFL /
+ * Apache 2.0). The site CSP is `font-src 'self'; style-src 'self'`, which
+ * blocks the Google Fonts CDN outright, and self-hosting is what a winner
+ * would ship anyway.
+ *
+ * Gating: `noindex`, excluded in the sitemap filter, linked from nowhere.
+ * It is NOT dev-only: a dev-only route would not exist on the branch preview
+ * the owner reviews on a phone. Drop this file and public/fonts/demo/ before
+ * anything from this branch goes to main.
+ */
+import Layout from '../layouts/Layout.astro';
+import HeroAccordion from '../components/home/HeroAccordion.astro';
+import { getHomepageFeed } from '../data/homepage-feed';
+import { getHomeFeatured, featuredKey } from '../data/homepage-featured';
+import '../styles/modules/home.css';
+
+const featured = await getHomeFeatured();
+const feed = await getHomepageFeed(new Set((featured?.items ?? []).map(featuredKey)));
+const order = ['latest', 'film'];
+const panels = [
+  ...order.map((k) => feed.hero.find((p) => p.key === k)).filter((p) => !!p),
+  ...feed.hero.filter((p) => !order.includes(p.key)),
+];
+
+const FONTS = [
+  { id: 'barlow', label: 'Barlow Condensed 800', spec: '36px / 1.0 desktop, 40px / 0.95 mobile' },
+  { id: 'bigshoulders', label: 'Big Shoulders Display 800', spec: '36px / 1.0 desktop, 40px / 0.95 mobile' },
+  { id: 'fjalla', label: 'Fjalla One 400', spec: '32px / 1.05 desktop, 40px / 0.95 mobile' },
+  { id: 'roboto', label: 'Roboto Condensed 700', spec: '32px / 1.05 desktop, 40px / 0.95 mobile' },
+  { id: 'archivo', label: 'Archivo Black 400', spec: '32px / 1.05 desktop, 40px / 0.95 mobile' },
+  { id: 'oswald', label: 'Oswald 600 (current preview)', spec: '32px / 1.06 desktop, phone size unchanged' },
+  { id: 'live', label: 'Syne 800 (current live)', spec: 'the homepage today, unchanged' },
+];
+const MOBILE_FILM = ["I CAN'T BELIEVE", 'THE AVENGERS: DOOMSDAY TRAILER!'];
+---
+
+<Layout title="Hero font demo | BE Unconventional HQ" noindex={true}>
+  <main class="home-v4 font-demo" data-font="barlow" data-font-demo>
+    <div class="fd-bar">
+      <h1 class="fd-title">Hero font demo</h1>
+      <fieldset class="fd-switch">
+        <legend class="sr-only">Headline font</legend>
+        {FONTS.map((f, i) => (
+          <label class="fd-opt">
+            <input type="radio" name="fd-font" value={f.id} checked={i === 0} />
+            <span class="fd-opt-name">{i + 1}. {f.label}</span>
+            <span class="fd-opt-spec">{f.spec}</span>
+          </label>
+        ))}
+      </fieldset>
+    </div>
+
+    <HeroAccordion panels={panels} />
+
+    <template data-fd-film-mobile>
+      <span class="fd-desk"></span><span class="fd-mob">{MOBILE_FILM[0]}<br />{MOBILE_FILM[1]}</span>
+    </template>
+  </main>
+</Layout>
+
+<script>
+  function init() {
+    const root = document.querySelector<HTMLElement>('[data-font-demo]');
+    if (!root) return;
+
+    /* The switcher: one attribute on the demo root, read only by the
+       .font-demo rules below. */
+    root.querySelectorAll<HTMLInputElement>('input[name="fd-font"]').forEach((input) => {
+      input.addEventListener('change', () => { if (input.checked) root.dataset.font = input.value; });
+    });
+
+    /* The film slide's shortened PHONE headline, with its break after
+       BELIEVE. The full title stays for desktop; CSS shows one or the
+       other. Demo only: the component itself is untouched. */
+    const tpl = root.querySelector<HTMLTemplateElement>('template[data-fd-film-mobile]');
+    const link = root.querySelector<HTMLAnchorElement>('[data-acc-panel][data-key="film"] .acc-headline a');
+    if (tpl && link && !link.querySelector('.fd-mob')) {
+      const frag = tpl.content.cloneNode(true) as DocumentFragment;
+      frag.querySelector('.fd-desk')!.textContent = link.textContent!.trim();
+      link.replaceChildren(frag);
+    }
+
+    /* Hold the hero on the slide being judged: pause the rotation (the
+       hero's own toggle, so its own logic stays in charge). */
+    const toggle = root.querySelector<HTMLButtonElement>('[data-acc-toggle]');
+    if (toggle && !toggle.hidden && toggle.getAttribute('aria-label') === 'Pause rotation') toggle.click();
+  }
+  /* After the hero's own astro:page-load handler has run. */
+  document.addEventListener('astro:page-load', () => setTimeout(init, 0));
+</script>
+
+<style is:global>
+  @font-face { font-family: 'FD Barlow Condensed'; font-weight: 800; font-display: block; src: url('/fonts/demo/barlow-condensed-800.woff2') format('woff2'); }
+  @font-face { font-family: 'FD Big Shoulders Display'; font-weight: 100 900; font-display: block; src: url('/fonts/demo/big-shoulders-display.woff2') format('woff2'); }
+  @font-face { font-family: 'FD Fjalla One'; font-weight: 400; font-display: block; src: url('/fonts/demo/fjalla-one-400.woff2') format('woff2'); }
+  @font-face { font-family: 'FD Roboto Condensed'; font-weight: 100 900; font-display: block; src: url('/fonts/demo/roboto-condensed.woff2') format('woff2'); }
+  @font-face { font-family: 'FD Archivo Black'; font-weight: 400; font-display: block; src: url('/fonts/demo/archivo-black-400.woff2') format('woff2'); }
+  @font-face { font-family: 'FD Oswald'; font-weight: 600 700; font-display: block; src: url('/fonts/demo/oswald.woff2') format('woff2'); }
+
+  /* ─── The switcher bar (demo chrome, not part of the test) ─────────── */
+  .font-demo .fd-bar {
+    padding: calc(var(--home-top) + 12px) var(--home-gutter) 12px;
+  }
+  .font-demo .hero-acc { padding-top: 0; }
+  .font-demo.home-v4 > * + * { margin-top: 0; }
+  .font-demo .fd-title {
+    margin: 0 0 10px;
+    font: 700 0.8rem/1 var(--font-body);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--home-muted);
+  }
+  .font-demo .fd-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .font-demo .fd-opt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px;
+    border: 1px solid #2a2a2a;
+    background: #111;
+    color: #ddd;
+    cursor: pointer;
+    font: 600 0.8rem/1.2 var(--font-body);
+  }
+  .font-demo .fd-opt:has(input:checked) { border-color: var(--home-crimson); background: #1a0606; color: #fff; }
+  .font-demo .fd-opt:has(input:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+  .font-demo .fd-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .font-demo .fd-opt-spec { font-weight: 400; font-size: 0.7rem; color: var(--home-muted); }
+  @media (max-width: 767px) {
+    .font-demo .fd-opt { padding: 6px 8px; font-size: 0.72rem; }
+    .font-demo .fd-opt-spec { display: none; }
+  }
+
+  /* ─── The film slide's phone headline ─────────────────────────────── */
+  .font-demo .fd-mob { display: none; }
+  @media (max-width: 767px), (orientation: landscape) and (max-height: 520px) {
+    .font-demo .fd-desk { display: none; }
+    .font-demo .fd-mob { display: inline; }
+  }
+
+  /* ─── THE TEST: the hero headline, per face ───────────────────────────
+     Four classes deep, so these beat every .home-v4 .acc-title-box rule in
+     home.css, its 1920px and phone blocks included. `live` has no rule:
+     it is home.css untouched. Phone = the hero's own MOBILE query. */
+  .font-demo[data-font='barlow'] .hero-acc .acc-title-box { font: 800 36px / 1 'FD Barlow Condensed', var(--font-headline); letter-spacing: 0; }
+  .font-demo[data-font='bigshoulders'] .hero-acc .acc-title-box { font: 800 36px / 1 'FD Big Shoulders Display', var(--font-headline); letter-spacing: 0; }
+  .font-demo[data-font='fjalla'] .hero-acc .acc-title-box { font: 400 32px / 1.05 'FD Fjalla One', var(--font-headline); letter-spacing: 0; }
+  .font-demo[data-font='roboto'] .hero-acc .acc-title-box { font: 700 32px / 1.05 'FD Roboto Condensed', var(--font-headline); letter-spacing: 0; }
+  .font-demo[data-font='archivo'] .hero-acc .acc-title-box { font: 400 32px / 1.05 'FD Archivo Black', var(--font-headline); letter-spacing: 0; }
+  .font-demo[data-font='oswald'] .hero-acc .acc-title-box { font-family: 'FD Oswald', var(--font-headline); font-weight: 600; letter-spacing: 0.01em; line-height: 1.06; }
+  @media (min-width: 768px) and (not ((orientation: landscape) and (max-height: 520px))) {
+    .font-demo[data-font='oswald'] .hero-acc .acc-title-box { font-size: 32px; }
+  }
+  @media (max-width: 767px), (orientation: landscape) and (max-height: 520px) {
+    .font-demo[data-font='barlow'] .hero-acc .acc-title-box,
+    .font-demo[data-font='bigshoulders'] .hero-acc .acc-title-box,
+    .font-demo[data-font='fjalla'] .hero-acc .acc-title-box,
+    .font-demo[data-font='roboto'] .hero-acc .acc-title-box,
+    .font-demo[data-font='archivo'] .hero-acc .acc-title-box {
+      font-size: 40px;
+      line-height: 0.95;
+    }
+  }
+</style>

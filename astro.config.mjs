@@ -817,6 +817,8 @@ export default defineConfig({
           '/articles',
           '/videos',
           '/events-new',
+          // Hero font comparison, preview branch only (src/pages/font-demo.astro).
+          '/font-demo',
           // The legacy /feed/<category> paths now redirect to /category/<slug>
           // (see `redirects` above). A redirect must never be advertised as a
           // canonical destination, which is the whole reason the four entries
