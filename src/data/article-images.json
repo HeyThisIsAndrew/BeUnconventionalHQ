@@ -47,6 +47,10 @@
     "src": "/article-images/eb74f5625f017930-720.webp",
     "srcset": "/article-images/eb74f5625f017930-480.webp 480w, /article-images/eb74f5625f017930-720.webp 720w, /article-images/eb74f5625f017930-1080.webp 1080w, /article-images/eb74f5625f017930-1440.webp 1440w"
   },
+  "https://substack-post-media.s3.amazonaws.com/public/images/34e1bae6-b660-46c3-be85-d590a748236d_2000x3000.jpeg": {
+    "src": "/article-images/002ce1c777a16f4c-720.webp",
+    "srcset": "/article-images/002ce1c777a16f4c-480.webp 480w, /article-images/002ce1c777a16f4c-720.webp 720w, /article-images/002ce1c777a16f4c-1080.webp 1080w, /article-images/002ce1c777a16f4c-1440.webp 1440w"
+  },
   "https://substack-post-media.s3.amazonaws.com/public/images/459eff3b-cc9e-4e6d-9a95-720bf0dfecc8_1280x720.jpeg": {
     "src": "/article-images/126a746d4197072e-720.webp",
     "srcset": "/article-images/126a746d4197072e-480.webp 480w, /article-images/126a746d4197072e-720.webp 720w, /article-images/126a746d4197072e-1080.webp 1080w"
@@ -91,6 +95,10 @@
     "src": "/article-images/f8921aff53b295d7-720.webp",
     "srcset": "/article-images/f8921aff53b295d7-480.webp 480w, /article-images/f8921aff53b295d7-720.webp 720w, /article-images/f8921aff53b295d7-1080.webp 1080w, /article-images/f8921aff53b295d7-1440.webp 1440w"
   },
+  "https://substack-post-media.s3.amazonaws.com/public/images/76d2450d-7a79-422c-a59c-b3a25b5c9952_2000x3000.jpeg": {
+    "src": "/article-images/4818a5be363e9986-720.webp",
+    "srcset": "/article-images/4818a5be363e9986-480.webp 480w, /article-images/4818a5be363e9986-720.webp 720w, /article-images/4818a5be363e9986-1080.webp 1080w, /article-images/4818a5be363e9986-1440.webp 1440w"
+  },
   "https://substack-post-media.s3.amazonaws.com/public/images/77e72382-8b4d-4fa3-b572-525831581567_1920x1080.jpeg": {
     "src": "/article-images/f02128f6953fefc5-720.webp",
     "srcset": "/article-images/f02128f6953fefc5-480.webp 480w, /article-images/f02128f6953fefc5-720.webp 720w, /article-images/f02128f6953fefc5-1080.webp 1080w, /article-images/f02128f6953fefc5-1440.webp 1440w"
@@ -98,6 +106,10 @@
   "https://substack-post-media.s3.amazonaws.com/public/images/82153d69-c4a9-4dd9-983d-2f27fbe8d659_1080x1440.jpeg": {
     "src": "/article-images/563bd5596d62ce89-720.webp",
     "srcset": "/article-images/563bd5596d62ce89-480.webp 480w, /article-images/563bd5596d62ce89-720.webp 720w, /article-images/563bd5596d62ce89-1080.webp 1080w"
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/85d47225-b4a7-4707-be7c-f0c052251e33_1080x1439.jpeg": {
+    "src": "/article-images/33c61e5d8bdb73a6-720.webp",
+    "srcset": "/article-images/33c61e5d8bdb73a6-480.webp 480w, /article-images/33c61e5d8bdb73a6-720.webp 720w, /article-images/33c61e5d8bdb73a6-1080.webp 1080w"
   },
   "https://substack-post-media.s3.amazonaws.com/public/images/943121c2-891f-43d3-82e3-847a90384b7e_1920x1080.jpeg": {
     "src": "/article-images/0f6504f1a33377b9-720.webp",
@@ -107,6 +119,10 @@
     "src": "/article-images/29c026007493cf94-720.webp",
     "srcset": "/article-images/29c026007493cf94-480.webp 480w, /article-images/29c026007493cf94-720.webp 720w, /article-images/29c026007493cf94-1080.webp 1080w, /article-images/29c026007493cf94-1440.webp 1440w"
   },
+  "https://substack-post-media.s3.amazonaws.com/public/images/9d33c574-1124-4292-855d-f264b003bdce_1080x1439.jpeg": {
+    "src": "/article-images/fab816fb1bfc67b4-720.webp",
+    "srcset": "/article-images/fab816fb1bfc67b4-480.webp 480w, /article-images/fab816fb1bfc67b4-720.webp 720w, /article-images/fab816fb1bfc67b4-1080.webp 1080w"
+  },
   "https://substack-post-media.s3.amazonaws.com/public/images/a0eecaa4-af9e-45a0-8e92-2a838892c7ea_3840x2160.png": {
     "src": "/article-images/2308614eb44c554f-720.webp",
     "srcset": "/article-images/2308614eb44c554f-480.webp 480w, /article-images/2308614eb44c554f-720.webp 720w, /article-images/2308614eb44c554f-1080.webp 1080w, /article-images/2308614eb44c554f-1440.webp 1440w"
@@ -114,6 +130,10 @@
   "https://substack-post-media.s3.amazonaws.com/public/images/a7b88d38-6e24-4ca1-b193-fa4800518aa0_3840x2160.jpeg": {
     "src": "/article-images/b2014e510c1b2f51-720.webp",
     "srcset": "/article-images/b2014e510c1b2f51-480.webp 480w, /article-images/b2014e510c1b2f51-720.webp 720w, /article-images/b2014e510c1b2f51-1080.webp 1080w, /article-images/b2014e510c1b2f51-1440.webp 1440w"
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/acac6704-39a0-46c4-9a30-7ebc31661be5_1080x1440.jpeg": {
+    "src": "/article-images/89f03368c68905dd-720.webp",
+    "srcset": "/article-images/89f03368c68905dd-480.webp 480w, /article-images/89f03368c68905dd-720.webp 720w, /article-images/89f03368c68905dd-1080.webp 1080w"
   },
   "https://substack-post-media.s3.amazonaws.com/public/images/b44e09bd-13b7-4fb9-a3af-e4d147e45c53_1080x1440.jpeg": {
     "src": "/article-images/f567410bbc436be3-720.webp",
@@ -130,6 +150,14 @@
   "https://substack-post-media.s3.amazonaws.com/public/images/cb2c77b7-299f-427d-bf9e-5e40a86d514b_1080x1440.jpeg": {
     "src": "/article-images/6c544750e3a1a294-720.webp",
     "srcset": "/article-images/6c544750e3a1a294-480.webp 480w, /article-images/6c544750e3a1a294-720.webp 720w, /article-images/6c544750e3a1a294-1080.webp 1080w"
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/d8fb19ac-80aa-4c4d-960b-3bc5f3d062a3_735x1102.jpeg": {
+    "src": "/article-images/997880d0836ad69a-720.webp",
+    "srcset": "/article-images/997880d0836ad69a-480.webp 480w, /article-images/997880d0836ad69a-720.webp 720w"
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/dd9b937b-4560-410c-bb46-a8b5cafe8cee_1333x2000.jpeg": {
+    "src": "/article-images/09e1b7b1c59c2198-720.webp",
+    "srcset": "/article-images/09e1b7b1c59c2198-480.webp 480w, /article-images/09e1b7b1c59c2198-720.webp 720w, /article-images/09e1b7b1c59c2198-1080.webp 1080w"
   },
   "https://substack-post-media.s3.amazonaws.com/public/images/dfc71953-b48b-4ad2-8acd-47dffd86781b_2862x1612.jpeg": {
     "src": "/article-images/0104b20cd77d37bb-720.webp",
@@ -154,5 +182,9 @@
   "https://substack-post-media.s3.amazonaws.com/public/images/f66f4b09-6506-414f-89a8-69bd320cc62e_3840x2160.jpeg": {
     "src": "/article-images/9e966e6d6ab28248-720.webp",
     "srcset": "/article-images/9e966e6d6ab28248-480.webp 480w, /article-images/9e966e6d6ab28248-720.webp 720w, /article-images/9e966e6d6ab28248-1080.webp 1080w, /article-images/9e966e6d6ab28248-1440.webp 1440w"
+  },
+  "https://substack-post-media.s3.amazonaws.com/public/images/f76e495a-a935-4dbf-8d9a-df04919bdfbb_1080x1439.jpeg": {
+    "src": "/article-images/9a4073586d8b8bdc-720.webp",
+    "srcset": "/article-images/9a4073586d8b8bdc-480.webp 480w, /article-images/9a4073586d8b8bdc-720.webp 720w, /article-images/9a4073586d8b8bdc-1080.webp 1080w"
   }
 }
