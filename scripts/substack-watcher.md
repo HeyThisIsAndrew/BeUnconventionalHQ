@@ -56,7 +56,12 @@ The owner selected **email to andrew@beunconventionalhq.com** on October 26,
 2026, including one test alert. The source Worker uses the existing Resend integration directly, independently
 of the website gateway
 and verified `noreply@beunconventionalhq.com` sender. Messages are plain text,
-with a stable idempotency key. Identical errors are throttled to one per hour;
+with a stable idempotency key. An alert goes out only after polling has failed continuously for an hour
+(`ALERT_AFTER_MS`; the fourth failed 20-minute tick): single 429s from the
+rate-limited browser fallback recovered on the next tick and were emailing
+the owner for nothing. A successful tick resets the clock; a forced test
+alert and a storage outage still alert at once. Identical errors are then
+throttled to one per hour;
 failed delivery does not mark the incident as notified. Scheduled failures also
 fail the Cron invocation and appear in Worker logs.
 

@@ -4,6 +4,16 @@ import { signAutomationRequest } from '../src/lib/automation-auth.mjs';
 const FEED = 'https://beunconventionalhq.substack.com/feed';
 const STATE_KEY = 'watcher:published:v1';
 const ALERT_KEY = 'watcher:last-alert:v1';
+const FAILING_KEY = 'watcher:failing-since:v1';
+/*
+  A single failed tick is not an outage. The browser fallback is rate-limited
+  (Cloudflare answered HTTP 429 on 2026-11-29 and 2026-12-01) and the very
+  next tick recovered both times, yet each one emailed the owner. Alert only
+  once polling has failed continuously for this long: at the 20-minute cron
+  that is the fourth failed tick in a row. A forced test alert skips the wait,
+  and a storage outage still alerts at once because it cannot be timed.
+*/
+export const ALERT_AFTER_MS = 3600000;
 
 /** The public archive avoids RSS CDN delays; keep the existing canonical GUIDs. */
 export function watchArticlesFromPosts(posts) {
@@ -57,6 +67,7 @@ export async function watchSubstack({
   try {
     if (forceFailure) throw new Error('Intentional watcher failure test. No content was changed.');
     const articles = requestArticles ? await requestArticles() : parseWatchFeed(await requestFeed(FEED));
+    if (!dryRun && await storage.get(FAILING_KEY)) await storage.put(FAILING_KEY, null);
     const previous = await storage.get(STATE_KEY);
     if (!previous) {
       if (!dryRun) await storage.put(STATE_KEY, { seen: articles.map(a => a.guid), seededAt: now });
@@ -78,6 +89,17 @@ export async function watchSubstack({
   } catch (error) {
     let alerted = false;
     let alertError;
+    let failingFor = Infinity;
+    if (!dryRun && !forceFailure) {
+      try {
+        const since = await storage.get(FAILING_KEY);
+        if (since?.at) failingFor = now - since.at;
+        else { await storage.put(FAILING_KEY, { at: now }); failingFor = 0; }
+      } catch { /* storage outage: cannot time the incident, so alert */ }
+    }
+    if (!dryRun && failingFor < ALERT_AFTER_MS) {
+      return { ok: false, error: error.message, alerted: false, alertDeferred: true };
+    }
     if (!dryRun) {
       try {
         let previous;

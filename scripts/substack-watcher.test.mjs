@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { signAutomationRequest, verifyAutomationRequest } from '../src/lib/automation-auth.mjs';
 import { handleAutomationRequest } from '../src/lib/automation-gateway.ts';
-import { parseWatchFeed, watchSubstack, callGateway } from './substack-watcher.mjs';
+import { parseWatchFeed, watchSubstack, callGateway, ALERT_AFTER_MS } from './substack-watcher.mjs';
 import relay, { ArticleSource } from './substack-relay.mjs';
 
 const SECRET = 'offline-test-secret';
@@ -156,13 +156,18 @@ test('dry runs change no state, create no dispatch and send no alert, including 
   assert.equal(state.values.size, 0);
 });
 
-test('failed polling alerts once per incident hour and never advances the content baseline', async () => {
+test('failed polling alerts only after an hour of failure, then once per incident hour, and never advances the baseline', async () => {
   const state = storage();
   let alerts = 0;
   const options = { storage: state, requestFeed: async () => { throw new Error('RSS HTTP 429'); }, refreshSource: async () => {}, dispatch: async () => {}, notify: async () => { alerts++; }, now: NOW };
-  assert.equal((await watchSubstack(options)).alerted, true);
-  assert.equal((await watchSubstack(options)).alerted, false);
-  assert.equal((await watchSubstack({ ...options, now: NOW + 3600001 })).alerted, true);
+  const first = await watchSubstack(options);
+  assert.equal(first.alerted, false, 'one failed tick is not an outage');
+  assert.equal(first.alertDeferred, true);
+  assert.equal((await watchSubstack({ ...options, now: NOW + 40 * 60000 })).alerted, false);
+  const H = ALERT_AFTER_MS;
+  assert.equal((await watchSubstack({ ...options, now: NOW + H })).alerted, true);
+  assert.equal((await watchSubstack({ ...options, now: NOW + H + 20 * 60000 })).alerted, false);
+  assert.equal((await watchSubstack({ ...options, now: NOW + 2 * H + 1 })).alerted, true);
   assert.equal(alerts, 2);
   assert.equal(state.values.has('watcher:published:v1'), false);
 });
@@ -275,4 +280,24 @@ test('gateway calls use a private service binding with valid authentication', as
     return Response.json({ ok: true });
   } } }, payload);
   assert.deepEqual(result, { ok: true });
+});
+
+test('a recovered tick resets the clock, so two brief 429s hours apart never email', async () => {
+  const state = storage();
+  let alerts = 0;
+  let failing = true;
+  const options = { storage: state, requestFeed: async () => { if (failing) throw new Error('Substack browser source failed: HTTP 429'); return feed(['first']); }, refreshSource: async () => {}, dispatch: async () => {}, notify: async () => { alerts++; }, now: NOW };
+  assert.equal((await watchSubstack(options)).alerted, false);
+  failing = false;
+  assert.equal((await watchSubstack({ ...options, now: NOW + 20 * 60000 })).ok, true);
+  failing = true;
+  assert.equal((await watchSubstack({ ...options, now: NOW + 2 * ALERT_AFTER_MS })).alerted, false);
+  assert.equal(alerts, 0);
+});
+
+test('a forced test failure still alerts at once', async () => {
+  let alerts = 0;
+  const result = await watchSubstack({ storage: storage(), requestFeed: async () => feed(['first']), refreshSource: async () => {}, dispatch: async () => {}, notify: async () => { alerts++; }, now: NOW, forceFailure: true });
+  assert.equal(result.alerted, true);
+  assert.equal(alerts, 1);
 });
