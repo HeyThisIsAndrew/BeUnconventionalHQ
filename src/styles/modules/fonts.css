@@ -21,3 +21,17 @@
   font-display: swap;
   src: url('/fonts/montserrat-500-latin.woff2') format('woff2');
 }
+
+/* Oswald, home hero accordion headline ONLY (.acc-title-box in home.css).
+   One variable file covers both weights asked for (600 and 700), latin
+   subset, from @fontsource-variable/oswald 5.3.0 (SIL OFL 1.1). `optional`,
+   not `swap`: the hero headline must never reflow after first paint. The
+   cost is that a cold first visit may paint the Syne fallback; every later
+   load has the file cached and gets Oswald. */
+@font-face {
+  font-family: 'Oswald';
+  font-style: normal;
+  font-weight: 600 700;
+  font-display: optional;
+  src: url('/fonts/oswald-latin.woff2') format('woff2');
+}
