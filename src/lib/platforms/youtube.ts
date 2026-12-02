@@ -107,6 +107,21 @@ export function parseVideoId(input: string | null | undefined): string | null {
   return m ? m[1] : null;
 }
 
+/**
+ * API-only Shorts evidence, used when the /shorts/ URL probe is unavailable:
+ * a portrait player frame, or a #shorts hashtag in the title, description or
+ * tags. Kept separate from the probe so the probe's answer always wins.
+ */
+export function looksLikeShort(item: any): boolean {
+  const w = Number(item?.player?.embedWidth);
+  const h = Number(item?.player?.embedHeight);
+  if (w > 0 && h > w) return true;
+  const hashtag = /(^|[^\w])#shorts\b/i;
+  const snippet = item?.snippet ?? {};
+  if (hashtag.test(snippet.title || '') || hashtag.test(snippet.description || '')) return true;
+  return Array.isArray(snippet.tags) && snippet.tags.some((t: unknown) => typeof t === 'string' && /^#?shorts$/i.test(t.trim()));
+}
+
 /** ISO-8601 duration ("PT1H2M3S") → seconds. Returns 0 for anything unparseable. */
 export function parseISO8601Duration(iso: string | null | undefined): number {
   if (typeof iso !== 'string') return 0;
@@ -261,8 +276,10 @@ export function createYouTubeClient(opts: YouTubeClientOptions) {
           presence is the signal.
         */
         const data = await apiGet('videos', {
-          part: 'snippet,contentDetails,statistics,liveStreamingDetails',
+          part: 'snippet,contentDetails,statistics,liveStreamingDetails,player',
           id: batch.join(','),
+          // Without a max size the player part carries no dimensions at all.
+          maxWidth: '1000',
         });
 
         const items = Array.isArray(data.items) ? data.items : [];
@@ -298,6 +315,17 @@ export function createYouTubeClient(opts: YouTubeClientOptions) {
               failedChecks.push(item.id);
               isShort = opts.knownShortIds?.has(item.id) ?? false;
             }
+            /*
+              The /shorts/ probe is refused from GitHub's runners (every probe
+              in every scheduled run, 2026-12), so a NEW long Short reached the
+              feed: 82s, no prior classification, and "#shorts" in its
+              description rather than its title. When the probe could not
+              answer, fall back to evidence from the API itself: a vertical
+              player frame (a Short reports 1000x1778, a 16:9 upload
+              1000x563) or the #shorts hashtag anywhere the creator writes it.
+              A probe that DID answer stays authoritative.
+            */
+            if (!checked && !isShort && looksLikeShort(item)) isShort = true;
             const durationSecs = parseISO8601Duration(item.contentDetails?.duration);
             const title = item.snippet?.title || '';
             if (!isShort && ((durationSecs > 0 && durationSecs <= 61) || title.toLowerCase().includes('#shorts'))) {
