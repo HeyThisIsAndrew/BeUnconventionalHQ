@@ -178,5 +178,9 @@ const MOBILE_FILM = ["I CAN'T BELIEVE", 'THE AVENGERS: DOOMSDAY TRAILER!'];
       font-size: 40px;
       line-height: 0.95;
     }
+    /* DEMO ONLY (owner's call): the live hero clamps a phone headline at 2
+       lines, which cut every face off at 40px. Lifted here, for every option
+       including the live one, so each headline is judged in full. */
+    .font-demo[data-font] .hero-acc .acc-title-box { --title-lines: 99; }
   }
 </style>
