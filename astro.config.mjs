@@ -815,11 +815,10 @@ export default defineConfig({
       // /admin is the embedded Sanity Studio (injected by studioBasePath) —
       // a CMS interface must never be advertised to search engines.
       // /local-cms is the dev-only Local CMS admin route — same reasoning.
-      // /media-kit is a direct-share-only PDF route.
-      // /collaborations/press-kit is the same: a direct-share one-sheet
-      // reached from /collaborations (which stays in the sitemap) and
-      // carrying its own noindex, so it must not be advertised as a separate
-      // canonical destination. The '/press-kit' test matches both it and the
+      // /media-kit IS in the sitemap: indexable and self-canonical since
+      // 2026-12 (owner's call). /collaborations/press-kit canonicalises to
+      // /media-kit, so it must not be advertised as a separate canonical
+      // destination. The '/press-kit' test matches both it and the
       // legacy /press-kit redirect stub, neither of which belongs here.
       filter: (page) => {
         const url = new URL(page);
@@ -830,7 +829,6 @@ export default defineConfig({
           '/newsletter',
           '/admin',
           '/local-cms',
-          '/media-kit',
           '/press-kit',
           '/collaborations/press-kit',
           '/articles',

@@ -37,7 +37,10 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BE Unconventional HQ - Digital Press Kit</title>
-    <meta name="robots" content="noindex">
+    <!-- Canonical to /media-kit (owner's call, 2026-12), which is the one
+         indexable sales document. No noindex: Google reads noindex plus a
+         cross-page canonical as contradictory signals. -->
+    <link rel="canonical" href={new URL('/media-kit', Astro.site).href}>
     <Font cssVariable="--font-display" preload={true} />
     <style is:global>
         /* CSS reset and print setup */
