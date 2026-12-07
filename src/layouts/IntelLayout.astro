@@ -45,6 +45,7 @@ import GooglePreferredSourceDeeplink from '@puralex/astro-google-preferred-sourc
 import { ARTICLE_SECTION } from '../data/sections.js';
 import { LABELS } from '../data/content.js';
 import { getCardImageSources } from '../lib/card-images.js';
+import { ogImageFromItems } from '../lib/seo-meta.ts';
 import CommercialRotator from '../components/CommercialRotator.astro';
 import { INTEL_FEATURE_SIZES } from '../lib/intel-sizes';
 
@@ -122,6 +123,7 @@ const isEmpty = !hasMagazine && !hasArchive;
   hideHero={true}
   title={title}
   description={description}
+  image={ogImageFromItems([...magazineArticles, ...(page?.data ?? [])])}
   headingLabel={headingLabel}
   page={page}
   preloadImage={defaultPreloadImage} preloadImageSrcset={defaultPreloadSrcset} preloadImageSizes={defaultPreloadSizes}

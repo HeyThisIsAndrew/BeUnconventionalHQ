@@ -18,6 +18,8 @@ import assert from 'node:assert/strict';
 import {
   buildEventDescription,
   buildEventTitleName,
+  buildEventPageTitleName,
+  buildEventCoverageTitleName,
   buildEventSchema,
   DESCRIPTION_MIN,
   DESCRIPTION_MAX,
@@ -190,9 +192,19 @@ test('the title carries the real brand, and says it once', () => {
     'must not produce "Coverage Coverage"');
   assert.equal(buildEventTitleName({}), 'Event Coverage');
 
+  /* The event page and its coverage page must not share a title (Search
+     Console flagged four such pairs, 2026-12). The year separates editions. */
+  const sdcc = { title: 'San Diego Comic Con', startDate: '2026-07-22', eventType: 'convention-expo' };
+  assert.equal(buildEventPageTitleName(sdcc), 'San Diego Comic Con 2026 Event Guide');
+  assert.equal(buildEventCoverageTitleName(sdcc), 'San Diego Comic Con 2026 Coverage');
+  const premiere = { title: 'AVENGERS: DOOMSDAY PREMIERE', startDate: '2026-12-14', eventType: 'premiere' };
+  assert.equal(buildEventPageTitleName(premiere), 'AVENGERS: DOOMSDAY PREMIERE Event Guide');
+  assert.equal(buildEventCoverageTitleName(premiere), 'AVENGERS: DOOMSDAY PREMIERE Coverage');
+  assert.equal(buildEventPageTitleName({ title: 'SDCC 2027', startDate: '2027-07-21' }), 'SDCC 2027 Event Guide', 'no doubled year');
+
   for (const rel of ['EventAnnouncement.astro', 'EventFeatured.astro']) {
     const code = stripComments(readSrc('src', 'components', rel));
-    assert.match(code, /pageTitle\(buildEventTitleName\(event\)\)/,
+    assert.match(code, /pageTitle\(buildEventPageTitleName\(event\)\)/,
       `${rel} must build its title through the shared helper`);
     assert.ok(
       !/\|\s*Be Unconventional['"`\s]/.test(code),

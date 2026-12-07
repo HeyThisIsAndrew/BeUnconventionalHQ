@@ -652,8 +652,9 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `public/_headers`), `/local-cms` (Local CMS, dev-only — shows a static
   "Restricted Access" message in prod), `/media-kit` and
   `/collaborations/press-kit` (standalone print/sales documents that do not
-  use `<Layout>` at all, which is also why they carry no canonical — a
-  noindexed page does not need one).
+  use `<Layout>`; since 2026-12, owner's call, `/media-kit` is INDEXABLE,
+  self-canonical and in the sitemap, and the press kit has no noindex but
+  canonicalises to `/media-kit` and stays out of the sitemap).
 - The muted-grey text palette is a deliberate design trade-off; don't "fix" it
   without the owner. It does NOT, however, fail WCAG the way this note used to
   claim: an automated pass over six routes found zero failures at rest.

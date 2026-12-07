@@ -1,4 +1,5 @@
 ---
+import { pageTitle } from '../../data/content.js';
 import Layout from '../../layouts/Layout.astro';
 import { getFeaturedBrandsLocal, getHubBackdropOverride, urlFor, HUB_CATEGORY_LABELS } from '../../lib/local-content';
 import { parseVideoId } from '../../lib/platforms/youtube';
@@ -78,6 +79,9 @@ const deckCardSources = (heroImage: any) => {
 };
 
 const firstHero = sortedCategories.length > 0 ? deckCardSources(groupedBrands[sortedCategories[0]]?.[0]?.heroImage) : null;
+/* Social card: the first hub's key art (the same one the page opens on). */
+const leadHubRef = sortedCategories.length > 0 ? groupedBrands[sortedCategories[0]]?.[0]?.heroImage : null;
+const leadHubImage = leadHubRef ? urlFor(leadHubRef).width(1200).height(630).fit('crop').auto('format').url() : undefined;
 
 interface BrandMeta {
   color: string;
@@ -420,7 +424,9 @@ ${activeFonts
 ---
 
 <Layout
-  title="Featured Hubs"
+  title={pageTitle('Featured Hubs')}
+  description="Official hubs for the studios, streamers, franchises and game makers BE Unconventional HQ covers, each with its videos, reviews and analysis."
+  image={leadHubImage}
   preloadImage={firstHero?.src}
   preloadImageSrcset={firstHero?.srcset}
   preloadImageSizes={firstHero?.sizes}

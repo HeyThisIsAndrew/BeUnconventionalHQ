@@ -65,6 +65,20 @@ Substack builds the card itself. A post Buffer accepts is queued for
 immediate posting, not confirmed delivered: if the network refuses it later,
 Buffer shows the error on the post in its dashboard.
 
+- **Link tracking (2026-12).** Every link to the site carries
+  `utm_source=<platform>&utm_medium=social&utm_campaign=autopost`
+  (`trackedLink()` in `copy-engine.mjs`), in the text and in the link card,
+  so Google Analytics (Reports > Acquisition > Traffic acquisition, filter
+  Session campaign = autopost) shows which platform's posts bring readers.
+  Video links are YouTube watch pages, which Analytics never sees, so they
+  are left untagged. Tags already on a link are never overwritten.
+- **One title hashtag (2026-12), Instagram and Threads (and TikTok, which is parked).** The
+  site works out the movie, show or game a story is about
+  (`workTitle` in `/dispatch.json`, `src/lib/work-title.ts`): a story tag
+  the headline also says, never a brand (any Featured hub, so no #Marvel or
+  #Netflix), an event, our own name or a generic word; trailing format words
+  ("review", "trailer") are dropped. No such tag, no hashtag. It is added on
+  its own line only if it fits the platform's limit.
 - **A platform added later applies to new stories only.** Each story's
   record lists the platforms it was planned for, so adding Instagram or
   Substack never sends them last week's stories.
@@ -91,6 +105,18 @@ minutes, so it applies from the next run. No code change.
 - `"platforms": ["youtube"]` limits a template to some platforms. A platform
   with templates of its own uses only those (that is how YouTube gets
   question-style posts).
+- **LinkedIn (2026-12) has no templates of its own.** It posts exactly the
+  Facebook Page text for the same story (`SAME_TEXT_AS` in
+  `copy-engine.mjs`), with the link at the end tagged `utm_source=linkedin`
+  (Facebook shows its link as a card, so its text has none). Live, it follows
+  the Facebook template's approval: if Facebook's text is from an unapproved
+  template, or Facebook was blocked, LinkedIn is blocked and reported. Until
+  `linkedin` is in `LIVE_PLATFORMS` it is a draft in the report email with an
+  "Open in LinkedIn" link.
+- **Substack Notes carry the link in the text** (2026-12), as well as the
+  link card. A template that writes `{{url}}` itself is never given a second.
+- A template's full stop straight after a value that already ends a sentence
+  is dropped ("Drama?." becomes "Drama?").
 - `"retired": true` stops using a template without deleting it.
 - Rotation: never the template used last time on the same platform for the
   same content type, and different templates across platforms for one story.
@@ -114,7 +140,7 @@ minutes, so it applies from the next run. No code change.
    | Threads | `THREADS_USER_ID`, `THREADS_ACCESS_TOKEN` (long-lived) | A Meta app with the Threads use case, permissions `threads_basic` + `threads_content_publish`. Development mode is enough for your own account. |
    | Facebook Page | `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN` | A Page token with `pages_manage_posts` + `pages_read_engagement`, derived from a long-lived user token so it does not expire. |
    | Instagram | `IG_USER_ID` (the Instagram professional account id), `IG_ACCESS_TOKEN` (the Facebook Page access token) | The same Meta app (Instagram API with Facebook Login): permissions `instagram_basic`, `instagram_content_publish`, `pages_read_engagement`, plus `pages_show_list` to find the account; add `ads_management` or `ads_read` only if your role on the Page comes through Business Manager. The account must be a Business or Creator account linked to the Facebook Page. App Review is not required for an app that only serves a business you own (Meta's App Review table, Standard Access). `IG_GRAPH_HOST` in wrangler.jsonc is `graph.facebook.com` for this setup. Meta fetches the image itself (crawler `facebookexternalhit` / `meta-externalfetcher`); the first live post proves the site's bot protection lets it through, and if not the email says "Meta could not use the image". |
-   | X, Substack Notes | `BUFFER_API_KEY` | A free Buffer account (3 channels): connect X and Substack, then Buffer → Settings → API → create a key. The channel ids go in `wrangler.jsonc` (`BUFFER_X_CHANNEL_ID`, `BUFFER_SUBSTACK_CHANNEL_ID`); list them with `BUFFER_API_KEY=… node scripts/buffer-channels.mjs` (X shows as service `twitter`). The free plan's lifetime cap is 8 connections per network, so don't connect and disconnect to test. |
+   | X, Substack Notes, LinkedIn Page | `BUFFER_API_KEY` | A free Buffer account (3 channels, all used: X @BeUnconHQ, the Substack publication, the be-unconventional-hq LinkedIn Page; set up 2026-12). Buffer → Settings → API → create a key. The channel ids are already in `wrangler.jsonc` (`BUFFER_X_CHANNEL_ID`, `BUFFER_SUBSTACK_CHANNEL_ID`, `BUFFER_LINKEDIN_CHANNEL_ID`); to check them, list them with `BUFFER_API_KEY=… node scripts/buffer-channels.mjs` (X shows as service `twitter`). The free plan's lifetime cap is 8 connections per network, so don't connect and disconnect to test. |
 
 2. **Deploy**: Actions → "Deploy social distribution Worker" → Run workflow
    (or merge anything under `social-blast-worker/`). The workflow deploys,
@@ -128,12 +154,12 @@ minutes, so it applies from the next run. No code change.
 
 1. Approve templates in `templates.json` (`"approved": true`; done for every
    content type on 2026-11-07, see above). At least six
-   per content type you publish keeps rotation working across all seven
+   per content type you publish keeps rotation working across all
    platforms. A live platform with no approved template for a story is
    blocked and reported, never posted with an unapproved one.
 2. In `social-blast-worker/wrangler.jsonc`, set
    `"LIVE_PLATFORMS": "bluesky"` (comma list:
-   `bluesky,threads,facebook,instagram,x,substack`; YouTube Community can
+   `bluesky,threads,facebook,instagram,x,substack,linkedin`; YouTube Community can
    never be live).
 3. Merge. The next new story posts there; everything else stays a preview.
 
@@ -149,6 +175,20 @@ refreshes it daily (starting a day after you set the secret, because Threads
 refuses to refresh a token less than a day old) and keeps the refreshed token
 in its Durable Object. A failed refresh is emailed. If you set a new
 `THREADS_ACCESS_TOKEN` secret, the Worker notices and switches to it.
+The refresh runs whether or not Threads is live, so the token stays alive
+while the platform is still a preview.
+
+**The Threads app ID and app secret are not needed.** The refresh call
+takes only the token itself. They are needed once, by hand, only to turn a
+1-hour token into a 60-day one; save the 60-day (long-lived) token. If a
+1-hour token is saved by mistake, it dies before the first daily refresh
+and the failure email says so.
+
+**`META_ACCESS_TOKEN` is not this Worker's.** It is the older token the
+site's own Instagram and media kit syncs read (`sync-instagram.yml`,
+`sync-media-kit.yml`, `sync-youtube.yml`). The Worker reads only
+`IG_ACCESS_TOKEN` and `FB_PAGE_ACCESS_TOKEN`; do not rename or remove
+either side.
 
 ## Triggers
 
@@ -180,7 +220,19 @@ datacenter IPs, the binding does not cross it.
   email for now (owner's decision, 2026-10-30).
 - Instagram Stories (#283). The API cannot add link stickers; feed posts
   are built (above).
-- TikTok. An app that has not passed TikTok's audit can only post privately,
-  and the audit does not accept single-account tools.
+- TikTok is PARKED, not deleted (owner, 2026-12: posted by hand for now,
+  code kept for later). `postTiktok` in `platforms.mjs` makes a Buffer PHOTO
+  post of the story's dispatch image with the text as caption, titled from
+  the headline; its secret list, limit and hashtag rule are in place, and
+  `BUFFER_TIKTOK_CHANNEL_ID` is empty in `wrangler.jsonc`. It is listed in
+  `PARKED_PLATFORMS` (copy-engine) and in none of the lists the Worker runs,
+  so it is never posted or drafted, even if named in `LIVE_PLATFORMS`. To
+  bring it back: connect TikTok in Buffer (the free plan's three channels
+  are taken, so that means a paid plan or dropping one), set the channel id,
+  move `tiktok` from `PARKED_PLATFORMS` into `ALL_PLATFORMS` and
+  `LIVE_PLATFORMS` (and `DRAFT_PLATFORMS`), then name it live. Buffer shows
+  no complete TikTok photo example, so the first live post is the real test.
+  TikTok's own API is no route: it posts privately until an app passes an
+  audit that does not accept single-account tools.
 - `/dispatch.json` does not yet carry the pre-rendered Kit story boxes that
   #273 asks for; that belongs with the Kit draft Worker (#272).

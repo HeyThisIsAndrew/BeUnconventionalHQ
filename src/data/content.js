@@ -44,6 +44,7 @@
  *   src/data/constants.js   the canonical category list
  */
 
+import { composeTitle } from '../lib/seo-meta.ts';
 import { site } from './site.js';
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -212,19 +213,19 @@ export const MESSAGES = {
 export const META = {
   feed: {
     title: 'All Content',
-    description: `Discover all articles, videos, and events from ${site.name}.`,
+    description: `Every film, TV, games and events story from ${site.name} in one feed: reviews, analysis, videos and on-location convention coverage.`,
   },
   feedVideos: {
     title: 'Videos',
-    description: `Discover the latest videos from ${site.name}.`,
+    description: `Watch the latest ${site.name} videos: film and TV reviews, gaming breakdowns, premiere red carpets and on-the-floor convention coverage.`,
   },
   feedArticles: {
     title: 'Articles',
-    description: `Discover the latest articles from ${site.name}.`,
+    description: `Read the latest ${site.name} articles: long-form film and TV reviews, gaming analysis and on-location reporting from premieres and cons.`,
   },
   events: {
     title: 'Events',
-    description: `Live coverage, premieres, and press event highlights from ${site.name}.`,
+    description: `Live coverage, premieres and press event highlights from ${site.name}, with dates, venues and every story from the conventions we cover.`,
   },
   links: {
     title: 'Links',
@@ -236,7 +237,7 @@ export const META = {
   },
   collaborations: {
     title: 'Collaborations',
-    description: `Press kit, media kit, brand assets, and contact information for ${site.name}.`,
+    description: `Work with ${site.name}: the press kit, media kit, brand assets and contact details for brands, studios, publicists and event organizers.`,
   },
 };
 
@@ -248,6 +249,7 @@ export const META = {
  *   pageTitle('Events', 2)         -> "Events - Page 2 | BE Unconventional HQ"
  */
 export function pageTitle(name, pageNumber) {
-  const suffix = pageNumber && pageNumber > 1 ? ` - Page ${pageNumber}` : '';
-  return `${name}${suffix} | ${site.name}`;
+  // Over 60 characters the brand suffix is dropped and the name fitted, so
+  // no page ships a title Google truncates (see src/lib/seo-meta.ts).
+  return composeTitle(name, site.name, pageNumber);
 }

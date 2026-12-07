@@ -25,19 +25,110 @@
  * post since 2026 and Substack has no public posting API; Buffer is an
  * official partner of both). YouTube Community has no posting API at all.
  */
-export const LIVE_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack'];
+export const LIVE_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'linkedin'];
 /** Platforms whose text is emailed as a ready-to-post DRAFT while they are not live. */
-export const DRAFT_PLATFORMS = ['x', 'substack', 'youtube'];
-export const ALL_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'youtube'];
+export const DRAFT_PLATFORMS = ['x', 'substack', 'linkedin', 'youtube'];
+export const ALL_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'linkedin', 'youtube'];
+/**
+ * Built and kept, but not run (owner, 2026-12: "I'll post to TikTok by hand",
+ * and keep the code for the future). Nothing above names it, so the Worker
+ * neither posts nor drafts it, and LIVE_PLATFORMS ignores it. To bring one
+ * back, add it to LIVE_PLATFORMS and ALL_PLATFORMS (and DRAFT_PLATFORMS if it
+ * should be drafted while off); its publisher, secrets, limit and hashtag
+ * rule are already in place.
+ */
+export const PARKED_PLATFORMS = ['tiktok'];
+
+/**
+ * Link tracking (owner, 2026-12): every link to OUR site carries
+ * utm_source=<platform>, utm_medium=social, utm_campaign=autopost, so Google
+ * Analytics shows which platform's posts bring readers. Only the site's own
+ * links: a video's link is its YouTube watch page, which Analytics never
+ * sees, so tagging it would only make the URL longer. Tags already on a link
+ * are kept, never overwritten.
+ */
+export function trackedLink(link, platform, siteUrl) {
+  let url;
+  try { url = new URL(link); } catch { return link; }
+  let site;
+  try { site = new URL(siteUrl); } catch { return link; }
+  const host = (h) => h.replace(/^www\./, '').toLowerCase();
+  if (host(url.hostname) !== host(site.hostname)) return link;
+  const tags = { utm_source: platform, utm_medium: 'social', utm_campaign: 'autopost' };
+  for (const [key, value] of Object.entries(tags)) {
+    if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+  }
+  return url.toString();
+}
+
+/**
+ * The ONE optional hashtag (owner, 2026-12): the movie or show the story is
+ * about, on Instagram, Threads and TikTok only (TikTok is parked, so in
+ * practice Instagram and Threads). The site decides the name
+ * (`workTitle` in /dispatch.json, src/lib/work-title.ts, which already
+ * excludes brands like Marvel); this only spells it as a hashtag. No name, no
+ * hashtag; it is never guessed here.
+ */
+export const HASHTAG_PLATFORMS = new Set(['instagram', 'tiktok', 'threads']);
+
+export function titleHashtag(name) {
+  const parts = String(name ?? '')
+    .normalize('NFKC')
+    .replace(/['’]/g, '')
+    .replace(/&/g, ' and ')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  if (!parts.length) return null;
+  const tag = parts.map((w) => w[0].toUpperCase() + w.slice(1)).join('');
+  if (!/\p{L}/u.test(tag) || tag.length > 60) return null;
+  return `#${tag}`;
+}
+
+/** Adds the hashtag on its own line when the platform takes one and it fits. */
+export function withHashtag(text, item, platform) {
+  if (!HASHTAG_PLATFORMS.has(platform)) return text;
+  const tag = titleHashtag(item?.workTitle);
+  if (!tag || text.includes(tag)) return text;
+  const tagged = `${text}\n\n${tag}`;
+  return platformLength(platform, tagged) <= PLATFORM_LIMITS[platform] ? tagged : text;
+}
 
 /**
  * Platforms that render the link as a preview card, so the URL need not be in
  * the text (Substack Notes get theirs as Buffer's link attachment). Everywhere
- * else the URL is added at the end: X turns it into a card itself; an
- * Instagram caption shows it as plain, unclickable text (Instagram allows no
- * links in captions).
+ * else the URL is added at the end: X and LinkedIn make it a link (X builds
+ * its own card); an Instagram caption shows it as plain, unclickable text
+ * (Instagram allows no links in captions; nor does TikTok, if unparked).
  */
-const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook', 'substack']);
+const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook']);
+
+/**
+ * A platform that posts ANOTHER platform's text instead of picking its own
+ * (owner, 2026-12): LinkedIn says exactly what the Facebook Page post says,
+ * with its own tracked link. Facebook shows its link as a card, so the
+ * LinkedIn copy gets the link at the end of the text, where LinkedIn makes it
+ * clickable. The source must come earlier in ALL_PLATFORMS.
+ */
+export const SAME_TEXT_AS = { linkedin: 'facebook' };
+
+/**
+ * The shared text for `platform`, or { blocked }. `source` is the source
+ * platform's record for this story ({ text, templateId }); `sourceLink` and
+ * `link` are the two platforms' tracked links. Live, the source's template
+ * must be approved, the same rule as any other live post.
+ */
+export function sharedVariant(doc, item, platform, source, { sourceLink, live = false } = {}) {
+  const from = SAME_TEXT_AS[platform];
+  const type = contentTypeOf(item, doc);
+  if (!source?.text) return { blocked: `the ${from} post has no text to share`, type };
+  const template = (doc.templates[type] ?? []).find((t) => t.id === source.templateId);
+  if (live && template?.approved !== true) return { blocked: `the ${from} text is not from an approved template`, type };
+  const link = String(item.link ?? '');
+  let text = sourceLink ? source.text.split(sourceLink).join(link) : source.text;
+  if (link && !text.includes(link)) text = `${text}\n\n${link}`;
+  if (platformLength(platform, text) > PLATFORM_LIMITS[platform]) return { blocked: `the ${from} text is too long for ${platform}`, type };
+  return { template: template ?? { id: source.templateId }, text, type };
+}
 
 /**
  * Length limits. Bluesky counts graphemes; X weighs every link as 23
@@ -45,7 +136,7 @@ const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook', 'substack']);
  * 2,200. Facebook, Substack Notes and YouTube allow far more than any
  * announcement should use, so those limits are house limits.
  */
-export const PLATFORM_LIMITS = { bluesky: 300, threads: 500, facebook: 2000, instagram: 2200, x: 280, substack: 1500, youtube: 1500 };
+export const PLATFORM_LIMITS = { bluesky: 300, threads: 500, facebook: 2000, instagram: 2200, x: 280, substack: 1500, linkedin: 3000, tiktok: 2200, youtube: 1500 };
 const X_LINK_WEIGHT = 23;
 /** A summary trimmed shorter than this says nothing; the template is skipped instead. */
 const MIN_SUMMARY = 40;
@@ -133,7 +224,14 @@ export function itemVariables(item) {
 }
 
 function interpolate(text, vars) {
-  return text.replace(VARIABLE_RE, (_, name) => vars[name]).replace(/[ \t]+\n/g, '\n').trim();
+  let out = text.replace(VARIABLE_RE, (_, name) => vars[name]);
+  /* A template's own full stop after a value that already ends a sentence
+     ("{{title}}. Worth..." with a title ending "Drama?") would print "Drama?.".
+     The value's punctuation wins. */
+  for (const value of Object.values(vars)) {
+    if (/[.?!…]$/.test(value)) out = out.split(`${value}.`).join(value);
+  }
+  return out.replace(/[ \t]+\n/g, '\n').trim();
 }
 
 /** Shortens text at a word boundary to `max` characters, ending in an ellipsis. */
@@ -201,7 +299,7 @@ export function pickVariant(doc, item, platform, { lastUsed = null, usedNow = ne
     for (const template of ordered) {
       if (!allowed(template)) continue;
       const text = renderTemplate(template, vars, platform);
-      if (text) return { template, text, type };
+      if (text) return { template, text: withHashtag(text, item, platform), type };
     }
   }
   const missing = ['summary', 'section'].filter((v) => !vars[v]);

@@ -1,4 +1,5 @@
 ---
+import { ogImageFromItems } from '../../../lib/seo-meta.ts';
 /**
  * /feed/articles — the article-only feed.
  *
@@ -29,7 +30,7 @@ const title = pageTitle(META.feedArticles.title);
 const description = META.feedArticles.description;
 ---
 
-<FeedLayout hasSpotlightHero={true}
+<FeedLayout hasSpotlightHero={true} image={ogImageFromItems(allItems)}
   showFilters={false}
   title={title}
   description={description}

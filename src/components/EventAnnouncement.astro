@@ -11,7 +11,7 @@ import { getHubTopicKeywords } from '../lib/instagram-topic';
 import { parseVideoId } from '../lib/platforms/youtube';
 import { urlFor, getFeaturedBrandsLocal, cappedWidths, getImageDimensions } from '../lib/local-content';
 import { formatEventDateRange, formatLocation, getEventTypeLabel } from '../lib/events';
-import { buildEventDescription, buildEventTitleName, buildEventSchema } from '../lib/event-seo';
+import { buildEventDescription, buildEventPageTitleName, buildEventSchema } from '../lib/event-seo';
 import { pageTitle } from '../data/content.js';
 import logoImage from '../assets/logo-mark.webp';
 import { getImage } from 'astro:assets';
@@ -62,7 +62,7 @@ const ogImage = event.heroImage
   ? urlFor(event.heroImage).width(1200).height(630).fit('crop').auto('format').url()
   : undefined;
 const seoDescription = buildEventDescription(event);
-const seoTitle = pageTitle(buildEventTitleName(event));
+const seoTitle = pageTitle(buildEventPageTitleName(event));
 const canonicalEventUrl = event.slug?.current
   ? new URL(`/events/${event.slug.current}`, Astro.site ?? 'https://beunconventionalhq.com').href
   : undefined;

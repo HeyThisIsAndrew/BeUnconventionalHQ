@@ -335,6 +335,37 @@ test('/ethics is a real policy page, not a forward into the press kit', () => {
   assert.ok(!excluded.includes("'/ethics'"), '/ethics is a real page and belongs in the sitemap');
 });
 
+test('/media-kit is indexable and /collaborations/press-kit canonicalises to it', () => {
+  // Owner's call (2026-12): both were noindex print documents and Search
+  // Console listed them under "Excluded by noindex". /media-kit is now the
+  // one indexable sales document; the press kit points its canonical there
+  // and must not also say noindex (contradictory signals).
+  const mediaKit = fs.readFileSync(path.join(repoRoot, 'src/pages/media-kit.astro'), 'utf8');
+  const pressKit = fs.readFileSync(path.join(repoRoot, 'src/pages/collaborations/press-kit.astro'), 'utf8');
+  for (const [name, src] of [['media-kit', mediaKit], ['press-kit', pressKit]]) {
+    assert.ok(!/name="robots"[^>]*noindex/.test(src), `${name} carries noindex again`);
+    assert.ok(/<link rel="canonical" href=\{new URL\('\/media-kit', Astro\.site\)\.href\}>/.test(src), `${name} lost its canonical to /media-kit`);
+  }
+  const excluded = config.slice(config.indexOf('const excludedPaths = ['), config.indexOf('...EMPTY_ARTICLE_TOPIC_PATHS'));
+  assert.ok(!excluded.includes("'/media-kit'"), '/media-kit is indexable and belongs in the sitemap');
+  assert.ok(excluded.includes("'/collaborations/press-kit'"), 'the press kit canonicalises elsewhere and must stay out of the sitemap');
+  for (const [name, src] of [['media-kit', mediaKit], ['press-kit', pressKit]]) {
+    assert.ok(src.includes(`<meta property="og:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>`), `${name} lost its share image`);
+  }
+});
+
+test('/events/ is ONE permanent redirect to /events, never a loop', () => {
+  // Search Console: "redirect error" on /events/. Workers assets'
+  // drop-trailing-slash answered 307 (temporary). public/_redirects makes it a
+  // single 301; a rule sending /events anywhere would be a loop or a chain.
+  const rules = fs.readFileSync(path.join(repoRoot, 'public/_redirects'), 'utf8')
+    .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/));
+  assert.ok(rules.some(([from, to, code]) => from === '/events/' && to === '/events' && code === '301'), 'missing /events/ -> /events 301');
+  assert.ok(!rules.some(([from]) => from === '/events'), '/events itself must not redirect');
+  const redirectBlock = config.slice(config.indexOf('redirects: {'), config.indexOf('prefetch:'));
+  assert.ok(!/^\s*'\/events\/?':/m.test(redirectBlock), 'an astro.config redirect for /events emits both slash forms: /events -> /events would loop');
+});
+
 if (failures > 0) {
   console.error(`\nseo-routing: ${failures} failing test(s)`);
   process.exit(1);

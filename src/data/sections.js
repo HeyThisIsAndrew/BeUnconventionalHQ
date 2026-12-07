@@ -24,7 +24,7 @@ export const ARTICLE_SECTION = {
   titlePrimary: 'The',
   titleSecondary: 'Intel',
   description:
-    'Long-form reviews, analysis and on-location reporting from BE Unconventional HQ.',
+    'Long-form reviews, analysis and on-location reporting from BE Unconventional HQ, covering the craft and culture behind film, TV and games.',
 };
 
 /** Path to a single article. Never build this by hand. */
