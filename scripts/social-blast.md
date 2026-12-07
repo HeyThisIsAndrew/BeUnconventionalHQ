@@ -169,6 +169,20 @@ refreshes it daily (starting a day after you set the secret, because Threads
 refuses to refresh a token less than a day old) and keeps the refreshed token
 in its Durable Object. A failed refresh is emailed. If you set a new
 `THREADS_ACCESS_TOKEN` secret, the Worker notices and switches to it.
+The refresh runs whether or not Threads is live, so the token stays alive
+while the platform is still a preview.
+
+**The Threads app ID and app secret are not needed.** The refresh call
+takes only the token itself. They are needed once, by hand, only to turn a
+1-hour token into a 60-day one; save the 60-day (long-lived) token. If a
+1-hour token is saved by mistake, it dies before the first daily refresh
+and the failure email says so.
+
+**`META_ACCESS_TOKEN` is not this Worker's.** It is the older token the
+site's own Instagram and media kit syncs read (`sync-instagram.yml`,
+`sync-media-kit.yml`, `sync-youtube.yml`). The Worker reads only
+`IG_ACCESS_TOKEN` and `FB_PAGE_ACCESS_TOKEN`; do not rename or remove
+either side.
 
 ## Triggers
 
