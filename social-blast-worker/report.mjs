@@ -10,7 +10,7 @@ import { sendOwnerEmail } from '../src/lib/automation-email.mjs';
 
 const PLATFORM_NAMES = {
   bluesky: 'Bluesky', threads: 'Threads', facebook: 'Facebook Page', instagram: 'Instagram',
-  x: 'X', substack: 'Substack Notes', youtube: 'YouTube Community',
+  x: 'X', substack: 'Substack Notes', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube Community',
 };
 
 const STATUS_LABELS = {
@@ -32,6 +32,7 @@ export function isProblem(result) {
 
 function composeLink(platform, result, env) {
   if (platform === 'x' && result.text) return { href: `https://x.com/intent/post?text=${encodeURIComponent(result.text)}`, label: 'Open in X' };
+  if (platform === 'linkedin' && result.text) return { href: `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(result.text)}`, label: 'Open in LinkedIn' };
   if (platform === 'youtube' && env.YOUTUBE_COMMUNITY_URL) return { href: env.YOUTUBE_COMMUNITY_URL, label: 'Open YouTube Community' };
   return null;
 }

@@ -60,6 +60,7 @@ export interface DispatchArticleInput {
   image?: string;
   category?: string;
   contentType?: string;
+  tags?: string[];
   editorial?: unknown;
 }
 
@@ -73,6 +74,7 @@ export interface DispatchVideoInput {
   category?: string;
   isShort?: boolean;
   isLive?: boolean;
+  youtubeTags?: string[];
   editorial?: unknown;
 }
 
@@ -118,6 +120,8 @@ export interface DispatchEntry {
   imageSource: string | null;
   /** The newsletter's separate fields (see NewsletterCopy). */
   newsletter: NewsletterCopy;
+  /** The story's own tags (Substack or YouTube), for workTitleOf(). */
+  tags?: string[];
 }
 
 /** One manifest entry, keyed by the source URL. */
@@ -227,6 +231,7 @@ export function articleEntry(article: DispatchArticleInput, siteUrl: string): Di
     categories: [type, section(article.category)].filter(Boolean) as string[],
     imageSource: article.image ? String(article.image) : null,
     newsletter: newsletterCopy(article, 'article'),
+    tags: Array.isArray(article.tags) ? article.tags.map(String) : [],
   };
 }
 
@@ -244,6 +249,7 @@ export function videoEntry(video: DispatchVideoInput): DispatchEntry | null {
     categories: ['Video', section(video.category)].filter(Boolean) as string[],
     imageSource: video.thumbnail ? String(video.thumbnail) : null,
     newsletter: newsletterCopy(video, 'video'),
+    tags: Array.isArray(video.youtubeTags) ? video.youtubeTags.map(String) : [],
   };
 }
 
@@ -339,6 +345,10 @@ export interface DispatchJsonItem {
   alsoHtml?: string;
   /** The newsletter's separate fields and what is missing (see NewsletterCopy). */
   newsletter: NewsletterCopy;
+  /** The movie/show/game the story is about, or null (src/lib/work-title.ts).
+      The social Worker turns it into one hashtag on Instagram, TikTok and
+      Threads. Set by dispatch.json.ts, which knows the brands to exclude. */
+  workTitle?: string | null;
 }
 
 /**

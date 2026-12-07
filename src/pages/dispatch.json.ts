@@ -21,7 +21,8 @@ import {
 } from '../lib/dispatch-feed.ts';
 import { createBoxRenderer } from '../lib/dispatch-boxes.ts';
 import { topicOf, selectUpcomingEvent, eventImageSource, eventFactsLine } from '../lib/dispatch-topics.ts';
-import { getEventsLocal } from '../lib/local-content.ts';
+import { getEventsLocal, getFeaturedBrandsLocal } from '../lib/local-content.ts';
+import { workTitleOf } from '../lib/work-title.ts';
 import postTemplate from '../../email/hq-dispatch/post-template.liquid.html?raw';
 import alsoTemplate from '../../email/hq-dispatch/also-this-week.liquid.html?raw';
 import issueMarkerTemplate from '../../email/hq-dispatch/issue-marker.liquid.html?raw';
@@ -44,11 +45,19 @@ export async function GET(context: { site?: URL | string }) {
     editorNote: editorNoteTemplate,
   });
 
+  /* Names that must never become the hashtag: brands (every Featured hub),
+     events, and our own name. See src/lib/work-title.ts. */
+  const notAWork = {
+    brands: [...getFeaturedBrandsLocal().map((b: any) => b.title), site.name, 'be unconventional'].filter(Boolean),
+    events: getEventsLocal().map((e: any) => e.title).filter(Boolean),
+  };
+
   const items = [];
   for (const entry of entries) {
     const imageUrl = dispatchImageUrl(entry, images, siteUrl);
     items.push({
       ...dispatchJsonItem(entry, imageUrl),
+      workTitle: workTitleOf(entry.title, entry.tags, notAWork),
       topic: topicOf(entry.categories),
       ...(await renderer.boxes(dispatchKitPost(entry, imageUrl))),
     });
