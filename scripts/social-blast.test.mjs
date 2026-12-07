@@ -23,7 +23,7 @@ import {
   PLATFORM_LIMITS, ALL_PLATFORMS, trackedLink, titleHashtag, withHashtag, HASHTAG_PLATFORMS,
 } from '../social-blast-worker/copy-engine.mjs';
 import { runBlast, runAndReport, validateFeed, livePlatforms, MAX_ATTEMPTS } from '../social-blast-worker/blast.mjs';
-import { blueskyFacets, postBluesky, postThreads, postFacebook, postInstagram, postBuffer, postX, postSubstack, postTiktok, PostError, scrub } from '../social-blast-worker/platforms.mjs';
+import { blueskyFacets, postBluesky, postThreads, postFacebook, postInstagram, postBuffer, postX, postSubstack, postLinkedin, PostError, scrub } from '../social-blast-worker/platforms.mjs';
 import { buildReport } from '../social-blast-worker/report.mjs';
 
 const TEMPLATES = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
@@ -64,7 +64,7 @@ const SECRETS = {
   FB_PAGE_ID: '99', FB_PAGE_ACCESS_TOKEN: 'fb-token-abcdef',
   IG_USER_ID: '77', IG_ACCESS_TOKEN: 'ig-token-abcdef',
   BUFFER_API_KEY: 'buffer-key-abcdef', BUFFER_X_CHANNEL_ID: 'chan-x', BUFFER_SUBSTACK_CHANNEL_ID: 'chan-substack',
-  BUFFER_TIKTOK_CHANNEL_ID: 'chan-tiktok',
+  BUFFER_LINKEDIN_CHANNEL_ID: 'chan-linkedin',
 };
 
 /** Fake publishers that record every call. `fail` maps platform -> error to throw. */
@@ -75,7 +75,7 @@ function fakePublishers(fail = {}) {
     if (fail[platform]) throw fail[platform]();
     return { id: `${platform}-1`, url: `https://${platform}.example/post/1` };
   };
-  return { calls, publishers: Object.fromEntries(['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'tiktok'].map((p) => [p, make(p)])) };
+  return { calls, publishers: Object.fromEntries(['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'linkedin'].map((p) => [p, make(p)])) };
 }
 
 async function seededStore(items = []) {
@@ -231,7 +231,7 @@ test('dry run by default: previews for live platforms, drafts for X and YouTube,
   assert.equal(calls.length, 0);
   const r = result.entries[0].results;
   for (const p of ['bluesky', 'threads', 'facebook', 'instagram']) assert.equal(r[p].status, 'previewed', p);
-  for (const p of ['x', 'substack', 'tiktok', 'youtube']) assert.equal(r[p].status, 'drafted', p);
+  for (const p of ['x', 'substack', 'linkedin', 'youtube']) assert.equal(r[p].status, 'drafted', p);
   // A preview is final: a later live switch does not post this old story.
   const live = await runBlast(deps({ store, items: [item()], env: { ...SECRETS, LIVE_PLATFORMS: 'bluesky' }, templates: approved(), publishers }));
   assert.equal(live.action, 'nothing-new');
@@ -585,7 +585,7 @@ test('Buffer: X sends no metadata; a Substack Note carries the story as a link c
   assert.equal(JSON.parse(bare.requests[0].init.body).variables.input.metadata.substack.linkAttachment.description, undefined);
 });
 
-// ─── Link tracking, the title hashtag, TikTok (2026-12) ──────────────────
+// ─── Link tracking, the title hashtag, LinkedIn (2026-12) ──────────────────
 
 test('UTM: site links name the platform; YouTube links and existing tags are left alone', () => {
   const site = 'https://beunconventionalhq.com';
@@ -601,26 +601,26 @@ test('UTM: site links name the platform; YouTube links and existing tags are lef
 test('UTM: every platform posts its own tagged link, in the card and in the text', async () => {
   const store = await seededStore();
   const { calls, publishers } = fakePublishers();
-  const env = { ...SECRETS, SITE_URL: 'https://beunconventionalhq.com', LIVE_PLATFORMS: 'bluesky,threads,facebook,instagram,x,substack,tiktok' };
+  const env = { ...SECRETS, SITE_URL: 'https://beunconventionalhq.com', LIVE_PLATFORMS: 'bluesky,threads,facebook,instagram,x,substack,linkedin' };
   await runBlast(deps({ store, items: [item()], env, templates: approved(), publishers }));
   assert.equal(calls.length, 7);
   for (const c of calls) {
     assert.equal(c.link, `${item().link}?utm_source=${c.platform}&utm_medium=social&utm_campaign=autopost`, c.platform);
-    if (['instagram', 'x', 'tiktok'].includes(c.platform)) assert.ok(c.text.includes(c.link), `${c.platform} text carries the tagged link`);
+    if (['instagram', 'x', 'linkedin'].includes(c.platform)) assert.ok(c.text.includes(c.link), `${c.platform} text carries the tagged link`);
   }
 });
 
-test('hashtag: one, from the work title, on Instagram, TikTok and Threads only', async () => {
+test('hashtag: one, from the work title, on Instagram and Threads only (TikTok is posted by hand)', async () => {
   assert.equal(titleHashtag('Coyote Vs Acme'), '#CoyoteVsAcme');
   assert.equal(titleHashtag('avengers doomsday'), '#AvengersDoomsday');
   assert.equal(titleHashtag("Ocean's Eleven"), '#OceansEleven');
   assert.equal(titleHashtag(''), null);
   assert.equal(titleHashtag(null), null);
-  assert.deepEqual([...HASHTAG_PLATFORMS].sort(), ['instagram', 'threads', 'tiktok']);
+  assert.deepEqual([...HASHTAG_PLATFORMS].sort(), ['instagram', 'threads']);
 
   const store = await seededStore();
   const { calls, publishers } = fakePublishers();
-  const env = { ...SECRETS, LIVE_PLATFORMS: 'bluesky,threads,facebook,instagram,x,substack,tiktok' };
+  const env = { ...SECRETS, LIVE_PLATFORMS: 'bluesky,threads,facebook,instagram,x,substack,linkedin' };
   await runBlast(deps({ store, items: [item({ workTitle: 'Godzilla Minus Zero' })], env, templates: approved(), publishers }));
   for (const c of calls) {
     const tagged = c.text.includes('#GodzillaMinusZero');
@@ -636,24 +636,40 @@ test('hashtag: none without a work title, and never past the limit', () => {
   assert.equal(withHashtag(full, item({ workTitle: 'Dune' }), 'threads'), full, 'does not fit, left off');
 });
 
-test('TikTok via Buffer: a photo post of the dispatch image, titled, on its own channel', async () => {
-  const success = { body: { data: { createPost: { __typename: 'PostActionSuccess', post: { id: 't1' } } } } };
+test('LinkedIn via Buffer: a text post on its own channel, link in the text, no metadata', async () => {
+  const success = { body: { data: { createPost: { __typename: 'PostActionSuccess', post: { id: 'l1' } } } } };
   const t = scriptedFetch([success]);
-  const posted = await postTiktok({ item: item({ title: 'T'.repeat(120) }), text: 'caption', env: SECRETS, fetchImpl: t.fetchImpl });
+  const posted = await postLinkedin({ item: item(), text: 'post text https://example.com', env: SECRETS, fetchImpl: t.fetchImpl });
   assert.equal(posted.via, 'buffer');
   const input = JSON.parse(t.requests[0].init.body).variables.input;
-  assert.equal(input.channelId, 'chan-tiktok');
-  assert.deepEqual(input.assets, [{ image: { url: item().imageUrl } }]);
-  assert.equal(input.metadata.tiktok.title.length, 90);
-  await assert.rejects(postTiktok({ item: item({ imageUrl: '' }), text: 'c', env: SECRETS, fetchImpl: t.fetchImpl }), /no image/);
+  assert.equal(input.channelId, 'chan-linkedin');
+  assert.equal(input.text, 'post text https://example.com');
+  assert.deepEqual(input.assets, []);
+  assert.equal(input.metadata, undefined);
 });
 
-test('TikTok is off until the owner names it: a draft, never a post', async () => {
+test('LinkedIn is off until the owner names it: a draft, never a post', async () => {
   const store = await seededStore();
   const { calls, publishers } = fakePublishers();
   const result = await runBlast(deps({ store, items: [item()], env: { ...SECRETS, LIVE_PLATFORMS: 'bluesky' }, templates: approved(), publishers }));
   assert.deepEqual(calls.map((c) => c.platform), ['bluesky']);
-  assert.equal(result.entries[0].results.tiktok.status, 'drafted');
+  assert.equal(result.entries[0].results.linkedin.status, 'drafted');
   const wrangler = readFileSync(new URL('../social-blast-worker/wrangler.jsonc', import.meta.url), 'utf8');
   assert.match(wrangler, /"LIVE_PLATFORMS": "bluesky",/, 'only the owner switches platforms on');
+  assert.doesNotMatch(wrangler, /TIKTOK/, 'TikTok is posted by hand, not by the Worker');
+});
+
+test('LinkedIn has its own templates, and none is approved until the owner ticks it', () => {
+  const doc = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
+  for (const [type, list] of Object.entries(doc.templates)) {
+    const li = list.filter((t) => t.platforms?.includes('linkedin') && !t.retired);
+    assert.ok(li.length >= 3, `${type}: LinkedIn templates`);
+    for (const t of li) assert.notEqual(t.approved, true, `${t.id}: approval is the owner's`);
+  }
+});
+
+test('LinkedIn named live with no approved template is blocked, not posted with generic copy', async () => {
+  const doc = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
+  const picked = pickVariant(doc, item(), 'linkedin', { live: true });
+  assert.match(picked.blocked ?? '', /no approved .* template for linkedin/);
 });

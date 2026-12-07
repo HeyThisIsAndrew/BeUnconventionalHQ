@@ -25,10 +25,10 @@
  * post since 2026 and Substack has no public posting API; Buffer is an
  * official partner of both). YouTube Community has no posting API at all.
  */
-export const LIVE_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'tiktok'];
+export const LIVE_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'linkedin'];
 /** Platforms whose text is emailed as a ready-to-post DRAFT while they are not live. */
-export const DRAFT_PLATFORMS = ['x', 'substack', 'tiktok', 'youtube'];
-export const ALL_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'tiktok', 'youtube'];
+export const DRAFT_PLATFORMS = ['x', 'substack', 'linkedin', 'youtube'];
+export const ALL_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'linkedin', 'youtube'];
 
 /**
  * Link tracking (owner, 2026-12): every link to OUR site carries
@@ -54,12 +54,12 @@ export function trackedLink(link, platform, siteUrl) {
 
 /**
  * The ONE optional hashtag (owner, 2026-12): the movie or show the story is
- * about, on Instagram, TikTok and Threads only. The site decides the name
+ * about, on Instagram and Threads only (TikTok is posted by hand, owner 2026-12). The site decides the name
  * (`workTitle` in /dispatch.json, src/lib/work-title.ts, which already
  * excludes brands like Marvel); this only spells it as a hashtag. No name, no
  * hashtag; it is never guessed here.
  */
-export const HASHTAG_PLATFORMS = new Set(['instagram', 'tiktok', 'threads']);
+export const HASHTAG_PLATFORMS = new Set(['instagram', 'threads']);
 
 export function titleHashtag(name) {
   const parts = String(name ?? '')
@@ -86,9 +86,9 @@ export function withHashtag(text, item, platform) {
 /**
  * Platforms that render the link as a preview card, so the URL need not be in
  * the text (Substack Notes get theirs as Buffer's link attachment). Everywhere
- * else the URL is added at the end: X turns it into a card itself; an
- * Instagram or TikTok caption shows it as plain, unclickable text (neither
- * allows links in captions).
+ * else the URL is added at the end: X and LinkedIn make it a link (X builds
+ * its own card); an Instagram caption shows it as plain, unclickable text
+ * (Instagram allows no links in captions).
  */
 const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook', 'substack']);
 
@@ -98,7 +98,7 @@ const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook', 'substack']);
  * 2,200. Facebook, Substack Notes and YouTube allow far more than any
  * announcement should use, so those limits are house limits.
  */
-export const PLATFORM_LIMITS = { bluesky: 300, threads: 500, facebook: 2000, instagram: 2200, x: 280, substack: 1500, tiktok: 2200, youtube: 1500 };
+export const PLATFORM_LIMITS = { bluesky: 300, threads: 500, facebook: 2000, instagram: 2200, x: 280, substack: 1500, linkedin: 3000, youtube: 1500 };
 const X_LINK_WEIGHT = 23;
 /** A summary trimmed shorter than this says nothing; the template is skipped instead. */
 const MIN_SUMMARY = 40;

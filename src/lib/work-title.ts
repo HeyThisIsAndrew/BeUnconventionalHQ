@@ -1,8 +1,8 @@
 /**
  * The movie, show or game a story is about, for the ONE optional hashtag the
- * social Worker adds on Instagram, TikTok and Threads (owner's request,
- * 2026-12: "an optional hashtag for the movie or show name ... no brand
- * hashtags like #Marvel").
+ * social Worker adds on Instagram and Threads (owner's request, 2026-12:
+ * "an optional hashtag for the movie or show name ... no brand hashtags
+ * like #Marvel"; TikTok was in that list, and is now posted by hand).
  *
  * ─── CONSERVATIVE BY DESIGN ──────────────────────────────────────────────
  * A story's tags mix the work ("Godzilla Minus Zero") with studios, people,
