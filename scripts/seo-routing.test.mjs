@@ -349,6 +349,9 @@ test('/media-kit is indexable and /collaborations/press-kit canonicalises to it'
   const excluded = config.slice(config.indexOf('const excludedPaths = ['), config.indexOf('...EMPTY_ARTICLE_TOPIC_PATHS'));
   assert.ok(!excluded.includes("'/media-kit'"), '/media-kit is indexable and belongs in the sitemap');
   assert.ok(excluded.includes("'/collaborations/press-kit'"), 'the press kit canonicalises elsewhere and must stay out of the sitemap');
+  for (const [name, src] of [['media-kit', mediaKit], ['press-kit', pressKit]]) {
+    assert.ok(src.includes(`<meta property="og:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>`), `${name} lost its share image`);
+  }
 });
 
 test('/events/ is ONE permanent redirect to /events, never a loop', () => {

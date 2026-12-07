@@ -105,12 +105,18 @@ minutes, so it applies from the next run. No code change.
 - `"platforms": ["youtube"]` limits a template to some platforms. A platform
   with templates of its own uses only those (that is how YouTube gets
   question-style posts).
-- **LinkedIn (2026-12)** has its own set, six per content type
-  (`claude-<type>-li-01` to `-06`), written in a plainer, professional
-  register. **None is approved yet.** Until the owner approves some,
-  LinkedIn is a draft in the report email (with an "Open in LinkedIn"
-  link), and naming it in `LIVE_PLATFORMS` would only block it, never post
-  generic copy. The link is appended to the text, as on X.
+- **LinkedIn (2026-12) has no templates of its own.** It posts exactly the
+  Facebook Page text for the same story (`SAME_TEXT_AS` in
+  `copy-engine.mjs`), with the link at the end tagged `utm_source=linkedin`
+  (Facebook shows its link as a card, so its text has none). Live, it follows
+  the Facebook template's approval: if Facebook's text is from an unapproved
+  template, or Facebook was blocked, LinkedIn is blocked and reported. Until
+  `linkedin` is in `LIVE_PLATFORMS` it is a draft in the report email with an
+  "Open in LinkedIn" link.
+- **Substack Notes carry the link in the text** (2026-12), as well as the
+  link card. A template that writes `{{url}}` itself is never given a second.
+- A template's full stop straight after a value that already ends a sentence
+  is dropped ("Drama?." becomes "Drama?").
 - `"retired": true` stops using a template without deleting it.
 - Rotation: never the template used last time on the same platform for the
   same content type, and different templates across platforms for one story.

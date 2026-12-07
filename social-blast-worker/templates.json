@@ -1,5 +1,5 @@
 {
-  "_readme": "Post wording for the social distribution engine (issue #281). Edit freely: this file is the whole copy engine's vocabulary. Variables: {{title}} {{summary}} {{section}} {{type}} {{url}}. A template only goes LIVE once \"approved\" is true; unapproved ones appear in dry-run previews only. Add \"platforms\": [\"youtube\"] (or bluesky, threads, facebook, x, substack, linkedin) to limit a template to some platforms; a platform with templates of its own uses only those. Set \"retired\": true to stop using one without deleting it. Card platforms (Bluesky, Threads, Facebook) show the link as a preview card, so {{url}} is optional there; X, LinkedIn and YouTube posts get the link appended when a template leaves it out. Full notes: scripts/social-blast.md.",
+  "_readme": "Post wording for the social distribution engine (issue #281). Edit freely: this file is the whole copy engine's vocabulary. Variables: {{title}} {{summary}} {{section}} {{type}} {{url}}. A template only goes LIVE once \"approved\" is true; unapproved ones appear in dry-run previews only. Add \"platforms\": [\"youtube\"] (or bluesky, threads, facebook, x, substack) to limit a template to some platforms; a platform with templates of its own uses only those. Set \"retired\": true to stop using one without deleting it. Card platforms (Bluesky, Threads, Facebook) show the link as a preview card, so {{url}} is optional there; X, Substack and YouTube posts get the link appended when a template leaves it out. LinkedIn has no templates: it posts the Facebook text with its own link. Full notes: scripts/social-blast.md.",
   "version": 1,
   "typeMap": {
     "Review": "review",
@@ -43,13 +43,7 @@
       { "id": "claude-review-yt-08", "approved": true, "approvedOn": "2026-11-07", "text": "Comments are open on our latest review, {{title}}. Tell us what you thought before you read ours, then tell us if it changed anything. {{url}}\nDid our review change your mind at all?", "platforms": ["youtube"] },
       { "id": "gpt-review-yt-06", "approved": true, "approvedOn": "2026-11-07", "text": "Before anyone asks for a score out of ten, there's a full review to read. Numbers can be convenient, but they rarely explain what someone noticed, questioned or considered along the way. That conversation deserves a little room.\n\n{{title}}\n\n{{url}}\n\nWould you rather see a numerical score or a written conclusion?", "platforms": ["youtube"] },
       { "id": "muse-review-yt-05", "approved": true, "approvedOn": "2026-11-07", "text": "What did you make of {{title}}? We finished it, sat with it for a bit, and then wrote down what worked, what didn't, and what we would tell a friend before they watch it. {{url}}\nWould you tell a friend to watch it, wait, or skip it?", "platforms": ["youtube"] },
-      { "id": "muse-review-yt-07", "approved": true, "approvedOn": "2026-11-07", "text": "Our take on {{title}} is up. {{summary}} We break down what landed, what missed, and why we felt the way we did by the end. {{url}}\nDid it land for you, or did it miss for you?", "platforms": ["youtube"] },
-      { "id": "claude-review-li-01", "approved": false, "text": "New review on BE Unconventional HQ: {{title}}\n\n{{summary}}", "platforms": ["linkedin"] },
-      { "id": "claude-review-li-02", "approved": false, "text": "{{title}}\n\nOur full review covers what works, what doesn't, and who it's for.", "platforms": ["linkedin"] },
-      { "id": "claude-review-li-03", "approved": false, "text": "We reviewed it so you can decide where your next two hours go. {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-review-li-04", "approved": false, "text": "{{title}}\n\n{{summary}}\n\nThe full review is on the HQ.", "platforms": ["linkedin"] },
-      { "id": "claude-review-li-05", "approved": false, "text": "A new {{section}} review from the HQ desk: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-review-li-06", "approved": false, "text": "Worth your time? Our take on {{title}}", "platforms": ["linkedin"] }
+      { "id": "muse-review-yt-07", "approved": true, "approvedOn": "2026-11-07", "text": "Our take on {{title}} is up. {{summary}} We break down what landed, what missed, and why we felt the way we did by the end. {{url}}\nDid it land for you, or did it miss for you?", "platforms": ["youtube"] }
     ],
     "analysis": [
       { "id": "analysis-01", "approved": false, "text": "New deep dive: {{title}}", "retired": true },
@@ -81,13 +75,7 @@
       { "id": "argon-analysis-yt-01", "approved": true, "approvedOn": "2026-11-07", "text": "{{title}} gives us a lot to chew on once the dust settles. Most conversations stop at whether something was good or bad, but the more interesting question is why certain choices were made in the first place. In our new breakdown, we look at the structure, the context, and what this actually points to going forward.\n\nRead the full analysis: {{url}}\n\nDo you buy this argument, or do you read the situation differently? Pick a side in the comments. #NerdCulture", "platforms": ["youtube"] },
       { "id": "argon-analysis-yt-03", "approved": true, "approvedOn": "2026-11-07", "text": "We just published a new analysis piece: {{title}}.\n\nFirst reactions are usually the loudest, not the sharpest. We wanted to take a beat, look at the evidence, and trace the actual argument being made here. Whether you're looking at the craft or the wider ripple effects, there is plenty hiding in plain sight.\n\nFull breakdown: {{url}}\n\nWhat's one detail people usually overlook in discussions like this? Drop your pick below. #NerdCulture", "platforms": ["youtube"] },
       { "id": "muse-analysis-yt-04", "approved": true, "approvedOn": "2026-11-07", "text": "Agree or argue with us on {{title}}. We lay out our case, we show our work, and we leave room for a different reading. {{url}}\nDo you agree with our reading, or do you read it another way?", "platforms": ["youtube"] },
-      { "id": "muse-analysis-yt-08", "approved": true, "approvedOn": "2026-11-07", "text": "Tell us what we missed in {{title}}. We covered the main threads, the key moments, and the parts that felt most important to us. {{url}}\nWhat thread should we've covered more?", "platforms": ["youtube"] },
-      { "id": "claude-analysis-li-01", "approved": false, "text": "New analysis on BE Unconventional HQ: {{title}}\n\n{{summary}}", "platforms": ["linkedin"] },
-      { "id": "claude-analysis-li-02", "approved": false, "text": "{{title}}\n\nA closer look at what this means for the industry and its audience.", "platforms": ["linkedin"] },
-      { "id": "claude-analysis-li-03", "approved": false, "text": "Behind the headlines: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-analysis-li-04", "approved": false, "text": "{{title}}\n\n{{summary}}\n\nThe full breakdown is on the HQ.", "platforms": ["linkedin"] },
-      { "id": "claude-analysis-li-05", "approved": false, "text": "A new {{section}} analysis from the HQ desk: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-analysis-li-06", "approved": false, "text": "What the numbers and the decisions behind them tell us: {{title}}", "platforms": ["linkedin"] }
+      { "id": "muse-analysis-yt-08", "approved": true, "approvedOn": "2026-11-07", "text": "Tell us what we missed in {{title}}. We covered the main threads, the key moments, and the parts that felt most important to us. {{url}}\nWhat thread should we've covered more?", "platforms": ["youtube"] }
     ],
     "news": [
       { "id": "news-01", "approved": false, "text": "News: {{title}}", "retired": true },
@@ -119,13 +107,7 @@
       { "id": "gpt-news-yt-01", "approved": true, "approvedOn": "2026-11-07", "text": "{{title}}\n\nEntertainment news rarely arrives at a convenient moment. There's always another announcement, report or rumour competing for space in an already crowded feed. This one has its own article, so you can read the details without having to piece together six separate posts.\n\n{{url}}\n\nWhich entertainment news do you follow most closely: new projects or existing franchises?", "platforms": ["youtube"] },
       { "id": "gpt-news-yt-02", "approved": true, "approvedOn": "2026-11-07", "text": "Headlines can travel an impressive distance before anyone stops to examine the details. That's particularly true in entertainment, where speculation and reporting frequently end up sitting next to each other. The latest article gives the subject some room.\n\n{{title}}\n\n{{url}}\n\nWhen a new report appears, do you read the full article or follow the headline first?", "platforms": ["youtube"] },
       { "id": "muse-news-yt-06", "approved": true, "approvedOn": "2026-11-07", "text": "Got a minute? {{title}} is the latest update, and we kept it short and clear. {{url}}\nWhat do you think happens next, a quick follow up, a long wait, or something else?", "platforms": ["youtube"] },
-      { "id": "muse-news-yt-07", "approved": true, "approvedOn": "2026-11-07", "text": "Tell us your reaction to {{title}}. We have the news, the context, and a few notes on why it matters. {{url}}\nWhat's your first reaction, good news, bad news, or mixed?", "platforms": ["youtube"] },
-      { "id": "claude-news-li-01", "approved": false, "text": "News from BE Unconventional HQ: {{title}}\n\n{{summary}}", "platforms": ["linkedin"] },
-      { "id": "claude-news-li-02", "approved": false, "text": "{{title}}\n\nHere's what happened and why it matters.", "platforms": ["linkedin"] },
-      { "id": "claude-news-li-03", "approved": false, "text": "The latest in {{section}}: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-news-li-04", "approved": false, "text": "{{title}}\n\n{{summary}}\n\nThe full story is on the HQ.", "platforms": ["linkedin"] },
-      { "id": "claude-news-li-05", "approved": false, "text": "Today on the HQ news desk: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-news-li-06", "approved": false, "text": "A quick update for anyone following {{section}}: {{title}}", "platforms": ["linkedin"] }
+      { "id": "muse-news-yt-07", "approved": true, "approvedOn": "2026-11-07", "text": "Tell us your reaction to {{title}}. We have the news, the context, and a few notes on why it matters. {{url}}\nWhat's your first reaction, good news, bad news, or mixed?", "platforms": ["youtube"] }
     ],
     "event": [
       { "id": "event-01", "approved": false, "text": "Event coverage: {{title}}", "retired": true },
@@ -156,13 +138,7 @@
       { "id": "claude-event-yt-03", "approved": true, "approvedOn": "2026-11-07", "text": "Events bring fans together, so let's do the same in the comments. Our latest: {{title}} {{url}}\nWhich fan event is at the top of your wish list?", "platforms": ["youtube"] },
       { "id": "claude-event-yt-04", "approved": true, "approvedOn": "2026-11-07", "text": "Keeping track of fan events is a job, and we're happy to do it. Here's the latest: {{title}} {{url}}\nWhat's the next fan event you're excited about?", "platforms": ["youtube"] },
       { "id": "claude-event-yt-07", "approved": true, "approvedOn": "2026-11-07", "text": "Fandom is better in a crowd. Our latest from the events world: {{title}}. Read up, then tell us in the comments. #NerdCulture {{url}}\nWho would you bring with you?", "platforms": ["youtube"] },
-      { "id": "claude-event-yt-08", "approved": true, "approvedOn": "2026-11-07", "text": "Whatever stage it's at, before or after, our events coverage has it. {{title}} Share yours below. {{url}}\nWhat would make you travel for a fan event?", "platforms": ["youtube"] },
-      { "id": "claude-event-li-01", "approved": false, "text": "Event coverage from BE Unconventional HQ: {{title}}\n\n{{summary}}", "platforms": ["linkedin"] },
-      { "id": "claude-event-li-02", "approved": false, "text": "{{title}}\n\nDates, details and our coverage, all in one place.", "platforms": ["linkedin"] },
-      { "id": "claude-event-li-03", "approved": false, "text": "Planning to attend? Start here: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-event-li-04", "approved": false, "text": "{{title}}\n\n{{summary}}\n\nThe full guide is on the HQ.", "platforms": ["linkedin"] },
-      { "id": "claude-event-li-05", "approved": false, "text": "On the HQ events calendar: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-event-li-06", "approved": false, "text": "Our coverage from the floor: {{title}}", "platforms": ["linkedin"] }
+      { "id": "claude-event-yt-08", "approved": true, "approvedOn": "2026-11-07", "text": "Whatever stage it's at, before or after, our events coverage has it. {{title}} Share yours below. {{url}}\nWhat would make you travel for a fan event?", "platforms": ["youtube"] }
     ],
     "video": [
       { "id": "video-01", "approved": false, "text": "New video: {{title}}", "retired": true },
@@ -197,13 +173,7 @@
       { "id": "gpt-video-yt-05", "approved": true, "approvedOn": "2026-11-07", "text": "If you're here for conversations about films, television, games and the culture around them, there's another video available on the channel. No elaborate instructions necessary. Just a new upload and a place to discuss it.\n\n{{title}}\n\n{{url}}\n\nWhich topic would you choose for your next watch: film, television, games or events?", "platforms": ["youtube"] },
       { "id": "argon-video-yt-05", "approved": true, "approvedOn": "2026-11-07", "text": "Watch our latest video: {{title}}.\n\nWhether you listen in the background while working or sit down to watch every frame, we built this episode to give you something substantive to chew on. Take a look and join us in the comment section to compare notes.\n\nVideo link: {{url}}\n\nWhat topic in Film, TV, or Games should we tackle in a future video? Drop one suggestion below! #NerdCulture", "platforms": ["youtube"] },
       { "id": "argon-video-yt-08", "approved": true, "approvedOn": "2026-11-07", "text": "If you missed today's upload, {{title}} is now live.\n\n{{summary}}\n\nWe put our cards on the table in this {{section}} video, and the comment section is already open for debate. Come tell us if we nailed it or missed a key detail.\n\nWatch the video: {{url}}\n\nWhat was your single favourite moment or point in this episode? #NerdCulture", "platforms": ["youtube"] },
-      { "id": "muse-video-yt-07", "approved": true, "approvedOn": "2026-11-07", "text": "Our new video on {{title}} is live. {{summary}} We walk through it step by step, and we keep the focus on what matters to fans. {{url}}\nWhat do you want us to cover in the next video?", "platforms": ["youtube"] },
-      { "id": "claude-video-li-01", "approved": false, "text": "New video from BE Unconventional HQ: {{title}}\n\n{{summary}}", "platforms": ["linkedin"] },
-      { "id": "claude-video-li-02", "approved": false, "text": "{{title}}\n\nThe full video is up now.", "platforms": ["linkedin"] },
-      { "id": "claude-video-li-03", "approved": false, "text": "Now streaming on the HQ: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-video-li-04", "approved": false, "text": "{{title}}\n\n{{summary}}\n\nWatch the full video on the HQ.", "platforms": ["linkedin"] },
-      { "id": "claude-video-li-05", "approved": false, "text": "A new {{section}} video from the HQ: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-video-li-06", "approved": false, "text": "If you have a few minutes today, this one is worth it: {{title}}", "platforms": ["linkedin"] }
+      { "id": "muse-video-yt-07", "approved": true, "approvedOn": "2026-11-07", "text": "Our new video on {{title}} is live. {{summary}} We walk through it step by step, and we keep the focus on what matters to fans. {{url}}\nWhat do you want us to cover in the next video?", "platforms": ["youtube"] }
     ],
     "story": [
       { "id": "story-01", "approved": false, "text": "New on the HQ: {{title}}", "retired": true },
@@ -238,13 +208,7 @@
       { "id": "gpt-story-yt-04", "approved": true, "approvedOn": "2026-11-07", "text": "One of the pleasures of running an independent entertainment publication is having room for subjects that don't always fit a predictable publishing schedule. When something deserves an article, it can have one. Here's the latest addition.\n\n{{title}}\n\n{{url}}\n\nWhat draws you toward a feature article first: its headline or its subject?", "platforms": ["youtube"] },
       { "id": "gpt-story-yt-06", "approved": true, "approvedOn": "2026-11-07", "text": "Between the videos and the everyday noise of social media, I also keep the written side of BE Unconventional HQ moving. The latest article has its own place on the site, complete with the headline and the story itself.\n\n{{title}}\n\n{{url}}\n\nFor entertainment coverage, do you prefer discovering new subjects or revisiting familiar ones?", "platforms": ["youtube"] },
       { "id": "gpt-story-yt-08", "approved": true, "approvedOn": "2026-11-07", "text": "If you've been following BE Unconventional HQ primarily through YouTube, there's also an entire publication waiting beyond the video page. Films, television, games, events and the stories around them all have a place there.\n\nLatest article: {{title}}\n\n{{url}}\n\nWhat kind of written coverage would you explore first: interviews, features or commentary?", "platforms": ["youtube"] },
-      { "id": "muse-story-yt-06", "approved": true, "approvedOn": "2026-11-07", "text": "Our latest story, {{title}}, is live. {{summary}} We keep it clear, we keep it fan first, and we want your take on it. {{url}}\nWhat's your take on it?", "platforms": ["youtube"] },
-      { "id": "claude-story-li-01", "approved": false, "text": "New on BE Unconventional HQ: {{title}}\n\n{{summary}}", "platforms": ["linkedin"] },
-      { "id": "claude-story-li-02", "approved": false, "text": "{{title}}\n\nThe full story is on the HQ.", "platforms": ["linkedin"] },
-      { "id": "claude-story-li-03", "approved": false, "text": "Fresh from the HQ: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-story-li-04", "approved": false, "text": "{{title}}\n\n{{summary}}\n\nRead it on the HQ.", "platforms": ["linkedin"] },
-      { "id": "claude-story-li-05", "approved": false, "text": "A new {{section}} read from the HQ: {{title}}", "platforms": ["linkedin"] },
-      { "id": "claude-story-li-06", "approved": false, "text": "Worth a read this week: {{title}}", "platforms": ["linkedin"] }
+      { "id": "muse-story-yt-06", "approved": true, "approvedOn": "2026-11-07", "text": "Our latest story, {{title}}, is live. {{summary}} We keep it clear, we keep it fan first, and we want your take on it. {{url}}\nWhat's your take on it?", "platforms": ["youtube"] }
     ]
   }
 }

@@ -100,7 +100,35 @@ export function withHashtag(text, item, platform) {
  * its own card); an Instagram caption shows it as plain, unclickable text
  * (Instagram allows no links in captions; nor does TikTok, if unparked).
  */
-const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook', 'substack']);
+const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook']);
+
+/**
+ * A platform that posts ANOTHER platform's text instead of picking its own
+ * (owner, 2026-12): LinkedIn says exactly what the Facebook Page post says,
+ * with its own tracked link. Facebook shows its link as a card, so the
+ * LinkedIn copy gets the link at the end of the text, where LinkedIn makes it
+ * clickable. The source must come earlier in ALL_PLATFORMS.
+ */
+export const SAME_TEXT_AS = { linkedin: 'facebook' };
+
+/**
+ * The shared text for `platform`, or { blocked }. `source` is the source
+ * platform's record for this story ({ text, templateId }); `sourceLink` and
+ * `link` are the two platforms' tracked links. Live, the source's template
+ * must be approved, the same rule as any other live post.
+ */
+export function sharedVariant(doc, item, platform, source, { sourceLink, live = false } = {}) {
+  const from = SAME_TEXT_AS[platform];
+  const type = contentTypeOf(item, doc);
+  if (!source?.text) return { blocked: `the ${from} post has no text to share`, type };
+  const template = (doc.templates[type] ?? []).find((t) => t.id === source.templateId);
+  if (live && template?.approved !== true) return { blocked: `the ${from} text is not from an approved template`, type };
+  const link = String(item.link ?? '');
+  let text = sourceLink ? source.text.split(sourceLink).join(link) : source.text;
+  if (link && !text.includes(link)) text = `${text}\n\n${link}`;
+  if (platformLength(platform, text) > PLATFORM_LIMITS[platform]) return { blocked: `the ${from} text is too long for ${platform}`, type };
+  return { template: template ?? { id: source.templateId }, text, type };
+}
 
 /**
  * Length limits. Bluesky counts graphemes; X weighs every link as 23
@@ -196,7 +224,14 @@ export function itemVariables(item) {
 }
 
 function interpolate(text, vars) {
-  return text.replace(VARIABLE_RE, (_, name) => vars[name]).replace(/[ \t]+\n/g, '\n').trim();
+  let out = text.replace(VARIABLE_RE, (_, name) => vars[name]);
+  /* A template's own full stop after a value that already ends a sentence
+     ("{{title}}. Worth..." with a title ending "Drama?") would print "Drama?.".
+     The value's punctuation wins. */
+  for (const value of Object.values(vars)) {
+    if (/[.?!…]$/.test(value)) out = out.split(`${value}.`).join(value);
+  }
+  return out.replace(/[ \t]+\n/g, '\n').trim();
 }
 
 /** Shortens text at a word boundary to `max` characters, ending in an ellipsis. */

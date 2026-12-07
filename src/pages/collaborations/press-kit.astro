@@ -42,6 +42,13 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
          indexable sales document. No noindex: Google reads noindex plus a
          cross-page canonical as contradictory signals. -->
     <link rel="canonical" href={new URL('/media-kit', Astro.site).href}>
+    <!-- The same share card as /media-kit (owner, 2026-12): it had none. -->
+    <meta property="og:title" content="BE Unconventional HQ - Digital Press Kit">
+    <meta property="og:description" content="The BE Unconventional HQ press kit: who we are, what we cover across film, TV, games and events, our editorial standards and press contact details.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content={new URL('/media-kit', Astro.site).href}>
+    <meta property="og:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>
+    <meta name="twitter:card" content="summary_large_image">
     <Font cssVariable="--font-display" preload={true} />
     <style is:global>
         /* CSS reset and print setup */

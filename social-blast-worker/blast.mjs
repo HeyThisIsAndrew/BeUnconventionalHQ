@@ -37,7 +37,7 @@
  * batch of last week's stories to it. Records from before `planned` existed
  * carry the original five.
  */
-import { ALL_PLATFORMS, DRAFT_PLATFORMS, LIVE_PLATFORMS, contentTypeOf, pickVariant, trackedLink, validateTemplates } from './copy-engine.mjs';
+import { ALL_PLATFORMS, DRAFT_PLATFORMS, LIVE_PLATFORMS, SAME_TEXT_AS, contentTypeOf, pickVariant, sharedVariant, trackedLink, validateTemplates } from './copy-engine.mjs';
 import { PLATFORM_SECRETS, PostError, blueskySession, scrub } from './platforms.mjs';
 import { buildReport, isProblem } from './report.mjs';
 
@@ -167,6 +167,18 @@ export async function runBlast(deps) {
       const mode = live.has(platform) ? 'live' : DRAFT_PLATFORMS.includes(platform) ? 'draft' : 'preview';
       // A retry posts the text it already chose, so rotation does not move on.
       let pick = previous?.text ? { text: previous.text, template: { id: previous.templateId } } : null;
+      if (!pick && SAME_TEXT_AS[platform]) {
+        // LinkedIn posts the Facebook text (owner, 2026-12), with its own link.
+        const from = SAME_TEXT_AS[platform];
+        pick = sharedVariant(doc, platformItem, platform, record.platforms[from], {
+          sourceLink: trackedLink(item.link, from, env.SITE_URL),
+          live: mode === 'live',
+        });
+        if (pick.blocked) {
+          record.platforms[platform] = results[platform] = { status: 'blocked', reason: pick.blocked };
+          continue;
+        }
+      }
       if (!pick) {
         pick = pickVariant(doc, platformItem, platform, {
           lastUsed: await store.get(rotationKey(platform, type)),

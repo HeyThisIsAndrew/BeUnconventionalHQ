@@ -21,7 +21,7 @@ import { readFileSync } from 'node:fs';
 import {
   pickVariant, renderTemplate, validateTemplates, contentTypeOf, platformLength, graphemeLength,
   PLATFORM_LIMITS, ALL_PLATFORMS, trackedLink, titleHashtag, withHashtag, HASHTAG_PLATFORMS,
-  LIVE_PLATFORMS, DRAFT_PLATFORMS, PARKED_PLATFORMS,
+  LIVE_PLATFORMS, DRAFT_PLATFORMS, PARKED_PLATFORMS, SAME_TEXT_AS, sharedVariant,
 } from '../social-blast-worker/copy-engine.mjs';
 import { runBlast, runAndReport, validateFeed, livePlatforms, MAX_ATTEMPTS } from '../social-blast-worker/blast.mjs';
 import { blueskyFacets, postBluesky, postThreads, postFacebook, postInstagram, postBuffer, postX, postSubstack, postLinkedin, postTiktok, PostError, scrub } from '../social-blast-worker/platforms.mjs';
@@ -262,17 +262,18 @@ test('LIVE_PLATFORMS switches on only the platforms it names', async () => {
   assert.deepEqual([...livePlatforms({ LIVE_PLATFORMS: 'x,youtube,facebook,instagram,substack' })], ['x', 'facebook', 'instagram', 'substack']);
 });
 
-test('Instagram, X and Substack go live like the others; the link is in the text on Instagram and X', async () => {
+test('Instagram, X and Substack go live like the others; the link is in the text on all three', async () => {
   const store = await seededStore();
   const { calls, publishers } = fakePublishers();
   const env = { ...SECRETS, LIVE_PLATFORMS: 'instagram,x,substack' };
   const result = await runBlast(deps({ store, items: [item()], env, templates: approved(), publishers }));
   assert.deepEqual(calls.map((c) => c.platform), ['instagram', 'x', 'substack']);
-  for (const c of calls.filter((c) => c.platform !== 'substack')) assert.ok(c.text.includes(item().link), `${c.platform} text carries the link`);
-  // Substack's link is a link card (Buffer's linkAttachment): no URL is added
-  // to the text unless the owner's template writes {{url}} itself.
+  for (const c of calls) assert.ok(c.text.includes(item().link), `${c.platform} text carries the link`);
+  // Substack keeps its link card (Buffer's linkAttachment) AND has the link in
+  // its text (owner, 2026-12: a Note with no link in it was reported).
   const vars = { title: 'T', url: 'https://x.test/a' };
-  assert.equal(renderTemplate({ id: 't', text: 'New: {{title}}' }, vars, 'substack'), 'New: T');
+  assert.equal(renderTemplate({ id: 't', text: 'New: {{title}}' }, vars, 'substack'), 'New: T\n\nhttps://x.test/a');
+  assert.equal(renderTemplate({ id: 't', text: 'New: {{title}} {{url}}' }, vars, 'substack'), 'New: T https://x.test/a', 'never twice');
   assert.equal(renderTemplate({ id: 't', text: 'New: {{title}}' }, vars, 'instagram'), 'New: T\n\nhttps://x.test/a');
   const r = result.entries[0].results;
   assert.equal(r.youtube.status, 'drafted');
@@ -660,19 +661,49 @@ test('LinkedIn is off until the owner names it: a draft, never a post', async ()
   assert.match(wrangler, /"LIVE_PLATFORMS": "bluesky",/, 'only the owner switches platforms on');
 });
 
-test('LinkedIn has its own templates, and none is approved until the owner ticks it', () => {
+test('LinkedIn posts the Facebook text, word for word, with its own link (no templates of its own)', async () => {
   const doc = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
-  for (const [type, list] of Object.entries(doc.templates)) {
-    const li = list.filter((t) => t.platforms?.includes('linkedin') && !t.retired);
-    assert.ok(li.length >= 3, `${type}: LinkedIn templates`);
-    for (const t of li) assert.notEqual(t.approved, true, `${t.id}: approval is the owner's`);
+  for (const list of Object.values(doc.templates)) assert.ok(!list.some((t) => t.platforms?.includes('linkedin')), 'no LinkedIn templates');
+  assert.equal(SAME_TEXT_AS.linkedin, 'facebook');
+  assert.ok(ALL_PLATFORMS.indexOf('facebook') < ALL_PLATFORMS.indexOf('linkedin'), 'Facebook is picked first');
+
+  const site = 'https://beunconventionalhq.com';
+  for (const live of ['', 'facebook,linkedin']) {
+    const store = await seededStore();
+    const { calls, publishers } = fakePublishers();
+    const result = await runBlast(deps({ store, items: [item()], env: { ...SECRETS, SITE_URL: site, LIVE_PLATFORMS: live }, templates: approved(), publishers }));
+    const r = result.entries[0].results;
+    const liLink = `${item().link}?utm_source=linkedin&utm_medium=social&utm_campaign=autopost`;
+    assert.equal(r.linkedin.text, `${r.facebook.text}\n\n${liLink}`, `live="${live}"`);
+    assert.equal(r.linkedin.templateId, r.facebook.templateId);
+    assert.ok(!r.linkedin.text.includes('utm_source=facebook'));
+    if (live) assert.deepEqual(calls.map((c) => c.platform), ['facebook', 'linkedin']);
+    else assert.equal(r.linkedin.status, 'drafted');
   }
 });
 
-test('LinkedIn named live with no approved template is blocked, not posted with generic copy', async () => {
-  const doc = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
-  const picked = pickVariant(doc, item(), 'linkedin', { live: true });
-  assert.match(picked.blocked ?? '', /no approved .* template for linkedin/);
+test('LinkedIn: a Facebook template that writes {{url}} gets the LinkedIn link in its place, never two links', () => {
+  const doc = { fallbackType: 'story', templates: { story: [{ id: 's', approved: true, text: '{{title}} {{url}}' }] } };
+  const fbLink = 'https://beunconventionalhq.com/a?utm_source=facebook';
+  const liLink = 'https://beunconventionalhq.com/a?utm_source=linkedin';
+  const out = sharedVariant(doc, item({ link: liLink }), 'linkedin', { text: `A Story ${fbLink}`, templateId: 's' }, { sourceLink: fbLink, live: true });
+  assert.equal(out.text, `A Story ${liLink}`);
+});
+
+test('LinkedIn live is blocked when the Facebook text has no approved template, or there is none', () => {
+  const doc = { fallbackType: 'story', templates: { story: [{ id: 's', approved: false, text: '{{title}}' }] } };
+  assert.match(sharedVariant(doc, item(), 'linkedin', { text: 'A Story', templateId: 's' }, { live: true }).blocked, /not from an approved template/);
+  assert.equal(sharedVariant(doc, item(), 'linkedin', { text: 'A Story', templateId: 's' }, { live: false }).text, `A Story\n\n${item().link}`);
+  assert.match(sharedVariant(doc, item(), 'linkedin', { status: 'blocked' }, { live: true }).blocked, /facebook post has no text/);
+});
+
+test('no stray full stop after a title that already ends a sentence', () => {
+  const vars = { title: 'Coyote vs. Acme | Looking Back Was It Worth The Drama?', url: 'https://x.test/a' };
+  const out = renderTemplate({ id: 't', text: 'Fresh on the HQ: {{title}}. Worth it? {{url}}' }, vars, 'youtube');
+  assert.equal(out, 'Fresh on the HQ: Coyote vs. Acme | Looking Back Was It Worth The Drama? Worth it? https://x.test/a');
+  assert.equal(renderTemplate({ id: 't', text: '{{title}}. Next' }, { title: 'Done.', url: 'u' }, 'bluesky'), 'Done. Next');
+  assert.equal(renderTemplate({ id: 't', text: '{{title}}. Next' }, { title: 'Plain', url: 'u' }, 'bluesky'), 'Plain. Next');
+  assert.equal(renderTemplate({ id: 't', text: '{{title}}... Next' }, { title: 'Plain', url: 'u' }, 'bluesky'), 'Plain... Next');
 });
 
 test('TikTok via Buffer (parked): a photo post of the dispatch image, titled, on its own channel', async () => {
