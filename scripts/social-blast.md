@@ -65,6 +65,20 @@ Substack builds the card itself. A post Buffer accepts is queued for
 immediate posting, not confirmed delivered: if the network refuses it later,
 Buffer shows the error on the post in its dashboard.
 
+- **Link tracking (2026-12).** Every link to the site carries
+  `utm_source=<platform>&utm_medium=social&utm_campaign=autopost`
+  (`trackedLink()` in `copy-engine.mjs`), in the text and in the link card,
+  so Google Analytics (Reports > Acquisition > Traffic acquisition, filter
+  Session campaign = autopost) shows which platform's posts bring readers.
+  Video links are YouTube watch pages, which Analytics never sees, so they
+  are left untagged. Tags already on a link are never overwritten.
+- **One title hashtag (2026-12), Instagram, TikTok and Threads only.** The
+  site works out the movie, show or game a story is about
+  (`workTitle` in `/dispatch.json`, `src/lib/work-title.ts`): a story tag
+  the headline also says, never a brand (any Featured hub, so no #Marvel or
+  #Netflix), an event, our own name or a generic word; trailing format words
+  ("review", "trailer") are dropped. No such tag, no hashtag. It is added on
+  its own line only if it fits the platform's limit.
 - **A platform added later applies to new stories only.** Each story's
   record lists the platforms it was planned for, so adding Instagram or
   Substack never sends them last week's stories.
@@ -114,6 +128,7 @@ minutes, so it applies from the next run. No code change.
    | Threads | `THREADS_USER_ID`, `THREADS_ACCESS_TOKEN` (long-lived) | A Meta app with the Threads use case, permissions `threads_basic` + `threads_content_publish`. Development mode is enough for your own account. |
    | Facebook Page | `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN` | A Page token with `pages_manage_posts` + `pages_read_engagement`, derived from a long-lived user token so it does not expire. |
    | Instagram | `IG_USER_ID` (the Instagram professional account id), `IG_ACCESS_TOKEN` (the Facebook Page access token) | The same Meta app (Instagram API with Facebook Login): permissions `instagram_basic`, `instagram_content_publish`, `pages_read_engagement`, plus `pages_show_list` to find the account; add `ads_management` or `ads_read` only if your role on the Page comes through Business Manager. The account must be a Business or Creator account linked to the Facebook Page. App Review is not required for an app that only serves a business you own (Meta's App Review table, Standard Access). `IG_GRAPH_HOST` in wrangler.jsonc is `graph.facebook.com` for this setup. Meta fetches the image itself (crawler `facebookexternalhit` / `meta-externalfetcher`); the first live post proves the site's bot protection lets it through, and if not the email says "Meta could not use the image". |
+   | TikTok | `BUFFER_API_KEY` (the same key) | Connect TikTok in Buffer, then put its channel id in `BUFFER_TIKTOK_CHANNEL_ID` in `wrangler.jsonc`. Posts are PHOTO posts of the story's dispatch image with the text as caption (TikTok needs a picture; the link is plain text there, as on Instagram). Built from Buffer's API reference; Buffer shows no complete TikTok photo example, so the first live post is the real test, and a refusal comes back in the report email. |
    | X, Substack Notes | `BUFFER_API_KEY` | A free Buffer account (3 channels): connect X and Substack, then Buffer → Settings → API → create a key. The channel ids go in `wrangler.jsonc` (`BUFFER_X_CHANNEL_ID`, `BUFFER_SUBSTACK_CHANNEL_ID`); list them with `BUFFER_API_KEY=… node scripts/buffer-channels.mjs` (X shows as service `twitter`). The free plan's lifetime cap is 8 connections per network, so don't connect and disconnect to test. |
 
 2. **Deploy**: Actions → "Deploy social distribution Worker" → Run workflow
@@ -180,7 +195,8 @@ datacenter IPs, the binding does not cross it.
   email for now (owner's decision, 2026-10-30).
 - Instagram Stories (#283). The API cannot add link stickers; feed posts
   are built (above).
-- TikTok. An app that has not passed TikTok's audit can only post privately,
-  and the audit does not accept single-account tools.
+- TikTok through TikTok's OWN API. An app that has not passed TikTok's audit
+  can only post privately, and the audit does not accept single-account
+  tools. TikTok goes through Buffer instead (2026-12, above).
 - `/dispatch.json` does not yet carry the pre-rendered Kit story boxes that
   #273 asks for; that belongs with the Kit draft Worker (#272).

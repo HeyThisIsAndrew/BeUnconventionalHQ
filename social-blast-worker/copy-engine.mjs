@@ -25,17 +25,70 @@
  * post since 2026 and Substack has no public posting API; Buffer is an
  * official partner of both). YouTube Community has no posting API at all.
  */
-export const LIVE_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack'];
+export const LIVE_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'tiktok'];
 /** Platforms whose text is emailed as a ready-to-post DRAFT while they are not live. */
-export const DRAFT_PLATFORMS = ['x', 'substack', 'youtube'];
-export const ALL_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'youtube'];
+export const DRAFT_PLATFORMS = ['x', 'substack', 'tiktok', 'youtube'];
+export const ALL_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'tiktok', 'youtube'];
+
+/**
+ * Link tracking (owner, 2026-12): every link to OUR site carries
+ * utm_source=<platform>, utm_medium=social, utm_campaign=autopost, so Google
+ * Analytics shows which platform's posts bring readers. Only the site's own
+ * links: a video's link is its YouTube watch page, which Analytics never
+ * sees, so tagging it would only make the URL longer. Tags already on a link
+ * are kept, never overwritten.
+ */
+export function trackedLink(link, platform, siteUrl) {
+  let url;
+  try { url = new URL(link); } catch { return link; }
+  let site;
+  try { site = new URL(siteUrl); } catch { return link; }
+  const host = (h) => h.replace(/^www\./, '').toLowerCase();
+  if (host(url.hostname) !== host(site.hostname)) return link;
+  const tags = { utm_source: platform, utm_medium: 'social', utm_campaign: 'autopost' };
+  for (const [key, value] of Object.entries(tags)) {
+    if (!url.searchParams.has(key)) url.searchParams.set(key, value);
+  }
+  return url.toString();
+}
+
+/**
+ * The ONE optional hashtag (owner, 2026-12): the movie or show the story is
+ * about, on Instagram, TikTok and Threads only. The site decides the name
+ * (`workTitle` in /dispatch.json, src/lib/work-title.ts, which already
+ * excludes brands like Marvel); this only spells it as a hashtag. No name, no
+ * hashtag; it is never guessed here.
+ */
+export const HASHTAG_PLATFORMS = new Set(['instagram', 'tiktok', 'threads']);
+
+export function titleHashtag(name) {
+  const parts = String(name ?? '')
+    .normalize('NFKC')
+    .replace(/['’]/g, '')
+    .replace(/&/g, ' and ')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  if (!parts.length) return null;
+  const tag = parts.map((w) => w[0].toUpperCase() + w.slice(1)).join('');
+  if (!/\p{L}/u.test(tag) || tag.length > 60) return null;
+  return `#${tag}`;
+}
+
+/** Adds the hashtag on its own line when the platform takes one and it fits. */
+export function withHashtag(text, item, platform) {
+  if (!HASHTAG_PLATFORMS.has(platform)) return text;
+  const tag = titleHashtag(item?.workTitle);
+  if (!tag || text.includes(tag)) return text;
+  const tagged = `${text}\n\n${tag}`;
+  return platformLength(platform, tagged) <= PLATFORM_LIMITS[platform] ? tagged : text;
+}
 
 /**
  * Platforms that render the link as a preview card, so the URL need not be in
  * the text (Substack Notes get theirs as Buffer's link attachment). Everywhere
  * else the URL is added at the end: X turns it into a card itself; an
- * Instagram caption shows it as plain, unclickable text (Instagram allows no
- * links in captions).
+ * Instagram or TikTok caption shows it as plain, unclickable text (neither
+ * allows links in captions).
  */
 const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook', 'substack']);
 
@@ -45,7 +98,7 @@ const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook', 'substack']);
  * 2,200. Facebook, Substack Notes and YouTube allow far more than any
  * announcement should use, so those limits are house limits.
  */
-export const PLATFORM_LIMITS = { bluesky: 300, threads: 500, facebook: 2000, instagram: 2200, x: 280, substack: 1500, youtube: 1500 };
+export const PLATFORM_LIMITS = { bluesky: 300, threads: 500, facebook: 2000, instagram: 2200, x: 280, substack: 1500, tiktok: 2200, youtube: 1500 };
 const X_LINK_WEIGHT = 23;
 /** A summary trimmed shorter than this says nothing; the template is skipped instead. */
 const MIN_SUMMARY = 40;
@@ -201,7 +254,7 @@ export function pickVariant(doc, item, platform, { lastUsed = null, usedNow = ne
     for (const template of ordered) {
       if (!allowed(template)) continue;
       const text = renderTemplate(template, vars, platform);
-      if (text) return { template, text, type };
+      if (text) return { template, text: withHashtag(text, item, platform), type };
     }
   }
   const missing = ['summary', 'section'].filter((v) => !vars[v]);

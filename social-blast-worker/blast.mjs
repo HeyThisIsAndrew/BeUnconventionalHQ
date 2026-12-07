@@ -37,7 +37,7 @@
  * batch of last week's stories to it. Records from before `planned` existed
  * carry the original five.
  */
-import { ALL_PLATFORMS, DRAFT_PLATFORMS, LIVE_PLATFORMS, contentTypeOf, pickVariant, validateTemplates } from './copy-engine.mjs';
+import { ALL_PLATFORMS, DRAFT_PLATFORMS, LIVE_PLATFORMS, contentTypeOf, pickVariant, trackedLink, validateTemplates } from './copy-engine.mjs';
 import { PLATFORM_SECRETS, PostError, blueskySession, scrub } from './platforms.mjs';
 import { buildReport, isProblem } from './report.mjs';
 
@@ -152,6 +152,9 @@ export async function runBlast(deps) {
     const results = {};
     for (const platform of plannedFor(record)) {
       const previous = record.platforms[platform];
+      /* This platform's own copy of the story: its link carries the UTM tags
+         that name the platform (trackedLink), in the text and the card. */
+      const platformItem = { ...item, link: trackedLink(item.link, platform, env.SITE_URL) };
       if (previous?.status === 'in-flight') {
         record.platforms[platform] = results[platform] = {
           ...previous, status: 'unknown',
@@ -165,7 +168,7 @@ export async function runBlast(deps) {
       // A retry posts the text it already chose, so rotation does not move on.
       let pick = previous?.text ? { text: previous.text, template: { id: previous.templateId } } : null;
       if (!pick) {
-        pick = pickVariant(doc, item, platform, {
+        pick = pickVariant(doc, platformItem, platform, {
           lastUsed: await store.get(rotationKey(platform, type)),
           usedNow,
           live: mode === 'live',
@@ -195,7 +198,7 @@ export async function runBlast(deps) {
         const extra = {};
         if (platform === 'bluesky') extra.session = await (bluesky ??= (deps.blueskySession ?? blueskySession)(env, fetchImpl));
         if (platform === 'threads') extra.token = await threadsToken?.();
-        const posted = await publishers[platform]({ item, text: pick.text, env, fetchImpl, getImage, ...extra });
+        const posted = await publishers[platform]({ item: platformItem, text: pick.text, env, fetchImpl, getImage, ...extra });
         record.platforms[platform] = results[platform] = { ...base, status: 'posted', attempts, id: posted.id, url: posted.url, ...(posted.via ? { via: posted.via } : {}) };
       } catch (error) {
         const message = scrub(error?.message ?? error, env);

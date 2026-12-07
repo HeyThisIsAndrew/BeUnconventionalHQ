@@ -15,8 +15,8 @@
     "ALERT_FROM": "noreply@beunconventionalhq.com",
     "YOUTUBE_COMMUNITY_URL": "",
     // Only the owner changes this. Comma list of platforms allowed to post for
-    // real: bluesky, threads, facebook, instagram, x, substack. Empty = preview
-    // everything (X and Substack Notes are then emailed as drafts).
+    // real: bluesky, threads, facebook, instagram, x, substack, tiktok. Empty =
+    // preview everything (X, Substack Notes and TikTok are then emailed as drafts).
     // 2026-11-07: the owner switched Bluesky on. Threads and Facebook stay previews.
     "LIVE_PLATFORMS": "bluesky",
     "MAX_AGE_HOURS": "72",
@@ -29,7 +29,8 @@
     // Buffer channel ids (not secret; the API key is). Empty until Buffer is
     // set up: list them with scripts/buffer-channels.mjs.
     "BUFFER_X_CHANNEL_ID": "",
-    "BUFFER_SUBSTACK_CHANNEL_ID": ""
+    "BUFFER_SUBSTACK_CHANNEL_ID": "",
+    "BUFFER_TIKTOK_CHANNEL_ID": ""
   },
   // Secrets (set by the deploy workflow from GitHub secrets, never committed):
   //   WEBSUB_SECRET, RESEND_API_KEY (required)
@@ -37,7 +38,7 @@
   //   THREADS_USER_ID, THREADS_ACCESS_TOKEN
   //   FB_PAGE_ID, FB_PAGE_ACCESS_TOKEN
   //   IG_USER_ID, IG_ACCESS_TOKEN
-  //   BUFFER_API_KEY (X and Substack Notes)
+  //   BUFFER_API_KEY (X, Substack Notes and TikTok)
   "triggers": { "crons": ["*/15 * * * *"] },
   "services": [{ "binding": "HQ_SITE", "service": "beunconventionalhq" }],
   "durable_objects": {
