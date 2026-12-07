@@ -239,7 +239,7 @@ export async function postInstagram({ item, text, env, fetchImpl, sleep = (ms) =
   return { id: published.id ?? null, url };
 }
 
-// ─── Buffer (X, Substack Notes, LinkedIn) ─────────────────────────────────────────
+// ─── Buffer (X, Substack Notes, LinkedIn; TikTok parked) ─────────────────
 
 export const BUFFER_API = 'https://api.buffer.com';
 
@@ -259,8 +259,8 @@ const CREATE_POST = 'mutation CreatePost($input: CreatePostInput!) { createPost(
  * links to Buffer's dashboard rather than the post. "Created" means queued
  * for immediate posting, not confirmed delivered.
  */
-export async function postBuffer({ text, env, fetchImpl, channelId, label, metadata }) {
-  const input = { text, channelId, schedulingType: 'automatic', mode: 'shareNow', assets: [] };
+export async function postBuffer({ text, env, fetchImpl, channelId, label, metadata, assets = [] }) {
+  const input = { text, channelId, schedulingType: 'automatic', mode: 'shareNow', assets };
   if (metadata) input.metadata = metadata;
   const result = await call(fetchImpl, BUFFER_API, {
     method: 'POST',
@@ -294,6 +294,39 @@ export const postSubstack = (args) => {
 export const postLinkedin = (args) => postBuffer({ ...args, channelId: args.env.BUFFER_LINKEDIN_CHANNEL_ID, label: 'LinkedIn via Buffer' });
 
 /**
+ * TikTok through Buffer: PARKED (owner, 2026-12). The owner posts to TikTok
+ * by hand for now and asked for this to be kept for later; it is not in
+ * copy-engine's ALL_PLATFORMS, so the Worker never calls it (see
+ * PARKED_PLATFORMS). It also needs a TikTok channel in Buffer, and the free
+ * plan's three are X, Substack and LinkedIn.
+ *
+ * TikTok's own API only lets an audited app post publicly, and the audit does
+ * not accept single-account tools; Buffer is an approved partner. TikTok posts
+ * need a picture, so this is a PHOTO post of the story's composed dispatch
+ * image (the same JPEG Instagram gets) with the text as its caption; a caption
+ * cannot carry a clickable link, so the URL is plain text, as on Instagram.
+ *
+ * Buffer's schema (developers.buffer.com, read 2026-12): `assets` is a list
+ * whose entries carry exactly one of image/video/document, and an image may
+ * be given by `url`; `metadata.tiktok.title` is "the title of the TikTok post
+ * (for photo posts)". The docs do not show a complete TikTok photo example,
+ * so the FIRST live post is the real test: if Buffer refuses it, the report
+ * email carries Buffer's message and nothing is retried as maybe-posted.
+ */
+export const TIKTOK_TITLE_MAX = 90;
+export const postTiktok = async (args) => {
+  if (!/^https:\/\//.test(args.item.imageUrl ?? '')) throw new PostError('TikTok: the story has no image to post');
+  const title = Array.from(String(args.item.title ?? '')).slice(0, TIKTOK_TITLE_MAX).join('');
+  return postBuffer({
+    ...args,
+    channelId: args.env.BUFFER_TIKTOK_CHANNEL_ID,
+    label: 'TikTok via Buffer',
+    assets: [{ image: { url: args.item.imageUrl } }],
+    metadata: { tiktok: { title } },
+  });
+};
+
+/**
  * Which credentials each live platform needs. A platform missing any is
  * reported, never attempted. The Buffer channel ids are plain vars in
  * wrangler.jsonc (not secret); the key is a secret.
@@ -306,6 +339,7 @@ export const PLATFORM_SECRETS = {
   x: ['BUFFER_API_KEY', 'BUFFER_X_CHANNEL_ID'],
   substack: ['BUFFER_API_KEY', 'BUFFER_SUBSTACK_CHANNEL_ID'],
   linkedin: ['BUFFER_API_KEY', 'BUFFER_LINKEDIN_CHANNEL_ID'],
+  tiktok: ['BUFFER_API_KEY', 'BUFFER_TIKTOK_CHANNEL_ID'],
 };
 
-export const PUBLISHERS = { bluesky: postBluesky, threads: postThreads, facebook: postFacebook, instagram: postInstagram, x: postX, substack: postSubstack, linkedin: postLinkedin };
+export const PUBLISHERS = { bluesky: postBluesky, threads: postThreads, facebook: postFacebook, instagram: postInstagram, x: postX, substack: postSubstack, linkedin: postLinkedin, tiktok: postTiktok };

@@ -72,7 +72,7 @@ Buffer shows the error on the post in its dashboard.
   Session campaign = autopost) shows which platform's posts bring readers.
   Video links are YouTube watch pages, which Analytics never sees, so they
   are left untagged. Tags already on a link are never overwritten.
-- **One title hashtag (2026-12), Instagram and Threads only.** The
+- **One title hashtag (2026-12), Instagram and Threads (and TikTok, which is parked).** The
   site works out the movie, show or game a story is about
   (`workTitle` in `/dispatch.json`, `src/lib/work-title.ts`): a story tag
   the headline also says, never a brand (any Featured hub, so no #Marvel or
@@ -200,9 +200,19 @@ datacenter IPs, the binding does not cross it.
   email for now (owner's decision, 2026-10-30).
 - Instagram Stories (#283). The API cannot add link stickers; feed posts
   are built (above).
-- TikTok. The owner posts there by hand (2026-12). TikTok's own API only
-  posts privately until an app passes an audit that does not accept
-  single-account tools, and the free Buffer plan's three channels are X,
-  Substack and LinkedIn.
+- TikTok is PARKED, not deleted (owner, 2026-12: posted by hand for now,
+  code kept for later). `postTiktok` in `platforms.mjs` makes a Buffer PHOTO
+  post of the story's dispatch image with the text as caption, titled from
+  the headline; its secret list, limit and hashtag rule are in place, and
+  `BUFFER_TIKTOK_CHANNEL_ID` is empty in `wrangler.jsonc`. It is listed in
+  `PARKED_PLATFORMS` (copy-engine) and in none of the lists the Worker runs,
+  so it is never posted or drafted, even if named in `LIVE_PLATFORMS`. To
+  bring it back: connect TikTok in Buffer (the free plan's three channels
+  are taken, so that means a paid plan or dropping one), set the channel id,
+  move `tiktok` from `PARKED_PLATFORMS` into `ALL_PLATFORMS` and
+  `LIVE_PLATFORMS` (and `DRAFT_PLATFORMS`), then name it live. Buffer shows
+  no complete TikTok photo example, so the first live post is the real test.
+  TikTok's own API is no route: it posts privately until an app passes an
+  audit that does not accept single-account tools.
 - `/dispatch.json` does not yet carry the pre-rendered Kit story boxes that
   #273 asks for; that belongs with the Kit draft Worker (#272).

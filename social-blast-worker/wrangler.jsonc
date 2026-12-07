@@ -33,7 +33,10 @@
     // is named in LIVE_PLATFORMS.
     "BUFFER_X_CHANNEL_ID": "6b10cbf28541f09ecb27caac",
     "BUFFER_SUBSTACK_CHANNEL_ID": "6b10ccf88541f09ecb27d0b4",
-    "BUFFER_LINKEDIN_CHANNEL_ID": "6b10cd1f8541f09ecb27d18f"
+    "BUFFER_LINKEDIN_CHANNEL_ID": "6b10cd1f8541f09ecb27d18f",
+    // TikTok is PARKED (posted by hand, code kept for later): no Buffer channel
+    // yet, and the Worker does not run it. See PARKED_PLATFORMS in copy-engine.
+    "BUFFER_TIKTOK_CHANNEL_ID": ""
   },
   // Secrets (set by the deploy workflow from GitHub secrets, never committed):
   //   WEBSUB_SECRET, RESEND_API_KEY (required)

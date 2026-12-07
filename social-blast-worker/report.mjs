@@ -10,7 +10,7 @@ import { sendOwnerEmail } from '../src/lib/automation-email.mjs';
 
 const PLATFORM_NAMES = {
   bluesky: 'Bluesky', threads: 'Threads', facebook: 'Facebook Page', instagram: 'Instagram',
-  x: 'X', substack: 'Substack Notes', linkedin: 'LinkedIn', youtube: 'YouTube Community',
+  x: 'X', substack: 'Substack Notes', linkedin: 'LinkedIn', tiktok: 'TikTok', youtube: 'YouTube Community',
 };
 
 const STATUS_LABELS = {

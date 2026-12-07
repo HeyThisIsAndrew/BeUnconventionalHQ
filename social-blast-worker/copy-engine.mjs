@@ -29,6 +29,15 @@ export const LIVE_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x
 /** Platforms whose text is emailed as a ready-to-post DRAFT while they are not live. */
 export const DRAFT_PLATFORMS = ['x', 'substack', 'linkedin', 'youtube'];
 export const ALL_PLATFORMS = ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack', 'linkedin', 'youtube'];
+/**
+ * Built and kept, but not run (owner, 2026-12: "I'll post to TikTok by hand",
+ * and keep the code for the future). Nothing above names it, so the Worker
+ * neither posts nor drafts it, and LIVE_PLATFORMS ignores it. To bring one
+ * back, add it to LIVE_PLATFORMS and ALL_PLATFORMS (and DRAFT_PLATFORMS if it
+ * should be drafted while off); its publisher, secrets, limit and hashtag
+ * rule are already in place.
+ */
+export const PARKED_PLATFORMS = ['tiktok'];
 
 /**
  * Link tracking (owner, 2026-12): every link to OUR site carries
@@ -54,12 +63,13 @@ export function trackedLink(link, platform, siteUrl) {
 
 /**
  * The ONE optional hashtag (owner, 2026-12): the movie or show the story is
- * about, on Instagram and Threads only (TikTok is posted by hand, owner 2026-12). The site decides the name
+ * about, on Instagram, Threads and TikTok only (TikTok is parked, so in
+ * practice Instagram and Threads). The site decides the name
  * (`workTitle` in /dispatch.json, src/lib/work-title.ts, which already
  * excludes brands like Marvel); this only spells it as a hashtag. No name, no
  * hashtag; it is never guessed here.
  */
-export const HASHTAG_PLATFORMS = new Set(['instagram', 'threads']);
+export const HASHTAG_PLATFORMS = new Set(['instagram', 'tiktok', 'threads']);
 
 export function titleHashtag(name) {
   const parts = String(name ?? '')
@@ -88,7 +98,7 @@ export function withHashtag(text, item, platform) {
  * the text (Substack Notes get theirs as Buffer's link attachment). Everywhere
  * else the URL is added at the end: X and LinkedIn make it a link (X builds
  * its own card); an Instagram caption shows it as plain, unclickable text
- * (Instagram allows no links in captions).
+ * (Instagram allows no links in captions; nor does TikTok, if unparked).
  */
 const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook', 'substack']);
 
@@ -98,7 +108,7 @@ const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook', 'substack']);
  * 2,200. Facebook, Substack Notes and YouTube allow far more than any
  * announcement should use, so those limits are house limits.
  */
-export const PLATFORM_LIMITS = { bluesky: 300, threads: 500, facebook: 2000, instagram: 2200, x: 280, substack: 1500, linkedin: 3000, youtube: 1500 };
+export const PLATFORM_LIMITS = { bluesky: 300, threads: 500, facebook: 2000, instagram: 2200, x: 280, substack: 1500, linkedin: 3000, tiktok: 2200, youtube: 1500 };
 const X_LINK_WEIGHT = 23;
 /** A summary trimmed shorter than this says nothing; the template is skipped instead. */
 const MIN_SUMMARY = 40;
