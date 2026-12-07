@@ -1,4 +1,7 @@
 ---
+import { pageTitle } from '../../data/content.js';
+import { articleDescription } from '../../lib/seo-meta.ts';
+import seoOverrides from '../../data/seo-overrides.json';
 /**
  * Article reader — /intel/<slug>
  *
@@ -376,8 +379,8 @@ const breadcrumbSchema = {
 ---
 
 <Layout
-  title={`${article.title} | ${site.name}`}
-  description={article.excerpt}
+  title={pageTitle((seoOverrides.articleTitles as Record<string, string>)[article.slug] ?? article.title)}
+  description={articleDescription(article, ['Read the full story on BE Unconventional HQ.'])}
   image={heroImage}
   preloadImage={heroImageSources?.src || article.image}
   preloadImageSrcset={heroImageSources?.srcset || undefined}

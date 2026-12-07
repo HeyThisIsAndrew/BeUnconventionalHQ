@@ -1,0 +1,16 @@
+{
+  "_comment": "Hand-written <title> names for articles whose Substack headline is over 60 characters. Keyed by article slug. Only the browser/search title changes: the headline on the page stays the author's. Remove an entry and the code falls back to fitting the headline (src/lib/seo-meta.ts). See scripts/seo-meta.test.mjs.",
+  "articleTitles": {
+    "how-resident-evil-makes-being-in": "Resident Evil Makes the Theater Feel Like a Controller",
+    "dune-part-three-final-trailer-denis": "Dune: Part Three Final Trailer: Three Films vs. Marvel's 30",
+    "the-batman-part-ii-why-soderbergh": "The Batman Part II: Why Soderbergh Isn't Taking Over",
+    "a-generational-leap-did-rockstar": "Did Rockstar and Netflix Just Set a New Industry Standard?",
+    "the-suicide-squad-how-james-gunns": "The Suicide Squad and James Gunn's Mature DCU Canon",
+    "the-wrong-war-why-the-fight-for-physical": "The Wrong War: Why the Physical Media Fight Went Toxic",
+    "the-viral-billboard-worked-why-netflixs": "Netflix's 'Last House' Viral Billboard Actually Worked",
+    "avengers-doomsday-when-cinematic": "Avengers: Doomsday Hype Meets Toy-Grade Merchandise",
+    "grand-theft-auto-vi-the-worlds-biggest": "GTA VI: The World's Biggest Out-of-Office Sweepstakes",
+    "lanterns-premiere-review-dcs-biggest": "LANTERNS Premiere Review: DC's Biggest Hit?",
+    "dune-part-three-the-architecture": "Dune: Part Three and Viral Theater Marketing"
+  }
+}

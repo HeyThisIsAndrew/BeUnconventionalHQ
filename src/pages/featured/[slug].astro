@@ -1,4 +1,5 @@
 ---
+import { fitDescription } from '../../lib/seo-meta.ts';
 import Layout from '../../layouts/Layout.astro';
 import { getArticleItems } from '../../lib/feed-items';
 import { getVideosUnified } from '../../lib/videos-source';
@@ -280,7 +281,11 @@ const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw
     "Netflix" alone, the one route family without the site's name on it. */}
 <Layout
   title={pageTitle(event.title)}
-  description={`Complete coverage of ${event.title}`}
+  description={fitDescription(
+    `${event.description ? `${String(event.description).trim()} ` : ''}${event.title} news, reviews and analysis from BE Unconventional HQ`,
+    ['Videos, articles and event coverage, all in one hub.', 'Videos, articles and event coverage.', 'All in one hub.'],
+  )}
+  image={heroBackdrop ? urlFor(heroBackdrop.ref).width(1200).height(630).fit('crop').auto('format').url() : undefined}
   preloadImage={heroBackdropMobileUrl || undefined}
   preloadImageSrcset={heroBackdropSrcset || undefined}
   preloadImageSizes={heroBackdrop ? heroBackdropSizes : undefined}

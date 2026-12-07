@@ -9,7 +9,7 @@ import EventCard from '../../components/EventCard.astro';
 import ReferralLinks from '../../components/ReferralLinks.astro';
 import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import SpanningCalendarModal from '../../components/SpanningCalendarModal.astro';
-import { getEventsLocal } from '../../lib/local-content';
+import { getEventsLocal, urlFor } from '../../lib/local-content';
 import { toYMD } from '../../lib/events';
 
 /*
@@ -60,10 +60,12 @@ const pastEvents = allEvents
    pages. */
 const title = pageTitle(META.events.title);
 const description = META.events.description;
+/* Social card: the spotlighted event's key art, cropped like its own page's. */
+const eventsOgImage = featuredEvent?.heroImage ? urlFor(featuredEvent.heroImage).width(1200).height(630).fit('crop').auto('format').url() : undefined;
 
 ---
 
-<Layout title={title} description={description} preconnect={["https://cdn.sanity.io"]}>
+<Layout title={title} description={description} image={eventsOgImage} preconnect={["https://cdn.sanity.io"]}>
   <main class="events-page has-spotlight-hero flex-1 flex flex-col w-full">
     <div class="container-page">
       {/*
