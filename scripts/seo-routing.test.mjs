@@ -335,6 +335,18 @@ test('/ethics is a real policy page, not a forward into the press kit', () => {
   assert.ok(!excluded.includes("'/ethics'"), '/ethics is a real page and belongs in the sitemap');
 });
 
+test('/events/ is ONE permanent redirect to /events, never a loop', () => {
+  // Search Console: "redirect error" on /events/. Workers assets'
+  // drop-trailing-slash answered 307 (temporary). public/_redirects makes it a
+  // single 301; a rule sending /events anywhere would be a loop or a chain.
+  const rules = fs.readFileSync(path.join(repoRoot, 'public/_redirects'), 'utf8')
+    .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/));
+  assert.ok(rules.some(([from, to, code]) => from === '/events/' && to === '/events' && code === '301'), 'missing /events/ -> /events 301');
+  assert.ok(!rules.some(([from]) => from === '/events'), '/events itself must not redirect');
+  const redirectBlock = config.slice(config.indexOf('redirects: {'), config.indexOf('prefetch:'));
+  assert.ok(!/^\s*'\/events\/?':/m.test(redirectBlock), 'an astro.config redirect for /events emits both slash forms: /events -> /events would loop');
+});
+
 if (failures > 0) {
   console.error(`\nseo-routing: ${failures} failing test(s)`);
   process.exit(1);
