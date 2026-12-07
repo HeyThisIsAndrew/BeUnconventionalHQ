@@ -141,6 +141,40 @@ export function buildEventTitleName(event: any): string {
 }
 
 /**
+ * The EVENT page's title name, distinct from its coverage page.
+ *
+ * Both used to call buildEventTitleName(), so /events/sdcc-2026 and
+ * /events/sdcc-2026/coverage shipped the same <title> ("San Diego Comic Con
+ * Coverage") and Search Console saw four pairs of duplicates. The event page
+ * is the event itself: its name, plus the edition's YEAR unless the name
+ * already carries one or the event is a one-off premiere. The year is what
+ * keeps SDCC 2026 and SDCC 2027 apart too (they share a name). It comes off
+ * the stored YYYY-MM-DD string, never a Date (hard rule 1).
+ */
+export function buildEventEditionName(event: any): string {
+  const title = String(event?.title ?? '').trim();
+  if (!title) return '';
+  const year = typeof event?.startDate === 'string' ? event.startDate.slice(0, 4) : '';
+  const isPremiere = String(event?.eventType ?? '').toLowerCase() === 'premiere';
+  return !/^\d{4}$/.test(year) || /\b\d{4}\b/.test(title) || isPremiere ? title : `${title} ${year}`;
+}
+
+export function buildEventPageTitleName(event: any): string {
+  const title = String(event?.title ?? '').trim();
+  if (!title) return 'Event Guide';
+  const name = buildEventEditionName(event);
+  /* "Event Guide" because the page IS one (dates, venue, tickets, coverage),
+     and because a bare "L.A. Comic Con 2026" collided with an article of
+     exactly that headline. */
+  return `${name} Event Guide`;
+}
+
+/** The COVERAGE page's title name: the event page's name plus "Coverage". */
+export function buildEventCoverageTitleName(event: any): string {
+  return buildEventTitleName({ title: buildEventEditionName(event) });
+}
+
+/**
  * schema.org/Event.
  *
  * ─── DATES STAY STRINGS (HARD RULE 1) ─────────────────────────────────────

@@ -1,4 +1,5 @@
 ---
+import { fitDescription } from '../../../../lib/seo-meta.ts';
 /**
  * /intel/topic/<category>  — the article section filtered to one category.
  *
@@ -79,7 +80,10 @@ const pageSuffix = page.currentPage > 1 ? ` - Page ${page.currentPage}` : '';
 
 <IntelLayout
   title={`${categoryLabel} ${ARTICLE_SECTION.name}${pageSuffix} | ${site.name}`}
-  description={`${categoryLabel} reporting and analysis from ${site.name}.`}
+  description={fitDescription(
+    `${categoryLabel} reviews, analysis and on-location reporting from ${site.name}`,
+    [`Long-form writing on the craft and culture behind ${categoryLabel === 'TV' ? 'TV' : categoryLabel.toLowerCase()}, newest first.`, 'Long-form writing, newest first.'],
+  )}
   headingLabel={`All ${categoryLabel} articles`}
   page={page}
   activeCategory={categoryLabel}

@@ -42,6 +42,8 @@ interface Props {
   titlePrimary?: string;
   titleSecondary?: string;
   /** Image to preload in the <head> for LCP optimization */
+  /** Social image (og:image). Omitted: the site default. */
+  image?: string;
   preloadImage?: string | null;
   preloadImageSrcset?: string | null;
   preloadImageSizes?: string | null;
@@ -100,6 +102,7 @@ const {
   kicker = 'Explore The HQ',
   titlePrimary = 'The',
   titleSecondary = 'Feed',
+  image = undefined,
   preloadImage = null,
   preloadImageSrcset = null,
   preloadImageSizes = null,
@@ -111,7 +114,7 @@ const {
 } = Astro.props;
 ---
 
-<Layout title={title} description={description} prevUrl={page.url.prev} nextUrl={page.url.next} preloadImage={preloadImage} preloadImageSrcset={preloadImageSrcset} preloadImageSizes={preloadImageSizes} noindex={noindex} preconnect={preconnect}>
+<Layout title={title} description={description} image={image} prevUrl={page.url.prev} nextUrl={page.url.next} preloadImage={preloadImage} preloadImageSrcset={preloadImageSrcset} preloadImageSizes={preloadImageSizes} noindex={noindex} preconnect={preconnect}>
   <main class:list={['feed-page', { 'has-spotlight-hero': hasSpotlightHero }, 'flex-1', 'flex', 'flex-col', 'w-full', mainClass]}>
     <slot name="hero" />
     <div class="container-page flex-1 flex flex-col">

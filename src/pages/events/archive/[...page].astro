@@ -24,7 +24,7 @@ import EmptyState from '../../../components/EmptyState.astro';
 import Pagination from '../../../components/Pagination.astro';
 import SubscribeCTA from '../../../components/SubscribeCTA.astro';
 import SpanningCalendarModal from '../../../components/SpanningCalendarModal.astro';
-import { getEventsLocal } from '../../../lib/local-content';
+import { getEventsLocal, urlFor } from '../../../lib/local-content';
 import { toYMD } from '../../../lib/events';
 
 export async function getStaticPaths({ paginate }: any) {
@@ -71,9 +71,12 @@ const title = pageTitle('Past Event Archive', page.currentPage);
 const description =
   'Every event BE Unconventional HQ has covered, newest first: conventions, premieres, ' +
   'awards nights and showcases, with the coverage published for each.';
+/* Social card: the most recent past event on this page with key art. */
+const archiveLead = (page.data as any[]).find((e) => e?.heroImage);
+const archiveOgImage = archiveLead ? urlFor(archiveLead.heroImage).width(1200).height(630).fit('crop').auto('format').url() : undefined;
 ---
 
-<Layout title={title} description={description} preconnect={["https://cdn.sanity.io"]}>
+<Layout title={title} description={description} image={archiveOgImage} preconnect={["https://cdn.sanity.io"]}>
   <main class="events-page flex-1 flex flex-col w-full">
     <div class="container-page">
       <header class="section-header animate-on-scroll" data-nav-anchor style="text-align: center; margin-bottom: 2.5rem;">

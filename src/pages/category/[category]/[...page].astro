@@ -1,4 +1,5 @@
 ---
+import { fitDescription, ogImageFromItems } from '../../../lib/seo-meta.ts';
 import FeedLayout from '../../../layouts/FeedLayout.astro';
 import { site } from '../../../data/site.js';
 import { getArticleItems } from '../../../lib/feed-items';
@@ -57,11 +58,16 @@ const allItems = page.data;
 
 const pageNum = page.currentPage > 1 ? ` - Page ${page.currentPage}` : '';
 const title = `${categoryObj.label} Feed${pageNum} | ${site.name}`;
-const description = `Explore all ${categoryObj.label} articles, videos, and events.`;
+const description = fitDescription(
+  `Every ${categoryObj.label} story on ${site.name}: reviews, analysis, videos and event coverage, newest first`,
+  ['All in one feed, updated as we publish.', 'All in one feed.'],
+);
+const ogImage = ogImageFromItems(page.data);
 ---
 
 <FeedLayout hideHero={true} hasSpotlightHero={true}
   title={title}
+  image={ogImage}
   description={description}
   headingLabel={`All ${categoryObj.label} content`}
   page={page}

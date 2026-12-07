@@ -1,4 +1,6 @@
 ---
+import { fitDescription, ogImageFromItems } from '../../../../lib/seo-meta.ts';
+import { buildEventCoverageTitleName, buildEventEditionName } from '../../../../lib/event-seo';
 /**
  * /events/<slug>/coverage — one event's full coverage feed (and /2, /3 …).
  *
@@ -25,7 +27,8 @@ import ContentCard from '../../../../components/ContentCard.astro';
 import Pagination from '../../../../components/Pagination.astro';
 import SubscribeCTA from '../../../../components/SubscribeCTA.astro';
 import EmptyState from '../../../../components/EmptyState.astro';
-import { getEventsLocal } from '../../../../lib/local-content';
+import { getEventsLocal, urlFor } from '../../../../lib/local-content';
+import { site } from '../../../../data/site.js';
 import { getArticleItems } from '../../../../lib/feed-items';
 import { getVideosUnified } from '../../../../lib/videos-source';
 import { collectHubCoverage, COVERAGE_FEED_PAGE_SIZE } from '../../../../lib/hub-coverage';
@@ -67,11 +70,18 @@ const { page, event } = Astro.props as Props;
 
 const eventHref = `/events/${event.slug?.current}`;
 const dateRange = formatEventDateRange(event.startDate, event.endDate);
-const title = pageTitle(`${event.title} Coverage`, page.currentPage);
-const description = `Every article and video covering ${event.title}, newest first.`;
+const title = pageTitle(buildEventCoverageTitleName(event), page.currentPage);
+const description = fitDescription(
+  `Every article and video ${site.name} has published about ${buildEventEditionName(event)}, newest first`,
+  ['From news and analysis to video coverage from the show.', 'From news and analysis to video.', 'All in one place.'],
+);
+/* The event's own key art, the same 1200x630 crop its event page shares. */
+const ogImage = event.heroImage
+  ? urlFor(event.heroImage).width(1200).height(630).fit('crop').auto('format').url()
+  : ogImageFromItems(page.data);
 ---
 
-<Layout title={title} description={description} preconnect={["https://cdn.sanity.io"]}>
+<Layout title={title} description={description} image={ogImage} preconnect={["https://cdn.sanity.io"]}>
   <main class="event-coverage-page flex-1 flex flex-col w-full">
     <div class="container-page">
       <header class="coverage-header animate-on-scroll" data-nav-anchor>

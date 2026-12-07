@@ -1,4 +1,5 @@
 ---
+import { ogImageFromItems } from '../../lib/seo-meta.ts';
 /**
  * /feed — the main feed.
  *
@@ -69,7 +70,7 @@ const { src: preloadImage, srcset: preloadImageSrcset } = getCardImageSources(it
 const description = META.feed.description;
 ---
 
-<FeedLayout hasSpotlightHero={true}
+<FeedLayout hasSpotlightHero={true} image={ogImageFromItems(allItems)}
   preloadImage={preloadImage}
   preloadImageSrcset={preloadImageSrcset}
   preloadImageSizes="(max-width: 1023px) 100vw, 50vw"

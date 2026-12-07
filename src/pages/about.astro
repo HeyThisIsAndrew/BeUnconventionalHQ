@@ -1,4 +1,7 @@
 ---
+/* Social card: the editor's headshot, whole, centred on a 1200x630 card
+   (public/og/andrew-baxter.jpg, generated once from src/assets/andrew-headshot.webp). */
+const headshotOg = new URL('/og/andrew-baxter.jpg', Astro.site).href;
 import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site.js';
 import SocialsSection from '../components/SocialsSection.astro';
@@ -102,7 +105,7 @@ const aboutSchema = {
 ---
 
 
-<Layout title={title} description={description}>
+<Layout title={title} description={description} image={headshotOg}>
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(aboutSchema)} />
   <main class="about-page">
 

@@ -1,4 +1,8 @@
 ---
+/* Social card: the editor's headshot, whole, centred on a 1200x630 card
+   (public/og/andrew-baxter.jpg, generated once from src/assets/andrew-headshot.webp). */
+const headshotOg = new URL('/og/andrew-baxter.jpg', Astro.site).href;
+import { fitDescription } from '../../lib/seo-meta.ts';
 import Layout from '../../layouts/Layout.astro';
 import { getArticleFeedItems } from '../../lib/articles';
 import { getVideoItems } from '../../lib/feed-items';
@@ -45,7 +49,7 @@ const mobileSocialRows = [
 
 import { site } from '../../data/site.js';
 const title = `${author.name} | BE UNCONVENTIONAL HQ`;
-const description = author.bio;
+const description = fitDescription(author.bio, [`Reviews, analysis and convention coverage from ${author.name ?? 'the editor'} at BE Unconventional HQ.`, 'Read every story on BE Unconventional HQ.']);
 
 const profileSchema = {
   '@context': 'https://schema.org',
@@ -64,7 +68,7 @@ const profileSchema = {
 ---
 
 
-<Layout title={title} description={description}>
+<Layout title={title} description={description} image={headshotOg}>
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(profileSchema)} />
   <main class="author-page">
 

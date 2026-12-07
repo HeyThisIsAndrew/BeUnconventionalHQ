@@ -1,4 +1,7 @@
 ---
+/* Social card: the editor's headshot, whole, centred on a 1200x630 card
+   (public/og/andrew-baxter.jpg, generated once from src/assets/andrew-headshot.webp). */
+const headshotOg = new URL('/og/andrew-baxter.jpg', Astro.site).href;
 import { SECTIONS, META, pageTitle } from '../data/content.js';
 import Layout from '../layouts/Layout.astro';
 import PageTitle from '../components/PageTitle.astro';
@@ -7,7 +10,7 @@ const title = pageTitle(META.collaborations.title);
 const description = META.collaborations.description;
 ---
 
-<Layout title={title} description={description}>
+<Layout title={title} description={description} image={headshotOg}>
   <main class="press-kit-page flex-1 flex flex-col w-full pb-8 md:pb-12">
     <div class="container-narrow flex-1 flex flex-col">
       <header class="section-header animate-on-scroll" data-nav-anchor>
