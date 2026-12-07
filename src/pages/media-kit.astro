@@ -76,6 +76,15 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BE Unconventional HQ - Digital Media Kit</title>
+    <!-- Indexable since 2026-12, so it needs what Layout gives every other
+         page: a 120-155 character description and its own share card. -->
+    <meta name="description" content="The BE Unconventional HQ media kit: audience reach, YouTube, Instagram and TikTok numbers, demographics and production services for brand partners.">
+    <meta property="og:title" content="BE Unconventional HQ - Digital Media Kit">
+    <meta property="og:description" content="The BE Unconventional HQ media kit: audience reach, YouTube, Instagram and TikTok numbers, demographics and production services for brand partners.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content={new URL('/media-kit', Astro.site).href}>
+    <meta property="og:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>
+    <meta name="twitter:card" content="summary_large_image">
     <!-- Indexable, canonical to itself (owner's call, 2026-12). It was
          noindex as a share-only print document; /collaborations/press-kit
          now canonicalises here. -->
