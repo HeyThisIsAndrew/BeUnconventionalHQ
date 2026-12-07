@@ -76,7 +76,10 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BE Unconventional HQ - Digital Media Kit</title>
-    <meta name="robots" content="noindex">
+    <!-- Indexable, canonical to itself (owner's call, 2026-12). It was
+         noindex as a share-only print document; /collaborations/press-kit
+         now canonicalises here. -->
+    <link rel="canonical" href={new URL('/media-kit', Astro.site).href}>
     <Font cssVariable="--font-display" preload={true} />
     <style is:global>
         /* CSS reset and print setup */
