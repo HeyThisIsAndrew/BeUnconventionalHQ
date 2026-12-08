@@ -11,6 +11,19 @@ import googlePreferredSource from '@puralex/astro-google-preferred-source';
 import { createClient } from '@sanity/client';
 import { validateStorePayload, serializeStore } from './src/lib/local-cms-store.mjs';
 import { minifyInlineScripts } from './src/lib/minify-inline-scripts.mjs';
+import fycConfig from './src/data/fyc.json' with { type: 'json' };
+import { fycRedirectTarget, endedSeasons } from './src/lib/fyc.ts';
+
+/*
+  FYC season hub (scripts/fyc.md). Decided at BUILD time from
+  src/data/fyc.json: /fyc forwards to the running season, or to the archive
+  outside one. Production rebuilds every day at 07:05 UTC (deploy.yml),
+  minutes after midnight in Los Angeles, so a season switches on and off
+  within minutes of its dates. The archive stays out of the sitemap (and is
+  noindex) until a season has ended and it has something to list.
+*/
+const FYC_TARGET = fycRedirectTarget(fycConfig.seasons);
+const FYC_ARCHIVE_EMPTY = endedSeasons(fycConfig.seasons).length === 0;
 
 /**
  * Minify every page's `is:inline` scripts after the build. Why, and exactly
@@ -616,6 +629,9 @@ export default defineConfig({
     '/privacy-policy': '/privacy',
     '/author/andrew': '/author/andrew-baxter',
     '/masthead': '/about#masthead',
+
+    // The FYC hub's front door: the running season, else the archive.
+    '/fyc': FYC_TARGET,
   },
   // ClientRouter already swaps pages without a full reload; prefetching the
   // destination on hover/touch-start is what makes that swap feel instant
@@ -866,6 +882,10 @@ export default defineConfig({
           '/privacy-policy',
           '/author/andrew',
           '/masthead',
+          // The FYC front door is a forward (see `redirects`); the archive
+          // joins the sitemap only once a season has ended.
+          '/fyc',
+          ...(FYC_ARCHIVE_EMPTY ? ['/fyc/archive'] : []),
           // Article-section pages with no articles at all. Computed, not
           // listed: the set changes as categories fill up. See
           // emptyArticleTopicPaths() above.

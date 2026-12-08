@@ -1,0 +1,321 @@
+---
+/**
+ * /fyc/<season>: the FYC (For Your Consideration) season hub, the
+ * destination for all of the season's coverage. Runbook: scripts/fyc.md.
+ *
+ * A COVERAGE hub, not a calendar: no FYC event dates, screenings, venues,
+ * RSVP links or eligibility claims (FYC events are not open to the public).
+ * Only the HQ's own published coverage carrying the season's exact tag, or
+ * listed in the season's `picks`, appears here (src/lib/fyc.ts). With none,
+ * the page is the season intro and an empty company filter, never filler.
+ *
+ * Built for every season with real dates. After its end date the page
+ * stays up (the coverage stays findable); only the badge changes, and /fyc
+ * points to the archive instead (astro.config.mjs redirects).
+ */
+import Layout from '../../layouts/Layout.astro';
+import FycBadge from '../../components/fyc/FycBadge.astro';
+import FycCoverageCard from '../../components/fyc/FycCoverageCard.astro';
+import fycConfig from '../../data/fyc.json';
+import {
+  datedSeasons, seasonState, formatYmd, collectSeasonCoverage, groupByCompany, companiesWithCoverage,
+  type FycSeason, type FycCompany,
+} from '../../lib/fyc.ts';
+import { getArticleFeedItems } from '../../lib/articles.ts';
+import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
+import { pageTitle } from '../../data/content.js';
+import { fitDescription } from '../../lib/seo-meta.ts';
+
+export async function getStaticPaths() {
+  return datedSeasons(fycConfig.seasons as FycSeason[]).map((season) => ({
+    params: { season: season.slug },
+    props: { season },
+  }));
+}
+
+const { season } = Astro.props as { season: FycSeason };
+const companies = fycConfig.companies as FycCompany[];
+const state = seasonState(season);
+const ended = state === 'ended';
+const startLabel = formatYmd(season.startDate);
+const endLabel = formatYmd(season.endDate);
+
+const items = collectSeasonCoverage(season, {
+  articles: getArticleFeedItems(),
+  videos: (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive),
+  shorts: await getShortsUnified(),
+  companies,
+});
+const groups = groupByCompany(items);
+const chips = companiesWithCoverage(groups);
+const headline = season.title.toUpperCase();
+
+const title = pageTitle(season.title);
+const description = fitDescription(
+  `${season.title}: the HQ's reviews, interviews and video coverage of the awards season, ${startLabel} to ${endLabel}`,
+  ['Grouped by studio.', 'All in one place.'],
+);
+---
+
+<Layout title={title} description={description}>
+  <main class="fyc-page flex-1 flex flex-col w-full">
+    <header class="fyc-stage" data-nav-anchor>
+      <div class="fyc-stage__inner container-page">
+        <p class="fyc-kicker">For Your Consideration</p>
+        <FycBadge until={endLabel} ended={ended} class="fyc-stage__badge" />
+        <h1 class="fyc-title">{headline}</h1>
+        <p class="fyc-dates">
+          <time datetime={season.startDate}>{startLabel}</time>
+          <span class="fyc-dates__to">to</span>
+          <time datetime={season.endDate}>{endLabel}</time>
+        </p>
+      </div>
+    </header>
+
+    <div class="container-page fyc-body">
+      <section class="fyc-intro" aria-labelledby="fyc-intro-heading">
+        <h2 id="fyc-intro-heading" class="fyc-intro__label">The season</h2>
+        <p class="fyc-intro__text">{season.intro}</p>
+      </section>
+
+      <section class="fyc-coverage" data-fyc-filter aria-labelledby="fyc-coverage-heading">
+        <div class="fyc-filter">
+          <h2 id="fyc-coverage-heading" class="fyc-filter__label">Coverage by company</h2>
+          <div class="fyc-chips" role="group" aria-label="Filter coverage by company">
+            <button type="button" class="fyc-chip" data-fyc-chip="all" aria-pressed="true">All</button>
+            {chips.map((company) => (
+              <button type="button" class="fyc-chip" data-fyc-chip={company.key} aria-pressed="false">{company.label}</button>
+            ))}
+          </div>
+        </div>
+
+        {groups.map((group) => (
+          <section class="fyc-group" data-fyc-group={group.company?.key ?? 'none'} aria-labelledby={`fyc-group-${group.company?.key ?? 'none'}`}>
+            <h3 class="fyc-group__name" id={`fyc-group-${group.company?.key ?? 'none'}`}>
+              {group.company ? group.company.label : 'More coverage'}
+              <span class="fyc-group__count">{group.items.length}</span>
+            </h3>
+            <div class="fyc-grid">
+              {group.items.map((item) => <FycCoverageCard item={item} />)}
+            </div>
+          </section>
+        ))}
+      </section>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  /*
+    Company filter. Scoped to [data-fyc-filter] and bound once per element,
+    the pattern the hub page's ARTICLES/VIDEOS filter uses (CLAUDE.md: the
+    ClientRouter keeps modules alive across navigations). Without JS every
+    group shows, which is the ALL state.
+  */
+  function bindFycFilter() {
+    const root = document.querySelector<HTMLElement>('[data-fyc-filter]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-fyc-chip]')];
+    const groups = [...root.querySelectorAll<HTMLElement>('[data-fyc-group]')];
+    const apply = (key: string) => {
+      for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.fycChip === key));
+      for (const group of groups) group.hidden = key !== 'all' && group.dataset.fycGroup !== key;
+    };
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        const key = chip.dataset.fycChip ?? 'all';
+        apply(chip.getAttribute('aria-pressed') === 'true' && key !== 'all' ? 'all' : key);
+      });
+    }
+  }
+  document.addEventListener('astro:page-load', bindFycFilter);
+</script>
+
+<style>
+  .fyc-page {
+    background: #0a0a0a;
+    color: #f0f0f0;
+  }
+
+  /* ── The season stage: a marquee, not a list header ── */
+  /* The stage runs full bleed up behind the fixed navbar; its words start
+     below it, the 120px the events pages clear it by. */
+  .fyc-stage {
+    position: relative;
+    border-bottom: 1px solid #1f1f1f;
+    background:
+      linear-gradient(90deg, rgba(155, 0, 0, 0.22) 0, rgba(155, 0, 0, 0) 55%),
+      #0a0a0a;
+    overflow-x: clip;
+  }
+  .fyc-stage::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    background: #e60000;
+  }
+  .fyc-stage__inner {
+    padding-top: calc(76px + clamp(2rem, 5vw, 3.5rem));
+    padding-bottom: clamp(2.25rem, 5vw, 4rem);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.1rem;
+  }
+  .fyc-kicker {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #888888);
+  }
+  .fyc-title {
+    margin: 0.2rem 0 0;
+    font-family: var(--font-display, 'Syne', sans-serif);
+    font-weight: 800;
+    font-size: clamp(2.6rem, 1rem + 7.5vw, 8.5rem);
+    line-height: 0.92;
+    letter-spacing: -0.01em;
+    color: #fff;
+    overflow-wrap: anywhere;
+  }
+  .fyc-dates {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: clamp(0.8rem, 0.72rem + 0.35vw, 1rem);
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .fyc-dates__to {
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  .fyc-body {
+    padding-top: clamp(2rem, 4vw, 3.5rem);
+    padding-bottom: var(--space-section, 5rem);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  /* ── The season intro card ── */
+  .fyc-intro {
+    max-width: 58rem;
+    padding: clamp(1.25rem, 3vw, 2rem);
+    background: #111111;
+    border: 1px solid #1f1f1f;
+    border-left: 4px solid #9b0000;
+  }
+  .fyc-intro__label {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-intro__text {
+    margin: 0;
+    font-size: clamp(1rem, 0.94rem + 0.3vw, 1.15rem);
+    line-height: 1.65;
+    color: #e6e6e6;
+  }
+
+  /* ── Company filter ── */
+  .fyc-coverage {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 4vw, 3rem);
+  }
+  .fyc-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid #1f1f1f;
+  }
+  .fyc-filter__label {
+    margin: 0;
+    font-family: var(--font-display, 'Syne', sans-serif);
+    font-size: clamp(1.1rem, 1rem + 0.6vw, 1.5rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .fyc-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .fyc-chip {
+    appearance: none;
+    padding: 0.6rem 0.95rem;
+    min-height: 44px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 0;
+    color: #fff;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .fyc-chip[aria-pressed='true'] {
+    background: #9b0000;
+    border-color: #e60000;
+  }
+  .fyc-chip:focus-visible {
+    outline: 2px solid #e60000;
+    outline-offset: 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-chip:hover { border-color: #e60000; }
+  }
+
+  /* ── Groups ── */
+  .fyc-group[hidden] { display: none; }
+  .fyc-group__name {
+    margin: 0 0 1.1rem;
+    font-family: var(--font-display, 'Syne', sans-serif);
+    font-size: clamp(1.35rem, 1.1rem + 1vw, 2.1rem);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .fyc-group__count {
+    margin-left: 0.6rem;
+    vertical-align: middle;
+    white-space: nowrap;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--color-white-muted, #888888);
+  }
+  .fyc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 1.25rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fyc-chip { transition: none; }
+  }
+</style>

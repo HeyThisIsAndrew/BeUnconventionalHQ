@@ -97,6 +97,12 @@ const CHECKS = [
   { name: '/intel feature image', route: '/intel', target: '.intel-feature-image', at: [0.5, 0.5], expect: ['nav'] },
   { name: '/intel card image', route: '/intel', target: '.video-card-home .content-card-media', at: [0.5, 0.5], expect: ['play', 'nav'] },
   { name: '/featured deck card art', route: '/featured', target: '.deck-card-image', at: [0.5, 0.5], expect: ['nav'] },
+  /* FYC (scripts/fyc.md). The season card is text, not art, and goes to the
+     hub; the coverage card is one link however it is tapped. Both exist only
+     during a season, and the coverage card only once something is tagged, so
+     either can be reported skipped. */
+  { name: '/featured FYC season card opens the hub', route: '/featured', target: '[data-category="fyc"] .deck-card.active', at: [0.5, 0.4], expect: ['nav'] },
+  { name: '/fyc coverage card opens its piece', route: '/fyc/oscars-2026', target: '.fyc-card', at: [0.9, 0.15], expect: ['nav', 'tab'] },
   { name: '/events hero art opens the event', route: '/events', target: '.event-hero--index', at: [0.75, 0.4], expect: ['nav'] },
   { name: 'event page stage pane runs its control', route: EVENT, setup: pickRailCard, target: '.hub-stage-item.active .hub-stage-item-still', at: [0.5, 0.35], expect: ['nav', 'play'] },
   { name: 'hub page stage pane runs its control', route: HUB, setup: pickRailCard, target: '.hub-stage-item.active .hub-stage-item-still', at: [0.5, 0.35], expect: ['nav', 'play'] },

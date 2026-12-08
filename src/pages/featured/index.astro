@@ -3,6 +3,9 @@ import { pageTitle } from '../../data/content.js';
 import Layout from '../../layouts/Layout.astro';
 import { getFeaturedBrandsLocal, getHubBackdropOverride, urlFor, HUB_CATEGORY_LABELS } from '../../lib/local-content';
 import { parseVideoId } from '../../lib/platforms/youtube';
+import FycBadge from '../../components/fyc/FycBadge.astro';
+import fycConfig from '../../data/fyc.json';
+import { activeSeason, formatYmd, type FycSeason } from '../../lib/fyc.ts';
 
 /*
   `featuredBrand` docs are read out of src/data/videos.json, which is a frozen
@@ -13,8 +16,27 @@ import { parseVideoId } from '../../lib/platforms/youtube';
 */
 type Brand = any;
 
+/*
+  THE FYC ROW (scripts/fyc.md). While an FYC season is running it is the
+  first row: one text-only card (no image, no logo, no invented art) that
+  goes to the season hub, in the default accent like any hub without a
+  brand colour. Decided at build time; production rebuilds daily just after
+  midnight Los Angeles time, so the row leaves within minutes of the end
+  date. It is a row like the others (same markup, same deck controller), so
+  it is a pseudo-hub prepended here rather than a second kind of row.
+*/
+const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+const fycRow: Brand[] = fycSeason ? [{
+  _id: `fyc-${fycSeason.slug}`,
+  slug: { current: `fyc-${fycSeason.slug}` },
+  title: fycSeason.title,
+  hubCategory: 'fyc',
+  description: `${formatYmd(fycSeason.startDate)} to ${formatYmd(fycSeason.endDate)}`,
+  fyc: { href: `/fyc/${fycSeason.slug}`, until: formatYmd(fycSeason.endDate) },
+}] : [];
+
 // getFeaturedBrandsLocal() is synchronous — it filters an imported JSON array.
-const brands: Brand[] = getFeaturedBrandsLocal();
+const brands: Brand[] = [...fycRow, ...getFeaturedBrandsLocal()];
 
 /*
   Which category a hub sits in is a FIELD ON THE HUB (`hubCategory`), edited in
@@ -28,7 +50,12 @@ const brands: Brand[] = getFeaturedBrandsLocal();
   Adding a hub is a data change; adding a CATEGORY is a design decision, which
   is why the ordering below stays in code.
 */
-const categoryLabels = HUB_CATEGORY_LABELS;
+const categoryLabels: Record<string, string> = {
+  ...HUB_CATEGORY_LABELS,
+  /* The FYC row is named for the season that is running. It is not a hub
+     category (no featuredBrand carries it), so it is not in the shared map. */
+  ...(fycSeason ? { fyc: fycSeason.title } : {}),
+};
 
 const groupedBrands = brands.reduce((acc: Record<string, Brand[]>, brand: Brand) => {
   const category = brand.hubCategory || 'other';
@@ -37,7 +64,7 @@ const groupedBrands = brands.reduce((acc: Record<string, Brand[]>, brand: Brand)
   return acc;
 }, {} as Record<string, Brand[]>);
 
-const desiredOrder = ['universes', 'streaming', 'studios', 'gaming'];
+const desiredOrder = ['fyc', 'universes', 'streaming', 'studios', 'gaming'];
 const sortedCategories = Object.keys(groupedBrands).sort((a, b) => {
   const indexA = desiredOrder.indexOf(a);
   const indexB = desiredOrder.indexOf(b);
@@ -78,9 +105,15 @@ const deckCardSources = (heroImage: any) => {
   return { src: regular, srcset: `${mobile} 600w, ${regular} 1200w, ${wide} 2400w`, sizes: DECK_CARD_SIZES };
 };
 
-const firstHero = sortedCategories.length > 0 ? deckCardSources(groupedBrands[sortedCategories[0]]?.[0]?.heroImage) : null;
+/* The FYC row's card is text, so the preload and the social card come from
+   the first row whose front card has key art. With the FYC row open there is
+   no image above the fold to preload, so none is (QA sweep rule 1). */
+const firstArtCategory = sortedCategories.find((c) => groupedBrands[c]?.[0]?.heroImage);
+const firstHero = sortedCategories.length > 0 && firstArtCategory === sortedCategories[0]
+  ? deckCardSources(groupedBrands[sortedCategories[0]]?.[0]?.heroImage)
+  : null;
 /* Social card: the first hub's key art (the same one the page opens on). */
-const leadHubRef = sortedCategories.length > 0 ? groupedBrands[sortedCategories[0]]?.[0]?.heroImage : null;
+const leadHubRef = firstArtCategory ? groupedBrands[firstArtCategory]?.[0]?.heroImage : null;
 const leadHubImage = leadHubRef ? urlFor(leadHubRef).width(1200).height(630).fit('crop').auto('format').url() : undefined;
 
 interface BrandMeta {
@@ -542,7 +575,7 @@ ${activeFonts
                         return (
                           <a
                             class={`deck-card ${bIndex === 0 ? "active" : bIndex === 1 ? "next-1" : bIndex === 2 ? "next-2" : "hidden"}`}
-                            href={`/featured/${brand.slug?.current}`}
+                            href={brand.fyc ? brand.fyc.href : `/featured/${brand.slug?.current}`}
                             aria-label={`Enter the ${brand.title} hub`}
                             data-index={bIndex}
                             data-brand-rgb={metaCard.rgb}
@@ -613,6 +646,9 @@ ${activeFonts
                             <span class="deck-card-scrim" aria-hidden="true"></span>
 
                             <span class="deck-card-plate" aria-hidden="true">
+                              {brand.fyc && (
+                                <FycBadge until={brand.fyc.until} class="deck-card-fyc" />
+                              )}
                               {brand.logo ? (
                                 /* HARD RULE 6: the shadow is on the WRAPPER,
                                    never on the <img>. */

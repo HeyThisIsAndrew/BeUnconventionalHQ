@@ -1,0 +1,77 @@
+---
+/**
+ * The FYC badge: what tells a visitor, at a glance, that this is FYC season
+ * coverage and that it goes away when the season ends. Text only, HQ red,
+ * sharp corners. Used by the season page, its cards, the /featured FYC row
+ * and the homepage spotlight bar. Runbook: scripts/fyc.md.
+ *
+ *   until   "Only until March 14, 2027": adds the LIMITED TIME label
+ *   ended   the season is over: the label reads "Season ended …" instead
+ *   size    'sm' on cards, 'md' everywhere else
+ */
+interface Props {
+  until?: string;
+  ended?: boolean;
+  size?: 'sm' | 'md';
+  class?: string;
+}
+const { until, ended = false, size = 'md', class: className } = Astro.props;
+---
+<span class:list={['fyc-badge', `fyc-badge--${size}`, className]}>
+  <span class="fyc-badge__mark">FYC</span>
+  {until && (
+    ended
+      ? <span class="fyc-badge__limited"><span class="fyc-badge__lt">Season ended</span><span class="fyc-badge__until">{until}</span></span>
+      : <span class="fyc-badge__limited"><span class="fyc-badge__lt">Limited time</span><span class="fyc-badge__until">Only until {until}</span></span>
+  )}
+</span>
+
+<style>
+  .fyc-badge {
+    display: inline-flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    line-height: 1;
+    text-transform: uppercase;
+    max-width: 100%;
+  }
+  .fyc-badge__mark {
+    display: inline-flex;
+    align-items: center;
+    background: #9b0000;
+    color: #fff;
+    font-family: var(--font-display, 'Syne', sans-serif);
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    border-radius: 0;
+  }
+  .fyc-badge__limited {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    border: 1px solid #e60000;
+    border-left: 0;
+    color: #fff;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    border-radius: 0;
+    background: rgba(10, 10, 10, 0.85);
+  }
+  .fyc-badge__lt {
+    color: var(--color-accent-text, #ef4444);
+    font-weight: 700;
+  }
+  .fyc-badge__until {
+    letter-spacing: 0.08em;
+    text-transform: none;
+    font-weight: 500;
+  }
+
+  .fyc-badge--md .fyc-badge__mark { padding: 0.45em 0.7em 0.45em 0.85em; font-size: 0.82rem; }
+  .fyc-badge--md .fyc-badge__limited { padding: 0.45em 0.75em; font-size: 0.68rem; }
+  .fyc-badge--sm .fyc-badge__mark { padding: 0.38em 0.55em 0.38em 0.7em; font-size: 0.66rem; }
+  .fyc-badge--sm .fyc-badge__limited { padding: 0.38em 0.6em; font-size: 0.6rem; }
+</style>

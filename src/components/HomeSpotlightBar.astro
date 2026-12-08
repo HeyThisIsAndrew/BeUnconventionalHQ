@@ -51,6 +51,9 @@ import { cappedWidths, getEventsLocal, buildImageSet } from '../lib/local-conten
 import { getEventStatus, formatEventDateRange } from '../lib/events';
 import { getCardImageSources } from '../lib/card-images';
 import { selectCollections } from '../lib/feed-rails';
+import FycBadge from './fyc/FycBadge.astro';
+import fycConfig from '../data/fyc.json';
+import { activeSeason, formatYmd, type FycSeason } from '../lib/fyc.ts';
 
 interface SlideArt {
   src: string;
@@ -88,6 +91,8 @@ interface Slide {
    * this slide, so it replaces the text rather than sitting beside it.
    */
   logo?: OptimizedImage | null;
+  /** The FYC season slide: shows the FYC and LIMITED TIME badge. */
+  fyc?: { until: string } | null;
 }
 
 interface Props {
@@ -298,6 +303,28 @@ if (newest && !nextEvent) {
   });
 }
 
+/*
+  THE FYC SEASON SLIDE (scripts/fyc.md). While an FYC season runs, the bar
+  flips through it too, right after the lead slide. Text only: the FYC and
+  LIMITED TIME badge and the season's name, no picture and no logo. Decided
+  at build time; production rebuilds daily just after midnight Los Angeles
+  time, so it leaves within minutes of the season's end date.
+*/
+const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+if (fycSeason) {
+  slides.push({
+    key: 'fyc',
+    eyebrow: `${formatYmd(fycSeason.startDate)} to ${formatYmd(fycSeason.endDate)}`,
+    title: fycSeason.title,
+    href: `/fyc/${fycSeason.slug}`,
+    cta: 'See the coverage',
+    art: null,
+    accent: null,
+    external: false,
+    fyc: { until: formatYmd(fycSeason.endDate) },
+  });
+}
+
 if (featured) {
   slides.push({
     key: 'series',
@@ -433,6 +460,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         class:list={[
           'spotlight-slide',
           { 'spotlight-slide--brand': !!slide.mark },
+          { 'spotlight-slide--fyc': !!slide.fyc },
           { 'is-current': index === 0 },
         ]}
         data-slide
@@ -502,6 +530,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         */}
         <span class="spotlight-inner">
           <span class="spotlight-body">
+            {slide.fyc && <FycBadge until={slide.fyc.until} size="sm" class="spotlight-fyc" />}
             <span class="spotlight-eyebrow">{slide.eyebrow}</span>
             {/*
               The logo REPLACES the title, so it carries the title's alt text
@@ -762,6 +791,20 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     The mark sits where the other slides put their artwork, which is what
     makes this read as the same kind of slide rather than an empty one.
   */
+  /* The FYC season slide: no picture, so it carries the HQ red itself,
+     brightest at the start where the badge sits. */
+  .spotlight-slide--fyc {
+    background-color: #0a0a0a;
+    background-image:
+      linear-gradient(
+        100deg,
+        rgba(155, 0, 0, 0.42) 0%,
+        rgba(155, 0, 0, 0.16) 45%,
+        transparent 100%
+      );
+    border-left: 4px solid #e60000;
+  }
+
   .spotlight-slide--brand {
     background-color: #0a0a0a;
     background-image:

@@ -1,0 +1,124 @@
+---
+/**
+ * One piece of FYC season coverage: the FYC badge, the company badge (only
+ * when the item's own tags name exactly one company, src/lib/fyc.ts), the
+ * title, the type and the publish date. Nothing else, by design.
+ *
+ * The whole card is one link: the title's link stretches over the card with
+ * ::after (CLAUDE.md "A card's image does what the card does"). There is no
+ * transformed box between the link and the card, so the stretch reaches.
+ */
+import FycBadge from './FycBadge.astro';
+import type { FycItem } from '../../lib/fyc.ts';
+
+interface Props {
+  item: FycItem;
+}
+const { item } = Astro.props;
+const external = item.external;
+---
+<article class="fyc-card" data-fyc-card data-fyc-company={item.company?.key ?? 'none'}>
+  <div class="fyc-card__badges">
+    <FycBadge size="sm" />
+    {item.company && <span class="fyc-company">{item.company.label}</span>}
+  </div>
+  <h3 class="fyc-card__title">
+    <a
+      class="fyc-card__link"
+      href={item.href}
+      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+    >{item.title}</a>
+  </h3>
+  <p class="fyc-card__meta">
+    <span class="fyc-card__type">{item.typeLabel}</span>
+    {item.dateLabel && <span class="fyc-card__sep" aria-hidden="true">/</span>}
+    {item.dateLabel && <time datetime={item.ymd}>{item.dateLabel}</time>}
+  </p>
+</article>
+
+<style>
+  .fyc-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
+    padding: 1.25rem 1.25rem 1.1rem;
+    background: #111111;
+    border: 1px solid #1f1f1f;
+    border-top: 3px solid #9b0000;
+    border-radius: 0;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .fyc-card__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .fyc-company {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.38em 0.6em;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #fff;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1;
+    text-transform: uppercase;
+    border-radius: 0;
+  }
+  .fyc-card__title {
+    margin: 0;
+    font-family: var(--font-story, var(--font-display, 'Syne', sans-serif));
+    font-weight: var(--font-story-weight, 700);
+    letter-spacing: var(--font-story-tracking, 0.01em);
+    line-height: var(--font-story-leading, 1.1);
+    font-size: clamp(1.15rem, 1rem + 0.5vw, 1.45rem);
+    color: #fff;
+    overflow-wrap: anywhere;
+  }
+  .fyc-card__link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .fyc-card__link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .fyc-card__link:focus-visible {
+    outline: none;
+  }
+  .fyc-card:has(.fyc-card__link:focus-visible) {
+    outline: 2px solid #e60000;
+    outline-offset: 2px;
+  }
+  .fyc-card__meta {
+    margin: auto 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #888888);
+  }
+  .fyc-card__type {
+    color: var(--color-accent-text, #ef4444);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-card:hover {
+      border-color: #3a3a3a;
+      border-top-color: #e60000;
+      background: #151515;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fyc-card { transition: none; }
+  }
+</style>

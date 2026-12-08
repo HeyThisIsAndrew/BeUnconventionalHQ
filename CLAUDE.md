@@ -507,6 +507,12 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   HTML comment in `email/hq-dispatch/template.html`** (Kit renders Liquid in
   comments too). The owner also chose: no X link in the newsletter, and a
   typed address instead of Kit's address tag.
+- **The FYC season hub** (`/fyc`, `src/data/fyc.json`, runbook
+  `scripts/fyc.md`) is a COVERAGE hub, never a calendar: no FYC event dates,
+  screenings, venues, RSVPs or eligibility claims. Coverage is the season's
+  EXACT tag or the owner's `picks`; a company badge needs exactly one company
+  in the item's own tags. Never invent coverage, companies or dates, and never
+  add `picks` without the owner. The season switch is build-time, by date.
 - **Google Tag Manager is injected by Cloudflare, not by this repo.** The
   Google tag gateway adds GTM-PDDF3D6K to every production page and serves it
   first-party from `/nlsh`. The repo only pushes `{ event: 'page_view' }` on

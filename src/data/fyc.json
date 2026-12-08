@@ -1,0 +1,37 @@
+{
+  "_readme": "FYC (For Your Consideration) season hub. Runbook: scripts/fyc.md. A season shows on the site only between its startDate and endDate (YYYY-MM-DD, both days included, Los Angeles time). Coverage is any article or long-form video carrying the season's exact `tag` (on Substack or YouTube), plus anything listed in `picks` (an article slug, or a YouTube id, which is also how a Short gets in). Company badges come only from `companies`: an item gets one when its own tags name exactly one company. Dates of null mean TBD and the season is not rendered anywhere.",
+  "seasons": [
+    {
+      "slug": "oscars-2026",
+      "title": "FYC Oscars 2026",
+      "tag": "FYC Oscars 2026",
+      "startDate": "2026-12-07",
+      "endDate": "2027-03-14",
+      "endLabel": "the 99th Academy Awards",
+      "intro": "For Your Consideration season is the stretch of awards season when studios and streamers make their case to Academy voters, and the year's contenders get their closest look. This hub collects the HQ's own coverage of the season: reviews, interviews, videos and reporting on the films in the conversation. It stays up until the 99th Academy Awards on March 14, 2027.",
+      "picks": []
+    },
+    {
+      "slug": "emmys-2027",
+      "title": "FYC Emmys 2027",
+      "tag": "FYC Emmys 2027",
+      "startDate": null,
+      "endDate": null,
+      "picks": []
+    }
+  ],
+  "companies": [
+    { "key": "a24", "label": "A24", "tags": ["a24", "a24 films"], "hubs": ["a24"] },
+    { "key": "amazon-mgm", "label": "AMAZON MGM", "tags": ["amazon mgm", "amazon mgm studios", "amazon studios", "prime video", "amazon prime video"], "hubs": ["prime-video"] },
+    { "key": "apple", "label": "APPLE", "tags": ["apple", "apple tv", "apple tv+", "apple tv plus", "apple original", "apple original films", "apple studios"], "hubs": ["apple-tv-plus"] },
+    { "key": "disney", "label": "DISNEY", "tags": ["disney", "walt disney", "walt disney pictures", "disney animation", "walt disney animation", "walt disney animation studios", "disney studios", "walt disney studios", "disney live action"], "hubs": ["disney"] },
+    { "key": "focus-features", "label": "FOCUS FEATURES", "tags": ["focus features"] },
+    { "key": "neon", "label": "NEON", "tags": ["neon", "neon films"] },
+    { "key": "netflix", "label": "NETFLIX", "tags": ["netflix", "netflix film", "netflix movie", "netflix series", "netflix original"], "hubs": ["netflix"] },
+    { "key": "paramount", "label": "PARAMOUNT", "tags": ["paramount", "paramount pictures"] },
+    { "key": "searchlight", "label": "SEARCHLIGHT", "tags": ["searchlight", "searchlight pictures", "fox searchlight"] },
+    { "key": "sony", "label": "SONY", "tags": ["sony pictures", "sony pictures classics", "columbia pictures", "sony pictures animation", "sony pictures entertainment"], "hubs": ["sony-pictures"] },
+    { "key": "universal", "label": "UNIVERSAL", "tags": ["universal", "universal pictures", "illumination", "dreamworks", "dreamworks animation"], "hubs": ["universal"] },
+    { "key": "warner-bros", "label": "WARNER BROS", "tags": ["warner bros", "warner bros.", "warner brothers", "warner bros pictures", "warner bros. discovery"], "hubs": ["warner-bros"] }
+  ]
+}
