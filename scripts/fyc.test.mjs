@@ -188,6 +188,8 @@ test('mock coverage populates 12 clearly marked MOCK items and keeps MUBI at zer
 test('isMock gating filters mock CMS items in production and exposes them in preview', () => {
   assert.equal(isMockEnabled({ PUBLIC_FYC_ALLOW_MOCK: 'true' }), true);
   assert.equal(isMockEnabled({ PUBLIC_FYC_ALLOW_MOCK: 'false' }), false);
+  assert.equal(isMockEnabled({ WORKERS_CI_BRANCH: 'feat/fyc-hub' }), true);
+  assert.equal(isMockEnabled({ WORKERS_CI_BRANCH: 'main' }), false);
   const hiddenInProd = collectSeasonCoverage(OSCARS, {
     companies: COMPANIES,
     articles: [article({ slug: 'mock-cms', isMock: true })],

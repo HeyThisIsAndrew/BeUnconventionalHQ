@@ -204,15 +204,34 @@ export interface CoverageInput {
 
 /**
  * Preview/dev gate for `isMock` items so placeholder/mock cards never render on
- * production builds unless `PUBLIC_FYC_ALLOW_MOCK=true` or Vite DEV is set.
+ * production builds unless `PUBLIC_FYC_ALLOW_MOCK=true`, Vite DEV, or a
+ * non-main CI preview branch (`WORKERS_CI_BRANCH` / `CF_PAGES_BRANCH` / `GITHUB_REF_NAME`) is set.
  */
 export function isMockEnabled(override?: Record<string, unknown>): boolean {
+  const isPreviewBranch = (branch: unknown): boolean => {
+    const clean = typeof branch === 'string' ? branch.trim() : '';
+    return Boolean(clean) && clean !== 'main' && clean !== 'master';
+  };
   if (override && 'PUBLIC_FYC_ALLOW_MOCK' in override) {
     return override.PUBLIC_FYC_ALLOW_MOCK === true || override.PUBLIC_FYC_ALLOW_MOCK === 'true';
   }
+  if (override) {
+    const branch = override.WORKERS_CI_BRANCH ?? override.CF_PAGES_BRANCH ?? override.GITHUB_REF_NAME;
+    if (branch !== undefined) return isPreviewBranch(branch);
+  }
   const metaEnv = (import.meta as { env?: Record<string, unknown> })?.env;
-  if (metaEnv?.DEV === true || metaEnv?.PUBLIC_FYC_ALLOW_MOCK === 'true') return true;
+  if (metaEnv?.PUBLIC_FYC_ALLOW_MOCK === 'true') return true;
   if (typeof process !== 'undefined' && process.env?.PUBLIC_FYC_ALLOW_MOCK === 'true') return true;
+  if (metaEnv?.DEV === true) return true;
+  if (metaEnv?.PUBLIC_FYC_ALLOW_MOCK === 'false') return false;
+  if (typeof process !== 'undefined' && process.env?.PUBLIC_FYC_ALLOW_MOCK === 'false') return false;
+  if (typeof process !== 'undefined') {
+    const ciBranch =
+      process.env?.WORKERS_CI_BRANCH ||
+      process.env?.CF_PAGES_BRANCH ||
+      process.env?.GITHUB_REF_NAME;
+    if (isPreviewBranch(ciBranch)) return true;
+  }
   return false;
 }
 

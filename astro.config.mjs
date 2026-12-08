@@ -473,6 +473,23 @@ function localCmsMiddleware() {
   };
 }
 
+const fycCiBranch = (
+  process.env.WORKERS_CI_BRANCH ||
+  process.env.CF_PAGES_BRANCH ||
+  process.env.GITHUB_REF_NAME ||
+  ''
+).trim();
+const fycAllowMock =
+  process.env.PUBLIC_FYC_ALLOW_MOCK === 'true' ||
+  (process.env.PUBLIC_FYC_ALLOW_MOCK !== 'false' &&
+    Boolean(fycCiBranch) &&
+    fycCiBranch !== 'main' &&
+    fycCiBranch !== 'master');
+
+if (fycAllowMock && !process.env.PUBLIC_FYC_ALLOW_MOCK) {
+  process.env.PUBLIC_FYC_ALLOW_MOCK = 'true';
+}
+
 export default defineConfig({
   cache: { provider: cacheCloudflare() },
   /*
@@ -787,6 +804,9 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
   vite: {
+    define: {
+      'import.meta.env.PUBLIC_FYC_ALLOW_MOCK': JSON.stringify(fycAllowMock ? 'true' : 'false'),
+    },
     build: {
       minify: 'esbuild',
     },
