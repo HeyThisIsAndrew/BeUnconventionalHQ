@@ -12,6 +12,11 @@
  * `picks`. Shorts get in only by `picks`: the hub is for prestige, not
  * volume. Nothing is inferred from a title, a date or a description.
  *
+ * When a season has zero tagged/picked items yet and `mockCoverage` is
+ * defined in config, `resolveMockCoverage()` provides clearly badged MOCK
+ * cards for layout and filtering preview without ever treating them as real
+ * published coverage.
+ *
  * ─── COMPANY BADGES NEVER GUESS ──────────────────────────────────────────
  * A company badge needs the item's own tags (or, for a video, its hub
  * slugs, which the YouTube sync derives from those same tags) to name
@@ -26,6 +31,19 @@
 import { compactTag } from './hub-coverage.ts';
 import { toYMD } from './events.ts';
 
+export interface FycMockEntry {
+  id: string;
+  companyKey: string | null;
+  outletLabel: string;
+  format: string;
+  articleSlug?: string;
+  titleOverride?: string;
+  dateOverride?: string;
+  title?: string;
+  deck?: string;
+  dateLabel?: string;
+}
+
 export interface FycSeason {
   slug: string;
   title: string;
@@ -33,13 +51,21 @@ export interface FycSeason {
   startDate: string | null;
   endDate: string | null;
   endLabel?: string;
+  award?: string;
+  nominationsDate?: string;
+  ceremonyDate?: string;
+  ceremonyLabel?: string;
+  eventHref?: string;
   intro?: string;
+  note?: string;
   picks?: string[];
+  mockCoverage?: FycMockEntry[];
 }
 
 export interface FycCompany {
   key: string;
   label: string;
+  logo?: string | null;
   tags: string[];
   hubs?: string[];
 }
@@ -62,8 +88,13 @@ export interface FycItem {
   ymd: string;
   dateLabel: string;
   company: FycCompany | null;
+  outletLabel: string;
+  image?: string;
+  deck?: string;
   /** 0 for the owner's own reviews and interviews, 1 for everything else. */
   priority: number;
+  isMock?: boolean;
+  isPlaceholder?: boolean;
 }
 
 export interface FycGroup {
@@ -73,6 +104,7 @@ export interface FycGroup {
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const SHORT_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 /** True when a season has real, ordered dates. TBD seasons never render. */
 export function isDated(season: FycSeason): boolean {
@@ -113,6 +145,13 @@ export function formatYmd(ymd: string | null | undefined): string {
   return `${MONTHS[m - 1]} ${d}, ${y}`;
 }
 
+/** "2027-03-14" → "MAR 14, 2027", without ever parsing it as a Date. */
+export function formatShortYmd(ymd: string | null | undefined): string {
+  if (!ymd || !YMD.test(ymd)) return '';
+  const [y, m, d] = ymd.split('-').map(Number);
+  return `${SHORT_MONTHS[m - 1]} ${d}, ${y}`;
+}
+
 /** An ISO instant ("2026-12-03T21:34:15Z") as YYYY-MM-DD in Los Angeles. */
 function isoToYmd(value: unknown): string {
   if (typeof value !== 'string' || !value) return '';
@@ -124,6 +163,11 @@ function isoToYmd(value: unknown): string {
 function hasTag(tags: unknown[], wanted: string): boolean {
   const target = compactTag(wanted);
   return Boolean(target) && (tags ?? []).some((t) => compactTag(t) === target);
+}
+
+function cleanDeck(text: unknown): string {
+  if (typeof text !== 'string') return '';
+  return text.replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -140,10 +184,6 @@ export function companyFor(tags: unknown[], hubs: unknown[], companies: FycCompa
 }
 
 const OWN_KINDS = new Set(['REVIEW', 'INTERVIEW']);
-
-function titleCase(value: string): string {
-  return value.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
-}
 
 export interface CoverageInput {
   /** Articles shaped by getArticleFeedItems(): `link` already resolved. */
@@ -170,11 +210,20 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     seen.add(id);
     const type = String(a.contentType ?? '').trim();
     const ymd = isoToYmd(a.isoDate);
+    const company = companyFor(tags, [], input.companies);
     items.push({
-      id, title: a.title, href: a.link, external: Boolean(a.isExternal), kind: 'article',
-      typeLabel: type || 'Article',
-      ymd, dateLabel: formatYmd(ymd),
-      company: companyFor(tags, [], input.companies),
+      id,
+      title: a.title,
+      href: a.link,
+      external: Boolean(a.isExternal),
+      kind: 'article',
+      typeLabel: type ? type.toUpperCase() : 'ARTICLE',
+      ymd,
+      dateLabel: formatYmd(ymd),
+      company,
+      outletLabel: company?.label ?? 'HQ COVERAGE',
+      image: typeof a.image === 'string' ? a.image : undefined,
+      deck: cleanDeck(a.excerpt || a.description || a.preview?.[0] || ''),
       priority: OWN_KINDS.has(type.toUpperCase()) ? 0 : 1,
     });
   }
@@ -194,19 +243,111 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     seen.add(id);
     const coverage = String(v.coverageType ?? '').trim().toUpperCase();
     const ymd = isoToYmd(v.publishedAt);
+    const company = companyFor(tags, v.hubs ?? [], input.companies);
     items.push({
-      id, title: v.title, href: v.link, external: /^https?:\/\//.test(v.link), kind: 'video',
-      typeLabel: coverage ? titleCase(coverage) : short ? 'Short' : 'Video',
-      ymd, dateLabel: formatYmd(ymd),
-      company: companyFor(tags, v.hubs ?? [], input.companies),
+      id,
+      title: v.title,
+      href: v.link,
+      external: /^https?:\/\//.test(v.link),
+      kind: 'video',
+      typeLabel: coverage ? coverage : short ? 'SHORT' : 'VIDEO',
+      ymd,
+      dateLabel: formatYmd(ymd),
+      company,
+      outletLabel: company?.label ?? 'HQ VIDEO',
+      image: typeof v.thumbnailUrl === 'string' ? v.thumbnailUrl : typeof v.thumbnail === 'string' ? v.thumbnail : undefined,
+      deck: cleanDeck(v.editorial?.excerpt || ''),
       priority: OWN_KINDS.has(coverage) ? 0 : 1,
     });
   }
   return items;
 }
 
-const byPriorityThenNewest = (a: FycItem, b: FycItem) =>
+/**
+ * Hydrates config-driven `mockCoverage` entries against real articles when
+ * `articleSlug` is supplied, keeping every item clearly marked `isMock: true`.
+ */
+export function resolveMockCoverage(
+  season: FycSeason,
+  input: Pick<CoverageInput, 'articles' | 'companies'>,
+): FycItem[] {
+  const entries = season.mockCoverage ?? [];
+  if (!entries.length) return [];
+
+  const bySlug = new Map<string, any>();
+  for (const a of input.articles ?? []) {
+    if (a?.slug) bySlug.set(String(a.slug), a);
+  }
+  const companyByKey = new Map<string, FycCompany>(
+    (input.companies ?? []).map((c) => [c.key, c]),
+  );
+
+  const out: FycItem[] = [];
+  for (const entry of entries) {
+    const company = entry.companyKey ? (companyByKey.get(entry.companyKey) ?? null) : null;
+    const article = entry.articleSlug ? bySlug.get(entry.articleSlug) : null;
+    if (article) {
+      const ymd = entry.dateOverride || isoToYmd(article.isoDate);
+      out.push({
+        id: entry.id || `mock:${article.slug}`,
+        title: entry.titleOverride || article.title,
+        href: article.link,
+        external: Boolean(article.isExternal),
+        kind: 'article',
+        typeLabel: (entry.format || article.contentType || 'ARTICLE').toUpperCase(),
+        ymd,
+        dateLabel: formatYmd(ymd),
+        company,
+        outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
+        image: typeof article.image === 'string' ? article.image : undefined,
+        deck: cleanDeck(entry.deck || article.excerpt || article.preview?.[0] || ''),
+        priority: OWN_KINDS.has(String(entry.format || article.contentType || '').toUpperCase()) ? 0 : 1,
+        isMock: true,
+        isPlaceholder: false,
+      });
+      continue;
+    }
+
+    out.push({
+      id: entry.id,
+      title: entry.title || `${entry.outletLabel} FYC Coverage [Mock]`,
+      href: `/fyc/${season.slug}#fyc-coverage`,
+      external: false,
+      kind: 'article',
+      typeLabel: (entry.format || 'REVIEW').toUpperCase(),
+      ymd: '',
+      dateLabel: entry.dateLabel || 'MOCK PREVIEW',
+      company,
+      outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
+      deck: cleanDeck(entry.deck || ''),
+      priority: 1,
+      isMock: true,
+      isPlaceholder: true,
+    });
+  }
+  return out;
+}
+
+export const byPriorityThenNewest = (a: FycItem, b: FycItem) =>
   a.priority - b.priority || b.ymd.localeCompare(a.ymd) || a.title.localeCompare(b.title);
+
+export function sortCoverageItems(items: FycItem[]): FycItem[] {
+  return [...(items ?? [])].sort(byPriorityThenNewest);
+}
+
+/**
+ * Count items per configured company key so the 12-outlet logo strip can
+ * highlight active outlets and fade zero-coverage ones to 25% opacity.
+ */
+export function countByCompany(items: FycItem[], companies: FycCompany[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const c of companies ?? []) counts.set(c.key, 0);
+  for (const item of items ?? []) {
+    const key = item.company?.key;
+    if (key && counts.has(key)) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
 
 /**
  * Company groups, each led by the owner's reviews and interviews, then the

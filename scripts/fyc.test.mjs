@@ -3,26 +3,62 @@
  *   - a season shows only inside its dates, both ends included, TBD never;
  *   - coverage is the season's EXACT tag or the owner's picks, nothing else;
  *   - a company badge needs exactly one company in the item's own metadata;
- *   - with nothing tagged, there are no items and no company chips.
+ *   - the 12 studio/streamer outlets appear in the locked order with self-hosted SVGs;
+ *   - mock coverage resolves cleanly with every mock item marked `isMock: true`.
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
-  seasonState, activeSeason, endedSeasons, datedSeasons, formatYmd, companyFor,
-  collectSeasonCoverage, groupByCompany, companiesWithCoverage, fycRedirectTarget,
+  seasonState, activeSeason, endedSeasons, datedSeasons, formatYmd, formatShortYmd,
+  companyFor, collectSeasonCoverage, resolveMockCoverage, countByCompany,
+  groupByCompany, companiesWithCoverage, fycRedirectTarget,
 } from '../src/lib/fyc.ts';
 
-const CONFIG = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8'));
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const CONFIG = JSON.parse(readFileSync(join(ROOT, 'src/data/fyc.json'), 'utf8'));
+const ARTICLES = JSON.parse(readFileSync(join(ROOT, 'src/data/articles.json'), 'utf8'));
 const OSCARS = CONFIG.seasons.find((s) => s.slug === 'oscars-2026');
 const EMMYS = CONFIG.seasons.find((s) => s.slug === 'emmys-2027');
 const COMPANIES = CONFIG.companies;
 
-test('the current season is FYC Oscars 2026, December 7, 2026 to March 14, 2027', () => {
+test('the current season is FYC Oscars 2026, December 7, 2026 to March 14, 2027 with public ceremony dates', () => {
   assert.equal(OSCARS.title, 'FYC Oscars 2026');
   assert.equal(OSCARS.startDate, '2026-12-07');
   assert.equal(OSCARS.endDate, '2027-03-14');
+  assert.equal(OSCARS.award, '99th Academy Awards');
+  assert.equal(OSCARS.nominationsDate, '2027-01-21');
+  assert.equal(OSCARS.ceremonyDate, '2027-03-14');
+  assert.equal(OSCARS.eventHref, '/events/oscars-2027');
   assert.ok(OSCARS.intro && !/[—–]/.test(OSCARS.intro), 'intro exists and has no em or en dash');
+});
+
+test('the 12 outlets are in the locked order and each has a self-hosted SVG logo', () => {
+  assert.deepEqual(
+    COMPANIES.map((c) => c.key),
+    [
+      'warner-bros',
+      'netflix',
+      'apple',
+      'disney',
+      'universal',
+      'focus-features',
+      'a24',
+      'neon',
+      'sony',
+      'amazon-mgm',
+      'paramount',
+      'mubi',
+    ],
+  );
+  for (const c of COMPANIES) {
+    if (c.logo) {
+      assert.ok(c.logo.startsWith('/logos/fyc/'), `${c.key} logo must be self-hosted under /logos/fyc/`);
+      assert.ok(existsSync(join(ROOT, 'public', c.logo)), `missing SVG file public${c.logo}`);
+    }
+  }
 });
 
 test('the Emmys 2027 season is a placeholder: no invented dates, never rendered', () => {
@@ -52,6 +88,7 @@ test('/fyc points at the running season, and at the archive outside it', () => {
 test('dates format without being parsed as a Date (hard rule 1)', () => {
   assert.equal(formatYmd('2027-03-14'), 'March 14, 2027');
   assert.equal(formatYmd('2026-12-07'), 'December 7, 2026');
+  assert.equal(formatShortYmd('2027-03-14'), 'MAR 14, 2027');
   assert.equal(formatYmd(null), '');
 });
 
@@ -87,12 +124,12 @@ test('picks bring in an item by slug or YouTube id, including a Short', () => {
     videos: [],
     shorts: [video({ youtubeId: 's1', link: 'https://www.youtube.com/shorts/s1', youtubeTags: [], coverageType: '' })],
   });
-  assert.deepEqual(items.map((i) => [i.id, i.typeLabel]), [['article:loose', 'Review'], ['video:s1', 'Short']]);
+  assert.deepEqual(items.map((i) => [i.id, i.typeLabel]), [['article:loose', 'REVIEW'], ['video:s1', 'SHORT']]);
 });
 
 test('a company badge needs exactly one company in the item\'s own metadata', () => {
   assert.equal(companyFor(['A24'], [], COMPANIES)?.label, 'A24');
-  assert.equal(companyFor(['Walt Disney Animation Studios', 'Disney'], ['disney'], COMPANIES)?.label, 'DISNEY');
+  assert.equal(companyFor(['Walt Disney Animation Studios', 'Disney'], ['disney'], COMPANIES)?.label, 'WALT DISNEY STUDIOS');
   assert.equal(companyFor([], ['netflix'], COMPANIES)?.label, 'NETFLIX');
   assert.equal(companyFor(['A24', 'Netflix'], [], COMPANIES), null, 'two companies is ambiguous');
   assert.equal(companyFor(['Film', 'Review'], [], COMPANIES), null, 'no company named, no badge');
@@ -116,10 +153,31 @@ test('groups: by company, own reviews and interviews first, unbadged last', () =
   assert.equal(items.find((i) => i.id === 'article:old-review').dateLabel, 'December 8, 2026');
 });
 
-test('with nothing tagged there are no items and no company chips', () => {
+test('with nothing tagged there are no real items and no company chips', () => {
   const groups = groupByCompany(collectSeasonCoverage(OSCARS, { companies: COMPANIES, articles: [article({ tags: [] })], videos: [] }));
   assert.deepEqual(groups, []);
   assert.deepEqual(companiesWithCoverage(groups), []);
+});
+
+test('mock coverage populates 12 clearly marked MOCK items and keeps MUBI at zero count', () => {
+  const feedArticles = (Array.isArray(ARTICLES) ? ARTICLES : []).map((a) => ({
+    ...a,
+    link: a.hasBody && a.slug ? `/intel/${a.slug}` : a.link,
+    isExternal: !(a.hasBody && a.slug),
+  }));
+  const mockItems = resolveMockCoverage(OSCARS, { articles: feedArticles, companies: COMPANIES });
+  assert.equal(mockItems.length, 12);
+  assert.ok(mockItems.every((i) => i.isMock === true), 'every mock item must carry isMock: true');
+  assert.equal(mockItems[0].outletLabel, 'WALT DISNEY STUDIOS');
+  assert.equal(mockItems[0].typeLabel, 'REVIEW');
+  assert.equal(mockItems[0].dateLabel, 'December 1, 2026');
+  assert.equal(mockItems[1].outletLabel, 'WARNER BROS PICTURES');
+  assert.equal(mockItems[1].typeLabel, 'NEWS');
+  assert.equal(mockItems[1].dateLabel, 'November 2, 2026');
+  assert.equal(mockItems[2].outletLabel, 'KETCHUP ENTERTAINMENT');
+  assert.equal(mockItems[2].company, null);
+  const counts = countByCompany(mockItems, COMPANIES);
+  assert.equal(counts.get('mubi'), 0, 'MUBI stays at 0 count to verify empty-state & 25% tile');
 });
 
 test('the shipped config holds no picks: nothing is pre-selected for the owner', () => {

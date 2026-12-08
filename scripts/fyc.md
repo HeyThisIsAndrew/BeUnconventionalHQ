@@ -1,27 +1,29 @@
 # FYC season hub
 
 The For Your Consideration hub: one page per awards season that collects the
-HQ's own coverage of it, plus two pointers to it while the season runs.
+HQ's own coverage of it, plus two active-season entry points (`/featured` and
+the dismissible homepage strip above INTEL).
 
 | Where | What |
 |---|---|
 | `/fyc` | Forwards to the running season, or to `/fyc/archive` outside one. |
-| `/fyc/oscars-2026` | The season page: header, intro, company filter, coverage grouped by company. |
+| `/fyc/oscars-2026` | Two-column hero masthead + Season Ledger, 12-outlet monochrome logo filter strip, 3-column coverage grid, bottom bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
-| `/featured` | While a season runs, an FYC row at the top: one text card linking to the season. |
-| Homepage bar | While a season runs, an FYC slide in the "More from the HQ" bar under the hero. |
+| `/featured` | While a season runs, the top `For Your Consideration` row opens on the Oscars key art and links to `/fyc/<season>`. |
+| Homepage strip | While a season runs, a slim dismissible seasonal strip renders immediately above INTEL (`FycHomeStrip.astro`), never buried in the `HomeSpotlightBar` ticker. |
 
-Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Tests:
-`scripts/fyc.test.mjs`.
+Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Self-hosted monochrome white
+SVG marks: `public/logos/fyc/*.svg`. Tests: `scripts/fyc.test.mjs`.
 
 ## It is a coverage hub, not a calendar
 
-No FYC event dates, screenings, venues, RSVP links or eligibility claims.
-FYC events are not open to the public. Only the HQ's own published coverage
-appears. With nothing tagged, the page shows the season intro and an empty
-company filter, never filler.
+No private FYC screening dates, screenings, venues, RSVP links or eligibility
+claims. FYC events are not open to the public. Only the HQ's own published
+coverage appears, plus a direct bridge to the public awards ceremony page
+(`/events/oscars-2027`). When no real coverage is tagged yet, `mockCoverage`
+renders 12 clearly badged `MOCK` layout cards so the grid never renders blank.
 
-## Putting coverage on the hub
+## Putting real coverage on the hub
 
 Either of these, per piece:
 
@@ -32,36 +34,34 @@ Either of these, per piece:
    an article slug (`hexed-how-walt-disney-animation-studios`) or a YouTube id
    (`hKdEutqFLT0`). This is also the only way a Short gets in.
 
-Long-form videos and articles count; Shorts only when picked. Inside each
-company, reviews and interviews come first, then newest first.
+Once at least one real tagged or picked item exists, `/fyc/<season>` renders
+the real coverage in priority order (owner's reviews and interviews first, then
+newest) instead of `mockCoverage`.
 
-## Company badges never guess
+## Company logos and filtering
 
-A card gets a company badge when the piece's own tags (or, for a video, the hub
-the YouTube sync gave it) name exactly ONE company in `companies` in
-`src/data/fyc.json`. None, or two different companies, means no badge, and the
-piece sits under "More coverage". To badge a piece, tag it with the company
-(`A24`, `Netflix`, `NEON`, `Warner Bros`, …). To add a company, add it to
-`companies` with its label and the exact tags that name it. Badges are text,
-never logos.
-
-The filter chips are the companies that have at least one piece, plus ALL.
+The filter strip shows `ALL` followed by the 12 outlets in fixed order:
+Warner Bros Pictures, Netflix, Apple TV+, Walt Disney Studios, Universal Pictures,
+Focus Features, A24, Neon, Sony Pictures, Amazon MGM Studios, Paramount Pictures,
+and MUBI. Outlets with zero tagged pieces render at 25% opacity with a `0`
+indicator and clicking them displays a compact 1-row empty notice with a reset
+button back to `ALL`.
 
 ## The season switch
 
 A season shows between its `startDate` and `endDate` (YYYY-MM-DD, both days
 included, Los Angeles time). It is decided when the site is built.
 Production rebuilds every day at 07:05 UTC (`deploy.yml`), minutes after
-midnight in Los Angeles, so the FYC row, the homepage slide and the `/fyc`
-forward switch on and off within minutes of the dates.
+midnight in Los Angeles, so the `/featured` row, the homepage strip and the
+`/fyc` forward switch on and off within minutes of the dates.
 
 When a season ends:
 
-- the /featured row and the homepage slide disappear;
+- the `/featured` row and the homepage strip disappear;
 - `/fyc` forwards to `/fyc/archive`, which lists the season and joins the
   sitemap;
-- the season page stays up and keeps its coverage (its badge reads "Season
-  ended"), and the coverage keeps its tag, so nothing is deleted.
+- the season page stays up and keeps its coverage (its ledger stamp reads
+  `ENDED …`), and the coverage keeps its tag, so nothing is deleted.
 
 ## The next season
 

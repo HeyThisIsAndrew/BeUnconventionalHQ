@@ -1,11 +1,11 @@
 ---
 import { pageTitle } from '../../data/content.js';
 import Layout from '../../layouts/Layout.astro';
-import { getFeaturedBrandsLocal, getHubBackdropOverride, urlFor, HUB_CATEGORY_LABELS } from '../../lib/local-content';
+import { getFeaturedBrandsLocal, getEventsLocal, getHubBackdropOverride, urlFor, HUB_CATEGORY_LABELS } from '../../lib/local-content';
 import { parseVideoId } from '../../lib/platforms/youtube';
 import FycBadge from '../../components/fyc/FycBadge.astro';
 import fycConfig from '../../data/fyc.json';
-import { activeSeason, formatYmd, type FycSeason } from '../../lib/fyc.ts';
+import { activeSeason, formatYmd, formatShortYmd, type FycSeason } from '../../lib/fyc.ts';
 
 /*
   `featuredBrand` docs are read out of src/data/videos.json, which is a frozen
@@ -18,21 +18,30 @@ type Brand = any;
 
 /*
   THE FYC ROW (scripts/fyc.md). While an FYC season is running it is the
-  first row: one text-only card (no image, no logo, no invented art) that
-  goes to the season hub, in the default accent like any hub without a
-  brand colour. Decided at build time; production rebuilds daily just after
-  midnight Los Angeles time, so the row leaves within minutes of the end
-  date. It is a row like the others (same markup, same deck controller), so
-  it is a pseudo-hub prepended here rather than a second kind of row.
+  first row: one card backed by the public awards event's editorial key art
+  that links to the season hub. Decided at build time; production rebuilds
+  daily just after midnight Los Angeles time, so the row leaves within
+  minutes of the end date.
 */
 const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+const oscarsEvent = fycSeason
+  ? getEventsLocal().find((e) => e.slug?.current === (fycSeason.eventHref?.split('/').pop() || 'oscars-2027'))
+  : null;
 const fycRow: Brand[] = fycSeason ? [{
   _id: `fyc-${fycSeason.slug}`,
   slug: { current: `fyc-${fycSeason.slug}` },
   title: fycSeason.title,
   hubCategory: 'fyc',
-  description: `${formatYmd(fycSeason.startDate)} to ${formatYmd(fycSeason.endDate)}`,
-  fyc: { href: `/fyc/${fycSeason.slug}`, until: formatYmd(fycSeason.endDate) },
+  heroImage: oscarsEvent?.heroImage ?? null,
+  description: `${fycSeason.award || fycSeason.endLabel || '99th Academy Awards'} · ${formatYmd(fycSeason.startDate)} to ${formatYmd(fycSeason.endDate)}`,
+  fyc: {
+    href: `/fyc/${fycSeason.slug}`,
+    until: formatYmd(fycSeason.endDate),
+    untilShort: formatShortYmd(fycSeason.endDate),
+    award: fycSeason.award || '99th Academy Awards',
+    nominations: formatYmd(fycSeason.nominationsDate) || 'TBD',
+    ceremony: fycSeason.ceremonyLabel || formatYmd(fycSeason.ceremonyDate) || formatYmd(fycSeason.endDate),
+  },
 }] : [];
 
 // getFeaturedBrandsLocal() is synchronous — it filters an imported JSON array.
@@ -52,9 +61,9 @@ const brands: Brand[] = [...fycRow, ...getFeaturedBrandsLocal()];
 */
 const categoryLabels: Record<string, string> = {
   ...HUB_CATEGORY_LABELS,
-  /* The FYC row is named for the season that is running. It is not a hub
-     category (no featuredBrand carries it), so it is not in the shared map. */
-  ...(fycSeason ? { fyc: fycSeason.title } : {}),
+  /* The FYC row header reads "For Your Consideration" so the card title
+     ("FYC Oscars 2026") is never repeated across heading, card, and panel. */
+  ...(fycSeason ? { fyc: 'For Your Consideration' } : {}),
 };
 
 const groupedBrands = brands.reduce((acc: Record<string, Brand[]>, brand: Brand) => {
@@ -679,31 +688,33 @@ ${activeFonts
 
                     </div>
 
-                    <div class="deck-nav-track">
-                      {categoryBrands.map((brand: Brand, bIndex: number) => {
-                         const heroUrl = brand.heroImage ? urlFor(brand.heroImage).width(400).height(200).auto('format').quality(70).url() : null;
-                         return (
-                           <button
-                             type="button"
-                             class={`deck-nav-thumb ${bIndex === 0 ? 'active' : ''}`}
-                             data-index={bIndex}
-                             aria-label={`Show ${brand.title}`}
-                             aria-current={bIndex === 0 ? 'true' : 'false'}
-                           >
-                             
-                             {/* TOOLTIP. A <span>, not a <div>: a <button> may
-                                 only contain phrasing content. */}
-                             <span class="custom-tooltip">{brand.title}</span>
+                    {categoryBrands.length > 1 && (
+                      <div class="deck-nav-track">
+                        {categoryBrands.map((brand: Brand, bIndex: number) => {
+                           const heroUrl = brand.heroImage ? urlFor(brand.heroImage).width(400).height(200).auto('format').quality(70).url() : null;
+                           return (
+                             <button
+                               type="button"
+                               class={`deck-nav-thumb ${bIndex === 0 ? 'active' : ''}`}
+                               data-index={bIndex}
+                               aria-label={`Show ${brand.title}`}
+                               aria-current={bIndex === 0 ? 'true' : 'false'}
+                             >
+                               
+                               {/* TOOLTIP. A <span>, not a <div>: a <button> may
+                                   only contain phrasing content. */}
+                               <span class="custom-tooltip">{brand.title}</span>
 
-                             {heroUrl ? (
-                                <img src={heroUrl} alt="" loading="lazy" class="nav-thumb-img" />
-                             ) : (
-                                <span class="nav-thumb-fallback">{brand.title}</span>
-                             )}
-                           </button>
-                         );
-                      })}
-                    </div>
+                               {heroUrl ? (
+                                  <img src={heroUrl} alt="" loading="lazy" class="nav-thumb-img" />
+                               ) : (
+                                  <span class="nav-thumb-fallback">{brand.title}</span>
+                               )}
+                             </button>
+                           );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   <div class="info-column">
@@ -790,7 +801,16 @@ ${activeFonts
                               */}
                               <div class="brand-stage" data-trailer={(trailerFile || trailerId) ?? undefined}>
                                 <div class="brand-stage-mark" aria-hidden="true">
-                                  {markUrl ? (
+                                  {brand.fyc ? (
+                                    <div class="fyc-stage-slate">
+                                      <span class="fyc-stage-slate__stamp">Active Until {brand.fyc.untilShort}</span>
+                                      <span class="fyc-stage-slate__award">{brand.fyc.award}</span>
+                                      <div class="fyc-stage-slate__dates">
+                                        <span>Nominations: {brand.fyc.nominations}</span>
+                                        <span>Ceremony: {brand.fyc.ceremony}</span>
+                                      </div>
+                                    </div>
+                                  ) : markUrl ? (
                                     /* HARD RULE 6: no filter on the <img>. The
                                        glow is on the wrapper. */
                                     <img src={markUrl} alt="" class="brand-stage-mark-img" loading="lazy" />
@@ -2890,6 +2910,49 @@ ${activeFonts
     text-align: center;
     color: rgba(255,255,255,0.9);
     line-height: 1.15;
+  }
+
+  .fyc-stage-slate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 2px solid #e60000;
+    background: rgba(10, 10, 10, 0.72);
+    text-align: center;
+  }
+  .fyc-stage-slate__stamp {
+    padding: 0.3rem 0.6rem;
+    background: #9b0000;
+    border: 1px solid #e60000;
+    color: #ffffff;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .fyc-stage-slate__award {
+    font-family: var(--font-display, 'Syne', sans-serif);
+    font-size: clamp(1.15rem, 2vw, 1.85rem);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ffffff;
+    line-height: 1.15;
+  }
+  .fyc-stage-slate__dates {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #d4d4d4;
   }
 
   /*
