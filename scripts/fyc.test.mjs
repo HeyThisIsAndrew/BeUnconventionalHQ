@@ -159,7 +159,7 @@ test('with nothing tagged there are no real items and no company chips', () => {
   assert.deepEqual(companiesWithCoverage(groups), []);
 });
 
-test('mock coverage populates 12 clearly marked MOCK items and keeps MUBI at zero count when allowMock is enabled', () => {
+test('mock coverage populates 5 real HQ articles with real artwork and keeps unrepresented outlets at zero count when allowMock is enabled', () => {
   const feedArticles = (Array.isArray(ARTICLES) ? ARTICLES : []).map((a) => ({
     ...a,
     link: a.hasBody && a.slug ? `/intel/${a.slug}` : a.link,
@@ -171,8 +171,9 @@ test('mock coverage populates 12 clearly marked MOCK items and keeps MUBI at zer
     'mock coverage stays hidden in production when allowMock is false',
   );
   const mockItems = resolveMockCoverage(OSCARS, { articles: feedArticles, companies: COMPANIES, allowMock: true });
-  assert.equal(mockItems.length, 12);
-  assert.ok(mockItems.every((i) => i.isMock === true), 'every mock item must carry isMock: true');
+  assert.equal(mockItems.length, 5);
+  assert.ok(mockItems.every((i) => i.isMock === true && !i.isPlaceholder), 'every preview item resolves to a real article');
+  assert.ok(mockItems.every((i) => typeof i.image === 'string' && i.image.length > 0), 'every card carries real film key art');
   assert.equal(mockItems[0].outletLabel, 'WALT DISNEY STUDIOS');
   assert.equal(mockItems[0].typeLabel, 'REVIEW');
   assert.equal(mockItems[0].dateLabel, 'December 1, 2026');
@@ -183,6 +184,16 @@ test('mock coverage populates 12 clearly marked MOCK items and keeps MUBI at zer
   assert.equal(mockItems[2].company, null);
   const counts = countByCompany(mockItems, COMPANIES);
   assert.equal(counts.get('mubi'), 0, 'MUBI stays at 0 count to verify empty-state & 25% tile');
+});
+
+test('fyc hub removes ALL button, filter header bar, and red card metadata chips', () => {
+  const pageSrc = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
+  const cardSrc = readFileSync(join(ROOT, 'src/components/fyc/FycCoverageCard.astro'), 'utf8');
+  assert.ok(!/data-fyc-chip="all"/.test(pageSrc), 'ALL filter button must be removed');
+  assert.ok(!/FILTER BY STUDIO AND STREAMER/i.test(pageSrc), 'Filter header label must be removed');
+  assert.ok(!/fyc-filter-bar__showing/i.test(pageSrc), 'SHOWING readout must be removed');
+  assert.ok(!/FycCredentialBadge/.test(cardSrc), 'Red FYC chip must not be rendered on coverage cards');
+  assert.ok(!/fyc-card__mock/.test(cardSrc), 'MOCK badge must not be rendered on coverage cards');
 });
 
 test('isMock gating filters mock CMS items in production and exposes them in preview', () => {

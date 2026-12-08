@@ -1,17 +1,14 @@
 ---
 /**
- * /fyc/<season>: the FYC (For Your Consideration) season hub, the
- * destination for all of the season's coverage. Runbook: scripts/fyc.md.
+ * /fyc/<season>: the FYC (For Your Consideration) season hub, using the
+ * site's /feed spotlight hero language (FeedSpotlightHero.astro), Season Ledger
+ * panel directly below it, standalone 12-outlet sliding logo filter strip
+ * (no ALL button, no header bar), 3-column coverage grid with plain feed-style
+ * metadata, slim COMING SOON strip for zero-coverage outlets, and bottom bridge
+ * to /events/oscars-2027.
  *
  * A COVERAGE hub, not a calendar: no private FYC screening dates, venues,
- * RSVP links or eligibility claims (FYC events are not open to the public).
- * Only the public awards ceremony event page (/events/oscars-2027) is linked.
- *
- * Only the HQ's own published coverage carrying the season's exact tag, or
- * listed in the season's `picks`, counts as real coverage (src/lib/fyc.ts).
- * When no real coverage is tagged yet, config-driven `mockCoverage` populates
- * the 3-column grid with clearly badged MOCK cards so layout and filtering
- * never render blank.
+ * RSVP links or eligibility claims. Only /events/oscars-2027 is linked.
  */
 import Layout from '../../layouts/Layout.astro';
 import FycCoverageCard from '../../components/fyc/FycCoverageCard.astro';
@@ -25,6 +22,7 @@ import {
 } from '../../lib/fyc.ts';
 import { getArticleFeedItems } from '../../lib/articles.ts';
 import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
+import { getCardImageSources } from '../../lib/card-images.ts';
 import { pageTitle } from '../../data/content.js';
 import { fitDescription } from '../../lib/seo-meta.ts';
 
@@ -58,10 +56,19 @@ const displayItems = isMockFeed
   : sortCoverageItems(realItems);
 
 const companyCounts = countByCompany(displayItems, companies);
+const comingSoonOutlets = companies.filter((c) => (companyCounts.get(c.key) ?? 0) === 0);
+
+const hexedArticle = articles.find((a: any) => a.slug === 'hexed-how-walt-disney-animation-studios');
+const heroRawArt = hexedArticle?.image || displayItems.find((i) => i.image)?.image || '';
+const { src: heroBg, srcset: heroBgSrcset } = getCardImageSources(heroRawArt);
+
 const headline = season.title.toUpperCase();
 const awardName = season.awardName || season.award || season.endLabel || '99th Academy Awards';
 const credentialYear = (season.credentialBadge || 'OSCARS 2026').toUpperCase();
-const heroDeck = season.heroDeck || season.intro || "BE Unconventional HQ's reviews, analysis, and video coverage of the films contending for the 99th Academy Awards.";
+const heroDeck =
+  season.heroDeck ||
+  season.intro ||
+  "BE Unconventional HQ's reviews, analysis, and video coverage of the films contending for the 99th Academy Awards.";
 const nominationsLabel = formatYmd(season.nominationsDate) || 'TBD';
 const ceremonyLabel = season.ceremonyLabel || formatYmd(season.ceremonyDate) || endLabel;
 const eventHref = season.eventHref || '/events/oscars-2027';
@@ -75,68 +82,108 @@ const description = fitDescription(
 
 <Layout title={title} description={description}>
   <main class="fyc-page flex-1 flex flex-col w-full">
-    <section class="fyc-hero-wrap" data-nav-anchor aria-labelledby="fyc-hero-title">
-      <div class="container-page">
-        <header class="fyc-masthead">
-          <div class="fyc-masthead__lead">
-            <p class="fyc-masthead__kicker">
-              {ended
-                ? `SEASON ENDED · ${endLabel.toUpperCase()}`
-                : `LIMITED-TIME HUB · THROUGH ${endLabel.toUpperCase()}`}
-            </p>
-            <h1 id="fyc-hero-title" class="fyc-masthead__title">
-              <span class="sr-only">{headline}</span>
-              <FycMonogram align="left" size="hero" />
-            </h1>
-            <p class="fyc-masthead__deck">{heroDeck}</p>
+    <!-- 1. Feed-Style Hero (exact FeedSpotlightHero.astro architecture) -->
+    <section
+      class="event-hero fyc-feed-hero w-full max-w-full box-border"
+      data-nav-anchor
+      aria-labelledby="fyc-hero-title"
+      style="--brand-color: #E60000; --brand-rgb: 230, 0, 0;"
+    >
+      <div class="event-hero-bg-wrapper">
+        {heroBg ? (
+          <img
+            src={heroBg}
+            srcset={heroBgSrcset || undefined}
+            sizes="100vw"
+            alt=""
+            class="event-hero-bg-animated hero-backdrop-plate"
+            loading="eager"
+            fetchpriority="low"
+            decoding="sync"
+          />
+        ) : (
+          <div
+            class="event-hero-bg-animated"
+            style="background-image: linear-gradient(135deg, rgba(230, 0, 0, 0.24) 0%, #0a0a0a 62%, #111 100%);"
+          ></div>
+        )}
+      </div>
+
+      <div class="hub-stage-wash" aria-hidden="true"></div>
+
+      <div class="event-hero-overlay flex flex-col justify-center">
+        <div class="container hero-grid-container w-full max-w-full box-border lg:!px-20 xl:!px-24 has-trailer">
+          <div class="event-hero-content hero-copy">
+            <div class="hero-eyebrow">
+              <span class="hero-meta-tag hero-meta-tag--brand">LIMITED-TIME HUB</span>
+              <span class="hero-meta-tag">
+                {ended ? `ENDED ${endLabel.toUpperCase()}` : `THROUGH ${endLabel.toUpperCase()}`}
+              </span>
+            </div>
+
+            <div class="hero-identity">
+              <h1 id="fyc-hero-title" class="fyc-hero-h1">
+                <span class="sr-only">{headline}</span>
+                <FycMonogram align="left" size="hero" />
+              </h1>
+              <p class="hero-tagline fyc-hero-deck">{heroDeck}</p>
+            </div>
           </div>
 
-          <aside class="fyc-ledger" aria-label="Season Ledger">
-            <div class="fyc-ledger__head">
-              <FycCredentialBadge
-                tier="large"
-                yearLabel={credentialYear}
-                eventLabel={awardName.toUpperCase()}
+          <div class="hero-trailer hub-stage is-item">
+            {heroBg && (
+              <img
+                src={heroBg}
+                srcset={heroBgSrcset || undefined}
+                sizes="(max-width: 900px) 100vw, 50vw"
+                alt="Hexed key art — BE Unconventional HQ FYC Oscars 2026 anchor artwork"
+                class="fyc-hero-stage-img"
+                loading="eager"
+                fetchpriority="high"
+                decoding="sync"
               />
-            </div>
-
-            <dl class="fyc-ledger__rows">
-              <div class="fyc-ledger__row">
-                <dt>Award</dt>
-                <dd>{awardName}</dd>
-              </div>
-              <div class="fyc-ledger__row">
-                <dt>Nominations</dt>
-                <dd>{nominationsLabel}</dd>
-              </div>
-              <div class="fyc-ledger__row">
-                <dt>Ceremony</dt>
-                <dd>{ceremonyLabel}</dd>
-              </div>
-            </dl>
-
-            <div class="fyc-ledger__cta">
-              <span class="fyc-ledger__cta-label">Event Hub</span>
-              <a href={eventHref} class="fyc-ledger__btn">View Oscars Event Page</a>
-            </div>
-          </aside>
-        </header>
+            )}
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="fyc-filter-section" data-fyc-filter aria-labelledby="fyc-coverage-heading">
+    <!-- 2. Season Ledger Panel (kept separate below Feed Hero so Feed Hero stays intact) -->
+    <section class="fyc-ledger-band" aria-label="Season Ledger">
       <div class="container-page">
-        <div class="fyc-filter-bar">
-          <div class="fyc-filter-bar__left">
-            <h2 id="fyc-coverage-heading" class="fyc-filter-bar__heading">Filter by Studio and Streamer</h2>
-            <span class="fyc-filter-bar__count">Outlets, {companies.length}</span>
+        <aside class="fyc-ledger">
+          <div class="fyc-ledger__brand">
+            <FycCredentialBadge
+              tier="large"
+              yearLabel={credentialYear}
+              eventLabel={awardName.toUpperCase()}
+            />
           </div>
-          <p class="fyc-filter-bar__showing" aria-live="polite">
-            Showing: <strong data-fyc-showing>ALL</strong>
-          </p>
-        </div>
-      </div>
 
+          <dl class="fyc-ledger__rows">
+            <div class="fyc-ledger__row">
+              <dt>Award</dt>
+              <dd>{awardName}</dd>
+            </div>
+            <div class="fyc-ledger__row">
+              <dt>Nominations</dt>
+              <dd>{nominationsLabel}</dd>
+            </div>
+            <div class="fyc-ledger__row">
+              <dt>Ceremony</dt>
+              <dd>{ceremonyLabel}</dd>
+            </div>
+          </dl>
+
+          <div class="fyc-ledger__cta">
+            <a href={eventHref} class="fyc-ledger__btn">View Oscars Event Page</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 3. Standalone 12-Outlet Monochrome Sliding Filter Strip (no ALL button, no header line) -->
+    <section class="fyc-filter-section" data-fyc-filter aria-label="Filter coverage by studio and streamer">
       <div class="fyc-strip-outer">
         <div
           class="fyc-strip"
@@ -144,16 +191,6 @@ const description = fitDescription(
           role="group"
           aria-label="Filter coverage by studio and streamer"
         >
-          <button
-            type="button"
-            class="fyc-outlet fyc-outlet--all"
-            data-fyc-chip="all"
-            data-fyc-label="ALL"
-            aria-pressed="true"
-          >
-            <span class="fyc-outlet__visual fyc-outlet__all-text">ALL</span>
-          </button>
-
           {companies.map((company) => {
             const count = companyCounts.get(company.key) ?? 0;
             const isEmpty = count === 0;
@@ -165,7 +202,7 @@ const description = fitDescription(
                 data-fyc-label={company.label}
                 data-fyc-count={count}
                 aria-pressed="false"
-                title={isEmpty ? 'Coverage coming soon' : company.label}
+                title={isEmpty ? `${company.label} — coming soon` : company.label}
                 aria-description={isEmpty ? 'Coverage coming soon' : undefined}
               >
                 <span class="fyc-outlet__visual">
@@ -190,14 +227,8 @@ const description = fitDescription(
         </div>
       </div>
 
+      <!-- 4. Coverage Grid, Interactive Empty State & Slim Coming Soon Strip -->
       <div class="container-page fyc-grid-wrap" id="fyc-coverage">
-        {isMockFeed && (
-          <p class="fyc-mock-banner">
-            <span class="fyc-mock-banner__tag">MOCK</span>
-            <span>Layout preview cards are shown until real coverage is tagged <strong>{season.tag}</strong>.</span>
-          </p>
-        )}
-
         <div class="fyc-grid" data-fyc-grid>
           {displayItems.map((item) => <FycCoverageCard item={item} />)}
         </div>
@@ -207,12 +238,22 @@ const description = fitDescription(
             No <span data-fyc-empty-studio></span> FYC coverage published yet.
           </p>
           <button type="button" class="fyc-empty-row__reset" data-fyc-reset>
-            View all Oscars 2026 coverage
+            Show all Oscars 2026 coverage
           </button>
         </div>
+
+        {comingSoonOutlets.length > 0 && (
+          <div class="fyc-coming-soon" aria-label="Coming soon outlets">
+            <span class="fyc-coming-soon__label">COMING SOON</span>
+            <span class="fyc-coming-soon__list">
+              {comingSoonOutlets.map((c) => c.label).join(' · ')}
+            </span>
+          </div>
+        )}
       </div>
     </section>
 
+    <!-- 5. Bottom Bridge to /events/oscars-2027 -->
     <div class="container-page fyc-bottom">
       <aside class="fyc-bridge" aria-label="Academy Awards Event Page">
         <p class="fyc-bridge__copy">Tracking the 99th Academy Awards?</p>
@@ -231,23 +272,24 @@ const description = fitDescription(
 
     const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-fyc-chip]')];
     const cards = [...root.querySelectorAll<HTMLElement>('[data-fyc-card]')];
-    const showingEl = root.querySelector<HTMLElement>('[data-fyc-showing]');
     const emptyNotice = root.querySelector<HTMLElement>('#fyc-empty-notice');
     const emptyStudioEl = root.querySelector<HTMLElement>('[data-fyc-empty-studio]');
     const resetBtn = root.querySelector<HTMLButtonElement>('[data-fyc-reset]');
     const strip = root.querySelector<HTMLElement>('[data-fyc-strip]');
 
-    const apply = (key: string, label: string) => {
+    let activeKey: string | null = null;
+
+    const apply = (key: string | null, label: string) => {
+      activeKey = key;
       for (const chip of chips) {
-        chip.setAttribute('aria-pressed', String(chip.dataset.fycChip === key));
+        chip.setAttribute('aria-pressed', String(key !== null && chip.dataset.fycChip === key));
       }
       let visible = 0;
       for (const card of cards) {
-        const match = key === 'all' || card.dataset.fycCompany === key;
+        const match = key === null || card.dataset.fycCompany === key;
         card.hidden = !match;
         if (match) visible += 1;
       }
-      if (showingEl) showingEl.textContent = label;
       if (emptyNotice && emptyStudioEl) {
         const showEmpty = visible === 0;
         emptyNotice.hidden = !showEmpty;
@@ -257,11 +299,10 @@ const description = fitDescription(
 
     for (const chip of chips) {
       chip.addEventListener('click', () => {
-        const key = chip.dataset.fycChip ?? 'all';
-        const label = chip.dataset.fycLabel ?? 'ALL';
-        const alreadyActive = chip.getAttribute('aria-pressed') === 'true';
-        if (alreadyActive && key !== 'all') {
-          apply('all', 'ALL');
+        const key = chip.dataset.fycChip ?? null;
+        const label = chip.dataset.fycLabel ?? '';
+        if (activeKey === key) {
+          apply(null, '');
         } else {
           apply(key, label);
         }
@@ -269,7 +310,7 @@ const description = fitDescription(
     }
 
     if (resetBtn) {
-      resetBtn.addEventListener('click', () => apply('all', 'ALL'));
+      resetBtn.addEventListener('click', () => apply(null, ''));
     }
 
     /* Scrollability fade fallback for browsers without CSS scroll-driven animations. */
@@ -311,68 +352,212 @@ const description = fitDescription(
     color: #f0f0f0;
   }
 
-  /* ── 2. Hero Masthead & Season Ledger ── */
-  .fyc-hero-wrap {
-    padding-top: calc(var(--nav-h, 76px) + clamp(1.5rem, 3vw, 2.5rem));
-    padding-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
-  }
-  .fyc-masthead {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    border: 1px solid #6e6e6e;
-    border-radius: 0;
+  /* ── 1. Exact FeedSpotlightHero Architecture ── */
+  .fyc-feed-hero {
+    position: relative;
+    overflow: hidden;
     background: #0a0a0a;
   }
-  @media (min-width: 960px) {
-    .fyc-masthead {
-      grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  .event-hero-bg-wrapper {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .event-hero-bg-animated {
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+    object-position: center;
+    width: 100%;
+    height: 100%;
+    transform: translateZ(0);
+    animation: fyc-hero-zoom 30s ease-in-out infinite alternate;
+  }
+  @keyframes fyc-hero-zoom {
+    from {
+      transform: scale(1.08) translateZ(0);
+    }
+    to {
+      transform: scale(1) translateZ(0);
     }
   }
-
-  .fyc-masthead__lead {
+  .hero-backdrop-plate {
+    --plate-overscan: 32px;
+    inset: calc(var(--plate-overscan) * -1);
+    width: calc(100% + var(--plate-overscan) * 2);
+    height: calc(100% + var(--plate-overscan) * 2);
+    max-width: none;
+    filter: blur(9px) saturate(1.15) brightness(1.16);
+    -webkit-filter: blur(9px) saturate(1.15) brightness(1.16);
+  }
+  .event-hero-bg-wrapper::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(to top, rgba(5, 5, 5, 0.82) 0%, rgba(5, 5, 5, 0.42) 18%, rgba(5, 5, 5, 0.12) 38%, transparent 62%),
+      linear-gradient(to right, rgba(5, 5, 5, 0.62) 0%, rgba(5, 5, 5, 0.34) 24%, rgba(5, 5, 5, 0.1) 46%, transparent 68%);
+  }
+  .hub-stage-wash {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(
+      90% 80% at 76% 46%,
+      rgba(var(--brand-rgb, 230, 0, 0), 0.2) 0%,
+      rgba(var(--brand-rgb, 230, 0, 0), 0.09) 36%,
+      rgba(var(--brand-rgb, 230, 0, 0), 0.02) 60%,
+      transparent 78%
+    );
+  }
+  .event-hero-overlay {
+    position: relative;
+    z-index: 1;
+    background: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.97) 0%,
+      rgba(0, 0, 0, 0.55) 55%,
+      rgba(0, 0, 0, 0.35) 100%
+    );
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 1.15rem;
-    padding: clamp(1.5rem, 3.5vw, 3rem);
+    align-items: center;
+    padding-top: clamp(6rem, 4.5rem + 6vw, 8.5rem);
+    padding-bottom: clamp(2.5rem, 2rem + 2.5vw, 4rem);
+  }
+  .hero-grid-container {
+    max-width: var(--page-max);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    align-items: center;
+    width: 100%;
+  }
+  .hero-grid-container > * {
     min-width: 0;
   }
-  .fyc-masthead__kicker {
-    margin: 0;
-    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--color-accent-text, #ef4444);
+  .event-hero-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 900px;
   }
-  .fyc-masthead__title {
+  .event-hero-content > * {
+    max-width: 100%;
+  }
+  .hero-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 1.4rem;
+  }
+  .hero-meta-tag {
+    display: inline-block;
+    padding: 0.4rem 0.8rem;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62);
+    white-space: nowrap;
+  }
+  .hero-meta-tag--brand {
+    border-left: 2px solid rgba(var(--brand-rgb, 230, 0, 0), 0.9);
+    color: rgba(255, 255, 255, 0.86);
+  }
+  .hero-identity {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1.1rem;
+    max-width: 100%;
+  }
+  .fyc-hero-h1 {
     margin: 0;
     max-width: 100%;
   }
-  .fyc-masthead__deck {
+  .hero-tagline.fyc-hero-deck {
     margin: 0;
-    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
-    font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.1rem);
-    line-height: 1.55;
-    color: #d4d4d4;
-    max-width: 58ch;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.9rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.78);
+    line-height: 1.6;
+    max-width: min(52ch, 100%);
+  }
+  .hero-trailer.hub-stage {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    aspect-ratio: 16 / 9;
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    overflow: hidden;
+  }
+  .fyc-hero-stage-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  @media (min-width: 900px), (orientation: landscape) and (min-width: 820px) {
+    .hero-grid-container.has-trailer {
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+    }
+    .hero-grid-container.has-trailer .hero-copy {
+      align-self: stretch;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+    .hero-grid-container.has-trailer .hero-copy > .hero-identity {
+      margin-top: auto;
+    }
+    .hero-grid-container.has-trailer .hero-trailer.hub-stage {
+      max-width: 760px;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 450px) {
+    .event-hero-overlay {
+      padding-top: 5.25rem;
+      padding-bottom: 1.25rem;
+    }
   }
 
-  /* ── Season Ledger Panel (Right 35%) ── */
-  .fyc-ledger {
-    display: flex;
-    flex-direction: column;
+  /* ── 2. Season Ledger Band (below Feed Hero) ── */
+  .fyc-ledger-band {
+    padding-top: 1.5rem;
+    padding-bottom: 1.75rem;
     background: #0a0a0a;
+  }
+  .fyc-ledger {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    background: #0a0a0a;
+    border: 1px solid #262626;
     border-top: 2px solid #e60000;
     border-radius: 0;
   }
-  @media (min-width: 960px) {
-    .fyc-ledger {
-      border-left: 1px solid #6e6e6e;
-    }
-  }
-  .fyc-ledger__head {
+  .fyc-ledger__brand {
     display: flex;
     align-items: center;
     padding: 1rem 1.25rem;
@@ -380,68 +565,80 @@ const description = fitDescription(
   }
   .fyc-ledger__rows {
     margin: 0;
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .fyc-ledger__row {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.9rem 1.25rem;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: 0.85rem 1.25rem;
     border-bottom: 1px solid #262626;
   }
   .fyc-ledger__row dt {
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.68rem;
+    font-size: 0.65rem;
     font-weight: 700;
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--color-white-muted, #888888);
-    flex-shrink: 0;
   }
   .fyc-ledger__row dd {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     font-weight: 600;
     color: #ffffff;
-    text-align: right;
   }
   .fyc-ledger__cta {
     display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    padding: 1rem 1.25rem 1.25rem;
-  }
-  .fyc-ledger__cta-label {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
+    align-items: center;
+    padding: 1rem 1.25rem;
   }
   .fyc-ledger__btn {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 100%;
     min-height: 44px;
-    padding: 0.75rem 1rem;
+    padding: 0.7rem 1.25rem;
     background: #9b0000;
     border: 1px solid #e60000;
     border-radius: 0;
     color: #ffffff;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     text-decoration: none;
-    text-align: center;
+    white-space: nowrap;
     transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  @media (min-width: 1024px) {
+    .fyc-ledger {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+    .fyc-ledger__brand {
+      border-bottom: 0;
+      border-right: 1px solid #262626;
+      padding: 0.9rem 1.35rem;
+    }
+    .fyc-ledger__rows {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .fyc-ledger__row {
+      border-bottom: 0;
+      border-right: 1px solid #262626;
+      padding: 0.85rem 1.25rem;
+    }
+    .fyc-ledger__cta {
+      padding: 0.9rem 1.25rem;
+    }
+    .fyc-ledger__btn {
+      width: auto;
+    }
   }
   @media (hover: hover) and (pointer: fine) {
     .fyc-ledger__btn:hover {
@@ -454,56 +651,11 @@ const description = fitDescription(
     outline-offset: 2px;
   }
 
-  /* ── 3. Outlet Filter Header & 12-Logo Monochrome Strip ── */
+  /* ── 3. Standalone 12-Logo Monochrome Sliding Strip ── */
   .fyc-filter-section {
     display: flex;
     flex-direction: column;
   }
-  .fyc-filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    padding-bottom: 0.85rem;
-  }
-  .fyc-filter-bar__left {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.75rem;
-  }
-  .fyc-filter-bar__heading {
-    margin: 0;
-    font-family: var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif));
-    font-size: clamp(0.95rem, 0.85rem + 0.4vw, 1.2rem);
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #ffffff;
-  }
-  .fyc-filter-bar__count {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--color-accent-text, #ef4444);
-  }
-  .fyc-filter-bar__showing {
-    margin: 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
-  }
-  .fyc-filter-bar__showing strong {
-    color: #ffffff;
-    font-weight: 700;
-  }
-
   .fyc-strip-outer {
     width: 100%;
     border-top: 1px solid #262626;
@@ -514,6 +666,7 @@ const description = fitDescription(
   /* Mobile / Tablet (< 1200px): horizontal snap rail with scrollability fade */
   .fyc-strip {
     display: flex;
+    padding-inline: 1rem 1.5rem;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scroll-padding-inline: 3.5rem;
@@ -557,7 +710,7 @@ const description = fitDescription(
     appearance: none;
     flex: 0 0 auto;
     min-width: 112px;
-    min-height: 56px;
+    min-height: 60px;
     padding: 0.75rem 0.9rem;
     display: flex;
     align-items: center;
@@ -571,8 +724,8 @@ const description = fitDescription(
     cursor: pointer;
     transition: background-color 0.2s ease, box-shadow 0.2s ease;
   }
-  .fyc-outlet--all {
-    min-width: 72px;
+  .fyc-outlet:first-child {
+    border-left: 1px solid #262626;
   }
   .fyc-outlet__visual {
     display: inline-flex;
@@ -582,18 +735,8 @@ const description = fitDescription(
     opacity: 0.45;
     transition: opacity 0.2s ease;
   }
-  .fyc-outlet--all .fyc-outlet__visual {
-    opacity: 0.75;
-  }
   .fyc-outlet[data-fyc-count='0'] .fyc-outlet__visual {
     opacity: 0.25;
-  }
-  .fyc-outlet__all-text {
-    font-family: var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif));
-    font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
   }
   .fyc-outlet__logo {
     display: block;
@@ -601,6 +744,10 @@ const description = fitDescription(
     width: auto;
     max-width: 100%;
     object-fit: contain;
+  }
+  /* Optical weight normalization for Sony Pictures stacked portrait SVG */
+  .fyc-outlet[data-fyc-chip='sony'] .fyc-outlet__logo {
+    height: 34px;
   }
   .fyc-outlet__wordmark {
     font-family: var(--font-body, 'Inter', sans-serif);
@@ -646,66 +793,39 @@ const description = fitDescription(
     }
   }
 
-  /* Desktop (>= 1200px): full 13-tile edge-to-edge strip, 28px logo height */
+  /* Desktop (>= 1200px): full 12-tile strip inside page width with clean MUBI right padding */
   @media (min-width: 1200px) {
     .fyc-strip {
+      max-width: var(--page-max);
+      margin-inline: auto;
+      padding-inline: clamp(1rem, 3vw, 2.5rem);
       display: grid;
-      grid-template-columns: 76px repeat(12, minmax(0, 1fr));
+      grid-template-columns: repeat(12, minmax(0, 1fr));
       overflow-x: visible;
       mask: none;
       animation: none;
     }
     .fyc-outlet {
       min-width: 0;
-      min-height: 64px;
+      min-height: 68px;
       padding: 0.85rem 0.65rem;
-    }
-    .fyc-outlet:last-child {
-      border-right: 0;
     }
     .fyc-outlet__logo {
       height: 24px;
     }
+    .fyc-outlet[data-fyc-chip='sony'] .fyc-outlet__logo {
+      height: 44px;
+    }
   }
 
-  /* ── 4. Coverage Grid & Empty State ── */
+  /* ── 4. Coverage Grid, Empty State & Coming Soon Strip ── */
   .fyc-grid-wrap {
     padding-top: clamp(1.75rem, 3vw, 2.5rem);
     padding-bottom: clamp(2rem, 3.5vw, 3rem);
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1.5rem;
   }
-  .fyc-mock-banner {
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.65rem 0.9rem;
-    background: #111111;
-    border: 1px solid #262626;
-    border-left: 3px solid #9b0000;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #a3a3a3;
-  }
-  .fyc-mock-banner strong {
-    color: #ffffff;
-  }
-  .fyc-mock-banner__tag {
-    padding: 0.22rem 0.45rem;
-    background: #0a0a0a;
-    border: 1px solid #e60000;
-    color: #ffffff;
-    font-weight: 700;
-    font-size: 0.625rem;
-    letter-spacing: 0.14em;
-    line-height: 1;
-  }
-
   .fyc-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -767,6 +887,31 @@ const description = fitDescription(
   .fyc-empty-row__reset:focus-visible {
     outline: 2px solid #e60000;
     outline-offset: 2px;
+  }
+
+  .fyc-coming-soon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+    padding: 0.85rem 1.15rem;
+    background: #0a0a0a;
+    border: 1px solid #262626;
+    border-radius: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    line-height: 1.6;
+    text-transform: uppercase;
+  }
+  .fyc-coming-soon__label {
+    color: #ffffff;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .fyc-coming-soon__list {
+    color: rgba(255, 255, 255, 0.5);
   }
 
   /* ── 5. Bottom Event Bridge Band & Trademark Footer Line ── */
@@ -833,12 +978,14 @@ const description = fitDescription(
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .event-hero-bg-animated,
     .fyc-ledger__btn,
     .fyc-outlet,
     .fyc-outlet__visual,
     .fyc-empty-row__reset,
     .fyc-bridge__btn,
     .fyc-strip {
+      animation: none;
       transition: none;
     }
   }

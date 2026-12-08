@@ -1,15 +1,15 @@
 ---
 /**
- * One piece of FYC season coverage: 16:9 sharp-edged thumbnail (or dark
- * editorial slate for mock placeholders), MOCK badge when applicable, sharp
- * metadata row (STUDIO NAME / FORMAT / DATE), headline, and tight 1-line deck.
+ * One piece of FYC season coverage: 16:9 sharp-edged thumbnail + plain feed-style
+ * uppercase cinematic gray metadata (STUDIO NAME | FORMAT | DATE), headline,
+ * and tight 1-line deck. Zero red chips, zero MOCK badges, zero border boxes
+ * around metadata.
  *
  * The whole card is one link: the headline link stretches over the card with
  * ::after (scripts/e2e-tap-targets.test.mjs).
  */
 import type { FycItem } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
-import FycCredentialBadge from './FycCredentialBadge.astro';
 
 interface Props {
   item: FycItem;
@@ -48,28 +48,24 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
         ) : (
           <span class="fyc-card__slate-wordmark">{item.outletLabel}</span>
         )}
-        <span class="fyc-card__slate-sub">99TH ACADEMY AWARDS</span>
       </div>
-    )}
-    {item.isMock && (
-      <span class="fyc-card__mock" aria-label="Mock preview item">MOCK</span>
     )}
   </div>
 
   <div class="fyc-card__body">
-    <div class="fyc-card__badge-row">
-      <FycCredentialBadge tier="medium" />
-    </div>
-
     <p class="fyc-card__meta">
-      <span class="fyc-card__studio">{item.outletLabel}</span>
-      <span class="fyc-card__sep" aria-hidden="true">/</span>
-      <span class="fyc-card__type">{item.typeLabel}</span>
-      {item.dateLabel && <span class="fyc-card__sep" aria-hidden="true">/</span>}
+      <span>{item.outletLabel}</span>
+      <span class="fyc-card__sep" aria-hidden="true">{"\u00a0|\u00a0"}</span>
+      <span>{item.typeLabel}</span>
       {item.dateLabel && (
-        item.ymd
-          ? <time datetime={item.ymd}>{item.dateLabel}</time>
-          : <span>{item.dateLabel}</span>
+        <>
+          <span class="fyc-card__sep" aria-hidden="true">{"\u00a0|\u00a0"}</span>
+          {item.ymd ? (
+            <time datetime={item.ymd}>{item.dateLabel}</time>
+          ) : (
+            <span>{item.dateLabel}</span>
+          )}
+        </>
       )}
     </p>
 
@@ -117,17 +113,12 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
   }
   .fyc-card__slate {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
     width: 100%;
     height: 100%;
     padding: 1.5rem;
-    background:
-      linear-gradient(180deg, rgba(155, 0, 0, 0.14) 0%, rgba(10, 10, 10, 0) 65%),
-      #0c0c0c;
-    border-top: 2px solid #9b0000;
+    background: #0c0c0c;
   }
   .fyc-card__slate-logo {
     display: block;
@@ -146,75 +137,38 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
     color: #ffffff;
     text-align: center;
   }
-  .fyc-card__slate-sub {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.65rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
-  }
-  .fyc-card__mock {
-    position: absolute;
-    top: 0.65rem;
-    left: 0.65rem;
-    z-index: 2;
-    pointer-events: none;
-    padding: 0.3rem 0.55rem;
-    background: #0a0a0a;
-    border: 1px solid #e60000;
-    border-radius: 0;
-    color: #ffffff;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.625rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    line-height: 1;
-    text-transform: uppercase;
-  }
   .fyc-card__body {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
-    padding: 1rem 1.2rem 1.2rem;
+    gap: 0.5rem;
+    padding: 1rem 1.15rem 1.15rem;
     flex: 1 1 auto;
     min-width: 0;
   }
-  .fyc-card__badge-row {
-    display: flex;
-    align-items: center;
-    margin-bottom: 0.1rem;
-  }
+  /* Exact /feed and /intel card metadata style: plain uppercase cinematic gray text */
   .fyc-card__meta {
     margin: 0;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
     line-height: 1.3;
     text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
-  }
-  .fyc-card__studio {
-    color: #e5e5e5;
+    color: rgba(255, 255, 255, 0.5);
   }
   .fyc-card__sep {
-    opacity: 0.45;
-  }
-  .fyc-card__type {
-    color: var(--color-accent-text, #ef4444);
+    opacity: 0.55;
   }
   .fyc-card__title {
     margin: 0;
     font-family: var(--font-story, var(--font-display, 'Syne', sans-serif));
     font-weight: var(--font-story-weight, 700);
     letter-spacing: var(--font-story-tracking, 0.01em);
-    line-height: 1.2;
-    font-size: clamp(1.08rem, 0.98rem + 0.35vw, 1.28rem);
+    line-height: 1.25;
+    font-size: clamp(1.05rem, 0.98rem + 0.3vw, 1.25rem);
     color: #ffffff;
     overflow-wrap: anywhere;
   }
@@ -240,7 +194,7 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.85rem;
     line-height: 1.45;
-    color: #a3a3a3;
+    color: rgba(255, 255, 255, 0.62);
     display: -webkit-box;
     -webkit-line-clamp: 1;
     -webkit-box-orient: vertical;

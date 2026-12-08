@@ -7,10 +7,10 @@ the dismissible homepage strip above INTEL).
 | Where | What |
 |---|---|
 | `/fyc` | Forwards to the running season, or to `/fyc/archive` outside one. |
-| `/fyc/oscars-2026` | Two-column hero masthead (`FYC/26` Concept 3 inline monogram + live subline) + Season Ledger (Concept 1 Large credential badge), 12-outlet monochrome logo filter strip, 3-column coverage grid (Concept 1 Medium card badges), bottom bridge to `/events/oscars-2027`. |
+| `/fyc/oscars-2026` | Feed-style hero (`Hexed` official key art + `FYC/26` Concept 3 inline monogram + live subline), Season Ledger directly below hero (Concept 1 Large credential badge + `/events/oscars-2027` CTA), standalone 12-outlet monochrome sliding logo strip (no `ALL` button, no header line), 3-column coverage grid with plain feed-style metadata, slim `COMING SOON` strip below the grid, and bottom bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
-| `/featured` | While a season runs, the top `For Your Consideration` row opens on a matte `#0A0A0A` plate with Concept 3 `FYC/26` centerpiece and links to `/fyc/<season>`. |
-| Homepage strip | While a season runs, a slim dismissible seasonal strip renders immediately above INTEL (`FycHomeStrip.astro` with Concept 1 Small `FYC` block), never buried in the `HomeSpotlightBar` ticker. |
+| `/featured` | While a season runs, the top `For Your Consideration` row opens on a full-width 16:9 `Hexed` key-art card with Concept 3 `FYC/26` centerpiece and links to `/fyc/<season>`. |
+| Homepage strip | While a season runs, a slim dismissible seasonal strip renders immediately above INTEL (`FycHomeStrip.astro` with blurred `Hexed` backdrop and Concept 1 Small `FYC` block), never buried in the `HomeSpotlightBar` ticker. |
 
 Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Brand marks: `public/assets/fyc/*.svg` (`Syne` via `--font-cinema-wide`). Self-hosted monochrome white SVG outlet marks: `public/logos/fyc/*.svg`. Tests: `scripts/fyc.test.mjs`.
 
@@ -19,8 +19,9 @@ Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Brand marks: `public/asset
 No private FYC screening dates, screenings, venues, RSVP links or eligibility
 claims. FYC events are not open to the public. Only the HQ's own published
 coverage appears, plus a direct bridge to the public awards ceremony page
-(`/events/oscars-2027`). When no real coverage is tagged yet, `mockCoverage`
-renders 12 clearly badged `MOCK` layout cards so the grid never renders blank.
+(`/events/oscars-2027`). When no real coverage is tagged yet, preview builds
+surface the 5 real HQ contender articles from `mockCoverage` plus a slim
+`COMING SOON` strip listing the remaining zero-coverage outlets.
 
 ## Putting real coverage on the hub
 

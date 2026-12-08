@@ -7,6 +7,8 @@ import FycMonogram from '../../components/fyc/FycMonogram.astro';
 import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
 import fycConfig from '../../data/fyc.json';
 import { activeSeason, formatYmd, formatShortYmd, type FycSeason } from '../../lib/fyc.ts';
+import { getArticleFeedItems } from '../../lib/articles.ts';
+import { getCardImageSources } from '../../lib/card-images.ts';
 
 /*
   `featuredBrand` docs are read out of src/data/videos.json, which is a frozen
@@ -25,6 +27,10 @@ type Brand = any;
   minutes of the end date.
 */
 const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+const fycHexed = fycSeason
+  ? getArticleFeedItems().find((a: any) => a.slug === 'hexed-how-walt-disney-animation-studios')
+  : null;
+const fycHeroSources = fycHexed?.image ? getCardImageSources(fycHexed.image) : { src: '', srcset: '' };
 const fycRow: Brand[] = fycSeason ? [{
   _id: `fyc-${fycSeason.slug}`,
   slug: { current: `fyc-${fycSeason.slug}` },
@@ -40,6 +46,8 @@ const fycRow: Brand[] = fycSeason ? [{
     credentialYear: (fycSeason.credentialBadge || 'OSCARS 2026').toUpperCase(),
     nominations: formatYmd(fycSeason.nominationsDate) || 'TBD',
     ceremony: fycSeason.ceremonyLabel || formatYmd(fycSeason.ceremonyDate) || formatYmd(fycSeason.endDate),
+    heroSrc: fycHeroSources.src,
+    heroSrcset: fycHeroSources.srcset,
   },
 }] : [];
 
@@ -606,7 +614,21 @@ ${activeFonts
                               must not open blank) but low priority, or four
                               "high" images split the bandwidth the LCP needs.
                             */}
-                            {heroUrl ? (
+                            {brand.fyc?.heroSrc ? (
+                              <>
+                                <img
+                                  src={brand.fyc.heroSrc}
+                                  srcset={brand.fyc.heroSrcset || undefined}
+                                  sizes="(max-width: 1024px) 100vw, 50vw"
+                                  alt=""
+                                  loading={bIndex === 0 ? 'eager' : 'lazy'}
+                                  fetchpriority={bIndex === 0 ? (isExpanded ? 'high' : 'low') : 'auto'}
+                                  decoding={bIndex === 0 ? 'sync' : 'async'}
+                                  class="deck-card-image fyc-deck-image"
+                                />
+                                <span class="fyc-deck-scrim" aria-hidden="true"></span>
+                              </>
+                            ) : heroUrl ? (
                               <img
                                 src={heroUrl}
                                 srcset={deckArt!.srcset}
@@ -711,7 +733,21 @@ ${activeFonts
                                    only contain phrasing content. */}
                                <span class="custom-tooltip">{brand.title}</span>
 
-                               {heroUrl ? (
+                               {brand.fyc?.heroSrc ? (
+                              <>
+                                <img
+                                  src={brand.fyc.heroSrc}
+                                  srcset={brand.fyc.heroSrcset || undefined}
+                                  sizes="(max-width: 1024px) 100vw, 50vw"
+                                  alt=""
+                                  loading={bIndex === 0 ? 'eager' : 'lazy'}
+                                  fetchpriority={bIndex === 0 ? (isExpanded ? 'high' : 'low') : 'auto'}
+                                  decoding={bIndex === 0 ? 'sync' : 'async'}
+                                  class="deck-card-image fyc-deck-image"
+                                />
+                                <span class="fyc-deck-scrim" aria-hidden="true"></span>
+                              </>
+                            ) : heroUrl ? (
                                   <img src={heroUrl} alt="" loading="lazy" class="nav-thumb-img" />
                                ) : (
                                   <span class="nav-thumb-fallback">{brand.title}</span>
@@ -763,7 +799,13 @@ ${activeFonts
                             <div class="large-trailer-card">
 
                               <div class="trailer-bg-wrapper">
-                                {backdrop ? (
+                                {brand.fyc?.heroSrc ? (
+                                  <div
+                                    class="backdrop-plate"
+                                    aria-hidden="true"
+                                    style={`background-image: url('${brand.fyc.heroSrc}');`}
+                                  ></div>
+                                ) : backdrop ? (
                                   /* Deliberately small: blurred past any detail,
                                      so 640px fills a 1000px panel losing nothing
                                      and weighing a tenth as much. */
@@ -2952,6 +2994,25 @@ ${activeFonts
     box-sizing: border-box;
   }
 
+  .fyc-deck-image {
+    filter: brightness(0.86) contrast(1.04);
+  }
+
+  .fyc-deck-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    border: 1px solid #6e6e6e;
+    border-top: 2px solid #e60000;
+    background: linear-gradient(
+      to top,
+      rgba(10, 10, 10, 0.9) 0%,
+      rgba(10, 10, 10, 0.54) 45%,
+      rgba(10, 10, 10, 0.42) 100%
+    );
+  }
+
   .fyc-deck-centerpiece {
     position: absolute;
     inset: 0;
@@ -2961,6 +3022,7 @@ ${activeFonts
     justify-content: center;
     padding: 1.5rem 2rem 4.25rem;
     pointer-events: none;
+    filter: drop-shadow(0 8px 28px rgba(0, 0, 0, 0.85));
   }
   @media (max-width: 767px) {
     .fyc-deck-centerpiece {

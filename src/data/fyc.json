@@ -61,69 +61,6 @@
           "outletLabel": "SONY PICTURES",
           "format": "REVIEW",
           "articleSlug": "how-resident-evil-makes-being-in"
-        },
-        {
-          "id": "mock-apple-placeholder",
-          "companyKey": "apple",
-          "outletLabel": "APPLE TV+",
-          "format": "REVIEW",
-          "title": "Apple TV+ Contenders: 99th Academy Awards Slate [Mock]",
-          "deck": "Mock layout card reserving the Apple TV+ slot until tagged FYC Oscars 2026 coverage publishes.",
-          "dateLabel": "MOCK PREVIEW"
-        },
-        {
-          "id": "mock-universal-placeholder",
-          "companyKey": "universal",
-          "outletLabel": "UNIVERSAL PICTURES",
-          "format": "ANALYSIS",
-          "title": "Universal Pictures Contenders: 99th Academy Awards Slate [Mock]",
-          "deck": "Mock layout card reserving the Universal Pictures slot until tagged FYC Oscars 2026 coverage publishes.",
-          "dateLabel": "MOCK PREVIEW"
-        },
-        {
-          "id": "mock-focus-placeholder",
-          "companyKey": "focus-features",
-          "outletLabel": "FOCUS FEATURES",
-          "format": "REVIEW",
-          "title": "Focus Features Contenders: 99th Academy Awards Slate [Mock]",
-          "deck": "Mock layout card reserving the Focus Features slot until tagged FYC Oscars 2026 coverage publishes.",
-          "dateLabel": "MOCK PREVIEW"
-        },
-        {
-          "id": "mock-a24-placeholder",
-          "companyKey": "a24",
-          "outletLabel": "A24",
-          "format": "REVIEW",
-          "title": "A24 Contenders: 99th Academy Awards Slate [Mock]",
-          "deck": "Mock layout card reserving the A24 slot until tagged FYC Oscars 2026 coverage publishes.",
-          "dateLabel": "MOCK PREVIEW"
-        },
-        {
-          "id": "mock-neon-placeholder",
-          "companyKey": "neon",
-          "outletLabel": "NEON",
-          "format": "ANALYSIS",
-          "title": "Neon Contenders: 99th Academy Awards Slate [Mock]",
-          "deck": "Mock layout card reserving the Neon slot until tagged FYC Oscars 2026 coverage publishes.",
-          "dateLabel": "MOCK PREVIEW"
-        },
-        {
-          "id": "mock-amazon-mgm-placeholder",
-          "companyKey": "amazon-mgm",
-          "outletLabel": "AMAZON MGM STUDIOS",
-          "format": "REVIEW",
-          "title": "Amazon MGM Studios Contenders: 99th Academy Awards Slate [Mock]",
-          "deck": "Mock layout card reserving the Amazon MGM Studios slot until tagged FYC Oscars 2026 coverage publishes.",
-          "dateLabel": "MOCK PREVIEW"
-        },
-        {
-          "id": "mock-paramount-placeholder",
-          "companyKey": "paramount",
-          "outletLabel": "PARAMOUNT PICTURES",
-          "format": "ANALYSIS",
-          "title": "Paramount Pictures Contenders: 99th Academy Awards Slate [Mock]",
-          "deck": "Mock layout card reserving the Paramount Pictures slot until tagged FYC Oscars 2026 coverage publishes.",
-          "dateLabel": "MOCK PREVIEW"
         }
       ]
     },
