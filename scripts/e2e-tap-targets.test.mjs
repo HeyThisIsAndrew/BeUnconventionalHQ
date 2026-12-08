@@ -96,7 +96,7 @@ const CHECKS = [
   // Other hubs of cards
   { name: '/intel feature image', route: '/intel', target: '.intel-feature-image', at: [0.5, 0.5], expect: ['nav'] },
   { name: '/intel card image', route: '/intel', target: '.video-card-home .content-card-media', at: [0.5, 0.5], expect: ['play', 'nav'] },
-  { name: '/featured deck card art', route: '/featured', target: '.deck-card-image', at: [0.5, 0.5], expect: ['nav'] },
+  { name: '/featured deck card art', route: '/featured#universes', target: '.deck-card-image', at: [0.5, 0.5], expect: ['nav'] },
   /* FYC (scripts/fyc.md). The season card is text, not art, and goes to the
      hub; the coverage card is one link however it is tapped. Both exist only
      during a season, and the coverage card only once something is tagged, so
