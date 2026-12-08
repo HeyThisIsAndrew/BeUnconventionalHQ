@@ -247,3 +247,21 @@ test('canonical brand SVGs and --font-cinema-wide token meet locked system rules
 test('the shipped config holds no picks: nothing is pre-selected for the owner', () => {
   assert.deepEqual(OSCARS.picks, []);
 });
+
+test('homepage FYC lives inside the HomeSpotlightBar carousel with no separate strip', () => {
+  assert.equal(existsSync(join(ROOT, 'src/components/fyc/FycHomeStrip.astro')), false, 'FycHomeStrip.astro must be deleted');
+  const indexSrc = readFileSync(join(ROOT, 'src/pages/index.astro'), 'utf8');
+  const homeCss = readFileSync(join(ROOT, 'src/styles/modules/home.css'), 'utf8');
+  const spotlightSrc = readFileSync(join(ROOT, 'src/components/HomeSpotlightBar.astro'), 'utf8');
+
+  assert.ok(!/FycHomeStrip|fyc-home-strip/.test(indexSrc), 'index.astro must not render FycHomeStrip');
+  assert.ok(!/fyc-home-strip/.test(homeCss), 'home.css must not keep .fyc-home-strip rules');
+  assert.ok(/key:\s*'fyc'/.test(spotlightSrc), 'HomeSpotlightBar must define the FYC slide');
+  assert.ok(/artFocus:\s*'keyart'/.test(spotlightSrc), 'FYC slide must use full-bleed keyart focus like Lanterns');
+  assert.ok(/cta:\s*'See the coverage'/.test(spotlightSrc), 'FYC slide CTA must match Lanterns copy');
+  assert.ok(/aria-label="FYC\/26"/.test(spotlightSrc), 'FYC slide must render inline Concept 3 FYC/26 SVG');
+  assert.ok(/--font-cinema-wide/.test(spotlightSrc), 'FYC/26 SVG must use --font-cinema-wide');
+  assert.ok(/#E60000/.test(spotlightSrc), 'FYC slide must use HQ red #E60000');
+  assert.ok(!/FycCredentialBadge/.test(spotlightSrc), 'HomeSpotlightBar must not use the red FYC credential block');
+  assert.ok(!/dismiss|spotlight-dismiss/i.test(spotlightSrc), 'HomeSpotlightBar must have no dismiss X button');
+});

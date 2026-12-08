@@ -71,25 +71,6 @@
   margin-top: 0;
 }
 
-/* Slim seasonal FYC announcement strip: sits flush below the spotlight
-   banner so it is visible on initial load above INTEL, and leaves normal
-   --home-gap breathing room before INTEL. */
-.home-v4:has(> .fyc-home-strip:not([hidden])) > .spotlight--banner {
-  margin-bottom: 0.75rem;
-}
-.home-v4 > .fyc-home-strip {
-  margin-top: 0;
-}
-.home-v4 > .fyc-home-strip[hidden] + .intel-spread {
-  margin-top: var(--home-gap);
-}
-@media (min-width: 768px) {
-  .home-v4:has(> .fyc-home-strip:not([hidden])) > .spotlight--banner .spotlight-frame {
-    height: calc(25vh - 78px);
-    min-height: 140px;
-  }
-}
-
 .home-v4 .home-container {
   width: 100%;
   max-width: calc(var(--page-max, 1536px) + 2 * var(--home-gutter));

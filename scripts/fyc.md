@@ -2,7 +2,7 @@
 
 The For Your Consideration hub: one page per awards season that collects the
 HQ's own coverage of it, plus two active-season entry points (`/featured` and
-the dismissible homepage strip above INTEL).
+a full-bleed rotating slide inside the homepage `HomeSpotlightBar` carousel).
 
 | Where | What |
 |---|---|
@@ -10,7 +10,7 @@ the dismissible homepage strip above INTEL).
 | `/fyc/oscars-2026` | Feed-style hero (`Hexed` official key art + `FYC/26` Concept 3 inline monogram + live subline), Season Ledger directly below hero (Concept 1 Large credential badge + `/events/oscars-2027` CTA), standalone 12-outlet monochrome sliding logo strip (no `ALL` button, no header line), 3-column coverage grid with plain feed-style metadata, slim `COMING SOON` strip below the grid, and bottom bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
 | `/featured` | While a season runs, the top `For Your Consideration` row opens on a full-width 16:9 `Hexed` key-art card with Concept 3 `FYC/26` centerpiece and links to `/fyc/<season>`. |
-| Homepage strip | While a season runs, a slim dismissible seasonal strip renders immediately above INTEL (`FycHomeStrip.astro` with blurred `Hexed` backdrop and Concept 1 Small `FYC` block), never buried in the `HomeSpotlightBar` ticker. |
+| Homepage carousel | While a season runs, `FYC/26` rotates inside `HomeSpotlightBar` alongside Lanterns and the other featured tiles using the exact same full-bleed `keyart` slide treatment (`Hexed` background, inline Concept 3 `FYC/26` monogram, and outlined `See the coverage` button). No separate FYC bar or strip. |
 
 Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Brand marks: `public/assets/fyc/*.svg` (`Syne` via `--font-cinema-wide`). Self-hosted monochrome white SVG outlet marks: `public/logos/fyc/*.svg`. Tests: `scripts/fyc.test.mjs`.
 
@@ -57,7 +57,7 @@ midnight in Los Angeles, so the `/featured` row, the homepage strip and the
 
 When a season ends:
 
-- the `/featured` row and the homepage strip disappear;
+- the `/featured` row and the homepage carousel slide disappear;
 - `/fyc` forwards to `/fyc/archive`, which lists the season and joins the
   sitemap;
 - the season page stays up and keeps its coverage (its ledger stamp reads
