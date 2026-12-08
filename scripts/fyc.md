@@ -7,13 +7,12 @@ the dismissible homepage strip above INTEL).
 | Where | What |
 |---|---|
 | `/fyc` | Forwards to the running season, or to `/fyc/archive` outside one. |
-| `/fyc/oscars-2026` | Two-column hero masthead + Season Ledger, 12-outlet monochrome logo filter strip, 3-column coverage grid, bottom bridge to `/events/oscars-2027`. |
+| `/fyc/oscars-2026` | Two-column hero masthead (`FYC/26` Concept 3 inline monogram + live subline) + Season Ledger (Concept 1 Large credential badge), 12-outlet monochrome logo filter strip, 3-column coverage grid (Concept 1 Medium card badges), bottom bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
-| `/featured` | While a season runs, the top `For Your Consideration` row opens on the Oscars key art and links to `/fyc/<season>`. |
-| Homepage strip | While a season runs, a slim dismissible seasonal strip renders immediately above INTEL (`FycHomeStrip.astro`), never buried in the `HomeSpotlightBar` ticker. |
+| `/featured` | While a season runs, the top `For Your Consideration` row opens on a matte `#0A0A0A` plate with Concept 3 `FYC/26` centerpiece and links to `/fyc/<season>`. |
+| Homepage strip | While a season runs, a slim dismissible seasonal strip renders immediately above INTEL (`FycHomeStrip.astro` with Concept 1 Small `FYC` block), never buried in the `HomeSpotlightBar` ticker. |
 
-Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Self-hosted monochrome white
-SVG marks: `public/logos/fyc/*.svg`. Tests: `scripts/fyc.test.mjs`.
+Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Brand marks: `public/assets/fyc/*.svg` (`Syne` via `--font-cinema-wide`). Self-hosted monochrome white SVG outlet marks: `public/logos/fyc/*.svg`. Tests: `scripts/fyc.test.mjs`.
 
 ## It is a coverage hub, not a calendar
 

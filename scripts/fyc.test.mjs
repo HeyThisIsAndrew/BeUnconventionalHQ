@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import {
   seasonState, activeSeason, endedSeasons, datedSeasons, formatYmd, formatShortYmd,
   companyFor, collectSeasonCoverage, resolveMockCoverage, countByCompany,
-  groupByCompany, companiesWithCoverage, fycRedirectTarget,
+  groupByCompany, companiesWithCoverage, fycRedirectTarget, isMockEnabled,
 } from '../src/lib/fyc.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -159,13 +159,18 @@ test('with nothing tagged there are no real items and no company chips', () => {
   assert.deepEqual(companiesWithCoverage(groups), []);
 });
 
-test('mock coverage populates 12 clearly marked MOCK items and keeps MUBI at zero count', () => {
+test('mock coverage populates 12 clearly marked MOCK items and keeps MUBI at zero count when allowMock is enabled', () => {
   const feedArticles = (Array.isArray(ARTICLES) ? ARTICLES : []).map((a) => ({
     ...a,
     link: a.hasBody && a.slug ? `/intel/${a.slug}` : a.link,
     isExternal: !(a.hasBody && a.slug),
   }));
-  const mockItems = resolveMockCoverage(OSCARS, { articles: feedArticles, companies: COMPANIES });
+  assert.deepEqual(
+    resolveMockCoverage(OSCARS, { articles: feedArticles, companies: COMPANIES, allowMock: false }),
+    [],
+    'mock coverage stays hidden in production when allowMock is false',
+  );
+  const mockItems = resolveMockCoverage(OSCARS, { articles: feedArticles, companies: COMPANIES, allowMock: true });
   assert.equal(mockItems.length, 12);
   assert.ok(mockItems.every((i) => i.isMock === true), 'every mock item must carry isMock: true');
   assert.equal(mockItems[0].outletLabel, 'WALT DISNEY STUDIOS');
@@ -178,6 +183,46 @@ test('mock coverage populates 12 clearly marked MOCK items and keeps MUBI at zer
   assert.equal(mockItems[2].company, null);
   const counts = countByCompany(mockItems, COMPANIES);
   assert.equal(counts.get('mubi'), 0, 'MUBI stays at 0 count to verify empty-state & 25% tile');
+});
+
+test('isMock gating filters mock CMS items in production and exposes them in preview', () => {
+  assert.equal(isMockEnabled({ PUBLIC_FYC_ALLOW_MOCK: 'true' }), true);
+  assert.equal(isMockEnabled({ PUBLIC_FYC_ALLOW_MOCK: 'false' }), false);
+  const hiddenInProd = collectSeasonCoverage(OSCARS, {
+    companies: COMPANIES,
+    articles: [article({ slug: 'mock-cms', isMock: true })],
+    videos: [],
+    allowMock: false,
+  });
+  assert.deepEqual(hiddenInProd, []);
+  const shownInPreview = collectSeasonCoverage(OSCARS, {
+    companies: COMPANIES,
+    articles: [article({ slug: 'mock-cms', isMock: true })],
+    videos: [],
+    allowMock: true,
+  });
+  assert.equal(shownInPreview.length, 1);
+  assert.equal(shownInPreview[0].isMock, true);
+});
+
+test('canonical brand SVGs and --font-cinema-wide token meet locked system rules', () => {
+  const globalCss = readFileSync(join(ROOT, 'src/styles/global-base.css'), 'utf8');
+  assert.match(globalCss, /--font-cinema-wide:\s*var\(--font-display/);
+
+  const canonicalSvgs = [
+    'public/assets/fyc/fyc-concept-3-banner-monogram.svg',
+    'public/assets/fyc/fyc-concept-1-metadata-badge.svg',
+    'public/assets/fyc/fyc-concept-1-medium-card.svg',
+    'public/assets/fyc/fyc-concept-1-small-bar.svg',
+  ];
+  for (const rel of canonicalSvgs) {
+    const abs = join(ROOT, rel);
+    assert.ok(existsSync(abs), `missing canonical SVG ${rel}`);
+    const body = readFileSync(abs, 'utf8');
+    const stripped = body.replace(/<!--[\s\S]*?-->/g, '');
+    assert.ok(!/#d9162b/i.test(stripped), `${rel} must not contain #D9162B`);
+    assert.ok(!/Arial Black|Barlow Condensed|Eurostile|Microgramma/i.test(stripped), `${rel} contains forbidden font reference`);
+  }
 });
 
 test('the shipped config holds no picks: nothing is pre-selected for the owner', () => {

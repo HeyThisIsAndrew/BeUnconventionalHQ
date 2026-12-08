@@ -1,9 +1,10 @@
 ---
 import { pageTitle } from '../../data/content.js';
 import Layout from '../../layouts/Layout.astro';
-import { getFeaturedBrandsLocal, getEventsLocal, getHubBackdropOverride, urlFor, HUB_CATEGORY_LABELS } from '../../lib/local-content';
+import { getFeaturedBrandsLocal, getHubBackdropOverride, urlFor, HUB_CATEGORY_LABELS } from '../../lib/local-content';
 import { parseVideoId } from '../../lib/platforms/youtube';
-import FycBadge from '../../components/fyc/FycBadge.astro';
+import FycMonogram from '../../components/fyc/FycMonogram.astro';
+import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
 import fycConfig from '../../data/fyc.json';
 import { activeSeason, formatYmd, formatShortYmd, type FycSeason } from '../../lib/fyc.ts';
 
@@ -24,21 +25,19 @@ type Brand = any;
   minutes of the end date.
 */
 const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
-const oscarsEvent = fycSeason
-  ? getEventsLocal().find((e) => e.slug?.current === (fycSeason.eventHref?.split('/').pop() || 'oscars-2027'))
-  : null;
 const fycRow: Brand[] = fycSeason ? [{
   _id: `fyc-${fycSeason.slug}`,
   slug: { current: `fyc-${fycSeason.slug}` },
   title: fycSeason.title,
   hubCategory: 'fyc',
-  heroImage: oscarsEvent?.heroImage ?? null,
-  description: `${fycSeason.award || fycSeason.endLabel || '99th Academy Awards'} · ${formatYmd(fycSeason.startDate)} to ${formatYmd(fycSeason.endDate)}`,
+  heroImage: null,
+  description: `${fycSeason.awardName || fycSeason.award || fycSeason.endLabel || '99th Academy Awards'} · Through ${formatYmd(fycSeason.endDate)}`,
   fyc: {
     href: `/fyc/${fycSeason.slug}`,
     until: formatYmd(fycSeason.endDate),
     untilShort: formatShortYmd(fycSeason.endDate),
-    award: fycSeason.award || '99th Academy Awards',
+    award: fycSeason.awardName || fycSeason.award || '99th Academy Awards',
+    credentialYear: (fycSeason.credentialBadge || 'OSCARS 2026').toUpperCase(),
     nominations: formatYmd(fycSeason.nominationsDate) || 'TBD',
     ceremony: fycSeason.ceremonyLabel || formatYmd(fycSeason.ceremonyDate) || formatYmd(fycSeason.endDate),
   },
@@ -618,6 +617,8 @@ ${activeFonts
                                 decoding={bIndex === 0 ? 'sync' : 'async'}
                                 class="deck-card-image"
                               />
+                            ) : brand.fyc ? (
+                              <div class="deck-card-empty fyc-deck-empty" aria-hidden="true"></div>
                             ) : (
                               /*
                                 NOT `.article-thumb-fallback`. That shared
@@ -632,6 +633,12 @@ ${activeFonts
                                 nothing more.
                               */
                               <div class="deck-card-empty" aria-hidden="true"></div>
+                            )}
+
+                            {brand.fyc && (
+                              <div class="fyc-deck-centerpiece" aria-hidden="true">
+                                <FycMonogram align="center" size="card" />
+                              </div>
                             )}
 
                             {/*
@@ -655,22 +662,21 @@ ${activeFonts
                             <span class="deck-card-scrim" aria-hidden="true"></span>
 
                             <span class="deck-card-plate" aria-hidden="true">
-                              {brand.fyc && (
-                                <FycBadge until={brand.fyc.until} class="deck-card-fyc" />
-                              )}
-                              {brand.logo ? (
-                                /* HARD RULE 6: the shadow is on the WRAPPER,
-                                   never on the <img>. */
-                                <span class="deck-card-logo-wrap">
-                                  <img
-                                    src={urlFor(brand.logo).height(120).auto('format').url()}
-                                    alt=""
-                                    class="deck-card-logo"
-                                    loading={bIndex === 0 ? 'eager' : 'lazy'}
-                                  />
-                                </span>
-                              ) : (
-                                <span class="deck-card-wordmark">{brand.title}</span>
+                              {!brand.fyc && (
+                                brand.logo ? (
+                                  /* HARD RULE 6: the shadow is on the WRAPPER,
+                                     never on the <img>. */
+                                  <span class="deck-card-logo-wrap">
+                                    <img
+                                      src={urlFor(brand.logo).height(120).auto('format').url()}
+                                      alt=""
+                                      class="deck-card-logo"
+                                      loading={bIndex === 0 ? 'eager' : 'lazy'}
+                                    />
+                                  </span>
+                                ) : (
+                                  <span class="deck-card-wordmark">{brand.title}</span>
+                                )
                               )}
                               <span class="deck-card-desc">{metaCard.desc}</span>
                             </span>
@@ -803,11 +809,15 @@ ${activeFonts
                                 <div class="brand-stage-mark" aria-hidden="true">
                                   {brand.fyc ? (
                                     <div class="fyc-stage-slate">
-                                      <span class="fyc-stage-slate__stamp">Active Until {brand.fyc.untilShort}</span>
-                                      <span class="fyc-stage-slate__award">{brand.fyc.award}</span>
+                                      <FycCredentialBadge
+                                        tier="large"
+                                        yearLabel={brand.fyc.credentialYear}
+                                        eventLabel={brand.fyc.award.toUpperCase()}
+                                      />
                                       <div class="fyc-stage-slate__dates">
                                         <span>Nominations: {brand.fyc.nominations}</span>
                                         <span>Ceremony: {brand.fyc.ceremony}</span>
+                                        <span>Through {brand.fyc.until}</span>
                                       </div>
                                     </div>
                                   ) : markUrl ? (
@@ -2916,43 +2926,46 @@ ${activeFonts
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.85rem;
+    gap: 1rem;
     padding: 1.5rem;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    border: 1px solid #6e6e6e;
     border-top: 2px solid #e60000;
-    background: rgba(10, 10, 10, 0.72);
+    background: #0a0a0a;
     text-align: center;
-  }
-  .fyc-stage-slate__stamp {
-    padding: 0.3rem 0.6rem;
-    background: #9b0000;
-    border: 1px solid #e60000;
-    color: #ffffff;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-  .fyc-stage-slate__award {
-    font-family: var(--font-display, 'Syne', sans-serif);
-    font-size: clamp(1.15rem, 2vw, 1.85rem);
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #ffffff;
-    line-height: 1.15;
   }
   .fyc-stage-slate__dates {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
-    font-family: var(--font-body, 'Inter', sans-serif);
+    gap: 0.35rem;
+    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
     font-size: 0.78rem;
     font-weight: 500;
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: #d4d4d4;
+  }
+
+  .fyc-deck-empty {
+    background: #0a0a0a !important;
+    border: 1px solid #6e6e6e;
+    border-top: 2px solid #e60000;
+    box-sizing: border-box;
+  }
+
+  .fyc-deck-centerpiece {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 2rem 4.25rem;
+    pointer-events: none;
+  }
+  @media (max-width: 767px) {
+    .fyc-deck-centerpiece {
+      padding: 1.25rem 1.5rem 3.5rem;
+    }
   }
 
   /*

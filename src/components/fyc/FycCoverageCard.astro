@@ -9,6 +9,7 @@
  */
 import type { FycItem } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
+import FycCredentialBadge from './FycCredentialBadge.astro';
 
 interface Props {
   item: FycItem;
@@ -56,6 +57,10 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
   </div>
 
   <div class="fyc-card__body">
+    <div class="fyc-card__badge-row">
+      <FycCredentialBadge tier="medium" />
+    </div>
+
     <p class="fyc-card__meta">
       <span class="fyc-card__studio">{item.outletLabel}</span>
       <span class="fyc-card__sep" aria-hidden="true">/</span>
@@ -133,7 +138,7 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
     opacity: 0.85;
   }
   .fyc-card__slate-wordmark {
-    font-family: var(--font-display, 'Syne', sans-serif);
+    font-family: var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif));
     font-size: 1rem;
     font-weight: 800;
     letter-spacing: 0.12em;
@@ -170,10 +175,15 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
   .fyc-card__body {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
-    padding: 1.1rem 1.2rem 1.2rem;
+    gap: 0.6rem;
+    padding: 1rem 1.2rem 1.2rem;
     flex: 1 1 auto;
     min-width: 0;
+  }
+  .fyc-card__badge-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 0.1rem;
   }
   .fyc-card__meta {
     margin: 0;

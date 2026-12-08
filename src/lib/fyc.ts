@@ -52,9 +52,14 @@ export interface FycSeason {
   endDate: string | null;
   endLabel?: string;
   award?: string;
+  awardName?: string;
   nominationsDate?: string;
   ceremonyDate?: string;
   ceremonyLabel?: string;
+  isActive?: boolean;
+  heroMark?: string;
+  credentialBadge?: string;
+  heroDeck?: string;
   eventHref?: string;
   intro?: string;
   note?: string;
@@ -193,24 +198,47 @@ export interface CoverageInput {
   /** Shorts from getShortsUnified(); only picked ones are used. */
   shorts?: any[];
   companies: FycCompany[];
+  /** Controls whether `isMock` tagged CMS items can be surfaced. Defaults to `isMockEnabled()`. */
+  allowMock?: boolean;
+}
+
+/**
+ * Preview/dev gate for `isMock` items so placeholder/mock cards never render on
+ * production builds unless `PUBLIC_FYC_ALLOW_MOCK=true` or Vite DEV is set.
+ */
+export function isMockEnabled(override?: Record<string, unknown>): boolean {
+  if (override && 'PUBLIC_FYC_ALLOW_MOCK' in override) {
+    return override.PUBLIC_FYC_ALLOW_MOCK === true || override.PUBLIC_FYC_ALLOW_MOCK === 'true';
+  }
+  const metaEnv = (import.meta as { env?: Record<string, unknown> })?.env;
+  if (metaEnv?.DEV === true || metaEnv?.PUBLIC_FYC_ALLOW_MOCK === 'true') return true;
+  if (typeof process !== 'undefined' && process.env?.PUBLIC_FYC_ALLOW_MOCK === 'true') return true;
+  return false;
 }
 
 export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): FycItem[] {
+  const allowMock = input.allowMock ?? isMockEnabled();
   const picks = new Set((season.picks ?? []).map((p) => String(p).trim()).filter(Boolean));
+  const companyByKey = new Map<string, FycCompany>((input.companies ?? []).map((c) => [c.key, c]));
   const items: FycItem[] = [];
   const seen = new Set<string>();
 
   for (const a of input.articles ?? []) {
+    const isMock = Boolean(a?.isMock || a?.editorial?.isMock);
+    if (isMock && !allowMock) continue;
     const ids = [a?.slug, a?.guid].filter(Boolean).map(String);
     const tags = [...(a?.tags ?? [])];
-    if (!hasTag(tags, season.tag) && !ids.some((id) => picks.has(id))) continue;
+    const explicitSeason = compactTag(a?.fycSeason || a?.editorial?.fycSeason || '');
+    const seasonMatch = Boolean(explicitSeason) && (explicitSeason === compactTag(season.slug) || explicitSeason === compactTag(season.tag));
+    if (!seasonMatch && !hasTag(tags, season.tag) && !ids.some((id) => picks.has(id))) continue;
     if (!a?.title || !a?.link) continue;
     const id = `article:${a.slug || a.guid}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    const type = String(a.contentType ?? '').trim();
+    const type = String(a?.fycFormat || a?.editorial?.fycFormat || a.contentType || '').trim();
     const ymd = isoToYmd(a.isoDate);
-    const company = companyFor(tags, [], input.companies);
+    const explicitOutlet = String(a?.fycOutlet || a?.editorial?.fycOutlet || '').trim();
+    const company = (explicitOutlet ? companyByKey.get(explicitOutlet) : null) ?? companyFor(tags, [], input.companies);
     items.push({
       id,
       title: a.title,
@@ -225,6 +253,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
       image: typeof a.image === 'string' ? a.image : undefined,
       deck: cleanDeck(a.excerpt || a.description || a.preview?.[0] || ''),
       priority: OWN_KINDS.has(type.toUpperCase()) ? 0 : 1,
+      ...(isMock ? { isMock: true } : {}),
     });
   }
 
@@ -233,17 +262,22 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     ...(input.shorts ?? []).map((v) => ({ v, short: true })),
   ];
   for (const { v, short } of videoLike) {
+    const isMock = Boolean(v?.isMock || v?.editorial?.isMock);
+    if (isMock && !allowMock) continue;
     const yt = v?.youtubeId ? String(v.youtubeId) : '';
     const tags = [...(v?.youtubeTags ?? [])];
+    const explicitSeason = compactTag(v?.fycSeason || v?.editorial?.fycSeason || '');
+    const seasonMatch = Boolean(explicitSeason) && (explicitSeason === compactTag(season.slug) || explicitSeason === compactTag(season.tag));
     const picked = Boolean(yt) && (picks.has(yt) || picks.has(`youtube-${yt}`));
-    if (!picked && (short || !hasTag(tags, season.tag))) continue;
+    if (!picked && !seasonMatch && (short || !hasTag(tags, season.tag))) continue;
     if (!v?.title || !v?.link) continue;
     const id = `video:${yt || v.link}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    const coverage = String(v.coverageType ?? '').trim().toUpperCase();
+    const coverage = String(v?.fycFormat || v?.editorial?.fycFormat || v.coverageType || '').trim().toUpperCase();
     const ymd = isoToYmd(v.publishedAt);
-    const company = companyFor(tags, v.hubs ?? [], input.companies);
+    const explicitOutlet = String(v?.fycOutlet || v?.editorial?.fycOutlet || '').trim();
+    const company = (explicitOutlet ? companyByKey.get(explicitOutlet) : null) ?? companyFor(tags, v.hubs ?? [], input.companies);
     items.push({
       id,
       title: v.title,
@@ -258,6 +292,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
       image: typeof v.thumbnailUrl === 'string' ? v.thumbnailUrl : typeof v.thumbnail === 'string' ? v.thumbnail : undefined,
       deck: cleanDeck(v.editorial?.excerpt || ''),
       priority: OWN_KINDS.has(coverage) ? 0 : 1,
+      ...(isMock ? { isMock: true } : {}),
     });
   }
   return items;
@@ -269,8 +304,9 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
  */
 export function resolveMockCoverage(
   season: FycSeason,
-  input: Pick<CoverageInput, 'articles' | 'companies'>,
+  input: Pick<CoverageInput, 'articles' | 'companies'> & { allowMock?: boolean },
 ): FycItem[] {
+  if ((input.allowMock ?? isMockEnabled()) === false) return [];
   const entries = season.mockCoverage ?? [];
   if (!entries.length) return [];
 

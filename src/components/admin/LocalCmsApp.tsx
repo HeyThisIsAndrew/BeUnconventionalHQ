@@ -3,7 +3,18 @@ import { urlFor } from '../../lib/local-content.ts';
 import { COVERAGE_TYPES } from '../../lib/tags.ts';
 import { HOME_FEATURED_SETTINGS_ID, readHomeFeaturedSettings } from '../../lib/homepage-featured-selection.ts';
 
-type DocType = 'video' | 'short' | 'live' | 'event' | 'featuredBrand' | 'topic' | 'article' | 'articleOutro' | 'homeFeaturedSettings';
+type DocType =
+  | 'video'
+  | 'short'
+  | 'live'
+  | 'event'
+  | 'featuredBrand'
+  | 'topic'
+  | 'article'
+  | 'articleOutro'
+  | 'homeFeaturedSettings'
+  | 'fycSeason'
+  | 'fycOutlet';
 
 type LocationInfo = { venue?: string; city?: string; region?: string; country?: string };
 
@@ -23,8 +34,12 @@ type Doc = {
     category?: string;
     featured?: boolean;
     hidden?: boolean;
-  forceSpotlightHero?: boolean;
+    forceSpotlightHero?: boolean;
     sortWeight?: number;
+    fycSeason?: string;
+    fycOutlet?: string;
+    fycFormat?: string;
+    isMock?: boolean;
   };
 
   // video / short / live
@@ -121,6 +136,23 @@ type Doc = {
   // topic
   isTier1Category?: boolean;
   emptyStateMessage?: string;
+
+  // fycSeason / fycOutlet + video FYC links
+  fycSeason?: string;
+  fycOutlet?: string;
+  fycFormat?: string;
+  isMock?: boolean;
+  awardName?: string;
+  nominationsDate?: string;
+  ceremonyDate?: string;
+  isActive?: boolean;
+  heroMark?: string;
+  credentialBadge?: string;
+  heroDeck?: string;
+  eventPage?: string;
+  outlets?: string[];
+  name?: string;
+  logoFallbackText?: string;
 };
 
 const CONTENT_TABS = [
@@ -140,6 +172,8 @@ const TYPE_META: Record<string, { label: string; badge: string }> = {
   topic: { label: 'Topic', badge: 'bg-indigo-500/20 text-indigo-300' },
   article: { label: 'Article', badge: 'bg-teal-500/20 text-teal-300' },
   homeFeaturedSettings: { label: 'Homepage', badge: 'bg-rose-500/20 text-rose-300' },
+  fycSeason: { label: 'FYC Season', badge: 'bg-red-600/20 text-red-300' },
+  fycOutlet: { label: 'FYC Outlet', badge: 'bg-neutral-500/20 text-neutral-300' },
 };
 
 // Helper for parsing sanity image references or plain strings
@@ -165,7 +199,7 @@ const getImageUrl = (image: any) => {
   return null;
 };
 
-const FILTERS = ['All', 'Videos', 'Shorts', 'Live', 'Events', 'Featured', 'Topics', 'Articles', 'Outro', 'HomeFeatured'] as const;
+const FILTERS = ['All', 'Videos', 'Shorts', 'Live', 'Events', 'Featured', 'FycSeasons', 'FycOutlets', 'Topics', 'Articles', 'Outro', 'HomeFeatured'] as const;
 type Filter = (typeof FILTERS)[number] | 'GlobalStatus';
 
 const FILTER_LABELS: Record<Filter, string> = {
@@ -175,6 +209,8 @@ const FILTER_LABELS: Record<Filter, string> = {
   Live: 'Live',
   Events: 'Events',
   Featured: 'Featured Brands',
+  FycSeasons: 'FYC Seasons',
+  FycOutlets: 'FYC Outlets',
   Topics: 'Topics',
   Articles: 'Articles',
   Outro: 'Article Outro',
@@ -187,7 +223,7 @@ const FILTER_LABELS: Record<Filter, string> = {
 // pages. Topics are taxonomy nodes.
 const FILTER_GROUPS: { label: string; filters: Filter[] }[] = [
   { label: 'Content', filters: ['All', 'Videos', 'Shorts', 'Live', 'Articles'] },
-  { label: 'Hubs & Pages', filters: ['Events', 'Featured'] },
+  { label: 'Hubs & Pages', filters: ['Events', 'Featured', 'FycSeasons', 'FycOutlets'] },
   { label: 'Taxonomy', filters: ['Topics'] },
   /* The standard closing section under every article. One document, not a
      list — it is site furniture, so there is nothing to create or delete. */
@@ -288,6 +324,36 @@ function makeBlankDoc(type: DocType): Doc {
       isTier1Category: false,
       youtubeSyncKeywords: [],
       emptyStateMessage: '',
+    };
+  }
+  if (type === 'fycSeason') {
+    return {
+      _id: `fycSeason-${crypto.randomUUID()}`,
+      _type: 'fycSeason',
+      title: 'FYC Season',
+      slug: { _type: 'slug', current: slugify(`fyc-season-${Date.now()}`) },
+      awardName: '',
+      nominationsDate: '',
+      ceremonyDate: '',
+      startDate: '',
+      endDate: '',
+      isActive: false,
+      heroMark: 'FYC/26',
+      credentialBadge: 'OSCARS 2026',
+      heroDeck: '',
+      eventPage: '',
+      outlets: [],
+    };
+  }
+  if (type === 'fycOutlet') {
+    return {
+      _id: `fycOutlet-${crypto.randomUUID()}`,
+      _type: 'fycOutlet',
+      title: 'New FYC Outlet',
+      name: 'New FYC Outlet',
+      slug: { _type: 'slug', current: slugify(`fyc-outlet-${Date.now()}`) },
+      logo: '',
+      logoFallbackText: '',
     };
   }
   return {
@@ -966,11 +1032,15 @@ export default function LocalCmsApp() {
         ? 'Events'
         : type === 'featuredBrand'
           ? 'Featured'
-          : type === 'short'
-            ? 'Shorts'
-            : type === 'live'
-              ? 'Live'
-              : 'Videos',
+          : type === 'fycSeason'
+            ? 'FycSeasons'
+            : type === 'fycOutlet'
+              ? 'FycOutlets'
+              : type === 'short'
+                ? 'Shorts'
+                : type === 'live'
+                  ? 'Live'
+                  : 'Videos',
     );
     setSearch('');
   };
@@ -1057,7 +1127,7 @@ export default function LocalCmsApp() {
   };
 
   const filterCounts = useMemo(() => {
-    let counts = { All: 0, Videos: 0, Shorts: 0, Live: 0, Events: 0, Featured: 0, Topics: 0, Articles: 0, Outro: 0, HomeFeatured: 0 };
+    let counts = { All: 0, Videos: 0, Shorts: 0, Live: 0, Events: 0, Featured: 0, FycSeasons: 0, FycOutlets: 0, Topics: 0, Articles: 0, Outro: 0, HomeFeatured: 0 };
     docs.forEach((d) => {
       const type = d.manualTypeOverride || d._type;
       if (['video', 'short', 'live'].includes(type as string)) counts.All++;
@@ -1066,6 +1136,8 @@ export default function LocalCmsApp() {
       if (type === 'live') counts.Live++;
       if (type === 'event' || d.manualTypeOverride === 'event') counts.Events++;
       if (type === 'featuredBrand' || d.featured === true) counts.Featured++;
+      if (type === 'fycSeason') counts.FycSeasons++;
+      if (type === 'fycOutlet') counts.FycOutlets++;
       if (type === 'topic') counts.Topics++;
       if (type === 'article') counts.Articles++;
       if (type === 'articleOutro') counts.Outro++;
@@ -1087,6 +1159,8 @@ export default function LocalCmsApp() {
         if (activeFilter === 'Live') return type === 'live';
         if (activeFilter === 'Events') return type === 'event' || d.manualTypeOverride === 'event';
         if (activeFilter === 'Featured') return type === 'featuredBrand' || d.featured === true;
+        if (activeFilter === 'FycSeasons') return type === 'fycSeason';
+        if (activeFilter === 'FycOutlets') return type === 'fycOutlet';
         if (activeFilter === 'Topics') return type === 'topic';
         if (activeFilter === 'Articles') return type === 'article';
         if (activeFilter === 'Outro') return type === 'articleOutro';
@@ -1231,7 +1305,7 @@ export default function LocalCmsApp() {
             Create
           </div>
           <div className="flex flex-col">
-            {(['video', 'short', 'live', 'event', 'featuredBrand'] as DocType[]).map((type) => (
+            {(['video', 'short', 'live', 'event', 'featuredBrand', 'fycSeason', 'fycOutlet'] as DocType[]).map((type) => (
               <button
                 key={type}
                 onClick={() => createDoc(type)}
@@ -1422,6 +1496,12 @@ export default function LocalCmsApp() {
                 )}
                 {selected._type === 'homeFeaturedSettings' && (
                   <HomeFeaturedForm doc={selected} allDocs={docs} updateDoc={updateDoc} />
+                )}
+                {selected._type === 'fycSeason' && (
+                  <FycSeasonForm doc={selected} updateDoc={updateDoc} updateSlug={updateSlug} />
+                )}
+                {selected._type === 'fycOutlet' && (
+                  <FycOutletForm doc={selected} updateDoc={updateDoc} updateSlug={updateSlug} />
                 )}
               </div>
             </>
@@ -2193,6 +2273,27 @@ function VideoForm({
               value={doc.relatedMedia} 
               onChange={(v) => update('relatedMedia', v)} 
             />
+
+            <div className="grid grid-cols-1 @lg:grid-cols-3 gap-4 pt-2 border-t border-white/10">
+              <Field label="FYC Season (slug)">
+                <input type="text" value={doc.fycSeason || ''} onChange={(e) => update('fycSeason', e.target.value)} className={inputClass} placeholder="oscars-2026" />
+              </Field>
+              <Field label="FYC Outlet (key)">
+                <input type="text" value={doc.fycOutlet || ''} onChange={(e) => update('fycOutlet', e.target.value)} className={inputClass} placeholder="warner-bros" />
+              </Field>
+              <Field label="FYC Format">
+                <select value={doc.fycFormat || ''} onChange={(e) => update('fycFormat', e.target.value)} className={inputClass}>
+                  <option value="">(Infer from Coverage Type)</option>
+                  <option value="REVIEW">Review</option>
+                  <option value="INTERVIEW">Interview</option>
+                  <option value="ANALYSIS">Analysis</option>
+                  <option value="NEWS">News</option>
+                  <option value="VIDEO">Video</option>
+                  <option value="SHORT">Short</option>
+                </select>
+              </Field>
+            </div>
+            <Toggle label="FYC Mock Preview Item" checked={Boolean(doc.isMock)} onChange={(v) => update('isMock', v)} />
             
             <TagsInput label="Legacy Video IDs" value={doc.videoIds} onChange={(v) => update('videoIds', v)} />
             <TagsInput label="Legacy Article URLs" value={doc.articleUrls} onChange={(v) => update('articleUrls', v)} />
@@ -2921,15 +3022,119 @@ function ArticleForm({
         </Field>
       </div>
 
-      <div className="flex gap-6 mt-6 pt-6 border-t border-white/10">
+      <div className="grid grid-cols-1 @lg:grid-cols-3 gap-4 mb-5">
+        <Field label="FYC Season (e.g. oscars-2026)">
+          <input type="text" value={doc.editorial?.fycSeason || ''} onChange={(e) => updateEditorial('fycSeason', e.target.value)} className={inputClass} placeholder="oscars-2026" />
+        </Field>
+        <Field label="FYC Outlet Key (e.g. warner-bros)">
+          <input type="text" value={doc.editorial?.fycOutlet || ''} onChange={(e) => updateEditorial('fycOutlet', e.target.value)} className={inputClass} placeholder="warner-bros" />
+        </Field>
+        <Field label="FYC Format">
+          <select value={doc.editorial?.fycFormat || ''} onChange={(e) => updateEditorial('fycFormat', e.target.value)} className={inputClass}>
+            <option value="">(Infer from contentType)</option>
+            <option value="REVIEW">Review</option>
+            <option value="INTERVIEW">Interview</option>
+            <option value="ANALYSIS">Analysis</option>
+            <option value="NEWS">News</option>
+          </select>
+        </Field>
+      </div>
+
+      <div className="flex flex-wrap gap-6 mt-6 pt-6 border-t border-white/10">
         <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-white group">
           <input type="checkbox" checked={doc.editorial?.featured || false} onChange={(e) => updateEditorial('featured', e.target.checked)} className="rounded border-gray-600 bg-gray-700 text-red-500 focus:ring-red-500 focus:ring-offset-gray-900" />
           <span className="group-hover:text-red-400 transition-colors">Featured</span>
+        </label>
+        <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-300 group">
+          <input type="checkbox" checked={doc.editorial?.isMock || false} onChange={(e) => updateEditorial('isMock', e.target.checked)} className="rounded border-gray-600 bg-gray-700 text-red-500 focus:ring-red-500 focus:ring-offset-gray-900" />
+          <span className="group-hover:text-red-400 transition-colors">Is Mock Preview Item</span>
         </label>
         <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-400 group">
           <input type="checkbox" checked={doc.editorial?.hidden || false} onChange={(e) => updateEditorial('hidden', e.target.checked)} className="rounded border-gray-600 bg-gray-700 text-gray-500 focus:ring-gray-500 focus:ring-offset-gray-900" />
           <span className="group-hover:text-gray-300 transition-colors">Hide entirely</span>
         </label>
+      </div>
+    </div>
+  );
+}
+
+function FycSeasonForm({
+  doc,
+  updateDoc,
+  updateSlug,
+}: {
+  doc: Doc;
+  updateDoc: (id: string, field: keyof Doc, value: any) => void;
+  updateSlug: (id: string, slug: string) => void;
+}) {
+  const update = (field: keyof Doc, value: any) => updateDoc(doc._id, field, value);
+  const slugVal = typeof doc.slug === 'string' ? doc.slug : doc.slug?.current || '';
+  return (
+    <div className={sectionClass}>
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
+        <Field label="Season Title">
+          <input type="text" value={doc.title || ''} onChange={(e) => update('title', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Slug">
+          <input type="text" value={slugVal} onChange={(e) => updateSlug(doc._id, e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Award Name">
+          <input type="text" value={doc.awardName || ''} onChange={(e) => update('awardName', e.target.value)} className={inputClass} placeholder="99th Academy Awards" />
+        </Field>
+        <Field label="Credential Badge Label">
+          <input type="text" value={doc.credentialBadge || ''} onChange={(e) => update('credentialBadge', e.target.value)} className={inputClass} placeholder="OSCARS 2026" />
+        </Field>
+        <Field label="Nominations Date (YYYY-MM-DD)">
+          <input type="date" value={doc.nominationsDate || ''} onChange={(e) => update('nominationsDate', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Ceremony Date (YYYY-MM-DD)">
+          <input type="date" value={doc.ceremonyDate || ''} onChange={(e) => update('ceremonyDate', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Start Date (YYYY-MM-DD)">
+          <input type="date" value={doc.startDate || ''} onChange={(e) => update('startDate', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="End Date (YYYY-MM-DD)">
+          <input type="date" value={doc.endDate || ''} onChange={(e) => update('endDate', e.target.value)} className={inputClass} />
+        </Field>
+      </div>
+      <div className="mt-4">
+        <Field label="Hero Deck">
+          <textarea value={doc.heroDeck || ''} onChange={(e) => update('heroDeck', e.target.value)} rows={2} className={textareaClass} />
+        </Field>
+      </div>
+      <div className="mt-4">
+        <Toggle label="Active Season" checked={Boolean(doc.isActive)} onChange={(v) => update('isActive', v)} />
+      </div>
+    </div>
+  );
+}
+
+function FycOutletForm({
+  doc,
+  updateDoc,
+  updateSlug,
+}: {
+  doc: Doc;
+  updateDoc: (id: string, field: keyof Doc, value: any) => void;
+  updateSlug: (id: string, slug: string) => void;
+}) {
+  const update = (field: keyof Doc, value: any) => updateDoc(doc._id, field, value);
+  const slugVal = typeof doc.slug === 'string' ? doc.slug : doc.slug?.current || '';
+  return (
+    <div className={sectionClass}>
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-4">
+        <Field label="Outlet Name">
+          <input type="text" value={doc.name || doc.title || ''} onChange={(e) => { update('name', e.target.value); update('title', e.target.value); }} className={inputClass} />
+        </Field>
+        <Field label="Slug">
+          <input type="text" value={slugVal} onChange={(e) => updateSlug(doc._id, e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Logo Fallback Text">
+          <input type="text" value={doc.logoFallbackText || ''} onChange={(e) => update('logoFallbackText', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Monochrome White Logo SVG Path">
+          <input type="text" value={typeof doc.logo === 'string' ? doc.logo : ''} onChange={(e) => update('logo', e.target.value)} className={inputClass} placeholder="/logos/fyc/..." />
+        </Field>
       </div>
     </div>
   );

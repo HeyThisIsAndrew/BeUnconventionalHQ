@@ -15,10 +15,12 @@
  */
 import Layout from '../../layouts/Layout.astro';
 import FycCoverageCard from '../../components/fyc/FycCoverageCard.astro';
+import FycMonogram from '../../components/fyc/FycMonogram.astro';
+import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
 import fycConfig from '../../data/fyc.json';
 import {
-  datedSeasons, seasonState, formatYmd, formatShortYmd, collectSeasonCoverage,
-  resolveMockCoverage, sortCoverageItems, countByCompany,
+  datedSeasons, seasonState, formatYmd, collectSeasonCoverage,
+  resolveMockCoverage, sortCoverageItems, countByCompany, isMockEnabled,
   type FycSeason, type FycCompany,
 } from '../../lib/fyc.ts';
 import { getArticleFeedItems } from '../../lib/articles.ts';
@@ -39,24 +41,27 @@ const state = seasonState(season);
 const ended = state === 'ended';
 const startLabel = formatYmd(season.startDate);
 const endLabel = formatYmd(season.endDate);
-const endShortLabel = formatShortYmd(season.endDate);
 
+const showMock = isMockEnabled();
 const articles = getArticleFeedItems();
 const realItems = collectSeasonCoverage(season, {
   articles,
   videos: (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive),
   shorts: await getShortsUnified(),
   companies,
+  allowMock: showMock,
 });
 
-const isMockFeed = realItems.length === 0 && (season.mockCoverage?.length ?? 0) > 0;
+const isMockFeed = showMock && realItems.length === 0 && (season.mockCoverage?.length ?? 0) > 0;
 const displayItems = isMockFeed
-  ? resolveMockCoverage(season, { articles, companies })
+  ? resolveMockCoverage(season, { articles, companies, allowMock: showMock })
   : sortCoverageItems(realItems);
 
 const companyCounts = countByCompany(displayItems, companies);
 const headline = season.title.toUpperCase();
-const awardName = season.award || season.endLabel || '99th Academy Awards';
+const awardName = season.awardName || season.award || season.endLabel || '99th Academy Awards';
+const credentialYear = (season.credentialBadge || 'OSCARS 2026').toUpperCase();
+const heroDeck = season.heroDeck || season.intro || "BE Unconventional HQ's reviews, analysis, and video coverage of the films contending for the 99th Academy Awards.";
 const nominationsLabel = formatYmd(season.nominationsDate) || 'TBD';
 const ceremonyLabel = season.ceremonyLabel || formatYmd(season.ceremonyDate) || endLabel;
 const eventHref = season.eventHref || '/events/oscars-2027';
@@ -74,25 +79,25 @@ const description = fitDescription(
       <div class="container-page">
         <header class="fyc-masthead">
           <div class="fyc-masthead__lead">
-            <div class="fyc-masthead__eyebrow">
-              <span class="fyc-masthead__fyc">FYC</span>
-              <p class="fyc-masthead__kicker">For Your Consideration · Limited-Time Hub</p>
-            </div>
-            <h1 id="fyc-hero-title" class="fyc-masthead__title">{headline}</h1>
-            <p class="fyc-masthead__deck">{season.intro}</p>
-            <p class="fyc-masthead__window">
-              <time datetime={season.startDate ?? undefined}>{startLabel}</time>
-              <span class="fyc-masthead__to" aria-hidden="true">TO</span>
-              <time datetime={season.endDate ?? undefined}>{endLabel}</time>
+            <p class="fyc-masthead__kicker">
+              {ended
+                ? `SEASON ENDED · ${endLabel.toUpperCase()}`
+                : `LIMITED-TIME HUB · THROUGH ${endLabel.toUpperCase()}`}
             </p>
+            <h1 id="fyc-hero-title" class="fyc-masthead__title">
+              <span class="sr-only">{headline}</span>
+              <FycMonogram align="left" size="hero" />
+            </h1>
+            <p class="fyc-masthead__deck">{heroDeck}</p>
           </div>
 
           <aside class="fyc-ledger" aria-label="Season Ledger">
             <div class="fyc-ledger__head">
-              <span class="fyc-ledger__label">Season Ledger</span>
-              <span class="fyc-ledger__stamp">
-                {ended ? `ENDED ${endShortLabel}` : `ACTIVE UNTIL ${endShortLabel}`}
-              </span>
+              <FycCredentialBadge
+                tier="large"
+                yearLabel={credentialYear}
+                eventLabel={awardName.toUpperCase()}
+              />
             </div>
 
             <dl class="fyc-ledger__rows">
@@ -197,7 +202,7 @@ const description = fitDescription(
           {displayItems.map((item) => <FycCoverageCard item={item} />)}
         </div>
 
-        <div class="fyc-empty-row" id="fyc-empty-notice" hidden>
+        <div class="fyc-empty-row" id="fyc-empty-notice" hidden={displayItems.length > 0 ? true : undefined}>
           <p class="fyc-empty-row__text">
             No <span data-fyc-empty-studio></span> FYC coverage published yet.
           </p>
@@ -314,7 +319,7 @@ const description = fitDescription(
   .fyc-masthead {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    border: 1px solid #262626;
+    border: 1px solid #6e6e6e;
     border-radius: 0;
     background: #0a0a0a;
   }
@@ -328,33 +333,14 @@ const description = fitDescription(
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 1.05rem;
+    gap: 1.15rem;
     padding: clamp(1.5rem, 3.5vw, 3rem);
     min-width: 0;
   }
-  .fyc-masthead__eyebrow {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem;
-  }
-  .fyc-masthead__fyc {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.32rem 0.65rem;
-    background: #9b0000;
-    color: #ffffff;
-    font-family: var(--font-display, 'Syne', sans-serif);
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.16em;
-    line-height: 1;
-    border-radius: 0;
-  }
   .fyc-masthead__kicker {
     margin: 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
+    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -362,38 +348,15 @@ const description = fitDescription(
   }
   .fyc-masthead__title {
     margin: 0;
-    font-family: var(--font-display, 'Syne', sans-serif);
-    font-weight: 800;
-    font-size: clamp(2.15rem, 1.3rem + 3vw, 4.35rem);
-    line-height: 0.96;
-    letter-spacing: -0.01em;
-    text-transform: uppercase;
-    color: #ffffff;
-    max-width: 14ch;
+    max-width: 100%;
   }
   .fyc-masthead__deck {
     margin: 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
+    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
     font-size: clamp(0.95rem, 0.9rem + 0.25vw, 1.1rem);
     line-height: 1.55;
     color: #d4d4d4;
-    max-width: 56ch;
-  }
-  .fyc-masthead__window {
-    margin: 0.25rem 0 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.55rem;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
-  }
-  .fyc-masthead__to {
-    color: var(--color-accent-text, #ef4444);
+    max-width: 58ch;
   }
 
   /* ── Season Ledger Panel (Right 35%) ── */
@@ -406,40 +369,14 @@ const description = fitDescription(
   }
   @media (min-width: 960px) {
     .fyc-ledger {
-      border-left: 1px solid #262626;
+      border-left: 1px solid #6e6e6e;
     }
   }
   .fyc-ledger__head {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.9rem 1.25rem;
+    padding: 1rem 1.25rem;
     border-bottom: 1px solid #262626;
-  }
-  .fyc-ledger__label {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
-  }
-  .fyc-ledger__stamp {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.3rem 0.55rem;
-    background: #9b0000;
-    border: 1px solid #e60000;
-    border-radius: 0;
-    color: #ffffff;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    line-height: 1;
-    text-transform: uppercase;
   }
   .fyc-ledger__rows {
     margin: 0;
@@ -538,7 +475,7 @@ const description = fitDescription(
   }
   .fyc-filter-bar__heading {
     margin: 0;
-    font-family: var(--font-display, 'Syne', sans-serif);
+    font-family: var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif));
     font-size: clamp(0.95rem, 0.85rem + 0.4vw, 1.2rem);
     font-weight: 800;
     letter-spacing: 0.08em;
@@ -652,7 +589,7 @@ const description = fitDescription(
     opacity: 0.25;
   }
   .fyc-outlet__all-text {
-    font-family: var(--font-display, 'Syne', sans-serif);
+    font-family: var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif));
     font-size: 0.78rem;
     font-weight: 800;
     letter-spacing: 0.16em;
@@ -660,7 +597,7 @@ const description = fitDescription(
   }
   .fyc-outlet__logo {
     display: block;
-    height: 22px;
+    height: 20px;
     width: auto;
     max-width: 100%;
     object-fit: contain;
@@ -727,7 +664,7 @@ const description = fitDescription(
       border-right: 0;
     }
     .fyc-outlet__logo {
-      height: 28px;
+      height: 24px;
     }
   }
 
@@ -853,7 +790,7 @@ const description = fitDescription(
   }
   .fyc-bridge__copy {
     margin: 0;
-    font-family: var(--font-display, 'Syne', sans-serif);
+    font-family: var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif));
     font-size: clamp(1rem, 0.92rem + 0.35vw, 1.25rem);
     font-weight: 700;
     color: #ffffff;

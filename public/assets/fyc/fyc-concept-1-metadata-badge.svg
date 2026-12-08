@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 48" width="384" height="48" role="img" aria-label="FYC Oscars 2026 - 99th Academy Awards">
+  <rect x="0" y="0" width="112" height="48" fill="#E60000"/>
+  <g transform="translate(56 32) scale(1.04 0.92)">
+    <text x="0" y="0" fill="#FFFFFF" font-family="var(--font-cinema-wide, 'Syne', sans-serif)" font-size="24" font-weight="800" letter-spacing="2" text-anchor="middle">FYC</text>
+  </g>
+  <rect x="112.5" y="0.5" width="271" height="47" fill="#0A0A0A" stroke="#6E6E6E" stroke-width="1"/>
+  <g transform="translate(248 24) scale(1.02 0.92)">
+    <text x="0" y="0" fill="#FFFFFF" font-family="var(--font-cinema-wide, 'Syne', sans-serif)" font-size="17" font-weight="800" letter-spacing="1.8" text-anchor="middle">OSCARS 2026</text>
+  </g>
+  <text x="248" y="39" fill="#9A9A9A" font-family="var(--font-sans, 'Inter', sans-serif)" font-size="9.5" font-weight="600" letter-spacing="2.8" text-anchor="middle">99TH ACADEMY AWARDS</text>
+</svg>

@@ -57,6 +57,7 @@ jobs:
       - name: Build
         env:
           PUBLIC_BUILD_SHA: ${{ github.sha }}
+          PUBLIC_FYC_ALLOW_MOCK: 'true'
         run: npm run build
 
       - name: Upload as a preview version (production unchanged)

@@ -1,0 +1,125 @@
+---
+interface Props {
+  align?: 'left' | 'center';
+  size?: 'hero' | 'card';
+  subline?: string;
+  class?: string;
+}
+
+const {
+  align = 'left',
+  size = 'hero',
+  subline = 'FOR YOUR CONSIDERATION · OSCARS',
+  class: className = '',
+} = Astro.props;
+---
+
+<div
+  class:list={[
+    'fyc-monogram',
+    `fyc-monogram--${align}`,
+    `fyc-monogram--${size}`,
+    className,
+  ]}
+>
+  <svg
+    class="fyc-monogram-svg"
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 712 142"
+    role="img"
+    aria-label="FYC/26"
+  >
+    <text
+      x="404"
+      y="112"
+      fill="#FFFFFF"
+      font-family="var(--font-cinema-wide, 'Syne', sans-serif)"
+      font-size="112"
+      font-weight="800"
+      letter-spacing="4"
+      text-anchor="end"
+    >
+      FYC
+    </text>
+    <polygon points="434,12 448,12 421,128 407,128" fill="#E60000" />
+    <text
+      x="458"
+      y="112"
+      fill="#FFFFFF"
+      font-family="var(--font-cinema-wide, 'Syne', sans-serif)"
+      font-size="112"
+      font-weight="800"
+      letter-spacing="3"
+      text-anchor="start"
+    >
+      26
+    </text>
+  </svg>
+  <p class="fyc-monogram-subline">{subline}</p>
+</div>
+
+<style>
+  .fyc-monogram {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 100%;
+  }
+
+  .fyc-monogram--left {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .fyc-monogram--center {
+    align-items: center;
+    text-align: center;
+  }
+
+  .fyc-monogram-svg {
+    display: block;
+    height: auto;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .fyc-monogram--hero .fyc-monogram-svg {
+    width: min(560px, 100%);
+  }
+
+  .fyc-monogram--card .fyc-monogram-svg {
+    width: min(360px, 100%);
+  }
+
+  .fyc-monogram-subline {
+    margin: 0;
+    font-family: var(--font-sans, 'Inter', sans-serif);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.24em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: #9a9a9a;
+  }
+
+  .fyc-monogram--card .fyc-monogram-subline {
+    font-size: 12px;
+    letter-spacing: 0.2em;
+  }
+
+  @media (max-width: 767px) {
+    .fyc-monogram {
+      gap: 8px;
+    }
+
+    .fyc-monogram-subline {
+      font-size: 11px;
+      letter-spacing: 0.16em;
+    }
+
+    .fyc-monogram--card .fyc-monogram-subline {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+    }
+  }
+</style>

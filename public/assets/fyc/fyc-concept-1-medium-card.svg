@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 32" width="264" height="32" role="img" aria-label="FYC Oscars 2026">
+  <!-- Medium (Cards): 32px tall, wide cinematic typography (NOT Barlow Condensed), pure HQ red #E60000, border-radius 0 -->
+  <rect x="0" y="0" width="76" height="32" fill="#E60000"/>
+  <g transform="translate(38 22) scale(1.04 0.92)">
+    <text x="0" y="0" fill="#FFFFFF" font-family="var(--font-cinema-wide, 'Syne', sans-serif)" font-size="17" font-weight="800" letter-spacing="1.5" text-anchor="middle">FYC</text>
+  </g>
+  <rect x="76.5" y="0.5" width="187" height="31" fill="#0A0A0A" stroke="#6E6E6E" stroke-width="1"/>
+  <g transform="translate(170 22) scale(1.02 0.92)">
+    <text x="0" y="0" fill="#FFFFFF" font-family="var(--font-cinema-wide, 'Syne', sans-serif)" font-size="14" font-weight="800" letter-spacing="1.6" text-anchor="middle">OSCARS 2026</text>
+  </g>
+</svg>

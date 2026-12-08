@@ -4,12 +4,14 @@
  * directly above INTEL while an FYC season is active. Outside the season's
  * [startDate, endDate] window, nothing renders at all.
  */
-import FycBadge from './FycBadge.astro';
+import FycCredentialBadge from './FycCredentialBadge.astro';
 import fycConfig from '../../data/fyc.json';
-import { activeSeason, formatYmd, type FycSeason } from '../../lib/fyc.ts';
+import { activeSeason, formatShortYmd, type FycSeason } from '../../lib/fyc.ts';
 
 const season = activeSeason(fycConfig.seasons as FycSeason[]);
-const endLabel = season ? formatYmd(season.endDate) : '';
+const endShortLabel = season ? formatShortYmd(season.endDate) : '';
+const yearLabel = (season?.credentialBadge || 'OSCARS 2026').toUpperCase();
+const awardLabel = (season?.awardName || season?.award || '99TH ACADEMY AWARDS').toUpperCase();
 const storageKey = season ? `fyc-strip-dismissed-${season.slug}` : '';
 ---
 
@@ -21,28 +23,30 @@ const storageKey = season ? `fyc-strip-dismissed-${season.slug}` : '';
     aria-label={season.title}
   >
     <div class="home-container fyc-home-strip__inner">
-      <div class="fyc-home-strip__left">
-        <FycBadge until={endLabel} size="sm" class="fyc-home-strip__badge" />
-        <p class="fyc-home-strip__title">{season.title.toUpperCase()}</p>
-        {season.award && (
-          <span class="fyc-home-strip__sub">{season.award}</span>
-        )}
+      <div class="fyc-home-strip__primary">
+        <FycCredentialBadge tier="small" class="fyc-home-strip__badge" />
+        <p class="fyc-home-strip__title">{yearLabel}</p>
       </div>
 
-      <div class="fyc-home-strip__actions">
-        <a href={`/fyc/${season.slug}`} class="fyc-home-strip__cta">
-          See the coverage
-        </a>
-        <button
-          type="button"
-          class="fyc-home-strip__dismiss"
-          data-fyc-strip-dismiss
-          aria-label={`Dismiss ${season.title} announcement`}
-          title="Dismiss"
-        >
-          <span aria-hidden="true">×</span>
-        </button>
-      </div>
+      <p class="fyc-home-strip__award">{awardLabel}</p>
+
+      {endShortLabel && (
+        <span class="fyc-home-strip__until">THROUGH {endShortLabel}</span>
+      )}
+
+      <a href={`/fyc/${season.slug}`} class="fyc-home-strip__cta">
+        See the coverage
+      </a>
+
+      <button
+        type="button"
+        class="fyc-home-strip__dismiss"
+        data-fyc-strip-dismiss
+        aria-label={`Dismiss ${season.title} announcement`}
+        title="Dismiss"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
     </div>
   </aside>
 )}
@@ -80,91 +84,91 @@ const storageKey = season ? `fyc-strip-dismissed-${season.slug}` : '';
 <style>
   .fyc-home-strip {
     width: 100%;
-    background: #0d0d0d;
+    background: #0a0a0a;
     border-top: 1px solid #262626;
     border-bottom: 1px solid #262626;
-    border-left: 3px solid #e60000;
+    border-left: 2px solid #e60000;
     border-radius: 0;
   }
   .fyc-home-strip[hidden] {
     display: none;
   }
+
+  /* Mobile (< 768px): compact 2-row stack
+     Row 1: Concept 1 Small + OSCARS 2026 (+ dismiss)
+     Row 2: 99TH ACADEMY AWARDS + SEE THE COVERAGE */
   .fyc-home-strip__inner {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'primary dismiss'
+      'award cta';
     align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1.25rem;
-    padding-top: 0.7rem;
-    padding-bottom: 0.7rem;
+    gap: 8px 10px;
+    padding-top: 10px;
+    padding-bottom: 10px;
   }
-  .fyc-home-strip__left {
+  .fyc-home-strip__primary {
+    grid-area: primary;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.65rem 0.9rem;
+    gap: 10px;
     min-width: 0;
   }
   .fyc-home-strip__title {
     margin: 0;
-    font-family: var(--font-display, 'Syne', sans-serif);
-    font-size: clamp(0.95rem, 0.88rem + 0.35vw, 1.12rem);
+    font-family: var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif));
+    font-size: 14px;
     font-weight: 800;
     letter-spacing: 0.08em;
     color: #ffffff;
-    line-height: 1.15;
+    line-height: 1.1;
+    white-space: nowrap;
   }
-  .fyc-home-strip__sub {
-    display: none;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
+  .fyc-home-strip__award {
+    grid-area: award;
+    margin: 0;
+    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
+    color: #9a9a9a;
+    line-height: 1.25;
   }
-  @media (min-width: 960px) {
-    .fyc-home-strip__sub {
-      display: inline;
-    }
-  }
-  .fyc-home-strip__actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-left: auto;
+  .fyc-home-strip__until {
+    display: none;
+    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #737373;
+    white-space: nowrap;
   }
   .fyc-home-strip__cta {
+    grid-area: cta;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 44px;
-    padding: 0.55rem 1.05rem;
+    padding: 0 14px;
     background: #9b0000;
     border: 1px solid #e60000;
     border-radius: 0;
     color: #ffffff;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
+    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     text-decoration: none;
     white-space: nowrap;
+    justify-self: end;
     transition: background-color 0.2s ease, border-color 0.2s ease;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .fyc-home-strip__cta:hover {
-      background: #c40000;
-      border-color: #ffffff;
-    }
-  }
-  .fyc-home-strip__cta:focus-visible,
-  .fyc-home-strip__dismiss:focus-visible {
-    outline: 2px solid #e60000;
-    outline-offset: 2px;
-  }
   .fyc-home-strip__dismiss {
+    grid-area: dismiss;
     appearance: none;
     display: inline-flex;
     align-items: center;
@@ -176,18 +180,63 @@ const storageKey = season ? `fyc-strip-dismissed-${season.slug}` : '';
     border: 1px solid #262626;
     border-radius: 0;
     color: #a3a3a3;
-    font-family: var(--font-body, 'Inter', sans-serif);
+    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
     font-size: 1.25rem;
     line-height: 1;
     cursor: pointer;
+    justify-self: end;
     transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
   }
+
+  /* Tablet / Desktop (>= 768px): single horizontal bar left-to-right */
+  @media (min-width: 768px) {
+    .fyc-home-strip__inner {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 16px;
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+    .fyc-home-strip__primary {
+      gap: 14px;
+    }
+    .fyc-home-strip__title {
+      font-size: 15px;
+    }
+    .fyc-home-strip__award {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      white-space: nowrap;
+    }
+    .fyc-home-strip__cta {
+      margin-left: auto;
+      padding: 0 18px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+    }
+  }
+  @media (min-width: 1040px) {
+    .fyc-home-strip__until {
+      display: inline;
+    }
+  }
+
   @media (hover: hover) and (pointer: fine) {
+    .fyc-home-strip__cta:hover {
+      background: #c40000;
+      border-color: #ffffff;
+    }
     .fyc-home-strip__dismiss:hover {
       color: #ffffff;
       border-color: #e60000;
       background: #141414;
     }
+  }
+  .fyc-home-strip__cta:focus-visible,
+  .fyc-home-strip__dismiss:focus-visible {
+    outline: 2px solid #e60000;
+    outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
     .fyc-home-strip__cta,
