@@ -17,7 +17,7 @@ import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
 import fycConfig from '../../data/fyc.json';
 import {
   datedSeasons, seasonState, formatYmd, collectSeasonCoverage,
-  resolveMockCoverage, sortCoverageItems, countByCompany, isMockEnabled,
+  resolveMockCoverage, sortNewestFirst, countByCompany, isMockEnabled,
   type FycSeason, type FycCompany,
 } from '../../lib/fyc.ts';
 import { getArticleFeedItems } from '../../lib/articles.ts';
@@ -52,11 +52,19 @@ const realItems = collectSeasonCoverage(season, {
 
 const isMockFeed = showMock && realItems.length === 0 && (season.mockCoverage?.length ?? 0) > 0;
 const displayItems = isMockFeed
-  ? resolveMockCoverage(season, { articles, companies, allowMock: showMock })
-  : sortCoverageItems(realItems);
+  ? sortNewestFirst(resolveMockCoverage(season, { articles, companies, allowMock: showMock }))
+  : sortNewestFirst(realItems);
 
 const companyCounts = countByCompany(displayItems, companies);
+const independentCount = displayItems.filter((i) => !i.company).length;
 const comingSoonOutlets = companies.filter((c) => (companyCounts.get(c.key) ?? 0) === 0);
+
+const spanClassFor = (idx: number, total: number): string => {
+  if (total === 1) return 'fyc-card--half';
+  if (total % 3 === 2 && idx >= total - 2) return 'fyc-card--half';
+  if (total % 3 === 1 && total > 1 && idx === total - 1) return 'fyc-card--solo';
+  return '';
+};
 
 const hexedArticle = articles.find((a: any) => a.slug === 'hexed-how-walt-disney-animation-studios');
 const heroRawArt = hexedArticle?.image || displayItems.find((i) => i.image)?.image || '';
@@ -126,6 +134,7 @@ const description = fitDescription(
                 <span class="sr-only">{headline}</span>
                 <FycMonogram align="left" size="hero" />
               </h1>
+              <p class="fyc-season-note">2026 Awards Season</p>
               <p class="hero-tagline fyc-hero-deck">{heroDeck}</p>
             </div>
           </div>
@@ -221,33 +230,58 @@ const description = fitDescription(
                 {isEmpty && (
                   <span class="fyc-outlet__zero" aria-hidden="true">0</span>
                 )}
+                <span class="fyc-outlet__clear" aria-hidden="true">×</span>
               </button>
             );
           })}
         </div>
       </div>
 
-      <!-- 4. Coverage Grid, Interactive Empty State & Slim Coming Soon Strip -->
+      <!-- 4. Coverage Grid, Active Clear Bar, Empty State & Slim Coming Soon Strip -->
       <div class="container-page fyc-grid-wrap" id="fyc-coverage">
         <div class="fyc-grid" data-fyc-grid>
-          {displayItems.map((item) => <FycCoverageCard item={item} />)}
+          {displayItems.map((item, idx) => (
+            <FycCoverageCard item={item} spanClass={spanClassFor(idx, displayItems.length)} />
+          ))}
         </div>
 
-        <div class="fyc-empty-row" id="fyc-empty-notice" hidden={displayItems.length > 0 ? true : undefined}>
-          <p class="fyc-empty-row__text">
-            No <span data-fyc-empty-studio></span> FYC coverage published yet.
-          </p>
+        <div class="fyc-active-clear" id="fyc-active-clear" hidden>
+          <p class="fyc-active-clear__text" data-fyc-active-text>Filtered view</p>
           <button type="button" class="fyc-empty-row__reset" data-fyc-reset>
-            Show all Oscars 2026 coverage
+            Show All Coverage
           </button>
         </div>
 
-        {comingSoonOutlets.length > 0 && (
-          <div class="fyc-coming-soon" aria-label="Coming soon outlets">
-            <span class="fyc-coming-soon__label">COMING SOON</span>
-            <span class="fyc-coming-soon__list">
-              {comingSoonOutlets.map((c) => c.label).join(' · ')}
-            </span>
+        <div class="fyc-empty-row" id="fyc-empty-notice" hidden={displayItems.length > 0 ? true : undefined}>
+          <p class="fyc-empty-row__text" data-fyc-empty-text>
+            No FYC coverage published yet.
+          </p>
+          <button type="button" class="fyc-empty-row__reset" data-fyc-reset>
+            Show All Coverage
+          </button>
+        </div>
+
+        {(comingSoonOutlets.length > 0 || independentCount > 0) && (
+          <div class="fyc-coming-soon" aria-label="Coming soon and independent outlets">
+            {independentCount > 0 && (
+              <button
+                type="button"
+                class="fyc-indie-toggle"
+                data-fyc-chip="other-independent"
+                data-fyc-label="OTHER / INDEPENDENT"
+                aria-pressed="false"
+              >
+                Other / Independent ({independentCount})
+              </button>
+            )}
+            {comingSoonOutlets.length > 0 && (
+              <div class="fyc-coming-soon__group">
+                <span class="fyc-coming-soon__label">COMING SOON</span>
+                <span class="fyc-coming-soon__list">
+                  {comingSoonOutlets.map((c) => c.label).join(' · ')}
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -273,27 +307,58 @@ const description = fitDescription(
     const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-fyc-chip]')];
     const cards = [...root.querySelectorAll<HTMLElement>('[data-fyc-card]')];
     const emptyNotice = root.querySelector<HTMLElement>('#fyc-empty-notice');
-    const emptyStudioEl = root.querySelector<HTMLElement>('[data-fyc-empty-studio]');
-    const resetBtn = root.querySelector<HTMLButtonElement>('[data-fyc-reset]');
+    const emptyTextEl = root.querySelector<HTMLElement>('[data-fyc-empty-text]');
+    const activeClearRow = root.querySelector<HTMLElement>('#fyc-active-clear');
+    const activeTextEl = root.querySelector<HTMLElement>('[data-fyc-active-text]');
+    const resetBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-fyc-reset]')];
     const strip = root.querySelector<HTMLElement>('[data-fyc-strip]');
 
     let activeKey: string | null = null;
+
+    const layoutVisibleGrid = (visibleCards: HTMLElement[]) => {
+      const total = visibleCards.length;
+      for (let i = 0; i < cards.length; i += 1) {
+        cards[i].classList.remove('fyc-card--half', 'fyc-card--solo');
+      }
+      if (total === 1) {
+        visibleCards[0].classList.add('fyc-card--half');
+      } else if (total % 3 === 2) {
+        visibleCards[total - 2].classList.add('fyc-card--half');
+        visibleCards[total - 1].classList.add('fyc-card--half');
+      } else if (total % 3 === 1 && total > 1) {
+        visibleCards[total - 1].classList.add('fyc-card--solo');
+      }
+    };
 
     const apply = (key: string | null, label: string) => {
       activeKey = key;
       for (const chip of chips) {
         chip.setAttribute('aria-pressed', String(key !== null && chip.dataset.fycChip === key));
       }
-      let visible = 0;
+      const visibleCards: HTMLElement[] = [];
       for (const card of cards) {
         const match = key === null || card.dataset.fycCompany === key;
         card.hidden = !match;
-        if (match) visible += 1;
+        if (match) visibleCards.push(card);
       }
-      if (emptyNotice && emptyStudioEl) {
+      layoutVisibleGrid(visibleCards);
+
+      const visible = visibleCards.length;
+      if (emptyNotice && emptyTextEl) {
         const showEmpty = visible === 0;
         emptyNotice.hidden = !showEmpty;
-        if (showEmpty) emptyStudioEl.textContent = label;
+        if (showEmpty) {
+          emptyTextEl.textContent = label
+            ? `No ${label} FYC coverage published yet.`
+            : 'No FYC coverage published yet.';
+        }
+      }
+      if (activeClearRow && activeTextEl) {
+        const showActiveClear = key !== null && visible > 0;
+        activeClearRow.hidden = !showActiveClear;
+        if (showActiveClear) {
+          activeTextEl.textContent = `Showing ${visible} ${visible === 1 ? 'article' : 'articles'} for ${label}.`;
+        }
       }
     };
 
@@ -309,7 +374,7 @@ const description = fitDescription(
       });
     }
 
-    if (resetBtn) {
+    for (const resetBtn of resetBtns) {
       resetBtn.addEventListener('click', () => apply(null, ''));
     }
 
@@ -488,6 +553,15 @@ const description = fitDescription(
   .fyc-hero-h1 {
     margin: 0;
     max-width: 100%;
+  }
+  .fyc-season-note {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #d4d4d4;
   }
   .hero-tagline.fyc-hero-deck {
     margin: 0;
@@ -769,9 +843,28 @@ const description = fitDescription(
     color: #737373;
   }
 
+  .fyc-outlet__clear {
+    display: none;
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--color-accent-text, #ef4444);
+  }
   .fyc-outlet[aria-pressed='true'] {
-    background: #141414;
-    box-shadow: inset 0 -2px 0 #e60000;
+    background: #181818;
+    box-shadow:
+      inset 0 -3px 0 #e60000,
+      inset 0 1px 0 rgba(230, 0, 0, 0.55);
+  }
+  .fyc-outlet[aria-pressed='true'] .fyc-outlet__zero {
+    display: none;
+  }
+  .fyc-outlet[aria-pressed='true'] .fyc-outlet__clear {
+    display: inline;
   }
   .fyc-outlet[aria-pressed='true'] .fyc-outlet__visual {
     opacity: 1;
@@ -838,10 +931,11 @@ const description = fitDescription(
   }
   @media (min-width: 1024px) {
     .fyc-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
     }
   }
 
+  .fyc-active-clear,
   .fyc-empty-row {
     display: flex;
     flex-wrap: wrap;
@@ -851,12 +945,14 @@ const description = fitDescription(
     padding: 1rem 1.25rem;
     background: #111111;
     border: 1px solid #262626;
-    border-left: 3px solid #9b0000;
+    border-left: 3px solid #e60000;
     border-radius: 0;
   }
+  .fyc-active-clear[hidden],
   .fyc-empty-row[hidden] {
     display: none;
   }
+  .fyc-active-clear__text,
   .fyc-empty-row__text {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
@@ -865,23 +961,24 @@ const description = fitDescription(
   }
   .fyc-empty-row__reset {
     appearance: none;
-    min-height: 44px;
-    padding: 0.55rem 1rem;
-    background: transparent;
+    min-height: 48px;
+    padding: 0.75rem 1.35rem;
+    background: #9b0000;
     border: 1px solid #e60000;
     border-radius: 0;
     color: #ffffff;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: background-color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
   }
   @media (hover: hover) and (pointer: fine) {
     .fyc-empty-row__reset:hover {
-      background: #9b0000;
+      background: #c40000;
+      border-color: #ffffff;
     }
   }
   .fyc-empty-row__reset:focus-visible {
@@ -892,8 +989,9 @@ const description = fitDescription(
   .fyc-coming-soon {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
     padding: 0.85rem 1.15rem;
     background: #0a0a0a;
     border: 1px solid #262626;
@@ -905,6 +1003,12 @@ const description = fitDescription(
     line-height: 1.6;
     text-transform: uppercase;
   }
+  .fyc-coming-soon__group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1rem;
+  }
   .fyc-coming-soon__label {
     color: #ffffff;
     font-weight: 700;
@@ -912,6 +1016,40 @@ const description = fitDescription(
   }
   .fyc-coming-soon__list {
     color: rgba(255, 255, 255, 0.5);
+  }
+  .fyc-indie-toggle {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.45rem 0.9rem;
+    background: #111111;
+    border: 1px solid #333333;
+    border-radius: 0;
+    color: #d4d4d4;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  }
+  .fyc-indie-toggle[aria-pressed='true'] {
+    background: #181818;
+    border-color: #e60000;
+    box-shadow: inset 0 -2px 0 #e60000;
+    color: #ffffff;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-indie-toggle:hover {
+      border-color: #e60000;
+      color: #ffffff;
+    }
+  }
+  .fyc-indie-toggle:focus-visible {
+    outline: 2px solid #e60000;
+    outline-offset: 2px;
   }
 
   /* ── 5. Bottom Event Bridge Band & Trademark Footer Line ── */

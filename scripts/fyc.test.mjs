@@ -174,24 +174,30 @@ test('mock coverage populates 5 real HQ articles with real artwork and keeps unr
   assert.equal(mockItems.length, 5);
   assert.ok(mockItems.every((i) => i.isMock === true && !i.isPlaceholder), 'every preview item resolves to a real article');
   assert.ok(mockItems.every((i) => typeof i.image === 'string' && i.image.length > 0), 'every card carries real film key art');
-  assert.equal(mockItems[0].outletLabel, 'WALT DISNEY STUDIOS');
-  assert.equal(mockItems[0].typeLabel, 'REVIEW');
-  assert.equal(mockItems[0].dateLabel, 'December 1, 2026');
-  assert.equal(mockItems[1].outletLabel, 'WARNER BROS PICTURES');
-  assert.equal(mockItems[1].typeLabel, 'NEWS');
-  assert.equal(mockItems[1].dateLabel, 'November 2, 2026');
-  assert.equal(mockItems[2].outletLabel, 'KETCHUP ENTERTAINMENT');
-  assert.equal(mockItems[2].company, null);
+  assert.deepEqual(
+    mockItems.map((i) => [i.outletLabel, i.typeLabel, i.dateLabel]),
+    [
+      ['KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT', 'REVIEW', 'December 3, 2026'],
+      ['WALT DISNEY STUDIOS', 'REVIEW', 'December 1, 2026'],
+      ['WARNER BROS PICTURES', 'NEWS', 'November 2, 2026'],
+      ['SONY PICTURES', 'REVIEW', 'September 4, 2026'],
+      ['NETFLIX', 'REVIEW', 'August 21, 2026'],
+    ],
+  );
+  assert.equal(mockItems[0].company, null);
   const counts = countByCompany(mockItems, COMPANIES);
   assert.equal(counts.get('mubi'), 0, 'MUBI stays at 0 count to verify empty-state & 25% tile');
 });
 
-test('fyc hub removes ALL button, filter header bar, and red card metadata chips', () => {
+test('fyc hub removes ALL button, filter header bar, red card chips, and keeps empty state spaced', () => {
   const pageSrc = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
   const cardSrc = readFileSync(join(ROOT, 'src/components/fyc/FycCoverageCard.astro'), 'utf8');
   assert.ok(!/data-fyc-chip="all"/.test(pageSrc), 'ALL filter button must be removed');
   assert.ok(!/FILTER BY STUDIO AND STREAMER/i.test(pageSrc), 'Filter header label must be removed');
   assert.ok(!/fyc-filter-bar__showing/i.test(pageSrc), 'SHOWING readout must be removed');
+  assert.ok(/2026 Awards Season/.test(pageSrc), '2026 Awards Season clarifying line must be present');
+  assert.ok(/data-fyc-empty-text/.test(pageSrc) && /`No \$\{label\} FYC coverage published yet\.`/.test(pageSrc), 'Empty notice must preserve space after No');
+  assert.ok(/data-fyc-chip="other-independent"/.test(pageSrc), 'Other / Independent bucket toggle must exist');
   assert.ok(!/FycCredentialBadge/.test(cardSrc), 'Red FYC chip must not be rendered on coverage cards');
   assert.ok(!/fyc-card__mock/.test(cardSrc), 'MOCK badge must not be rendered on coverage cards');
 });

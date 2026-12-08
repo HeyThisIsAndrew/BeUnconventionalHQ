@@ -380,7 +380,14 @@ export function resolveMockCoverage(
       isPlaceholder: true,
     });
   }
-  return out;
+  return out.sort(byNewest);
+}
+
+export const byNewest = (a: FycItem, b: FycItem) =>
+  b.ymd.localeCompare(a.ymd) || a.title.localeCompare(b.title);
+
+export function sortNewestFirst(items: FycItem[]): FycItem[] {
+  return [...(items ?? [])].sort(byNewest);
 }
 
 export const byPriorityThenNewest = (a: FycItem, b: FycItem) =>

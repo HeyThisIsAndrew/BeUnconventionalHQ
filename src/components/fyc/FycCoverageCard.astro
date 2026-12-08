@@ -13,16 +13,17 @@ import { getCardImageSources } from '../../lib/card-images.ts';
 
 interface Props {
   item: FycItem;
+  spanClass?: string;
 }
-const { item } = Astro.props;
+const { item, spanClass = '' } = Astro.props;
 const external = item.external;
 const sources = item.image ? getCardImageSources(item.image) : null;
 const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
 ---
 <article
-  class="fyc-card"
+  class:list={['fyc-card', spanClass]}
   data-fyc-card
-  data-fyc-company={item.company?.key ?? 'other'}
+  data-fyc-company={item.company?.key ?? 'other-independent'}
 >
   <div class="fyc-card__media">
     {sources ? (
@@ -94,6 +95,17 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
   }
   .fyc-card[hidden] {
     display: none;
+  }
+  @media (min-width: 1024px) {
+    .fyc-card {
+      grid-column: span 2;
+    }
+    .fyc-card.fyc-card--half {
+      grid-column: span 3;
+    }
+    .fyc-card.fyc-card--solo {
+      grid-column: 2 / span 4;
+    }
   }
   .fyc-card__media {
     position: relative;
