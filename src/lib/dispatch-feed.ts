@@ -349,6 +349,10 @@ export interface DispatchJsonItem {
       The social Worker turns it into one hashtag on Instagram, TikTok and
       Threads. Set by dispatch.json.ts, which knows the brands to exclude. */
   workTitle?: string | null;
+  /** Absolute URL of the story's branded 1080x1350 Instagram card, or null
+      when there is no current one (src/lib/instagram-card.ts). The Worker
+      posts the plain imageUrl then. */
+  instagramImageUrl?: string | null;
 }
 
 /**

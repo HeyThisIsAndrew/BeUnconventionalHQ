@@ -73,13 +73,27 @@ jobs:
             npm run sync:dispatch-images -- --execute || echo "dispatch-image sync degraded; the feed uses the fallback art"
           fi
 
+      # Instagram's branded 4:5 cards (scripts/sync-instagram-images.mjs),
+      # drawn from the newsletter images just built. Needs Chrome: the
+      # runner's own, since puppeteer's download is skipped. Non-fatal: a
+      # story without a current card posts its plain picture.
+      - name: Build Instagram cards
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.execute }}" = "false" ]; then
+            npm run sync:dispatch-cards
+          else
+            npm run sync:dispatch-cards -- --execute || echo "instagram-card sync degraded; Instagram posts the plain picture"
+          fi
+
       - name: Commit and push if anything changed
         if: github.event_name != 'workflow_dispatch' || inputs.execute
         env:
           SYNC_BRANCH: ${{ github.ref_name }}
         run: |
           # Stage manifests WITH their images, including newly created files.
-          git add src/data/articles.json src/data/article-images.json public/article-images src/data/dispatch-images.json public/dispatch/images
+          git add -A src/data/articles.json src/data/article-images.json public/article-images src/data/dispatch-images.json public/dispatch/images src/data/instagram-images.json public/dispatch/instagram
           if git diff --cached --quiet; then
             echo "No content changes — nothing to sync."
             exit 0

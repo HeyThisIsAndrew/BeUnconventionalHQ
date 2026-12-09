@@ -63,13 +63,34 @@ export function trackedLink(link, platform, siteUrl) {
 
 /**
  * The ONE optional hashtag (owner, 2026-12): the movie or show the story is
- * about, on Instagram, Threads and TikTok only (TikTok is parked, so in
- * practice Instagram and Threads). The site decides the name
+ * about, on Instagram and TikTok only (TikTok is parked, so in practice
+ * Instagram). Threads does not use hashtags: it gets the same name as its
+ * post's TOPIC (threadsTopic, below). YouTube Community and the rest get
+ * neither, and no template writes one. The site decides the name
  * (`workTitle` in /dispatch.json, src/lib/work-title.ts, which already
  * excludes brands like Marvel); this only spells it as a hashtag. No name, no
  * hashtag; it is never guessed here.
  */
-export const HASHTAG_PLATFORMS = new Set(['instagram', 'tiktok', 'threads']);
+export const HASHTAG_PLATFORMS = new Set(['instagram', 'tiktok']);
+
+/**
+ * The Threads topic for a story (owner, 2026-12): Threads files a post under
+ * one topic, set with the API's `topic_tag` (added July 2025), rather than
+ * reading hashtags. Same name as the hashtag elsewhere, from `workTitle`.
+ * Threads' rules: 1 to 50 characters, no full stops and no ampersands. No
+ * name, no topic.
+ */
+export const THREADS_TOPIC_MAX = 50;
+export function threadsTopic(name) {
+  const topic = String(name ?? '')
+    .normalize('NFKC')
+    .replace(/&/g, ' and ')
+    .replace(/\./g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!topic || !/\p{L}/u.test(topic) || Array.from(topic).length > THREADS_TOPIC_MAX) return null;
+  return topic;
+}
 
 export function titleHashtag(name) {
   const parts = String(name ?? '')
@@ -100,7 +121,7 @@ export function withHashtag(text, item, platform) {
  * its own card); an Instagram caption shows it as plain, unclickable text
  * (Instagram allows no links in captions; nor does TikTok, if unparked).
  */
-const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook']);
+export const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook']);
 
 /**
  * A platform that posts ANOTHER platform's text instead of picking its own
