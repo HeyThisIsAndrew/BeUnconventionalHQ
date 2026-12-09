@@ -820,13 +820,13 @@ test('repost: a previewed story is posted on the platforms switched on since, an
   await assert.rejects(runBlast({ ...deps({ store, items: [story], env, templates: approved(), publishers: once.publishers }), repost: 'https://x.test/nope' }), /not in dispatch\.json/);
 });
 
-test('requeueForLive keeps posted, failed and unknown results, clears only what never reached the platform', () => {
+test('requeueForLive keeps posted and unknown results, clears only what never went up (failures included)', () => {
   const record = { guid: 'g', skipped: 'old', planned: ['bluesky', 'threads'], platforms: {
     bluesky: { status: 'posted' }, threads: { status: 'previewed' }, x: { status: 'drafted' },
-    facebook: { status: 'unknown' }, instagram: { status: 'failed', attempts: 3 },
+    facebook: { status: 'unknown' }, instagram: { status: 'failed-final', attempts: 3 }, linkedin: { status: 'failed', attempts: 1 },
   } };
-  const out = requeueForLive(record, new Set(['bluesky', 'threads', 'x', 'facebook', 'instagram']));
-  assert.deepEqual(Object.keys(out.platforms).sort(), ['bluesky', 'facebook', 'instagram']);
+  const out = requeueForLive(record, new Set(['bluesky', 'threads', 'x', 'facebook', 'instagram', 'linkedin']));
+  assert.deepEqual(Object.keys(out.platforms).sort(), ['bluesky', 'facebook'], 'posted and unknown are kept; failures start over');
   assert.equal(out.skipped, undefined);
   assert.ok(['threads', 'x', 'facebook', 'instagram'].every((p) => out.planned.includes(p)));
 });
