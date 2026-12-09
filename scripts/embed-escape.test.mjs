@@ -357,7 +357,6 @@ const IFRAME_FILES = [
   'src/components/EventFeatured.astro',
   'src/components/EventAnnouncement.astro',
   'src/pages/featured/[slug].astro',
-  'src/pages/fyc/[season].astro',
   'src/components/YouTubeEmbed.astro',
   'src/components/InstagramEmbed.astro',
 ];

@@ -1,12 +1,12 @@
 ---
 /**
- * One piece of FYC season coverage: 16:9 sharp-edged thumbnail + plain feed-style
- * uppercase cinematic gray metadata (STUDIO NAME | FORMAT | DATE), headline,
- * and tight 1-line deck. Zero red chips, zero MOCK badges, zero border boxes
- * around metadata.
+ * One piece of FYC season coverage: 16:9 sharp-edged thumbnail with top-left
+ * format stamp (ARTICLE / VIDEO), bottom-right white monochrome studio pill
+ * over a dark gradient scrim, and plain feed-style uppercase metadata
+ * (FORMAT · DATE), headline, and tight 1-line deck.
  *
- * The whole card is one link: the headline link stretches over the card with
- * ::after (scripts/e2e-tap-targets.test.mjs).
+ * The whole card is one interactive control: .fyc-card__link::after stretches
+ * across the entire card (scripts/e2e-tap-targets.test.mjs).
  */
 import type { FycItem } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
@@ -19,6 +19,8 @@ const { item, spanClass = '' } = Astro.props;
 const external = item.external;
 const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
 const sources = item.image ? getCardImageSources(item.image) : null;
+const brandLogo = item.brandLogo || item.company?.logo || null;
+const isRasterBrandLogo = Boolean(brandLogo && !brandLogo.toLowerCase().endsWith('.svg'));
 const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
 ---
 <article
@@ -40,19 +42,20 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
       />
     ) : (
       <div class="fyc-card__slate" aria-hidden="true">
-        {item.company?.logo ? (
+        {brandLogo ? (
           <img
-            src={item.company.logo}
+            src={brandLogo}
             alt=""
-            class="fyc-card__slate-logo"
+            class:list={['fyc-card__slate-logo', { 'fyc-card__brand-logo--mono': isRasterBrandLogo }]}
             loading="lazy"
             decoding="async"
           />
         ) : (
-          <span class="fyc-card__slate-wordmark">{item.outletLabel}</span>
+          <span class="fyc-card__slate-wordmark">{item.brandName || item.outletLabel}</span>
         )}
       </div>
     )}
+    <span class="fyc-card__media-scrim" aria-hidden="true"></span>
     {isVideo && (
       <span class="fyc-card__play" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24" focusable="false">
@@ -60,16 +63,25 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
         </svg>
       </span>
     )}
+    {brandLogo && (
+      <span class="fyc-card__brand-pill" aria-hidden="true">
+        <img
+          src={brandLogo}
+          alt=""
+          class:list={['fyc-card__brand-logo', { 'fyc-card__brand-logo--mono': isRasterBrandLogo }]}
+          loading="lazy"
+          decoding="async"
+        />
+      </span>
+    )}
   </div>
 
   <div class="fyc-card__body">
     <p class="fyc-card__meta">
-      <span>{item.outletLabel}</span>
-      <span class="fyc-card__sep" aria-hidden="true">{"\u00a0|\u00a0"}</span>
       <span>{item.typeLabel}</span>
       {item.dateLabel && (
         <>
-          <span class="fyc-card__sep" aria-hidden="true">{"\u00a0|\u00a0"}</span>
+          <span class="fyc-card__sep" aria-hidden="true">{"\u00a0·\u00a0"}</span>
           {item.ymd ? (
             <time datetime={item.ymd}>{item.dateLabel}</time>
           ) : (
@@ -84,7 +96,8 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
         <button
           type="button"
           class="fyc-card__link fyc-card__link--video"
-          data-hub-play={item.youtubeId}
+          data-action="open-video"
+          data-video-id={item.youtubeId}
           data-type="video"
           data-title={item.title}
           data-image={sources?.src || ''}
@@ -138,6 +151,18 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 0;
   }
+  .fyc-card__media-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.84) 0%,
+      rgba(0, 0, 0, 0.34) 38%,
+      transparent 66%
+    );
+  }
   .fyc-card__format {
     position: absolute;
     top: 10px;
@@ -173,6 +198,32 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
     color: #ffffff;
     pointer-events: none;
     transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  }
+  .fyc-card__brand-pill {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    padding: 0 9px;
+    background: rgba(10, 10, 12, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0;
+    pointer-events: none;
+  }
+  .fyc-card__brand-logo {
+    display: block;
+    height: 16px;
+    max-height: 18px;
+    width: auto;
+    max-width: 116px;
+    object-fit: contain;
+  }
+  .fyc-card__brand-logo--mono {
+    filter: brightness(0) invert(1);
   }
   .fyc-card__img {
     display: block;
@@ -215,7 +266,7 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
     flex: 1 1 auto;
     min-width: 0;
   }
-  /* Exact /feed and /intel card metadata style: plain uppercase cinematic gray text */
+  /* Plain feed-style uppercase cinematic gray metadata: FORMAT · DATE */
   .fyc-card__meta {
     margin: 0;
     display: flex;

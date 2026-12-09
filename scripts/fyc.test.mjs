@@ -33,6 +33,10 @@ test('the current season is FYC Oscars 2026, December 7, 2026 to March 14, 2027 
   assert.equal(OSCARS.nominationsDate, '2027-01-21');
   assert.equal(OSCARS.ceremonyDate, '2027-03-14');
   assert.equal(OSCARS.eventHref, '/events/oscars-2027');
+  assert.equal(
+    OSCARS.heroDeck,
+    "For Your Consideration is how studios campaign for Academy votes, with screenings, Q&As, and screeners. This is HQ's reviews, analysis, and video coverage of the films in that race for the 99th Academy Awards.",
+  );
   assert.ok(OSCARS.intro && !/[—–]/.test(OSCARS.intro), 'intro exists and has no em or en dash');
 });
 
@@ -184,6 +188,11 @@ test('mock coverage populates 9 real HQ pieces (5 articles + 4 videos) with real
   assert.equal(mockItems.filter((i) => i.kind === 'video' && i.youtubeId).length, 4);
   assert.ok(mockItems.every((i) => i.isMock === true && !i.isPlaceholder), 'every preview item resolves to a real published piece');
   assert.ok(mockItems.every((i) => typeof i.image === 'string' && i.image.length > 0), 'every card carries real film art or video thumbnail');
+  assert.ok(existsSync(join(ROOT, 'public/logos/fyc/ketchup-entertainment.png')), 'Ketchup Entertainment logo asset must exist locally');
+  assert.ok(
+    mockItems.every((i) => typeof i.brandLogo === 'string' && i.brandLogo.length > 0 && existsSync(join(ROOT, 'public', i.brandLogo))),
+    'every card resolves an existing self-hosted brand logo for its bottom-right pill',
+  );
   assert.deepEqual(
     mockItems.map((i) => [i.outletLabel, i.typeLabel, i.kind]),
     [
@@ -206,29 +215,33 @@ test('mock coverage populates 9 real HQ pieces (5 articles + 4 videos) with real
   assert.equal(counts.get('mubi'), 0, 'MUBI stays at 0 count to verify empty-state & 25% tile');
 });
 
-test('fyc hub wires interactive hero video stage, rail, integrated billing, removes standalone ledger band, and preserves card/filter locks', () => {
+test('fyc hub removes Hexed hero art and LIMITED-TIME HUB, hides zero counts, renders card logo pills and format · date metadata', () => {
   const pageSrc = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
-  const pageNoCssComments = pageSrc.replace(/\/\*[\s\S]*?\*\//g, '');
   const cardSrc = readFileSync(join(ROOT, 'src/components/fyc/FycCoverageCard.astro'), 'utf8');
-  assert.ok(!/fyc-ledger-band/.test(pageSrc), 'Standalone .fyc-ledger-band between hero and content must be removed');
-  assert.ok(/has-stage/.test(pageSrc) && /hub-stage-item/.test(pageSrc), 'Hero must use interactive .has-stage & .hub-stage-item panes');
-  assert.ok(/id="hero-iframe"/.test(pageSrc) && /data-hub-play/.test(pageSrc), 'Hero stage must include YouTube #hero-iframe and data-hub-play Play button');
-  assert.ok(/playWhenReady/.test(pageSrc), 'Stage playback must use shared playWhenReady helper');
-  assert.ok(/hub-rail-card/.test(pageSrc), 'Hero must include interactive .hub-rail thumbnail selector');
-  assert.ok(/hub-stage-watch/.test(pageSrc), 'Hero must include Watch on YouTube escape link');
-  assert.ok(!/heroBgSrcset\)\.split\(['"],['"]\)|heroBgSrcset\.split\(['"],['"]\)/.test(pageSrc), 'Never split Substack srcset on bare commas for og:image');
-  assert.ok(/heroBgOg/.test(pageSrc), 'Pass valid absolute heroBgOg URL to Layout image');
-  assert.ok(!/\.fyc-feed-hero\s*\{[^}]*overflow:\s*hidden/.test(pageNoCssComments), 'Hard rule 3: no overflow:hidden on .fyc-feed-hero');
-  assert.ok(!/\.hero-trailer\.hub-stage\s*\{[^}]*overflow:\s*hidden/.test(pageNoCssComments), 'Hard rule 3: no overflow:hidden on .hero-trailer.hub-stage');
-  assert.ok(!/data-fyc-chip="all"/.test(pageSrc), 'ALL filter button must be removed');
-  assert.ok(!/FILTER BY STUDIO AND STREAMER/i.test(pageSrc), 'Filter header label must be removed');
-  assert.ok(!/fyc-filter-bar__showing/i.test(pageSrc), 'SHOWING readout must be removed');
+  const monogramSrc = readFileSync(join(ROOT, 'src/components/fyc/FycMonogram.astro'), 'utf8');
+  assert.ok(!/LIMITED-TIME HUB/i.test(pageSrc), 'LIMITED-TIME HUB wording must be removed from /fyc/oscars-2026');
+  assert.ok(!/hexedArticle|hero-backdrop-plate|hub-stage|id="hero-iframe"|hub-rail/.test(pageSrc), 'All Hexed imagery and hero stage/rail must be removed from hero');
+  assert.ok(/fyc-hero-grade/.test(pageSrc) && /fyc-hero-grain/.test(pageSrc) && /fyc-hero-vignette/.test(pageSrc), 'Hero must use deep black-to-red gradient with grain and vignette');
+  assert.ok(/FOR YOUR CONSIDERATION · \$\{awardName\.toUpperCase\(\)\}/.test(pageSrc), 'Hero subline must read FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS');
   assert.ok(/2026 Awards Season/.test(pageSrc), '2026 Awards Season clarifying line must be present');
+  assert.ok(/fyc-hero-event-btn/.test(pageSrc) && /fyc-hero-yt-btn/.test(pageSrc), 'Hero must keep Event Page and Watch on YouTube CTAs');
+  assert.ok(!/fyc-outlet__zero/.test(pageSrc) && /count > 0 &&/.test(pageSrc) && /fyc-outlet__count/.test(pageSrc), 'Brands row must hide all zero counts and show count only when coverage exists');
+  assert.ok(!/data-fyc-chip="all"/.test(pageSrc), 'ALL filter button must be removed');
+  assert.ok(!/FILTER BY STUDIO/i.test(pageSrc), 'Filter header label must be removed');
+  assert.ok(!/fyc-filter-bar__showing/i.test(pageSrc), 'SHOWING readout must be removed');
   assert.ok(/data-fyc-empty-text/.test(pageSrc) && /`No \$\{label\} FYC coverage published yet\.`/.test(pageSrc), 'Empty notice must preserve space after No');
   assert.ok(/data-fyc-chip="other-independent"/.test(pageSrc), 'Other / Independent bucket toggle must exist');
-  assert.ok(/fyc-card__play/.test(cardSrc) && /data-hub-play/.test(cardSrc), 'Video coverage cards must render play affordance and wire data-hub-play');
+  assert.ok(/fyc-bottom-band/.test(pageSrc) && /:global\(body:has\(\.fyc-page\) footer\.site-footer\)/.test(pageSrc), 'Bottom band must tighten flat black gap before footer');
+  assert.ok(/clamp\(210px,\s*24vw,\s*310px\)/.test(monogramSrc), 'FYC/26 hero monogram must be shrunk');
+  assert.ok(/fyc-card__format/.test(cardSrc) && /fyc-card__brand-pill/.test(cardSrc) && /fyc-card__brand-logo/.test(cardSrc), 'Cards must keep ARTICLE/VIDEO top-left and add white logo pill bottom-right');
+  assert.ok(/data-action="open-video"/.test(cardSrc) && /data-video-id=\{item\.youtubeId\}/.test(cardSrc), 'Video cards must open native #video-modal lightbox');
+  assert.ok(!/\{item\.outletLabel\}/.test(cardSrc), 'Studio name must be removed from grey metadata line below card image');
   assert.ok(!/FycCredentialBadge/.test(cardSrc), 'Red FYC chip must not be rendered on coverage cards');
   assert.ok(!/fyc-card__mock/.test(cardSrc), 'MOCK badge must not be rendered on coverage cards');
+  for (const rel of [pageSrc, cardSrc, monogramSrc]) {
+    assert.ok(!/#d9162b/i.test(rel), 'Locked rule: zero #D9162B');
+    assert.ok(!/Arial Black/i.test(rel), 'Locked rule: zero Arial Black');
+  }
 });
 
 test('isMock gating filters mock CMS items in production and exposes them in preview', () => {

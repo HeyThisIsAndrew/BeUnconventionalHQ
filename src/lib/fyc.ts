@@ -36,6 +36,8 @@ export interface FycMockEntry {
   id: string;
   companyKey: string | null;
   outletLabel: string;
+  brandLogo?: string;
+  brandName?: string;
   format: string;
   articleSlug?: string;
   youtubeId?: string;
@@ -97,6 +99,8 @@ export interface FycItem {
   dateLabel: string;
   company: FycCompany | null;
   outletLabel: string;
+  brandLogo?: string;
+  brandName?: string;
   image?: string;
   deck?: string;
   /** 0 for the owner's own reviews and interviews, 1 for everything else. */
@@ -191,6 +195,27 @@ export function companyFor(tags: unknown[], hubs: unknown[], companies: FycCompa
   return hits.length === 1 ? hits[0] : null;
 }
 
+/**
+ * Resolves known independent distributors outside the 12-outlet filter bar so
+ * their official logo can sit in the bottom-right card pill without adding a
+ * 13th outlet chip to the strip.
+ */
+function extraDistributorBrand(
+  tags: unknown[],
+  outletLabel?: string,
+): { brandLogo: string; brandName: string } | null {
+  const hasKetchupTag = (tags ?? []).some((t) => compactTag(t) === 'ketchupentertainment');
+  const hasKetchupLabel =
+    typeof outletLabel === 'string' && /ketchup\s*entertainment/i.test(outletLabel);
+  if (hasKetchupTag || hasKetchupLabel) {
+    return {
+      brandLogo: '/logos/fyc/ketchup-entertainment.png',
+      brandName: 'Ketchup Entertainment',
+    };
+  }
+  return null;
+}
+
 const OWN_KINDS = new Set(['REVIEW', 'INTERVIEW']);
 
 export interface CoverageInput {
@@ -261,6 +286,9 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const ymd = isoToYmd(a.isoDate);
     const explicitOutlet = String(a?.fycOutlet || a?.editorial?.fycOutlet || '').trim();
     const company = (explicitOutlet ? companyByKey.get(explicitOutlet) : null) ?? companyFor(tags, [], input.companies);
+    const extraBrand = company ? null : extraDistributorBrand(tags);
+    const brandLogo = company?.logo || extraBrand?.brandLogo || undefined;
+    const brandName = company?.label || extraBrand?.brandName || undefined;
     items.push({
       id,
       title: a.title,
@@ -272,6 +300,8 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
       dateLabel: formatYmd(ymd),
       company,
       outletLabel: company?.label ?? 'HQ COVERAGE',
+      ...(brandLogo ? { brandLogo } : {}),
+      ...(brandName ? { brandName } : {}),
       image: typeof a.image === 'string' ? a.image : undefined,
       deck: cleanDeck(a.excerpt || a.description || a.preview?.[0] || ''),
       priority: OWN_KINDS.has(type.toUpperCase()) ? 0 : 1,
@@ -300,6 +330,9 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const ymd = isoToYmd(v.publishedAt);
     const explicitOutlet = String(v?.fycOutlet || v?.editorial?.fycOutlet || '').trim();
     const company = (explicitOutlet ? companyByKey.get(explicitOutlet) : null) ?? companyFor(tags, v.hubs ?? [], input.companies);
+    const extraBrand = company ? null : extraDistributorBrand(tags);
+    const brandLogo = company?.logo || extraBrand?.brandLogo || undefined;
+    const brandName = company?.label || extraBrand?.brandName || undefined;
     items.push({
       id,
       title: v.title,
@@ -312,6 +345,8 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
       dateLabel: formatYmd(ymd),
       company,
       outletLabel: company?.label ?? 'HQ VIDEO',
+      ...(brandLogo ? { brandLogo } : {}),
+      ...(brandName ? { brandName } : {}),
       image: typeof v.thumbnailUrl === 'string' ? v.thumbnailUrl : typeof v.thumbnail === 'string' ? v.thumbnail : undefined,
       deck: cleanDeck(editorialPreview(v)),
       priority: OWN_KINDS.has(coverage) ? 0 : 1,
@@ -349,6 +384,13 @@ export function resolveMockCoverage(
   for (const entry of entries) {
     const company = entry.companyKey ? (companyByKey.get(entry.companyKey) ?? null) : null;
     const video = entry.youtubeId ? byVideo.get(entry.youtubeId) : null;
+    const extraBrand = company
+      ? null
+      : entry.brandLogo
+        ? { brandLogo: entry.brandLogo, brandName: entry.brandName || entry.outletLabel }
+        : extraDistributorBrand(video?.youtubeTags ?? [], entry.outletLabel);
+    const resolvedBrandLogo = company?.logo || extraBrand?.brandLogo || undefined;
+    const resolvedBrandName = company?.label || extraBrand?.brandName || undefined;
     if (video) {
       const ymd = entry.dateOverride || isoToYmd(video.publishedAt);
       const thumb =
@@ -371,6 +413,8 @@ export function resolveMockCoverage(
         dateLabel: formatYmd(ymd),
         company,
         outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
+        ...(resolvedBrandLogo ? { brandLogo: resolvedBrandLogo } : {}),
+        ...(resolvedBrandName ? { brandName: resolvedBrandName } : {}),
         image: thumb,
         deck: cleanDeck(entry.deck || editorialPreview(video)),
         priority: 0,
@@ -383,6 +427,10 @@ export function resolveMockCoverage(
     const article = entry.articleSlug ? bySlug.get(entry.articleSlug) : null;
     if (article) {
       const ymd = entry.dateOverride || isoToYmd(article.isoDate);
+      const articleExtraBrand =
+        resolvedBrandLogo
+          ? { brandLogo: resolvedBrandLogo, brandName: resolvedBrandName }
+          : extraDistributorBrand(article.tags ?? [], entry.outletLabel);
       out.push({
         id: entry.id || `mock:${article.slug}`,
         title: entry.titleOverride || article.title,
@@ -394,6 +442,8 @@ export function resolveMockCoverage(
         dateLabel: formatYmd(ymd),
         company,
         outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
+        ...(articleExtraBrand?.brandLogo ? { brandLogo: articleExtraBrand.brandLogo } : {}),
+        ...(articleExtraBrand?.brandName ? { brandName: articleExtraBrand.brandName } : {}),
         image: typeof article.image === 'string' ? article.image : undefined,
         deck: cleanDeck(entry.deck || editorialPreview(article)),
         priority: OWN_KINDS.has(String(entry.format || article.contentType || '').toUpperCase()) ? 0 : 1,
@@ -414,6 +464,8 @@ export function resolveMockCoverage(
       dateLabel: entry.dateLabel || 'MOCK PREVIEW',
       company,
       outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
+      ...(resolvedBrandLogo ? { brandLogo: resolvedBrandLogo } : {}),
+      ...(resolvedBrandName ? { brandName: resolvedBrandName } : {}),
       deck: cleanDeck(entry.deck || ''),
       priority: 1,
       isMock: true,

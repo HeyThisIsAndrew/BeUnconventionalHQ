@@ -16,9 +16,9 @@
       "isActive": true,
       "heroMark": "FYC/26",
       "credentialBadge": "OSCARS 2026",
-      "heroDeck": "BE Unconventional HQ's reviews, analysis, and video coverage of the films contending for the 99th Academy Awards.",
+      "heroDeck": "For Your Consideration is how studios campaign for Academy votes, with screenings, Q&As, and screeners. This is HQ's reviews, analysis, and video coverage of the films in that race for the 99th Academy Awards.",
       "eventHref": "/events/oscars-2027",
-      "intro": "BE Unconventional HQ's reviews, analysis, and video coverage of the films contending for the 99th Academy Awards.",
+      "intro": "For Your Consideration is how studios campaign for Academy votes, with screenings, Q&As, and screeners. This is HQ's reviews, analysis, and video coverage of the films in that race for the 99th Academy Awards.",
       "picks": [],
       "mockCoverage": [
         {
@@ -43,6 +43,8 @@
           "id": "mock-ketchup-coyote",
           "companyKey": null,
           "outletLabel": "KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT",
+          "brandLogo": "/logos/fyc/ketchup-entertainment.png",
+          "brandName": "Ketchup Entertainment",
           "format": "REVIEW",
           "articleSlug": "coyote-vs-acme-looking-back-was-it",
           "titleOverride": "Coyote vs. Acme, Looking Back Was It Worth The Drama?",
@@ -87,6 +89,8 @@
           "id": "mock-ketchup-coyote-video",
           "companyKey": null,
           "outletLabel": "KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT",
+          "brandLogo": "/logos/fyc/ketchup-entertainment.png",
+          "brandName": "Ketchup Entertainment",
           "format": "VIDEO REVIEW",
           "youtubeId": "geyEkOlupA0"
         }
