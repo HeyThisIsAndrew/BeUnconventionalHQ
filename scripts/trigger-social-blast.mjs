@@ -6,7 +6,8 @@
  *   node scripts/trigger-social-blast.mjs --inspect  show what the next run
  *                                                    would post; changes nothing
  *   ... --repost <story link>   re-queue one story on the platforms now live
- *                               (never re-posts what already went up)
+ *                               (also retries a refused post, e.g. after a renewed
+ *                               token; never re-posts what already went up)
  *
  * Needs WEBSUB_SECRET (the shared automation secret, already in .env).
  * Runbook: scripts/social-blast.md.

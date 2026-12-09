@@ -73,11 +73,14 @@ export function validateFeed(feed) {
 /**
  * Re-queue one story on the platforms that are live NOW (owner, 2026-12:
  * switching a platform on should not leave the story that was just previewed
- * there unposted). Only results that never reached the platform are cleared:
- * a preview, a draft, a block, a missing key. Anything posted, failed or of
- * unknown outcome is kept, so this can never post a story twice.
+ * there unposted). Only results that never went up are cleared: a preview, a
+ * draft, a block, a missing key, and a FAILURE, which is always a refusal
+ * the platform answered (a fix like a renewed token can then be retried with
+ * fresh attempts; an answer that might have posted is 'unknown', never
+ * 'failed'). Anything posted or of unknown outcome is kept, so this can never
+ * post a story twice.
  */
-export const REQUEUE_STATUSES = new Set(['previewed', 'drafted', 'blocked', 'not-configured']);
+export const REQUEUE_STATUSES = new Set(['previewed', 'drafted', 'blocked', 'not-configured', 'failed', 'failed-final']);
 export function requeueForLive(record, live) {
   const platforms = { ...(record.platforms ?? {}) };
   for (const platform of live) if (REQUEUE_STATUSES.has(platforms[platform]?.status)) delete platforms[platform];

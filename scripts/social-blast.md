@@ -20,7 +20,8 @@ in `social-blast-worker/wrangler.jsonc` and merge.
 **Re-posting a story on platforms switched on after it ran**:
 `node --env-file=.env scripts/trigger-social-blast.mjs --repost <story link>`
 (the link is its `guid` in /dispatch.json). It clears only results that never
-reached a platform (preview, draft, blocked, missing key) on the platforms
+went up (preview, draft, blocked, missing key, and a failure the platform
+refused, e.g. an expired token you have since renewed: it gets fresh attempts) on the platforms
 live now, so a story already posted somewhere is never posted there twice.
 
 ## How it works
