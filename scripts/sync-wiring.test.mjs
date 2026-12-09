@@ -150,9 +150,11 @@ test('the YouTube workflow runs the YouTube sync ONLY', () => {
   assert.ok(runs.length > 0, 'the workflow no longer runs any sync');
   /* sync:dispatch-images (THE HQ DISPATCH's story images) is allowed: it
      needs no secrets at all, and the new videos this job syncs are exactly
-     what it has to build images for. Anything else, and above all the
+     what it has to build images for. So is sync:dispatch-cards (the
+     branded Instagram cards drawn from those images), for the same reason:
+     no secrets, local files only. Anything else, and above all the
      combined `npm run sync`, is still refused. */
-  const ALLOWED = ['npm run sync:youtube', 'npm run sync:dispatch-images'];
+  const ALLOWED = ['npm run sync:youtube', 'npm run sync:dispatch-images', 'npm run sync:dispatch-cards'];
   for (const cmd of runs) {
     assert.ok(
       ALLOWED.includes(cmd),

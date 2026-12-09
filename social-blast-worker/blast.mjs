@@ -38,7 +38,7 @@
  * carry the original five.
  */
 import { ALL_PLATFORMS, CARD_PLATFORMS, DRAFT_PLATFORMS, LIVE_PLATFORMS, SAME_TEXT_AS, threadsTopic, contentTypeOf, pickVariant, sharedVariant, trackedLink, validateTemplates } from './copy-engine.mjs';
-import { PLATFORM_SECRETS, PostError, blueskySession, scrub } from './platforms.mjs';
+import { PLATFORM_SECRETS, PostError, blueskySession, instagramPicture, scrub } from './platforms.mjs';
 import { buildReport, isProblem } from './report.mjs';
 
 export const MAX_ATTEMPTS = 3;
@@ -197,6 +197,7 @@ export async function runBlast(deps) {
       // attaches (it is not in the text), and the Threads topic.
       if (CARD_PLATFORMS.has(platform)) base.card = platformItem.link;
       if (platform === 'threads' && threadsTopic(item.workTitle)) base.topic = threadsTopic(item.workTitle);
+      if (platform === 'instagram' && instagramPicture(item)) base.picture = instagramPicture(item);
 
       if (mode === 'draft') { record.platforms[platform] = results[platform] = { ...base, status: 'drafted' }; continue; }
       if (mode === 'preview') { record.platforms[platform] = results[platform] = { ...base, status: 'previewed' }; continue; }

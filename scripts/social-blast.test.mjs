@@ -24,7 +24,7 @@ import {
   LIVE_PLATFORMS, DRAFT_PLATFORMS, PARKED_PLATFORMS, SAME_TEXT_AS, sharedVariant, threadsTopic,
 } from '../social-blast-worker/copy-engine.mjs';
 import { runBlast, runAndReport, validateFeed, livePlatforms, MAX_ATTEMPTS } from '../social-blast-worker/blast.mjs';
-import { blueskyFacets, postBluesky, postThreads, postFacebook, postInstagram, postBuffer, postX, postSubstack, postLinkedin, postTiktok, PostError, scrub } from '../social-blast-worker/platforms.mjs';
+import { blueskyFacets, postBluesky, postThreads, postFacebook, postInstagram, postBuffer, postX, postSubstack, postLinkedin, postTiktok, PostError, scrub, instagramPicture } from '../social-blast-worker/platforms.mjs';
 import { buildReport } from '../social-blast-worker/report.mjs';
 
 const TEMPLATES = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
@@ -546,6 +546,32 @@ test('Instagram: image container, wait until FINISHED, publish, then the permali
   await assert.rejects(postInstagram({ item: item({ imageUrl: '' }), text: 't', env: SECRETS, fetchImpl }), /no image/);
   const broken = scriptedFetch([{ body: { id: 'c2' } }, { body: { status_code: 'ERROR' } }]);
   await assert.rejects(postInstagram({ item: item(), text: 't', env: SECRETS, fetchImpl: broken.fetchImpl }), (e) => /ERROR/.test(e.message) && !e.maybePosted);
+});
+
+test('Instagram posts the branded 4:5 card when the feed has one, else the plain picture', async () => {
+  const card = 'https://hq.test/dispatch/instagram/abc.jpg';
+  assert.equal(instagramPicture(item({ instagramImageUrl: card })), card);
+  assert.equal(instagramPicture(item({ instagramImageUrl: null })), item().imageUrl, 'no current card: the plain picture');
+  assert.equal(instagramPicture(item({ instagramImageUrl: 'http://hq.test/x.jpg' })), item().imageUrl, 'never a non-https card');
+  assert.equal(instagramPicture(item({ instagramImageUrl: null, imageUrl: '' })), null);
+
+  const { requests, fetchImpl } = scriptedFetch([
+    { body: { id: 'c1' } }, { body: { status_code: 'FINISHED' } }, { body: { id: 'm1' } }, { body: { permalink: 'https://www.instagram.com/p/x/' } },
+  ]);
+  await postInstagram({ item: item({ instagramImageUrl: card }), text: 't', env: SECRETS, fetchImpl, sleep: async () => {} });
+  assert.equal(new URLSearchParams(requests[0].init.body).get('image_url'), card);
+});
+
+test('report: Instagram shows the picture it posts, the card when there is one', async () => {
+  const card = 'https://beunconventionalhq.com/dispatch/instagram/abc.jpg';
+  const store = await seededStore();
+  const { publishers } = fakePublishers();
+  const env = { ...SECRETS, SITE_URL: 'https://beunconventionalhq.com', LIVE_PLATFORMS: '' };
+  const result = await runBlast(deps({ store, items: [item({ instagramImageUrl: card })], env, templates: approved(), publishers }));
+  assert.equal(result.entries[0].results.instagram.picture, card);
+  const report = buildReport(result.entries, env);
+  assert.ok(report.html.includes(`<img src="${card}"`), 'the card is shown in the email');
+  assert.match(report.text, /Picture: https:\/\/beunconventionalhq\.com\/dispatch\/instagram\/abc\.jpg/);
 });
 
 test('Buffer: one createPost, shared now, refusals read from the 200 body', async () => {

@@ -56,8 +56,24 @@ Posts use the platform's link card: Bluesky gets the composed 1200x675
 dispatch image as the card picture; Threads and Facebook build the card from
 the page's own preview image. Links are the site URL for articles and the
 YouTube watch URL for videos (the same links /dispatch.xml carries).
-Instagram posts that same dispatch image with the text as its caption;
-captions cannot carry links, so the URL there is plain text. X gets the URL
+Instagram posts the story's **branded 4:5 card** (owner, 2026-12) with the
+text as its caption; captions cannot carry links, so the URL there is plain
+text. The card is 1080x1350: the logo and the story's kind at the top, the
+whole picture framed, the headline in Oswald, the address and "Link in bio"
+at the foot, over a blurred copy of the picture. It fills the feed and
+survives the profile grid's 3:4 crop, which a 16:9 picture does not.
+`npm run sync:dispatch-cards` (scripts/sync-instagram-images.mjs, design in
+scripts/instagram-image.mjs) draws one per story in headless Chrome, from the
+newsletter image, and commits it to public/dispatch/instagram/ with
+src/data/instagram-images.json; both nightly syncs run it after the
+newsletter images. /dispatch.json offers it as `instagramImageUrl` only while
+its signature still matches the story's headline, kind and picture, so an
+edited headline is never posted on an old card; without a current card
+Instagram posts the plain dispatch image. Old cards ARE pruned (Instagram
+copies the picture when it posts). To change the design, edit
+instagram-image.mjs and bump `INSTAGRAM_CARD_DESIGN` in
+src/lib/instagram-card.ts so every card is redrawn. The report email shows
+the picture Instagram will post. X gets the URL
 at the end of the text and builds its own card from it (keep it inside the
 first 280 characters). Substack Notes get the story as a link card through
 Buffer's `metadata.substack.linkAttachment`, so no URL is added to the text;
