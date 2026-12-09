@@ -763,19 +763,37 @@ export function buildEditorialEdition(
     ? ordered.filter((i) => i.id !== coverStory.id && i.filmKey && i.filmKey === coverStory.filmKey)
     : [];
 
+  /*
+    FYC-018: the cover film leads the Cover Story and nowhere else by default.
+    Every other section's first slot prefers a different film where one
+    exists; with only the cover film to show, it still shows (an empty lead
+    is worse than a repeated one). Order is otherwise kept, so this never
+    hides coverage, it only changes which piece is up first.
+  */
+  const coverFilm = coverStory?.filmKey || '';
+  const otherFilmFirst = <T>(list: T[], filmOf: (x: T) => string | undefined): T[] => {
+    if (!coverFilm) return list;
+    const idx = list.findIndex((x) => (filmOf(x) || '') !== coverFilm);
+    if (idx <= 0) return list;
+    return [list[idx], ...list.slice(0, idx), ...list.slice(idx + 1)];
+  };
+
   // II. Editorial Desk & III. Screening Room
   const editorialDesk = ordered.filter((i) => i.kind === 'article');
-  const screeningRoom = ordered.filter((i) => i.kind === 'video' && Boolean(i.youtubeId));
+  const screeningRoom = otherFilmFirst(
+    ordered.filter((i) => i.kind === 'video' && Boolean(i.youtubeId)),
+    (i) => i.filmKey,
+  );
 
   // IV. Behind the Film (Q&As, panels, studio visits, exhibition reporting)
   const behindCandidates = ordered.filter((i) => i.isBehindTheFilm);
+  const behindPool = otherFilmFirst(behindCandidates, (i) => i.filmKey);
   const behindLead =
-    behindCandidates.find((i) => /q&a|interview|screening/i.test(i.typeLabel)) ??
-    behindCandidates[0] ??
+    behindPool.find((i) => (i.filmKey || '') !== coverFilm && /q&a|interview|screening/i.test(i.typeLabel)) ??
+    behindPool[0] ??
     null;
   const behindDispatches = behindCandidates
     .filter((i) => !behindLead || i.id !== behindLead.id)
-    .slice(0, 2)
     .map((item) => ({
       item,
       still: item.typeLabel === 'NEWS' || /dune/i.test(item.filmKey || '')
@@ -806,7 +824,7 @@ export function buildEditorialEdition(
     entry.items.push(item);
     if (item.ymd > entry.newestYmd) entry.newestYmd = item.ymd;
   }
-  const filmCollection = [...dossierMap.values()]
+  const filmCollectionRanked = [...dossierMap.values()]
     .map((d) => {
       const article = d.items.find((i) => i.kind === 'article');
       const imgs = article?.bodyImages ?? [];
@@ -817,6 +835,7 @@ export function buildEditorialEdition(
       return { ...d, image: pickedStill };
     })
     .sort((a, b) => b.items.length - a.items.length || b.newestYmd.localeCompare(a.newestYmd));
+  const filmCollection = otherFilmFirst(filmCollectionRanked, (d) => d.filmKey);
 
   return {
     coverStory,
@@ -833,4 +852,56 @@ export function buildEditorialEdition(
     filmCollection,
     seasonArchive: ordered,
   };
+}
+
+/**
+ * The studio mark an item carries: its company's logo, else a known
+ * distributor's (Ketchup Entertainment is a PNG and is drawn white with a
+ * filter; every company SVG already ships white). Empty when there is none,
+ * and then the studio NAME goes into the metadata line instead (FYC-005).
+ */
+export interface FycStudioMark {
+  src: string;
+  alt: string;
+  mono: boolean;
+}
+
+export function fycStudioMark(item: Pick<FycItem, 'brandLogo' | 'brandName' | 'company' | 'outletLabel'> | null | undefined): FycStudioMark | null {
+  if (!item) return null;
+  const src = item.brandLogo || item.company?.logo || '';
+  if (!src) return null;
+  return {
+    src,
+    alt: item.brandName || item.company?.label || item.outletLabel || '',
+    mono: !src.toLowerCase().endsWith('.svg'),
+  };
+}
+
+/**
+ * The metadata line, in the order "The HQ Is Watching" uses on its cards:
+ * FORMAT | STUDIO | DATE, pipe separated (FYC-004). The studio name is left
+ * out when its logo is shown beside the line, so it is never said twice.
+ * `extra` appends trailing parts (a byline) after the date.
+ */
+export interface FycMeta {
+  parts: string[];
+  mark: FycStudioMark | null;
+}
+
+export function fycMeta(
+  item: FycItem,
+  opts: { withDuration?: boolean; extra?: string[]; withMark?: boolean } = {},
+): FycMeta {
+  const mark = opts.withMark === false ? null : fycStudioMark(item);
+  const format = item.typeLabel === 'ARTICLE' ? 'Article' : item.typeLabel;
+  const parts: string[] = [format];
+  if (opts.withDuration && item.durationLabel) parts.push(item.durationLabel);
+  if (!mark) {
+    const studio = item.brandName || item.company?.label || item.outletLabel;
+    if (studio) parts.push(studio);
+  }
+  const date = item.ymd ? formatShortYmd(item.ymd) : item.dateLabel;
+  if (date) parts.push(date);
+  for (const e of opts.extra ?? []) if (e) parts.push(e);
+  return { parts: parts.map((p) => p.toUpperCase()), mark };
 }

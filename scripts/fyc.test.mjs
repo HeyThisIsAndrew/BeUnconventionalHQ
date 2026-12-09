@@ -16,6 +16,7 @@ import {
   formatDuration, extractArticleParagraphs, buildEditorialEdition,
   companyFor, collectSeasonCoverage, resolveMockCoverage, countByCompany,
   groupByCompany, companiesWithCoverage, fycRedirectTarget, isMockEnabled,
+  fycMeta, fycStudioMark,
 } from '../src/lib/fyc.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -248,12 +249,45 @@ test('fyc magazine edition groups 9 items across all 6 distinct editorial compon
   assert.ok(edition.editorialDesk.every((a) => Array.isArray(a.paragraphs) && a.paragraphs.length === 2));
   assert.equal(edition.screeningRoom.length, 4);
   assert.ok(edition.screeningRoom.every((v) => Boolean(v.youtubeId) && Boolean(v.durationLabel)));
-  assert.equal(edition.behindTheFilm.lead?.id, 'mock-disney-hexed-qa');
-  assert.equal(edition.behindTheFilm.dispatches.length, 2);
+  /* FYC-018: Hexed is the Cover Story and leads nothing else by default. */
+  assert.equal(edition.coverStory?.filmKey, 'hexed');
+  assert.notEqual(edition.screeningRoom[0].filmKey, 'hexed', 'Screening Room must not open on the cover film');
+  assert.notEqual(edition.behindTheFilm.lead?.filmKey, 'hexed', 'Behind the Film must not lead with the cover film');
+  assert.notEqual(edition.filmCollection[0].filmKey, 'hexed', 'Film Collection flagship must not be the cover film');
+  assert.ok(edition.screeningRoom.some((v) => v.filmKey === 'hexed'), 'reordering never drops the cover film');
+  assert.equal(edition.behindTheFilm.dispatches.length, 2, 'every other Behind piece goes to the carousel');
+  assert.ok(edition.behindTheFilm.dispatches.some(({ item }) => item.id === 'mock-disney-hexed-qa'));
   assert.equal(edition.filmCollection.length, 5);
-  assert.equal(edition.filmCollection[0].filmTitle, 'Hexed');
-  assert.equal(edition.filmCollection[0].items.length, 3);
+  const hexedDossier = edition.filmCollection.find((d) => d.filmKey === 'hexed');
+  assert.equal(hexedDossier?.items.length, 3);
   assert.equal(edition.seasonArchive.length, 9);
+});
+
+test('FYC-018: with only the cover film to show, it still leads (no empty sections)', () => {
+  const one = (id, kind, extra = {}) => ({
+    id, title: id, href: `/x/${id}`, external: false, kind, typeLabel: kind === 'video' ? 'VIDEO' : 'REVIEW',
+    ymd: '2026-12-08', dateLabel: '', company: null, outletLabel: 'HQ', filmKey: 'solo', filmTitle: 'Solo',
+    priority: 0, ...extra,
+  });
+  const edition = buildEditorialEdition([one('a', 'article'), one('v', 'video', { youtubeId: 'abc' })]);
+  assert.equal(edition.screeningRoom[0]?.id, 'v');
+  assert.equal(edition.filmCollection[0]?.filmKey, 'solo');
+});
+
+test('FYC-004/005: the metadata line is FORMAT | STUDIO | DATE, and drops the studio name when its logo shows', () => {
+  const disney = COMPANIES.find((c) => c.key === 'disney');
+  const base = {
+    id: 'x', title: 'X', href: '/x', external: false, kind: 'video', typeLabel: 'VIDEO REVIEW', ymd: '2026-12-07',
+    dateLabel: '', company: disney, outletLabel: 'Disney', priority: 0, durationLabel: '05:59',
+  };
+  const withLogo = fycMeta(base, { withDuration: true });
+  assert.equal(withLogo.mark?.src, disney.logo);
+  assert.deepEqual(withLogo.parts, ['VIDEO REVIEW', '05:59', 'DEC 7, 2026']);
+  const noLogo = fycMeta({ ...base, company: null, outletLabel: 'HQ Coverage' });
+  assert.equal(noLogo.mark, null);
+  assert.deepEqual(noLogo.parts, ['VIDEO REVIEW', 'HQ COVERAGE', 'DEC 7, 2026']);
+  const ketchup = fycStudioMark({ company: null, brandLogo: '/logos/fyc/ketchup-entertainment.png', brandName: 'Ketchup Entertainment', outletLabel: '' });
+  assert.equal(ketchup?.mono, true, 'the PNG mark is drawn white with a filter');
 });
 
 test('fyc magazine hub renders 6 distinct editorial components on dark HQ palette with upright Cinzel temporary display face and preserves hero/filter locks', () => {
@@ -285,6 +319,20 @@ test('fyc magazine hub renders 6 distinct editorial components on dark HQ palett
   assert.ok(/data-fyc-empty-text/.test(pageSrc) && /`No \$\{label\} FYC coverage published yet\.`/.test(pageSrc), 'Empty notice must preserve space after No');
   assert.ok(/data-fyc-chip="other-independent"/.test(componentSrcs[5]), 'Other / Independent bucket toggle must exist');
   assert.ok(/cinzel-700-latin\.woff2/.test(pageSrc) && /--font-fyc-display/.test(pageSrc), 'Temporary Cinzel display face must be wired via --font-fyc-display');
+
+  /* FYC-002/003: no folio numerals, no counts or instructions dressed as copy. */
+  for (const src of [pageSrc, ...componentSrcs]) {
+    assert.ok(!/fyc-ed-folio__num|fyc-desk-tab__num/.test(src), 'Roman numerals and tab numbers must be gone');
+    assert.ok(!/SELECT TO READ|CURATED VIDEO PROGRAM|NOW SCREENING|FILMS IN THIS EDITION|CHRONOLOGICAL INDEX|COVER ESSAY ·|LEAD FEATURE|EDITION MONOGRAPH|Official Program ·/.test(src), 'debug or instruction copy is back');
+    /* No gold: the champagne accent is gone, tokens and literals both. */
+    assert.ok(!/champagne|#cbb58d|203,\s*181,\s*141/i.test(src), 'gold accents must not return');
+    /* FYC-007/008/010: nothing on /fyc opens the #video-modal lightbox. */
+    assert.ok(!/data-action="open-video"/.test(src), 'no lightbox on /fyc');
+  }
+  assert.ok(/fycMeta\(/.test(componentSrcs.slice(0, 5).join('\n')), 'sections build their metadata through fycMeta()');
+  /* FYC-017: preview MERGES real tagged coverage with mock coverage. */
+  assert.ok(/\.\.\.realItems,\s*\.\.\.mockItems\.filter/.test(pageSrc), 'real and mock coverage must merge, not replace each other');
+  assert.ok(!/isMockFeed/.test(pageSrc));
 
   const allSources = [pageSrc, ...componentSrcs];
   for (const src of allSources) {

@@ -89,6 +89,23 @@ const PLAYERS = [
     watchId: 'yt-embed-watch',
     noteId: 'yt-embed-note',
   },
+  {
+    /* Every FYC section that plays (Cover Story, Screening Room, Behind the
+       Film, Film Collection) plays in place through ONE module, so its way
+       out is asserted once over the module and the four files that carry
+       the link and the note. */
+    label: 'the /fyc in-place stages (src/lib/fyc-stage.ts)',
+    file: [
+      'src/lib/fyc-stage.ts',
+      'src/components/fyc/FycCoverStory.astro',
+      'src/components/fyc/FycScreeningRoom.astro',
+      'src/components/fyc/FycBehindTheFilm.astro',
+      'src/components/fyc/FycFilmCollection.astro',
+    ],
+    frameId: 'fyc-stage-iframe',
+    watchId: 'fyc-stage-watch',
+    noteId: 'fyc-stage-note',
+  },
 ];
 
 console.log('Every YouTube player has a way out:');
@@ -357,7 +374,7 @@ const IFRAME_FILES = [
   'src/components/EventFeatured.astro',
   'src/components/EventAnnouncement.astro',
   'src/pages/featured/[slug].astro',
-  'src/components/fyc/FycScreeningRoom.astro',
+  'src/lib/fyc-stage.ts',
   'src/components/YouTubeEmbed.astro',
   'src/components/InstagramEmbed.astro',
 ];
@@ -389,6 +406,27 @@ test('no other file writes an iframe the list above does not cover', () => {
     .map((rel) => rel.split(path.sep).join('/'))
     .filter((rel) => !IFRAME_FILES.includes(rel) && !READERS.includes(rel));
   assert.deepEqual(missing, [], 'a new player: add it to IFRAME_FILES so its fullscreen is checked');
+});
+
+test('every /fyc section that plays carries the stage escape link and note', () => {
+  for (const rel of [
+    'src/components/fyc/FycCoverStory.astro',
+    'src/components/fyc/FycScreeningRoom.astro',
+    'src/components/fyc/FycBehindTheFilm.astro',
+    'src/components/fyc/FycFilmCollection.astro',
+  ]) {
+    const SRC = code(read(rel));
+    assert.match(SRC, /class="fyc-stage-watch[^"]*"/, `${rel}: no Watch on YouTube link on its stage`);
+    assert.match(SRC, /class="yt-mark"[^>]*set:html=\{SOCIAL_ICONS\.YouTube\}/, `${rel}: the link must start with the YouTube mark`);
+    assert.match(SRC, /class="fyc-stage-note"/, `${rel}: no refused-embed note`);
+    assert.match(SRC, /createFycStage\(/, `${rel}: plays through the shared stage`);
+  }
+});
+
+test('no /fyc section uses the #video-modal lightbox', () => {
+  for (const rel of fs.readdirSync(path.join(ROOT, 'src/components/fyc')).map((f) => `src/components/fyc/${f}`).concat('src/pages/fyc/[season].astro')) {
+    assert.ok(!/data-action="open-video"/.test(code(read(rel))), `${rel} still opens the lightbox`);
+  }
 });
 
 console.log('\nNeither player asks YouTube to start itself:');

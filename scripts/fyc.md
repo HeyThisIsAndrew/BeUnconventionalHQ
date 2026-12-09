@@ -7,7 +7,7 @@ a full-bleed rotating slide inside the homepage `HomeSpotlightBar` carousel).
 | Where | What |
 |---|---|
 | `/fyc` | Forwards to the running season, or to `/fyc/archive` outside one. |
-| `/fyc/oscars-2026` | Limited-edition awards digital magazine on BE Unconventional HQ's dark palette (`#0A0A0A` / `#111111` / `#070708` / `#0E0E10`, HQ red primary accent `#CC0000`/`#990000`/`#EF4444`, restrained champagne gold `#CBB58D` for awards metadata and hairline rules, upright bundled `Cinzel` via `--font-fyc-display` ready for a 1-line Trajan Pro 3 swap). Preserves the black-to-red hero (`OSCARS 2026` + `DEC 7, 2026 - MAR 14, 2027`, shrunk `FYC/26`, ledger, CTAs) and 12-outlet monochrome sliding carousel (zero counts hidden, no `ALL`, no header line), followed by six distinct editorial sections: `I. The Cover Story` (`FycCoverStory.astro`), `II. The Editorial Desk` (`FycEditorialDesk.astro`), `III. The Screening Room` (`FycScreeningRoom.astro` with inline YouTube player + `playWhenReady`), `IV. Behind the Film` (`FycBehindTheFilm.astro`), `V. The Film Collection` (`FycFilmCollection.astro`), and `VI. The Season Archive` (`FycSeasonArchive.astro`), plus the tightened closing Awards Dossier bridge to `/events/oscars-2027`. |
+| `/fyc/oscars-2026` | Limited-edition awards digital magazine on BE Unconventional HQ's dark palette (`#0A0A0A` / `#111111` / `#070708` / `#0E0E10`, HQ red as the only accent (`#CC0000`/`#990000`/`#EF4444`), neutral white hairlines and labels (no gold anywhere), upright bundled `Cinzel` via `--font-fyc-display` ready for a 1-line Trajan Pro 3 swap). Preserves the black-to-red hero (`OSCARS 2026` + `DEC 7, 2026 - MAR 14, 2027`, shrunk `FYC/26`, ledger, CTAs) and 12-outlet monochrome sliding carousel (zero counts hidden, no `ALL`, no header line), followed by six distinct editorial sections (unnumbered headings): The Cover Story (`FycCoverStory.astro`), The Editorial Desk (`FycEditorialDesk.astro`), The Screening Room (`FycScreeningRoom.astro`), Behind the Film (`FycBehindTheFilm.astro`, with a carousel), The Film Collection (`FycFilmCollection.astro`), and The Season Archive (`FycSeasonArchive.astro`), plus the tightened closing Awards Dossier bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
 | `/featured` | While a season runs, the top `For Your Consideration` row opens on a full-width 16:9 `Hexed` key-art card with Concept 3 `FYC/26` centerpiece and links to `/fyc/<season>`. |
 | Homepage carousel | While a season runs, `FYC/26` rotates inside `HomeSpotlightBar` alongside Lanterns and the other featured tiles using the exact same full-bleed `keyart` slide treatment (`Hexed` background, inline Concept 3 `FYC/26` monogram, and outlined `See the coverage` button). No separate FYC bar or strip. |
@@ -68,3 +68,28 @@ When a season ends:
 `FYC Emmys 2027` is a placeholder with `null` dates, which renders nowhere.
 When the dates are known, set `startDate` and `endDate`, and write its
 `intro`. Its page builds at `/fyc/emmys-2027`; its tag is `FYC Emmys 2027`.
+
+## Playback, metadata and leads (2026-12 refinement)
+
+- **Every video on /fyc plays in place.** Cover Story, Screening Room, Behind
+  the Film and the Film Collection each own one STAGE and play through
+  `src/lib/fyc-stage.ts` (iframe created on press, `playWhenReady`, one video
+  at a time across the page, always-rendered Watch on YouTube link, refused-
+  embed note). The Season Archive's video rows select and play the reel in
+  the Screening Room. Nothing on /fyc uses `#video-modal`;
+  `scripts/embed-escape.test.mjs` and `scripts/e2e-tap-targets.test.mjs`
+  (`noModal`) fail if it comes back.
+- **Metadata** is `fycMeta()` in `src/lib/fyc.ts`, rendered by
+  `FycMeta.astro` (and `renderFycMeta()` on the client): studio logo, then
+  FORMAT | DATE in the "The HQ Is Watching" card treatment. The studio's name
+  only appears when it has no logo.
+- **Leads (FYC-018).** `buildEditorialEdition()` keeps the configured cover
+  film (`coverStoryId`) on the Cover Story and moves a different film to the
+  front of the Screening Room, Behind the Film and the Film Collection when
+  one exists. Order is otherwise unchanged, so nothing is dropped.
+- **Preview coverage (FYC-017).** Real season-tagged coverage and preview
+  mock coverage are MERGED. As of 2026-12-09 there is no published Wicked:
+  For Good piece anywhere (`articles.json`, `videos.json` on this branch and
+  `main`, and the live Substack feed), which is why Universal is empty. Tag a
+  published piece `FYC Oscars 2026` (or add it to `picks`) and the next sync
+  puts it under Universal; nothing is hardcoded.

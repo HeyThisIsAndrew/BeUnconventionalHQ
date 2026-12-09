@@ -1,17 +1,21 @@
 ---
 /**
- * III · The Screening Room (#070708 Obsidian)
- * Cinema presentation with one primary inline playable 16:9 stage and a
- * selectable program reel on the right.
+ * The Screening Room (#070708 Obsidian)
+ * Cinema presentation: one 16:9 stage that plays in place, and a selectable
+ * program on the right that is the stage's height (FYC-006) and scrolls.
  *
  * HARD RULE 3: NO `overflow: hidden` on `.fyc-screening-section`,
- * `.fyc-screening-shell`, or `.fyc-screening-stage` (cross-origin YouTube
- * iframe lives inside). Uses shared playWhenReady() from youtube-start.ts and
- * keeps an always-visible Watch on YouTube escape hatch in Program Notes.
+ * `.fyc-screening-shell`, `.fyc-screening-stage` or `.fyc-screening-frame`
+ * (the player is created inside by src/lib/fyc-stage.ts, which starts it
+ * through playWhenReady()). The Watch on YouTube link is always rendered.
+ * The Season Archive's video rows select and play a reel here through
+ * `fyc:screening-select` with `{ index, play: true }`.
  */
 import type { FycItem } from '../../lib/fyc.ts';
+import { fycMeta } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
-import { formatShortYmd } from '../../lib/fyc.ts';
+import { SOCIAL_ICONS } from '../../data/icons.js';
+import FycMeta from './FycMeta.astro';
 
 interface Props {
   videos: FycItem[];
@@ -23,22 +27,15 @@ const THUMB_SIZES = '120px';
 
 const program = videos.map((v, idx) => {
   const art = v.image ? getCardImageSources(v.image) : null;
-  const studio = (v.brandName || v.company?.label || v.outletLabel).toUpperCase();
-  const shortDate = v.ymd ? formatShortYmd(v.ymd) : v.dateLabel.toUpperCase();
-  const dur = v.durationLabel ? ` · ${v.durationLabel}` : '';
   return {
     id: v.id,
     index: idx,
     youtubeId: v.youtubeId || '',
     companyKey: v.company?.key ?? 'other-independent',
-    nowMeta: `NOW SCREENING · ${String(idx + 1).padStart(2, '0')} / ${String(videos.length).padStart(2, '0')}${dur} · ${studio}`,
-    listMeta: `${String(idx + 1).padStart(2, '0')} · ${v.typeLabel}${dur}`,
-    studioDate: `${studio}${shortDate ? ` · ${shortDate}` : ''}`,
+    meta: fycMeta(v, { withDuration: true }),
+    listMeta: fycMeta(v, { withDuration: true }),
     title: v.title,
     desc: v.paragraphs?.[0] || v.deck || '',
-    watchHref: v.youtubeId
-      ? `https://www.youtube.com/watch?v=${encodeURIComponent(v.youtubeId)}`
-      : v.href,
     imgSrc: art?.src || v.image || '',
     imgSrcset: art?.srcset || '',
   };
@@ -55,18 +52,12 @@ const lead = program[0] ?? null;
   >
     <div class="container-page fyc-ed-wrap">
       <div class="fyc-ed-folio">
-        <h2 class="fyc-ed-folio__title" id="fyc-folio-screening">
-          <span class="fyc-ed-folio__num" aria-hidden="true">III</span>
-          <span>The Screening Room</span>
-        </h2>
-        <p class="fyc-ed-folio__sub" data-screening-count>
-          CURATED VIDEO PROGRAM · {String(program.length).padStart(2, '0')} {program.length === 1 ? 'SCREENING' : 'SCREENINGS'}
-        </p>
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-screening">The Screening Room</h2>
       </div>
 
       <div class="fyc-screening-shell">
         <div class="fyc-screening-stage" data-screening-stage>
-          <div class="fyc-screening-frame">
+          <div class="fyc-stage fyc-screening-frame" data-screening-frame>
             <img
               id="fyc-sr-img"
               src={lead.imgSrc}
@@ -80,51 +71,37 @@ const lead = program[0] ?? null;
             <span class="fyc-screening-scrim" aria-hidden="true"></span>
             <button
               type="button"
-              class="fyc-screening-play"
+              class="fyc-stage-play"
               id="fyc-sr-play"
-              data-screening-play={lead.youtubeId}
               aria-label={`Play video: ${lead.title}`}
             >
               <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">
                 <path d="M8 5v14l11-7z" />
               </svg>
             </button>
-            <iframe
-              id="fyc-screening-iframe"
-              class="fyc-screening-iframe"
-              src="about:blank"
-              title={lead.title}
-              tabindex="-1"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-              allowfullscreen
-              hidden
-            ></iframe>
           </div>
 
           <div class="fyc-screening-notes" aria-live="polite">
             <div class="fyc-screening-notes__top">
-              <p class="fyc-ed-action-cue fyc-screening-now" id="fyc-sr-meta">{lead.nowMeta}</p>
+              <FycMeta meta={lead.meta} id="fyc-sr-meta" />
               <a
                 id="fyc-sr-watch"
-                href={lead.watchHref}
+                href={`https://www.youtube.com/watch?v=${encodeURIComponent(lead.youtubeId)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="fyc-screening-watch"
-              >
-                Watch on YouTube <span aria-hidden="true">↗</span>
-              </a>
+                class="fyc-stage-watch fyc-stage-watch--red"
+              ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
             </div>
             <h3 class="fyc-screening-notes__title" id="fyc-sr-title">{lead.title}</h3>
-            {lead.desc && (
-              <p class="fyc-screening-notes__desc" id="fyc-sr-desc">{lead.desc}</p>
-            )}
+            <p class="fyc-screening-notes__desc" id="fyc-sr-desc" hidden={!lead.desc}>{lead.desc}</p>
+            <p class="fyc-stage-note" id="fyc-sr-note" hidden>
+              YouTube will not play this video in an embedded player. Watch it on YouTube instead.
+            </p>
           </div>
         </div>
 
         <div class="fyc-screening-program" role="list" aria-label="Screening room program">
-          <div class="fyc-screening-program__head">
-            Official Program · {String(program.length).padStart(2, '0')} {program.length === 1 ? 'Reel' : 'Reels'}
-          </div>
+          <div class="fyc-screening-program__head">The Program</div>
           {program.map((vid, idx) => {
             const isActive = idx === 0;
             return (
@@ -146,9 +123,8 @@ const lead = program[0] ?? null;
                   />
                 </span>
                 <span class="fyc-program-item__copy">
-                  <span class="fyc-program-item__meta">{vid.listMeta}</span>
                   <span class="fyc-program-item__title">{vid.title}</span>
-                  <span class="fyc-program-item__studio">{vid.studioDate}</span>
+                  <FycMeta meta={vid.listMeta} class="fyc-program-item__meta" tag="span" />
                 </span>
               </button>
             );
@@ -162,101 +138,68 @@ const lead = program[0] ?? null;
 )}
 
 <script>
-  import { playWhenReady } from '../../lib/youtube-start';
+  import { createFycStage, renderFycMeta, setFycWatchLink, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
 
   interface ScreeningEntry {
     index: number;
     youtubeId: string;
-    nowMeta: string;
+    meta: FycMetaPayload;
     title: string;
     desc: string;
-    watchHref: string;
     imgSrc: string;
     imgSrcset: string;
   }
-
-  let cancelScreeningStart: (() => void) | null = null;
 
   function initFycScreeningRoom() {
     const section = document.querySelector<HTMLElement>('[data-fyc-section="screening"]');
     if (!section || section.dataset.srInit === '1') return;
     section.dataset.srInit = '1';
 
-    const raw = section.querySelector<HTMLScriptElement>('script[data-screening-data]')?.textContent;
-    if (!raw) return;
     let items: ScreeningEntry[] = [];
     try {
-      items = JSON.parse(raw);
+      items = JSON.parse(section.querySelector('script[data-screening-data]')?.textContent || '[]');
     } catch {
       return;
     }
 
-    const stage = section.querySelector<HTMLElement>('[data-screening-stage]');
-    const frame = section.querySelector<HTMLIFrameElement>('#fyc-screening-iframe');
+    const frameEl = section.querySelector<HTMLElement>('[data-screening-frame]');
+    if (!frameEl) return;
+    const stage = createFycStage(frameEl, { note: section.querySelector<HTMLElement>('#fyc-sr-note') });
     const stillEl = section.querySelector<HTMLImageElement>('#fyc-sr-img');
     const playBtn = section.querySelector<HTMLButtonElement>('#fyc-sr-play');
-    const metaEl = section.querySelector<HTMLElement>('#fyc-sr-meta');
     const titleEl = section.querySelector<HTMLElement>('#fyc-sr-title');
     const descEl = section.querySelector<HTMLElement>('#fyc-sr-desc');
     const watchEl = section.querySelector<HTMLAnchorElement>('#fyc-sr-watch');
     const reels = [...section.querySelectorAll<HTMLButtonElement>('[data-sr-item]')];
-
-    const stopPlayback = () => {
-      cancelScreeningStart?.();
-      cancelScreeningStart = null;
-      if (frame) {
-        if (frame.src !== 'about:blank') frame.src = 'about:blank';
-        frame.hidden = true;
-        frame.tabIndex = -1;
-      }
-      if (stillEl) stillEl.hidden = false;
-      if (playBtn) playBtn.hidden = false;
-      stage?.classList.remove('is-playing');
-    };
+    let current = 0;
 
     const selectReel = (index: number) => {
       const item = items[index];
       if (!item) return;
-      stopPlayback();
-
+      current = index;
+      stage.stop();
       for (const reel of reels) {
         const active = Number(reel.dataset.srItem) === index;
         reel.classList.toggle('is-active', active);
         reel.setAttribute('aria-pressed', String(active));
       }
-
-      if (stillEl) {
-        stillEl.src = item.imgSrc;
-        if (item.imgSrcset) stillEl.setAttribute('srcset', item.imgSrcset);
-        else stillEl.removeAttribute('srcset');
-        stillEl.alt = item.title;
-      }
-      if (playBtn) {
-        playBtn.dataset.screeningPlay = item.youtubeId;
-        playBtn.setAttribute('aria-label', `Play video: ${item.title}`);
-      }
-      if (frame) frame.title = item.title;
-      if (metaEl) metaEl.textContent = item.nowMeta;
+      swapImage(stillEl, item.imgSrc, item.imgSrcset, item.title);
+      playBtn?.setAttribute('aria-label', `Play video: ${item.title}`);
+      renderFycMeta(section.querySelector('#fyc-sr-meta'), item.meta);
       if (titleEl) titleEl.textContent = item.title;
-      if (descEl) descEl.textContent = item.desc;
-      if (watchEl) watchEl.href = item.watchHref;
+      if (descEl) {
+        descEl.textContent = item.desc;
+        descEl.hidden = !item.desc;
+      }
+      setFycWatchLink(watchEl, item.youtubeId);
     };
 
-    playBtn?.addEventListener('click', () => {
-      const id = playBtn.dataset.screeningPlay;
-      if (!id || !frame) return;
-      cancelScreeningStart?.();
-      const embed =
-        `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}` +
-        `?enablejsapi=1&rel=0&modestbranding=1&playsinline=1&origin=${encodeURIComponent(window.location.origin)}`;
-      frame.hidden = false;
-      frame.tabIndex = 0;
-      frame.src = embed;
-      if (stillEl) stillEl.hidden = true;
-      playBtn.hidden = true;
-      stage?.classList.add('is-playing');
-      cancelScreeningStart = playWhenReady(frame);
-    });
+    const playCurrent = () => {
+      const item = items[current];
+      if (item) stage.play(item.youtubeId, item.title);
+    };
+
+    playBtn?.addEventListener('click', playCurrent);
 
     for (const reel of reels) {
       reel.addEventListener('click', () => {
@@ -266,11 +209,11 @@ const lead = program[0] ?? null;
     }
 
     section.addEventListener('fyc:screening-select', (ev) => {
-      const idx = (ev as CustomEvent<{ index: number }>).detail?.index;
-      if (typeof idx === 'number') selectReel(idx);
+      const detail = (ev as CustomEvent<{ index: number; play?: boolean }>).detail;
+      if (typeof detail?.index !== 'number') return;
+      selectReel(detail.index);
+      if (detail.play) playCurrent();
     });
-
-    document.addEventListener('astro:before-preparation', stopPlayback, { once: true });
   }
 
   document.addEventListener('astro:page-load', initFycScreeningRoom);
@@ -283,37 +226,32 @@ const lead = program[0] ?? null;
   .fyc-screening-shell {
     display: grid;
     grid-template-columns: 66% 1fr;
-    border: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    align-items: stretch;
+    border: 1px solid var(--fyc-rule);
     border-top: 2px solid var(--color-accent, #cc0000);
     border-radius: 0;
     background: #050507;
   }
   .fyc-screening-stage {
-    border-right: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    border-right: 1px solid var(--fyc-rule);
     display: flex;
     flex-direction: column;
     min-width: 0;
   }
   .fyc-screening-frame {
-    position: relative;
     width: 100%;
     aspect-ratio: 16 / 9;
-    background: #000000;
   }
-  .fyc-screening-still,
-  .fyc-screening-iframe {
+  .fyc-screening-still {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    border: 0;
     display: block;
     object-fit: cover;
-    color-scheme: dark;
   }
   .fyc-screening-still[hidden],
-  .fyc-screening-iframe[hidden],
-  .fyc-screening-play[hidden] {
+  .fyc-screening-notes__desc[hidden] {
     display: none;
   }
   .fyc-screening-scrim {
@@ -323,37 +261,8 @@ const lead = program[0] ?? null;
     pointer-events: none;
     background: linear-gradient(to top, rgba(7, 7, 8, 0.72) 0%, transparent 45%);
   }
-  .fyc-screening-stage.is-playing .fyc-screening-scrim {
+  .fyc-screening-frame.is-playing .fyc-screening-scrim {
     display: none;
-  }
-  .fyc-screening-play {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    z-index: 2;
-    width: 60px;
-    height: 60px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(153, 0, 0, 0.88);
-    border: 1px solid var(--color-accent, #cc0000);
-    border-radius: 0;
-    color: #ffffff;
-    cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .fyc-screening-play:hover {
-      background: var(--color-accent, #cc0000);
-      border-color: #ffffff;
-      transform: translate(-50%, -50%) scale(1.04);
-    }
-  }
-  .fyc-screening-play:focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: 2px;
   }
   .fyc-screening-notes {
     padding: 1.45rem 1.75rem;
@@ -368,23 +277,8 @@ const lead = program[0] ?? null;
     justify-content: space-between;
     gap: 0.75rem;
   }
-  .fyc-screening-now {
-    margin: 0;
-  }
-  .fyc-screening-watch {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+  .fyc-stage-watch--red {
     color: var(--color-accent-text, #ef4444);
-    text-decoration: none;
-    border-bottom: 1px solid var(--color-accent, #cc0000);
-    padding-bottom: 2px;
-  }
-  .fyc-screening-watch:focus-visible {
-    outline: 2px solid var(--color-accent, #cc0000);
-    outline-offset: 2px;
   }
   .fyc-screening-notes__title {
     margin: 0;
@@ -404,20 +298,27 @@ const lead = program[0] ?? null;
     color: var(--color-text-editorial, #d8d5ce);
     max-width: 68ch;
   }
+  /* FYC-006: the stage sets the row height; `contain: size` keeps the
+     program out of that sizing so it stretches to match and scrolls inside.
+     It is the stage's SIBLING, never its ancestor, so it may scroll. */
   .fyc-screening-program {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    contain: size;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   }
   .fyc-screening-program__head {
     padding: 0.9rem 1.15rem;
-    border-bottom: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    border-bottom: 1px solid var(--fyc-rule);
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.65rem;
     font-weight: 700;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: var(--fyc-champagne-soft, rgba(203, 181, 141, 0.78));
+    color: var(--fyc-label);
   }
   .fyc-program-item {
     appearance: none;
@@ -467,16 +368,12 @@ const lead = program[0] ?? null;
     gap: 0.28rem;
     min-width: 0;
   }
-  .fyc-program-item__meta {
-    font-family: var(--font-body, 'Inter', sans-serif);
+  .fyc-program-item__meta.fyc-meta {
     font-size: 0.62rem;
-    font-weight: 700;
     letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--fyc-champagne, #cbb58d);
-    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted, #94908a);
   }
-  .fyc-program-item.is-active .fyc-program-item__meta {
+  .fyc-program-item.is-active .fyc-program-item__meta.fyc-meta {
     color: var(--color-accent-text, #ef4444);
   }
   .fyc-program-item__title {
@@ -488,21 +385,17 @@ const lead = program[0] ?? null;
     letter-spacing: 0.03em;
     color: #ffffff;
   }
-  .fyc-program-item__studio {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.62rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--color-text-muted, #94908a);
-  }
   @media (max-width: 899px) {
     .fyc-screening-shell {
       grid-template-columns: 1fr;
     }
+    .fyc-screening-program {
+      contain: none;
+      overflow-y: visible;
+    }
     .fyc-screening-stage {
       border-right: 0;
-      border-bottom: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+      border-bottom: 1px solid var(--fyc-rule);
     }
     .fyc-screening-notes {
       padding: 1.15rem 1rem;

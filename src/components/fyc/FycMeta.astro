@@ -1,0 +1,39 @@
+---
+/**
+ * The FYC metadata line (FYC-004, FYC-005): the studio logo when there is one,
+ * then FORMAT | DATE in the "The HQ Is Watching" card treatment (uppercase
+ * Inter, pipe separators). The studio NAME appears only when no logo does.
+ * renderFycMeta() in src/lib/fyc-stage.ts is its client twin; keep them alike.
+ */
+import type { FycMeta as FycMetaData } from '../../lib/fyc.ts';
+
+interface Props {
+  meta: FycMetaData;
+  id?: string;
+  class?: string;
+  /** 'span' inside a button (a <p> may not sit in one). */
+  tag?: 'p' | 'span';
+}
+
+const { meta, id, class: className, tag = 'p' } = Astro.props;
+const Tag = tag;
+---
+<Tag class:list={['fyc-meta', className]} id={id}>
+  {meta.mark && (
+    <img
+      src={meta.mark.src}
+      alt={meta.mark.alt}
+      class:list={['fyc-meta__mark', { 'fyc-logo--mono': meta.mark.mono }]}
+      loading="lazy"
+      decoding="async"
+    />
+  )}
+  <span class="fyc-meta__text">
+    {meta.parts.map((part, i) => (
+      <Fragment>
+        {i > 0 && <span class="fyc-meta__sep" aria-hidden="true">{' | '}</span>}
+        <span>{part}</span>
+      </Fragment>
+    ))}
+  </span>
+</Tag>

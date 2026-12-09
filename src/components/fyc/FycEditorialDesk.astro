@@ -1,16 +1,18 @@
 ---
 /**
- * II · The Editorial Desk (#111111)
- * Interactive reading spread inspired by /intel's central preview section,
- * expanded cleanly on HQ's charcoal surface:
- *   - Left rail (34%): numbered index tabs (01-05) in Regular display type
- *     with HQ red left active bar.
- *   - Right reader (66%): wide 16:9 still, awards metadata kicker, Bold
- *     display headline, two-column real opening paragraphs with champagne
- *     drop cap, topic tags, and HQ red full-article link.
+ * The Editorial Desk (#111111)
+ * Interactive reading spread inspired by /intel's central preview section:
+ *   - Left index (34%): one tab per written piece, studio logo and
+ *     FORMAT | DATE metadata (FYC-004/005), HQ red active bar.
+ *   - Right reader (66%): wide 16:9 still, metadata line, bold display
+ *     headline, two-column opening paragraphs, topic tags, HQ red link.
+ * The two columns are one height (FYC-006): the reader sets it and the index
+ * scrolls inside it when it has more tabs than fit.
  */
 import type { FycItem } from '../../lib/fyc.ts';
+import { fycMeta } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
+import FycMeta from './FycMeta.astro';
 
 interface Props {
   articles: FycItem[];
@@ -22,19 +24,19 @@ const lead = articles[0] ?? null;
 
 const serialized = articles.map((a, idx) => {
   const art = a.image ? getCardImageSources(a.image) : null;
-  const studio = (a.brandName || a.company?.label || a.outletLabel).toUpperCase();
   const author = (a.author || 'Andrew Baxter').toUpperCase();
   const paras = a.paragraphs?.length ? a.paragraphs : (a.deck ? [a.deck] : []);
   return {
     id: a.id,
     index: idx,
     companyKey: a.company?.key ?? 'other-independent',
-    meta: `${a.typeLabel}${a.dateLabel ? ` · ${a.dateLabel.toUpperCase()}` : ''} · ${studio} · BY ${author}`,
+    meta: fycMeta(a, { extra: [`BY ${author}`] }),
+    tabMeta: fycMeta(a),
     title: a.title,
     imgSrc: art?.src || '',
     imgSrcset: art?.srcset || '',
     paragraphs: paras,
-    tags: a.tags?.length ? a.tags : [studio],
+    tags: a.tags?.length ? a.tags : [a.brandName || a.company?.label || a.outletLabel],
     href: a.href,
     external: Boolean(a.external),
   };
@@ -51,37 +53,24 @@ const leadSerialized = serialized[0] ?? null;
   >
     <div class="container-page fyc-ed-wrap">
       <div class="fyc-ed-folio">
-        <h2 class="fyc-ed-folio__title" id="fyc-folio-desk">
-          <span class="fyc-ed-folio__num" aria-hidden="true">II</span>
-          <span>The Editorial Desk</span>
-        </h2>
-        <p class="fyc-ed-folio__sub" data-desk-count>
-          {String(articles.length).padStart(2, '0')} WRITTEN {articles.length === 1 ? 'DISPATCH' : 'DISPATCHES'} · SELECT TO READ
-        </p>
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-desk">The Editorial Desk</h2>
       </div>
 
       <div class="fyc-desk-layout">
         <div class="fyc-desk-index" role="tablist" aria-label="FYC written articles">
-          {articles.map((artItem, idx) => {
-            const studio = (artItem.brandName || artItem.company?.label || artItem.outletLabel).toUpperCase();
-            const isActive = idx === 0;
+          {serialized.map((tab) => {
+            const isActive = tab.index === 0;
             return (
               <button
                 type="button"
                 class:list={['fyc-desk-tab', { 'is-active': isActive }]}
                 role="tab"
                 aria-selected={isActive ? 'true' : 'false'}
-                data-desk-tab={idx}
-                data-fyc-company={artItem.company?.key ?? 'other-independent'}
+                data-desk-tab={tab.index}
+                data-fyc-company={tab.companyKey}
               >
-                <span class="fyc-desk-tab__top">
-                  <span class="fyc-desk-tab__num">{String(idx + 1).padStart(2, '0')}</span>
-                  <span class="fyc-desk-tab__state">
-                    {artItem.typeLabel}{artItem.dateLabel ? ` · ${artItem.dateLabel.toUpperCase()}` : ''}
-                  </span>
-                </span>
-                <span class="fyc-desk-tab__title">{artItem.title}</span>
-                <span class="fyc-desk-tab__studio">{studio}</span>
+                <FycMeta meta={tab.tabMeta} class="fyc-desk-tab__meta" tag="span" />
+                <span class="fyc-desk-tab__title">{tab.title}</span>
               </button>
             );
           })}
@@ -101,7 +90,7 @@ const leadSerialized = serialized[0] ?? null;
             />
           </div>
 
-          <p class="fyc-ed-kicker" id="fyc-desk-meta">{leadSerialized.meta}</p>
+          <FycMeta meta={leadSerialized.meta} id="fyc-desk-meta" />
           <h3 class="fyc-desk-reader__title" id="fyc-desk-title">{leadSerialized.title}</h3>
 
           <div class="fyc-desk-reader__body" id="fyc-desk-body">
@@ -135,10 +124,12 @@ const leadSerialized = serialized[0] ?? null;
 )}
 
 <script>
+  import { renderFycMeta, type FycMetaPayload } from '../../lib/fyc-stage';
+
   interface DeskPayload {
     index: number;
     companyKey: string;
-    meta: string;
+    meta: FycMetaPayload;
     title: string;
     imgSrc: string;
     imgSrcset: string;
@@ -191,7 +182,7 @@ const leadSerialized = serialized[0] ?? null;
           imgEl.hidden = true;
         }
       }
-      if (metaEl) metaEl.textContent = item.meta;
+      renderFycMeta(metaEl, item.meta);
       if (titleEl) titleEl.textContent = item.title;
       if (bodyEl) {
         bodyEl.replaceChildren();
@@ -243,12 +234,19 @@ const leadSerialized = serialized[0] ?? null;
     display: grid;
     grid-template-columns: 34% 1fr;
     gap: clamp(2rem, 4vw, 3.5rem);
-    align-items: start;
+    align-items: stretch;
   }
+  /* FYC-006: `contain: size` takes the index out of the row's sizing, so the
+     reader alone sets the height and the index stretches to it, scrolling
+     inside when there are more tabs than fit. No iframe lives here. */
   .fyc-desk-index {
     display: flex;
     flex-direction: column;
-    border-right: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    contain: size;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    border-right: 1px solid var(--fyc-rule);
     padding-right: clamp(1.25rem, 2.5vw, 2.25rem);
   }
   .fyc-desk-tab {
@@ -280,22 +278,11 @@ const leadSerialized = serialized[0] ?? null;
     outline: 2px solid var(--color-accent, #cc0000);
     outline-offset: -2px;
   }
-  .fyc-desk-tab__top {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.63rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
+  .fyc-desk-tab__meta.fyc-meta {
+    font-size: 0.64rem;
     color: var(--color-text-muted, #94908a);
   }
-  .fyc-desk-tab__num {
-    color: var(--fyc-champagne, #cbb58d);
-    font-variant-numeric: tabular-nums;
-  }
-  .fyc-desk-tab.is-active .fyc-desk-tab__state {
+  .fyc-desk-tab.is-active .fyc-desk-tab__meta.fyc-meta {
     color: var(--color-accent-text, #ef4444);
   }
   .fyc-desk-tab__title {
@@ -306,14 +293,6 @@ const leadSerialized = serialized[0] ?? null;
     line-height: 1.32;
     letter-spacing: 0.03em;
     color: #ffffff;
-  }
-  .fyc-desk-tab__studio {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.62rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--color-text-muted, #94908a);
   }
   .fyc-desk-reader {
     display: flex;
@@ -363,7 +342,7 @@ const leadSerialized = serialized[0] ?? null;
     line-height: 0.86;
     padding-right: 0.55rem;
     padding-top: 0.18rem;
-    color: var(--fyc-champagne, #cbb58d);
+    color: var(--color-accent-text, #ef4444);
   }
   .fyc-desk-reader__footer {
     display: flex;
@@ -372,7 +351,7 @@ const leadSerialized = serialized[0] ?? null;
     justify-content: space-between;
     gap: 1rem;
     padding-top: 1rem;
-    border-top: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    border-top: 1px solid var(--fyc-rule);
   }
   .fyc-desk-tags {
     display: flex;
@@ -395,8 +374,10 @@ const leadSerialized = serialized[0] ?? null;
       grid-template-columns: 1fr;
     }
     .fyc-desk-index {
+      contain: none;
       flex-direction: row;
       overflow-x: auto;
+      overflow-y: visible;
       border-right: 0;
       padding-right: 0;
       padding-bottom: 0.5rem;

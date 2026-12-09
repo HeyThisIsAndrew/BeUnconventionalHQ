@@ -73,10 +73,21 @@ const realItems = collectSeasonCoverage(season, {
   allowMock: showMock,
 });
 
-const isMockFeed = showMock && realItems.length === 0 && (season.mockCoverage?.length ?? 0) > 0;
-const displayItems = isMockFeed
-  ? sortNewestFirst(resolveMockCoverage(season, { articles, videos: longFormVideos, companies, allowMock: showMock }))
-  : sortNewestFirst(realItems);
+/*
+  FYC-017: real tagged coverage and preview mock coverage are MERGED, never
+  either/or. The old rule showed mock items only while zero real items
+  existed, so the first real tagged piece (a Wicked: For Good review, say)
+  would have wiped the other eight from the preview. Production never sees
+  mock items (isMockEnabled). Duplicates collapse on the piece's own link.
+*/
+const mockItems = showMock
+  ? resolveMockCoverage(season, { articles, videos: longFormVideos, companies, allowMock: showMock })
+  : [];
+const seenLinks = new Set(realItems.map((i) => i.href));
+const displayItems = sortNewestFirst([
+  ...realItems,
+  ...mockItems.filter((i) => !seenLinks.has(i.href)),
+]);
 
 const edition = buildEditorialEdition(displayItems, season);
 const companyCounts = countByCompany(displayItems, companies);
@@ -199,7 +210,7 @@ const description = fitDescription(
                 data-fyc-label={company.label}
                 data-fyc-count={count}
                 aria-pressed="false"
-                title={isEmpty ? `${company.label} — coming soon` : company.label}
+                title={isEmpty ? `${company.label}: coverage coming soon` : company.label}
                 aria-description={isEmpty ? 'Coverage coming soon' : undefined}
               >
                 <span class="fyc-outlet__visual">
@@ -256,7 +267,6 @@ const description = fitDescription(
             still={edition.coverStill}
             pullExcerpt={edition.coverPullExcerpt}
             companions={edition.coverCompanions}
-            awardName={awardName}
           />
         )}
 
@@ -276,6 +286,7 @@ const description = fitDescription(
           items={edition.seasonArchive}
           independentCount={independentCount}
           comingSoonOutlets={comingSoonOutlets}
+          screeningIds={edition.screeningRoom.map((i) => i.id)}
         />
       </div>
     </section>
@@ -325,8 +336,6 @@ const description = fitDescription(
     const srItems = [...root.querySelectorAll<HTMLButtonElement>('[data-sr-item]')];
     const behindSection = root.querySelector<HTMLElement>('[data-fyc-section="behind"]');
     const behindItems = [...root.querySelectorAll<HTMLElement>('[data-fyc-behind-item]')];
-    const behindSubgrid = root.querySelector<HTMLElement>('.fyc-behind-subgrid');
-    const behindLead = root.querySelector<HTMLElement>('.fyc-behind-lead');
     const collectionSection = root.querySelector<HTMLElement>('[data-fyc-section="collection"]');
     const dossiers = [...root.querySelectorAll<HTMLElement>('[data-fyc-dossier]')];
     const archiveSection = root.querySelector<HTMLElement>('[data-fyc-section="archive"]');
@@ -390,18 +399,28 @@ const description = fitDescription(
         }
       }
 
+      /* Behind the Film and the Film Collection each keep a STAGE showing one
+         piece; told the filter changed, they put a matching piece on it. */
       if (behindSection) {
         const visibleBehind = filterGroup(behindItems, key);
         behindSection.hidden = visibleBehind.length === 0;
-        if (behindLead && behindSubgrid) {
-          const subVisible = [...behindSubgrid.querySelectorAll<HTMLElement>('[data-fyc-behind-item]')].some((el) => !el.hidden);
-          behindSubgrid.hidden = !subVisible;
+        if (visibleBehind.length > 0) {
+          const activeCard = behindSection.querySelector<HTMLElement>('[data-behind-card].is-active');
+          const activeVisible = Boolean(activeCard && !activeCard.closest<HTMLElement>('[data-fyc-behind-item]')?.hidden);
+          if (!activeVisible || key === null) {
+            const firstIdx = Number(visibleBehind[0].querySelector<HTMLElement>('[data-behind-card]')?.dataset.behindCard);
+            if (!Number.isNaN(firstIdx)) {
+              behindSection.dispatchEvent(new CustomEvent('fyc:behind-select', { detail: { index: firstIdx } }));
+            }
+          }
         }
+        behindSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
       }
 
       if (collectionSection) {
         const visibleDossiers = filterGroup(dossiers, key);
         collectionSection.hidden = visibleDossiers.length === 0;
+        collectionSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
       }
 
       if (archiveSection) {
@@ -482,9 +501,10 @@ const description = fitDescription(
     --color-archive: #0e0e10;
     --color-text-editorial: #d8d5ce;
     --color-text-muted: #94908a;
-    --fyc-champagne: #cbb58d;
-    --fyc-champagne-soft: rgba(203, 181, 141, 0.78);
-    --fyc-champagne-rule: rgba(203, 181, 141, 0.24);
+    /* No gold anywhere on the edition: hairlines and labels are neutral,
+       and red stays the only accent (HQ tokens, theme-red.css). */
+    --fyc-rule: rgba(255, 255, 255, 0.12);
+    --fyc-label: rgba(255, 255, 255, 0.7);
     background: var(--color-black, #0a0a0a);
     color: var(--color-white, #f0f0f0);
   }
@@ -496,7 +516,7 @@ const description = fitDescription(
   }
   .fyc-page .fyc-ed-section {
     padding: clamp(3.5rem, 5.8vw, 5.5rem) 0;
-    border-bottom: 1px solid var(--fyc-champagne-rule);
+    border-bottom: 1px solid var(--fyc-rule);
   }
   .fyc-page .fyc-ed-section[hidden],
   .fyc-page .fyc-edition-body[hidden] {
@@ -518,7 +538,7 @@ const description = fitDescription(
     gap: 0.5rem 2rem;
     padding-bottom: 1rem;
     margin-bottom: clamp(1.85rem, 3.2vw, 2.75rem);
-    border-bottom: 1px solid var(--fyc-champagne-rule);
+    border-bottom: 1px solid var(--fyc-rule);
   }
   .fyc-page .fyc-ed-folio__title {
     margin: 0;
@@ -533,12 +553,6 @@ const description = fitDescription(
     line-height: 1.2;
     color: #ffffff;
   }
-  .fyc-page .fyc-ed-folio__num {
-    font-family: var(--font-fyc-display);
-    font-weight: 400;
-    font-style: normal;
-    color: var(--fyc-champagne);
-  }
   .fyc-page .fyc-ed-folio__sub {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
@@ -546,7 +560,7 @@ const description = fitDescription(
     font-weight: 600;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: var(--fyc-champagne-soft);
+    color: var(--fyc-label);
   }
 
   .fyc-page .fyc-ed-kicker {
@@ -556,7 +570,7 @@ const description = fitDescription(
     font-weight: 700;
     letter-spacing: 0.2em;
     text-transform: uppercase;
-    color: var(--fyc-champagne);
+    color: var(--fyc-label);
   }
   .fyc-page .fyc-ed-action-cue {
     font-family: var(--font-body, 'Inter', sans-serif);
@@ -595,6 +609,125 @@ const description = fitDescription(
   .fyc-page .fyc-ed-cta:focus-visible {
     outline: 2px solid #ffffff;
     outline-offset: 2px;
+  }
+
+  /* ── Metadata line (FYC-004): the "The HQ Is Watching" card treatment,
+     FORMAT | DATE with pipe separators, led by the studio logo (FYC-005). ── */
+  .fyc-page .fyc-meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .fyc-page .fyc-meta__text {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+  }
+  .fyc-page .fyc-meta__mark {
+    display: block;
+    height: 16px;
+    width: auto;
+    max-width: 92px;
+    object-fit: contain;
+    object-position: left center;
+    opacity: 0.92;
+  }
+  .fyc-page .fyc-logo--mono {
+    filter: brightness(0) invert(1);
+  }
+
+  /* ── In-place player stage (src/lib/fyc-stage.ts). HARD RULE 3: never
+     clip a stage or anything above it; the iframe is created inside. ── */
+  .fyc-page .fyc-stage {
+    position: relative;
+    background: #000000;
+  }
+  .fyc-page .fyc-stage-iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    z-index: 3;
+    background: #000000;
+    color-scheme: dark;
+  }
+  .fyc-page .fyc-stage-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    width: 60px;
+    height: 60px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(153, 0, 0, 0.88);
+    border: 1px solid var(--color-accent, #cc0000);
+    border-radius: 0;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .fyc-page .fyc-stage-play[hidden],
+  .fyc-page .fyc-stage.is-playing .fyc-stage-play {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-page .fyc-stage-play:hover {
+      background: var(--color-accent, #cc0000);
+      border-color: #ffffff;
+    }
+  }
+  .fyc-page .fyc-stage-play:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+  .fyc-page .fyc-stage-watch {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-decoration: none;
+  }
+  .fyc-page .fyc-stage-watch[hidden] {
+    display: none;
+  }
+  .fyc-page .fyc-stage-watch:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-page .fyc-stage-watch:hover {
+      color: var(--color-accent-text, #ef4444);
+    }
+  }
+  .fyc-page .fyc-stage-note {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .fyc-page .fyc-stage-note[hidden] {
+    display: none;
   }
 </style>
 
@@ -717,7 +850,7 @@ const description = fitDescription(
     max-width: 100%;
   }
   .fyc-hero-h1 :global(.fyc-monogram-subline) {
-    color: var(--fyc-champagne, #cbb58d);
+    color: var(--fyc-label);
   }
   .fyc-season-note {
     margin: 0;
@@ -766,7 +899,7 @@ const description = fitDescription(
     font-weight: 700;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--fyc-champagne-soft, rgba(203, 181, 141, 0.78));
+    color: var(--fyc-label);
   }
   .fyc-hero-billing__item dd {
     margin: 0;
@@ -979,7 +1112,7 @@ const description = fitDescription(
   .fyc-empty-row {
     width: 100%;
     background: #111111;
-    border-bottom: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    border-bottom: 1px solid var(--fyc-rule);
   }
   .fyc-active-clear[hidden],
   .fyc-empty-row[hidden] {
@@ -1083,7 +1216,7 @@ const description = fitDescription(
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: var(--fyc-champagne, #cbb58d);
+    color: var(--fyc-label);
   }
   .fyc-bridge__btn {
     display: inline-flex;

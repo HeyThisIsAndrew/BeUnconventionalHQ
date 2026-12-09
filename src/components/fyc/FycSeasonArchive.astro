@@ -1,10 +1,12 @@
 ---
 /**
- * VI · The Season Archive (#0E0E10 Deep Charcoal)
+ * The Season Archive (#0E0E10 Deep Charcoal). Approved layout.
  * Compact, accessible zero-thumbnail chronological index of all published FYC
- * coverage (newest first). Videos open the site lightbox via #video-modal;
- * articles navigate directly. Includes the Other / Independent bucket toggle
- * and upcoming zero-count outlets strip.
+ * coverage (newest first). Articles navigate directly. A video row plays in
+ * place in the Screening Room: it scrolls there, selects that reel and
+ * starts it (`fyc:screening-select` with `play: true`). No lightbox: the
+ * #video-modal overlay is not used anywhere on /fyc (FYC-010). Includes the
+ * Other / Independent bucket toggle and the upcoming zero-count outlets strip.
  */
 import type { FycCompany, FycItem } from '../../lib/fyc.ts';
 import { formatShortYmd } from '../../lib/fyc.ts';
@@ -13,9 +15,11 @@ interface Props {
   items: FycItem[];
   independentCount: number;
   comingSoonOutlets: FycCompany[];
+  /** The Screening Room's program, in order, by item id. */
+  screeningIds: string[];
 }
 
-const { items, independentCount, comingSoonOutlets } = Astro.props;
+const { items, independentCount, comingSoonOutlets, screeningIds } = Astro.props;
 ---
 {items.length > 0 && (
   <section
@@ -26,23 +30,18 @@ const { items, independentCount, comingSoonOutlets } = Astro.props;
   >
     <div class="container-page fyc-ed-wrap">
       <div class="fyc-ed-folio">
-        <h2 class="fyc-ed-folio__title" id="fyc-folio-archive">
-          <span class="fyc-ed-folio__num" aria-hidden="true">VI</span>
-          <span>The Season Archive</span>
-        </h2>
-        <p class="fyc-ed-folio__sub">
-          CHRONOLOGICAL INDEX · {String(items.length).padStart(2, '0')} PUBLISHED {items.length === 1 ? 'PIECE' : 'PIECES'} · NEWEST FIRST
-        </p>
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-archive">The Season Archive</h2>
       </div>
 
       <div class="fyc-archive-ledger" role="list">
         {items.map((item) => {
-          const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
+          const reel = item.kind === 'video' && item.youtubeId ? screeningIds.indexOf(item.id) : -1;
+          const isVideo = reel >= 0;
           const dateShort = item.ymd ? formatShortYmd(item.ymd) : item.dateLabel.toUpperCase();
           const studio = (item.brandName || item.company?.label || item.outletLabel).toUpperCase();
           const formatStr = isVideo
-            ? `${item.typeLabel}${item.durationLabel ? ` · ${item.durationLabel}` : ''}`
-            : `ARTICLE · ${item.typeLabel}`;
+            ? [item.typeLabel, item.durationLabel].filter(Boolean).join('\u00a0|\u00a0')
+            : `ARTICLE\u00a0|\u00a0${item.typeLabel}`;
           const rowProps = {
             class: 'fyc-archive-row',
             role: 'listitem' as const,
@@ -53,8 +52,8 @@ const { items, independentCount, comingSoonOutlets } = Astro.props;
             <button
               type="button"
               {...rowProps}
-              data-action="open-video"
-              data-video-id={item.youtubeId}
+              data-archive-screen={reel}
+              aria-label={`Play in the Screening Room: ${item.title}`}
             >
               <span class="fyc-archive-row__date">{dateShort}</span>
               <span class="fyc-archive-row__title">{item.title}</span>
@@ -107,10 +106,29 @@ const { items, independentCount, comingSoonOutlets } = Astro.props;
   </section>
 )}
 
+<script>
+  function bindFycArchive() {
+    const section = document.querySelector<HTMLElement>('[data-fyc-section="archive"]');
+    if (!section || section.dataset.archiveInit === '1') return;
+    section.dataset.archiveInit = '1';
+    section.addEventListener('click', (ev) => {
+      const row = (ev.target as HTMLElement).closest<HTMLElement>('[data-archive-screen]');
+      if (!row) return;
+      const index = Number(row.dataset.archiveScreen);
+      const room = document.querySelector<HTMLElement>('[data-fyc-section="screening"]');
+      if (!room || Number.isNaN(index)) return;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      room.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+      room.dispatchEvent(new CustomEvent('fyc:screening-select', { detail: { index, play: true } }));
+    });
+  }
+  document.addEventListener('astro:page-load', bindFycArchive);
+</script>
+
 <style>
   .fyc-archive-ledger {
     width: 100%;
-    border-top: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    border-top: 1px solid var(--fyc-rule);
   }
   .fyc-archive-row {
     appearance: none;
@@ -156,7 +174,7 @@ const { items, independentCount, comingSoonOutlets } = Astro.props;
     font-variant-numeric: tabular-nums;
   }
   .fyc-archive-row__date {
-    color: var(--fyc-champagne, #cbb58d);
+    color: var(--fyc-label);
   }
   .fyc-archive-row__title {
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
@@ -211,7 +229,7 @@ const { items, independentCount, comingSoonOutlets } = Astro.props;
     gap: 0.5rem 1rem;
   }
   .fyc-coming-soon__label {
-    color: var(--fyc-champagne, #cbb58d);
+    color: var(--fyc-label);
     font-weight: 700;
     flex-shrink: 0;
   }
