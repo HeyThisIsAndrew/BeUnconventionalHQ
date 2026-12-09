@@ -70,6 +70,21 @@ export function validateFeed(feed) {
   return feed.items;
 }
 
+/**
+ * Re-queue one story on the platforms that are live NOW (owner, 2026-12:
+ * switching a platform on should not leave the story that was just previewed
+ * there unposted). Only results that never reached the platform are cleared:
+ * a preview, a draft, a block, a missing key. Anything posted, failed or of
+ * unknown outcome is kept, so this can never post a story twice.
+ */
+export const REQUEUE_STATUSES = new Set(['previewed', 'drafted', 'blocked', 'not-configured']);
+export function requeueForLive(record, live) {
+  const platforms = { ...(record.platforms ?? {}) };
+  for (const platform of live) if (REQUEUE_STATUSES.has(platforms[platform]?.status)) delete platforms[platform];
+  const { skipped, seeded, ...rest } = record;
+  return { ...rest, planned: [...new Set([...plannedFor(record), ...live])], platforms };
+}
+
 const retryable = (result) => result?.status === 'failed' && (result.attempts ?? 0) < MAX_ATTEMPTS;
 const settled = (result) => result && !retryable(result) && result.status !== 'in-flight';
 
@@ -102,10 +117,12 @@ function overlay(store) {
  *   blueskySession  (env, fetch) => session; one per run (platforms.mjs)
  *   now         () => ms
  *   inspect     true: save nothing, post nothing, return the report
+ *   repost      a story's guid: re-queue it on the platforms now live (see
+ *               requeueForLive); never re-posts what already went up
  * }
  */
 export async function runBlast(deps) {
-  const { env, templates, fetchFeed, publishers, fetchImpl, getImage, threadsToken, inspect = false } = deps;
+  const { env, templates, fetchFeed, publishers, fetchImpl, getImage, threadsToken, inspect = false, repost = null } = deps;
   const now = deps.now ?? Date.now;
   const store = inspect ? overlay(deps.store) : deps.store;
   const doc = validateTemplates(templates);
@@ -119,6 +136,13 @@ export async function runBlast(deps) {
     }
     await store.put('seeded', { at: now(), count: items.length });
     return { action: 'seeded', count: items.length, entries: [] };
+  }
+
+  if (repost) {
+    const item = items.find((i) => i.guid === repost);
+    if (!item) throw new Error(`repost: ${repost} is not in dispatch.json`);
+    const record = await store.get(itemKey(item.guid));
+    if (record) await store.put(itemKey(item.guid), requeueForLive(record, livePlatforms(env)));
   }
 
   const live = inspect ? new Set() : livePlatforms(env);
