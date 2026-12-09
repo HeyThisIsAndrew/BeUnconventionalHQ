@@ -53,7 +53,10 @@ export default {
     let options;
     try { options = JSON.parse(body || '{}'); } catch { return new Response('Invalid JSON', { status: 400 }); }
     return stub(env).fetch(new Request('https://social-blast.internal/run', {
-      method: 'POST', body: JSON.stringify({ inspect: options.inspect === true, source: 'trigger' }),
+      method: 'POST', body: JSON.stringify({
+        inspect: options.inspect === true, source: 'trigger',
+        ...(typeof options.repost === 'string' && /^https:\/\//.test(options.repost) ? { repost: options.repost } : {}),
+      }),
     }));
   },
 
@@ -87,7 +90,7 @@ export class BlastState {
     return Response.json(await run);
   }
 
-  async run({ inspect = false, refreshThreads = false } = {}) {
+  async run({ inspect = false, refreshThreads = false, repost = null } = {}) {
     const env = this.env;
     const store = this.state.storage;
     // Local test mode without a Resend key prints the report instead.
@@ -97,7 +100,7 @@ export class BlastState {
     try {
       if (refreshThreads && !inspect) await this.refreshThreads(send);
       const result = await runAndReport({
-        store, env, templates, send, inspect,
+        store, env, templates, send, inspect, repost,
         publishers: PUBLISHERS,
         fetchImpl: (url, init) => fetch(url, init),
         fetchFeed: async () => {

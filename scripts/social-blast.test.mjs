@@ -23,7 +23,7 @@ import {
   PLATFORM_LIMITS, ALL_PLATFORMS, trackedLink, titleHashtag, withHashtag, HASHTAG_PLATFORMS,
   LIVE_PLATFORMS, DRAFT_PLATFORMS, PARKED_PLATFORMS, SAME_TEXT_AS, sharedVariant, threadsTopic,
 } from '../social-blast-worker/copy-engine.mjs';
-import { runBlast, runAndReport, validateFeed, livePlatforms, MAX_ATTEMPTS } from '../social-blast-worker/blast.mjs';
+import { runBlast, runAndReport, validateFeed, livePlatforms, MAX_ATTEMPTS, requeueForLive } from '../social-blast-worker/blast.mjs';
 import { blueskyFacets, postBluesky, postThreads, postFacebook, postInstagram, postBuffer, postX, postSubstack, postLinkedin, postTiktok, PostError, scrub, instagramPicture } from '../social-blast-worker/platforms.mjs';
 import { buildReport } from '../social-blast-worker/report.mjs';
 
@@ -678,14 +678,16 @@ test('LinkedIn via Buffer: a text post on its own channel, link in the text, no 
   assert.equal(input.metadata, undefined);
 });
 
-test('LinkedIn is off until the owner names it: a draft, never a post', async () => {
+test('a platform is off until the owner names it: a draft, never a post', async () => {
   const store = await seededStore();
   const { calls, publishers } = fakePublishers();
   const result = await runBlast(deps({ store, items: [item()], env: { ...SECRETS, LIVE_PLATFORMS: 'bluesky' }, templates: approved(), publishers }));
   assert.deepEqual(calls.map((c) => c.platform), ['bluesky']);
   assert.equal(result.entries[0].results.linkedin.status, 'drafted');
   const wrangler = readFileSync(new URL('../social-blast-worker/wrangler.jsonc', import.meta.url), 'utf8');
-  assert.match(wrangler, /"LIVE_PLATFORMS": "bluesky",/, 'only the owner switches platforms on');
+  /* The live list is pinned to the owner's last decision, so a change has to
+     come with its test: 2026-12-09, the owner switched every platform on. */
+  assert.match(wrangler, /"LIVE_PLATFORMS": "bluesky,threads,facebook,instagram,x,substack,linkedin",/, 'only the owner switches platforms on');
 });
 
 test('LinkedIn posts the Facebook text, word for word, with its own link (no templates of its own)', async () => {
@@ -792,4 +794,39 @@ test('report: a card platform shows the link it attaches, and Threads shows its 
   assert.match(report.html, /Link card \(attached, not in the text\): <a href="https:\/\/beunconventionalhq\.com\/intel\/a-story\?utm_source=bluesky/);
   assert.match(report.html, /Threads topic: <strong>Dune<\/strong>/);
   assert.match(report.text, /Link card: https:\/\/beunconventionalhq\.com\/intel\/a-story\?utm_source=facebook/);
+});
+
+test('repost: a previewed story is posted on the platforms switched on since, and nothing posted goes up twice', async () => {
+  const store = await seededStore();
+  const story = item();
+  const first = fakePublishers();
+  await runBlast(deps({ store, items: [story], env: { ...SECRETS, LIVE_PLATFORMS: 'bluesky' }, templates: approved(), publishers: first.publishers }));
+  assert.deepEqual(first.calls.map((c) => c.platform), ['bluesky']);
+
+  // Switched on: a plain run leaves the story alone, it already ran.
+  const env = { ...SECRETS, LIVE_PLATFORMS: 'bluesky,threads,facebook,instagram' };
+  const quiet = fakePublishers();
+  await runBlast(deps({ store, items: [story], env, templates: approved(), publishers: quiet.publishers }));
+  assert.deepEqual(quiet.calls, []);
+
+  const again = fakePublishers();
+  await runBlast({ ...deps({ store, items: [story], env, templates: approved(), publishers: again.publishers }), repost: story.guid });
+  assert.deepEqual(again.calls.map((c) => c.platform).sort(), ['facebook', 'instagram', 'threads'], 'never Bluesky again');
+
+  const once = fakePublishers();
+  await runBlast({ ...deps({ store, items: [story], env, templates: approved(), publishers: once.publishers }), repost: story.guid });
+  assert.deepEqual(once.calls, [], 'a second repost posts nothing');
+
+  await assert.rejects(runBlast({ ...deps({ store, items: [story], env, templates: approved(), publishers: once.publishers }), repost: 'https://x.test/nope' }), /not in dispatch\.json/);
+});
+
+test('requeueForLive keeps posted, failed and unknown results, clears only what never reached the platform', () => {
+  const record = { guid: 'g', skipped: 'old', planned: ['bluesky', 'threads'], platforms: {
+    bluesky: { status: 'posted' }, threads: { status: 'previewed' }, x: { status: 'drafted' },
+    facebook: { status: 'unknown' }, instagram: { status: 'failed', attempts: 3 },
+  } };
+  const out = requeueForLive(record, new Set(['bluesky', 'threads', 'x', 'facebook', 'instagram']));
+  assert.deepEqual(Object.keys(out.platforms).sort(), ['bluesky', 'facebook', 'instagram']);
+  assert.equal(out.skipped, undefined);
+  assert.ok(['threads', 'x', 'facebook', 'instagram'].every((p) => out.planned.includes(p)));
 });

@@ -11,13 +11,17 @@ Issues #281 (copy engine), #282 (live platforms), #284 (draft queue), #286
 **It ships in dry run.** Nothing posts anywhere until you name a platform in
 `LIVE_PLATFORMS` AND approve the templates it is allowed to use.
 
-**Status (2026-11-07): Bluesky is live** (`LIVE_PLATFORMS: "bluesky"`, the
-owner's call). Threads, Facebook and Instagram are still previews; X,
-Substack Notes and YouTube Community are drafts in the report email.
-Instagram and Buffer (X, Substack Notes) are built and waiting for their keys
-(2026-11-07, see Setup). To switch Bluesky off, set
-`LIVE_PLATFORMS` back to `""` in `social-blast-worker/wrangler.jsonc` and
-merge.
+**Status (2026-12-09): everything is live** (the owner's call):
+`LIVE_PLATFORMS: "bluesky,threads,facebook,instagram,x,substack,linkedin"`.
+YouTube Community has no posting API and stays a draft in the report email;
+TikTok is parked. To switch a platform off, remove it from `LIVE_PLATFORMS`
+in `social-blast-worker/wrangler.jsonc` and merge.
+
+**Re-posting a story on platforms switched on after it ran**:
+`node --env-file=.env scripts/trigger-social-blast.mjs --repost <story link>`
+(the link is its `guid` in /dispatch.json). It clears only results that never
+reached a platform (preview, draft, blocked, missing key) on the platforms
+live now, so a story already posted somewhere is never posted there twice.
 
 ## How it works
 
