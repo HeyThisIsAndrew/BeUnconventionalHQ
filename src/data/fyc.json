@@ -16,6 +16,7 @@
       "isActive": true,
       "heroMark": "FYC/26",
       "credentialBadge": "OSCARS 2026",
+      "coverStoryId": "mock-disney-hexed",
       "heroDeck": "For Your Consideration is how studios campaign for Academy votes, with screenings, Q&As, and screeners. This is HQ's reviews, analysis, and video coverage of the films in that race for the 99th Academy Awards.",
       "eventHref": "/events/oscars-2027",
       "intro": "For Your Consideration is how studios campaign for Academy votes, with screenings, Q&As, and screeners. This is HQ's reviews, analysis, and video coverage of the films in that race for the 99th Academy Awards.",
@@ -25,6 +26,8 @@
           "id": "mock-disney-hexed",
           "companyKey": "disney",
           "outletLabel": "WALT DISNEY STUDIOS",
+          "filmKey": "hexed",
+          "filmTitle": "Hexed",
           "format": "REVIEW",
           "articleSlug": "hexed-how-walt-disney-animation-studios",
           "titleOverride": "Hexed: How Walt Disney Animation Studios Broke Its Own Mold",
@@ -34,6 +37,8 @@
           "id": "mock-warner-dune",
           "companyKey": "warner-bros",
           "outletLabel": "WARNER BROS PICTURES",
+          "filmKey": "dune-part-three",
+          "filmTitle": "Dune: Part Three",
           "format": "NEWS",
           "articleSlug": "dune-part-three-the-architecture",
           "titleOverride": "Dune: Part Three, The Architecture of Viral Theater Marketing",
@@ -45,6 +50,8 @@
           "outletLabel": "KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT",
           "brandLogo": "/logos/fyc/ketchup-entertainment.png",
           "brandName": "Ketchup Entertainment",
+          "filmKey": "coyote-vs-acme",
+          "filmTitle": "Coyote vs. Acme",
           "format": "REVIEW",
           "articleSlug": "coyote-vs-acme-looking-back-was-it",
           "titleOverride": "Coyote vs. Acme, Looking Back Was It Worth The Drama?",
@@ -54,6 +61,8 @@
           "id": "mock-netflix-last-house",
           "companyKey": "netflix",
           "outletLabel": "NETFLIX",
+          "filmKey": "the-last-house",
+          "filmTitle": "The Last House",
           "format": "REVIEW",
           "articleSlug": "the-viral-billboard-worked-why-netflixs"
         },
@@ -61,6 +70,8 @@
           "id": "mock-sony-resident-evil",
           "companyKey": "sony",
           "outletLabel": "SONY PICTURES",
+          "filmKey": "resident-evil",
+          "filmTitle": "Resident Evil",
           "format": "REVIEW",
           "articleSlug": "how-resident-evil-makes-being-in"
         },
@@ -68,6 +79,8 @@
           "id": "mock-disney-hexed-video",
           "companyKey": "disney",
           "outletLabel": "WALT DISNEY STUDIOS",
+          "filmKey": "hexed",
+          "filmTitle": "Hexed",
           "format": "VIDEO REVIEW",
           "youtubeId": "oY2cOYPjzmw"
         },
@@ -75,6 +88,8 @@
           "id": "mock-disney-hexed-qa",
           "companyKey": "disney",
           "outletLabel": "WALT DISNEY STUDIOS",
+          "filmKey": "hexed",
+          "filmTitle": "Hexed",
           "format": "Q&A",
           "youtubeId": "hKdEutqFLT0"
         },
@@ -82,6 +97,8 @@
           "id": "mock-sony-resident-evil-video",
           "companyKey": "sony",
           "outletLabel": "SONY PICTURES",
+          "filmKey": "resident-evil",
+          "filmTitle": "Resident Evil",
           "format": "VIDEO",
           "youtubeId": "ckRQzrWBYVs"
         },
@@ -91,6 +108,8 @@
           "outletLabel": "KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT",
           "brandLogo": "/logos/fyc/ketchup-entertainment.png",
           "brandName": "Ketchup Entertainment",
+          "filmKey": "coyote-vs-acme",
+          "filmTitle": "Coyote vs. Acme",
           "format": "VIDEO REVIEW",
           "youtubeId": "geyEkOlupA0"
         }

@@ -1,0 +1,326 @@
+---
+/**
+ * IV · Behind the Film (#111111)
+ * Photojournalism layout for original reporting, filmmaker Q&As, studio
+ * screenings, panels, and exhibition analysis. Distinct asymmetric spread
+ * paired with a hairline-divided two-column dispatch row below.
+ */
+import type { FycItem } from '../../lib/fyc.ts';
+import { getCardImageSources } from '../../lib/card-images.ts';
+
+interface Props {
+  lead: FycItem | null;
+  leadStill: string;
+  dispatches: Array<{ item: FycItem; still: string }>;
+}
+
+const { lead, leadStill, dispatches } = Astro.props;
+const LEAD_SIZES = '(max-width: 899px) 100vw, 720px';
+const SUB_SIZES = '(max-width: 899px) 100vw, 240px';
+
+const leadArt = leadStill ? getCardImageSources(leadStill) : null;
+const leadStudio = lead ? (lead.brandName || lead.company?.label || lead.outletLabel).toUpperCase() : '';
+const leadIsVideo = Boolean(lead && lead.kind === 'video' && lead.youtubeId);
+const leadDeck = lead ? (lead.paragraphs?.[0] || lead.deck || '') : '';
+const hasAny = Boolean(lead || dispatches.length > 0);
+---
+{hasAny && (
+  <section
+    class="fyc-ed-section fyc-ed-section--surface fyc-behind-section"
+    id="behind-the-film"
+    data-fyc-section="behind"
+    aria-labelledby="fyc-folio-behind"
+  >
+    <div class="container-page fyc-ed-wrap">
+      <div class="fyc-ed-folio">
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-behind">
+          <span class="fyc-ed-folio__num" aria-hidden="true">IV</span>
+          <span>Behind the Film</span>
+        </h2>
+        <p class="fyc-ed-folio__sub">ORIGINAL REPORTING · STUDIO VISITS · FILMMAKER Q&amp;AS</p>
+      </div>
+
+      {lead && (
+        <div
+          class="fyc-behind-lead"
+          data-fyc-behind-item
+          data-fyc-company={lead.company?.key ?? 'other-independent'}
+        >
+          <figure class="fyc-behind-lead__photo">
+            {leadArt ? (
+              <img
+                src={leadArt.src}
+                srcset={leadArt.srcset || undefined}
+                sizes={leadArt.srcset ? LEAD_SIZES : undefined}
+                alt={lead.title}
+                loading="lazy"
+                decoding="async"
+              />
+            ) : (
+              <div class="fyc-behind-photo--empty" aria-hidden="true"></div>
+            )}
+            <figcaption class="fyc-behind-lead__cutline">
+              {leadStudio} · {lead.typeLabel}{lead.durationLabel ? ` · ${lead.durationLabel}` : ''}
+            </figcaption>
+          </figure>
+
+          <div class="fyc-behind-lead__copy">
+            <p class="fyc-ed-kicker">
+              FIELD DISPATCH &amp; {lead.typeLabel} · {leadStudio}{lead.dateLabel ? ` · ${lead.dateLabel.toUpperCase()}` : ''}
+            </p>
+            <h3 class="fyc-behind-lead__title">{lead.title}</h3>
+            {leadDeck && <p class="fyc-behind-lead__deck">{leadDeck}</p>}
+
+            {leadIsVideo ? (
+              <button
+                type="button"
+                class="fyc-ed-cta"
+                data-action="open-video"
+                data-video-id={lead.youtubeId}
+              >
+                <span>Watch {lead.typeLabel}</span>
+                <span aria-hidden="true">▶</span>
+              </button>
+            ) : (
+              <a
+                href={lead.href}
+                class="fyc-ed-cta"
+                {...(lead.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              >
+                <span>Read Dispatch</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
+      {dispatches.length > 0 && (
+        <div class="fyc-behind-subgrid">
+          {dispatches.map(({ item, still }) => {
+            const art = still ? getCardImageSources(still) : null;
+            const studio = (item.brandName || item.company?.label || item.outletLabel).toUpperCase();
+            const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
+            const isPanel = /panel|grove/i.test((item.tags ?? []).join(' ') + ' ' + (item.paragraphs?.[1] ?? ''));
+            const kickerKind = isPanel ? 'PANEL & SCREENING' : item.typeLabel === 'NEWS' ? 'EXHIBITION REPORT' : item.typeLabel;
+            const excerpt = isPanel
+              ? (item.paragraphs?.[1] || item.deck || '')
+              : (item.paragraphs?.[0] || item.deck || '');
+            return (
+              <article
+                class="fyc-behind-dispatch"
+                data-fyc-behind-item
+                data-fyc-company={item.company?.key ?? 'other-independent'}
+              >
+                <div class="fyc-behind-dispatch__photo">
+                  {art && (
+                    <img
+                      src={art.src}
+                      srcset={art.srcset || undefined}
+                      sizes={art.srcset ? SUB_SIZES : undefined}
+                      alt={item.title}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                </div>
+                <div class="fyc-behind-dispatch__copy">
+                  <p class="fyc-ed-kicker">
+                    {kickerKind} · {studio}{item.dateLabel ? ` · ${item.dateLabel.toUpperCase()}` : ''}
+                  </p>
+                  <h4 class="fyc-behind-dispatch__title">{item.title}</h4>
+                  {excerpt && <p class="fyc-behind-dispatch__excerpt">{excerpt}</p>}
+                  {isVideo ? (
+                    <button
+                      type="button"
+                      class="fyc-behind-dispatch__link"
+                      data-action="open-video"
+                      data-video-id={item.youtubeId}
+                    >
+                      <span>Watch {item.typeLabel}</span>
+                      <span aria-hidden="true"> ▶</span>
+                    </button>
+                  ) : (
+                    <a
+                      href={item.href}
+                      class="fyc-behind-dispatch__link"
+                      {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    >
+                      <span>Read Dispatch</span>
+                      <span aria-hidden="true"> →</span>
+                    </a>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  </section>
+)}
+
+<style>
+  .fyc-behind-lead {
+    display: grid;
+    grid-template-columns: 56% 1fr;
+    gap: clamp(1.75rem, 3.5vw, 3.25rem);
+    align-items: center;
+    padding-bottom: clamp(2rem, 3.5vw, 3rem);
+    border-bottom: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+  }
+  .fyc-behind-lead[hidden],
+  .fyc-behind-dispatch[hidden] {
+    display: none;
+  }
+  .fyc-behind-lead__photo {
+    margin: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    background: #070707;
+  }
+  .fyc-behind-lead__photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+  }
+  .fyc-behind-photo--empty {
+    aspect-ratio: 16 / 10;
+    background: #0b0b0d;
+  }
+  .fyc-behind-lead__cutline {
+    padding: 0.65rem 0.9rem;
+    border-top: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fyc-champagne-soft, rgba(203, 181, 141, 0.78));
+  }
+  .fyc-behind-lead__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.95rem;
+    min-width: 0;
+  }
+  .fyc-behind-lead__title {
+    margin: 0;
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-style: normal;
+    font-size: clamp(1.4rem, 2.05vw, 2.05rem);
+    line-height: 1.18;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+  }
+  .fyc-behind-lead__deck {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: var(--color-text-editorial, #d8d5ce);
+  }
+  .fyc-behind-subgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-top: clamp(2rem, 3.5vw, 2.75rem);
+  }
+  .fyc-behind-dispatch {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 1.35rem;
+    align-items: start;
+    min-width: 0;
+  }
+  .fyc-behind-dispatch:nth-child(odd) {
+    padding-right: clamp(1.5rem, 3vw, 2.5rem);
+    border-right: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+  }
+  .fyc-behind-dispatch:nth-child(even) {
+    padding-left: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .fyc-behind-dispatch__photo {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #080808;
+  }
+  .fyc-behind-dispatch__photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .fyc-behind-dispatch__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .fyc-behind-dispatch__title {
+    margin: 0;
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-style: normal;
+    font-size: 1.12rem;
+    line-height: 1.24;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+  }
+  .fyc-behind-dispatch__excerpt {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.88rem;
+    line-height: 1.58;
+    color: var(--color-text-editorial, #d8d5ce);
+  }
+  .fyc-behind-dispatch__link {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 0.35rem 0;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-accent-text, #ef4444);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .fyc-behind-dispatch__link:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  @media (max-width: 959px) {
+    .fyc-behind-lead,
+    .fyc-behind-subgrid {
+      grid-template-columns: 1fr;
+    }
+    .fyc-behind-lead__title {
+      font-size: clamp(1.22rem, 4.8vw, 1.65rem);
+    }
+    .fyc-behind-dispatch {
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+    }
+    .fyc-behind-dispatch:nth-child(odd) {
+      padding-right: 0;
+      padding-bottom: 1.75rem;
+      border-right: 0;
+      border-bottom: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    }
+    .fyc-behind-dispatch:nth-child(even) {
+      padding-left: 0;
+      padding-top: 1.75rem;
+    }
+  }
+</style>

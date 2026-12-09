@@ -38,6 +38,8 @@ export interface FycMockEntry {
   outletLabel: string;
   brandLogo?: string;
   brandName?: string;
+  filmKey?: string;
+  filmTitle?: string;
   format: string;
   articleSlug?: string;
   youtubeId?: string;
@@ -63,6 +65,7 @@ export interface FycSeason {
   isActive?: boolean;
   heroMark?: string;
   credentialBadge?: string;
+  coverStoryId?: string;
   heroDeck?: string;
   eventHref?: string;
   intro?: string;
@@ -101,8 +104,17 @@ export interface FycItem {
   outletLabel: string;
   brandLogo?: string;
   brandName?: string;
+  filmKey?: string;
+  filmTitle?: string;
   image?: string;
+  bodyImages?: string[];
   deck?: string;
+  paragraphs?: string[];
+  durationSeconds?: number;
+  durationLabel?: string;
+  tags?: string[];
+  author?: string;
+  isBehindTheFilm?: boolean;
   /** 0 for the owner's own reviews and interviews, 1 for everything else. */
   priority: number;
   isMock?: boolean;
@@ -179,7 +191,113 @@ function hasTag(tags: unknown[], wanted: string): boolean {
 
 function cleanDeck(text: unknown): string {
   if (typeof text !== 'string') return '';
-  return text.replace(/\s+/g, ' ').trim();
+  return text.replace(/[—–]/g, ' - ').replace(/\s+/g, ' ').trim();
+}
+
+export function formatDuration(seconds: unknown): string {
+  const n = typeof seconds === 'number' ? seconds : Number(seconds);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const total = Math.round(n);
+  const hrs = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const pad = (v: number) => String(v).padStart(2, '0');
+  return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+}
+
+const GENERIC_EDITORIAL_TAGS = new Set([
+  'be unconventional hq', 'be unconventional', 'film & tv', 'movie', 'film',
+  'movies', 'review', 'movie review', 'news', 'video', 'panel', 'event', 'photos',
+]);
+
+function decodeEntities(raw: string): string {
+  return raw
+    .replace(/&amp;/g, '&')
+    .replace(/&#39;|&apos;|&#x27;/g, "'")
+    .replace(/&rsquo;|&lsquo;/g, "'")
+    .replace(/&ldquo;|&rdquo;|&quot;/g, '"')
+    .replace(/&mdash;|&ndash;|[—–]/g, ' - ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&hellip;/g, '...')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function extractArticleParagraphs(bodyHtml: unknown, max: number = 2): string[] {
+  if (typeof bodyHtml !== 'string' || !bodyHtml) return [];
+  const cleaned = bodyHtml.replace(/<figure[\s\S]*?<\/figure>/gi, '');
+  const out: string[] = [];
+  const matches = cleaned.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi);
+  for (const m of matches) {
+    const plain = decodeEntities(m[1].replace(/<[^>]+>/g, ' '));
+    if (plain.length >= 45) {
+      out.push(plain);
+      if (out.length >= max) break;
+    }
+  }
+  return out;
+}
+
+export function extractArticleImages(bodyHtml: unknown): string[] {
+  if (typeof bodyHtml !== 'string' || !bodyHtml) return [];
+  const out: string[] = [];
+  const matches = bodyHtml.matchAll(/<img\b[^>]+src="([^"]+)"/gi);
+  for (const m of matches) {
+    const url = m[1];
+    if (typeof url === 'string' && /^https?:\/\//i.test(url) && !out.includes(url)) {
+      out.push(url);
+    }
+  }
+  return out;
+}
+
+function cleanDisplayTags(tags: unknown[], fallback: string[] = []): string[] {
+  const out: string[] = [];
+  for (const t of tags ?? []) {
+    if (typeof t !== 'string') continue;
+    const clean = t.trim();
+    if (!clean || GENERIC_EDITORIAL_TAGS.has(clean.toLowerCase())) continue;
+    if (!out.some((x) => x.toLowerCase() === clean.toLowerCase())) out.push(clean);
+    if (out.length >= 3) break;
+  }
+  if (out.length === 0) {
+    for (const f of fallback) {
+      if (f && !out.includes(f)) out.push(f);
+    }
+  }
+  return out.slice(0, 3);
+}
+
+const KNOWN_FILMS: Array<{ key: string; title: string; match: RegExp }> = [
+  { key: 'hexed', title: 'Hexed', match: /\bhexed\b/i },
+  { key: 'dune-part-three', title: 'Dune: Part Three', match: /dune:\s*part\s*three|dune\s*part\s*three/i },
+  { key: 'coyote-vs-acme', title: 'Coyote vs. Acme', match: /coyote\s*vs\.?\s*acme/i },
+  { key: 'the-last-house', title: 'The Last House', match: /\blast\s*house\b/i },
+  { key: 'resident-evil', title: 'Resident Evil', match: /resident\s*evil/i },
+];
+
+export function inferFilmInfo(
+  title: string,
+  tags: unknown[] = [],
+  overrideKey?: string,
+  overrideTitle?: string,
+): { filmKey: string; filmTitle: string } {
+  if (overrideKey && overrideTitle) {
+    return { filmKey: overrideKey, filmTitle: overrideTitle };
+  }
+  const hay = [title, ...(tags ?? []).map(String)].join(' ');
+  for (const f of KNOWN_FILMS) {
+    if (f.match.test(hay)) return { filmKey: f.key, filmTitle: f.title };
+  }
+  const head = title.split(/[|:]/)[0].split(/,\s+/)[0].trim() || title.trim();
+  const slug = head.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'feature';
+  return { filmKey: slug, filmTitle: head };
+}
+
+function isBehindItem(typeLabel: string, title: string, tags: unknown[] = []): boolean {
+  if (/q&a|interview|panel|premiere|screening/i.test(typeLabel)) return true;
+  const hay = [title, ...(tags ?? []).map(String)].join(' ');
+  return /q&a|inside walt|the grove|panel|screening|premiere|viral theater marketing/i.test(hay);
 }
 
 /**
@@ -289,21 +407,32 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const extraBrand = company ? null : extraDistributorBrand(tags);
     const brandLogo = company?.logo || extraBrand?.brandLogo || undefined;
     const brandName = company?.label || extraBrand?.brandName || undefined;
+    const typeLabel = type ? type.toUpperCase() : 'ARTICLE';
+    const film = inferFilmInfo(a.title, tags);
+    const bodyImages = extractArticleImages(a.bodyHtml);
+    const paragraphs = extractArticleParagraphs(a.bodyHtml, 2);
+    const deck = cleanDeck(a.excerpt || a.description || paragraphs[0] || a.preview?.[0] || '');
     items.push({
       id,
       title: a.title,
       href: a.link,
       external: Boolean(a.isExternal),
       kind: 'article',
-      typeLabel: type ? type.toUpperCase() : 'ARTICLE',
+      typeLabel,
       ymd,
       dateLabel: formatYmd(ymd),
       company,
       outletLabel: company?.label ?? 'HQ COVERAGE',
       ...(brandLogo ? { brandLogo } : {}),
       ...(brandName ? { brandName } : {}),
+      ...film,
       image: typeof a.image === 'string' ? a.image : undefined,
-      deck: cleanDeck(a.excerpt || a.description || a.preview?.[0] || ''),
+      ...(bodyImages.length ? { bodyImages } : {}),
+      deck,
+      ...(paragraphs.length ? { paragraphs } : {}),
+      tags: cleanDisplayTags(tags, [brandName || 'HQ Coverage', film.filmTitle, typeLabel]),
+      author: typeof a.author === 'string' && a.author.trim() ? a.author.trim() : 'Andrew Baxter',
+      isBehindTheFilm: isBehindItem(typeLabel, a.title, tags),
       priority: OWN_KINDS.has(type.toUpperCase()) ? 0 : 1,
       ...(isMock ? { isMock: true } : {}),
     });
@@ -333,6 +462,10 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const extraBrand = company ? null : extraDistributorBrand(tags);
     const brandLogo = company?.logo || extraBrand?.brandLogo || undefined;
     const brandName = company?.label || extraBrand?.brandName || undefined;
+    const typeLabel = coverage ? coverage : short ? 'SHORT' : 'VIDEO';
+    const film = inferFilmInfo(v.title, tags);
+    const durSec = typeof v.durationSeconds === 'number' ? v.durationSeconds : undefined;
+    const durLabel = formatDuration(durSec);
     items.push({
       id,
       title: v.title,
@@ -340,15 +473,21 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
       external: /^https?:\/\//.test(v.link),
       kind: 'video',
       ...(yt ? { youtubeId: yt } : {}),
-      typeLabel: coverage ? coverage : short ? 'SHORT' : 'VIDEO',
+      typeLabel,
       ymd,
       dateLabel: formatYmd(ymd),
       company,
       outletLabel: company?.label ?? 'HQ VIDEO',
       ...(brandLogo ? { brandLogo } : {}),
       ...(brandName ? { brandName } : {}),
+      ...film,
       image: typeof v.thumbnailUrl === 'string' ? v.thumbnailUrl : typeof v.thumbnail === 'string' ? v.thumbnail : undefined,
       deck: cleanDeck(editorialPreview(v)),
+      ...(durSec ? { durationSeconds: durSec } : {}),
+      ...(durLabel ? { durationLabel: durLabel } : {}),
+      tags: cleanDisplayTags(tags, [brandName || 'HQ Video', film.filmTitle, typeLabel]),
+      author: 'Andrew Baxter',
+      isBehindTheFilm: isBehindItem(typeLabel, v.title, tags),
       priority: OWN_KINDS.has(coverage) ? 0 : 1,
       ...(isMock ? { isMock: true } : {}),
     });
@@ -401,6 +540,17 @@ export function resolveMockCoverage(
             : typeof video.image === 'string'
               ? video.image
               : undefined;
+      const typeLabel = (entry.format || video.coverageType || 'VIDEO').toUpperCase();
+      const film = inferFilmInfo(entry.titleOverride || video.title, video.youtubeTags ?? [], entry.filmKey, entry.filmTitle);
+      const durSec = typeof video.durationSeconds === 'number' ? video.durationSeconds : undefined;
+      const durLabel = formatDuration(durSec);
+      const rawDescParas = typeof video.description === 'string'
+        ? video.description
+            .split(/\n\n+/)
+            .map((p: string) => cleanDeck(p))
+            .filter((p: string) => p.length >= 45 && !/^Chapters|Production Notes|The BE Unconventional|Disclaimer:/i.test(p))
+        : [];
+      const deck = cleanDeck(entry.deck || rawDescParas[0] || editorialPreview(video));
       out.push({
         id: entry.id || `mock:video:${video.youtubeId}`,
         title: entry.titleOverride || video.title,
@@ -408,15 +558,22 @@ export function resolveMockCoverage(
         external: true,
         kind: 'video',
         youtubeId: String(video.youtubeId),
-        typeLabel: (entry.format || video.coverageType || 'VIDEO').toUpperCase(),
+        typeLabel,
         ymd,
         dateLabel: formatYmd(ymd),
         company,
         outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
         ...(resolvedBrandLogo ? { brandLogo: resolvedBrandLogo } : {}),
         ...(resolvedBrandName ? { brandName: resolvedBrandName } : {}),
+        ...film,
         image: thumb,
-        deck: cleanDeck(entry.deck || editorialPreview(video)),
+        deck,
+        ...(rawDescParas.length ? { paragraphs: rawDescParas.slice(0, 2) } : {}),
+        ...(durSec ? { durationSeconds: durSec } : {}),
+        ...(durLabel ? { durationLabel: durLabel } : {}),
+        tags: cleanDisplayTags(video.youtubeTags ?? [], [resolvedBrandName || 'HQ Video', film.filmTitle, typeLabel]),
+        author: 'Andrew Baxter',
+        isBehindTheFilm: isBehindItem(typeLabel, entry.titleOverride || video.title, video.youtubeTags ?? []),
         priority: 0,
         isMock: true,
         isPlaceholder: false,
@@ -431,21 +588,32 @@ export function resolveMockCoverage(
         resolvedBrandLogo
           ? { brandLogo: resolvedBrandLogo, brandName: resolvedBrandName }
           : extraDistributorBrand(article.tags ?? [], entry.outletLabel);
+      const typeLabel = (entry.format || article.contentType || 'ARTICLE').toUpperCase();
+      const film = inferFilmInfo(entry.titleOverride || article.title, article.tags ?? [], entry.filmKey, entry.filmTitle);
+      const bodyImages = extractArticleImages(article.bodyHtml);
+      const paragraphs = extractArticleParagraphs(article.bodyHtml, 2);
+      const finalBrand = articleExtraBrand?.brandName || resolvedBrandName || company?.label;
       out.push({
         id: entry.id || `mock:${article.slug}`,
         title: entry.titleOverride || article.title,
         href: article.link,
         external: Boolean(article.isExternal),
         kind: 'article',
-        typeLabel: (entry.format || article.contentType || 'ARTICLE').toUpperCase(),
+        typeLabel,
         ymd,
         dateLabel: formatYmd(ymd),
         company,
         outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
         ...(articleExtraBrand?.brandLogo ? { brandLogo: articleExtraBrand.brandLogo } : {}),
         ...(articleExtraBrand?.brandName ? { brandName: articleExtraBrand.brandName } : {}),
+        ...film,
         image: typeof article.image === 'string' ? article.image : undefined,
-        deck: cleanDeck(entry.deck || editorialPreview(article)),
+        ...(bodyImages.length ? { bodyImages } : {}),
+        deck: cleanDeck(entry.deck || editorialPreview(article) || paragraphs[0] || ''),
+        ...(paragraphs.length ? { paragraphs } : {}),
+        tags: cleanDisplayTags(article.tags ?? [], [finalBrand || 'HQ Coverage', film.filmTitle, typeLabel]),
+        author: typeof article.author === 'string' && article.author.trim() ? article.author.trim() : 'Andrew Baxter',
+        isBehindTheFilm: isBehindItem(typeLabel, entry.titleOverride || article.title, article.tags ?? []),
         priority: OWN_KINDS.has(String(entry.format || article.contentType || '').toUpperCase()) ? 0 : 1,
         isMock: true,
         isPlaceholder: false,
@@ -533,4 +701,136 @@ export function companiesWithCoverage(groups: FycGroup[]): FycCompany[] {
 export function fycRedirectTarget(seasons: FycSeason[], today: string = toYMD()): string {
   const active = activeSeason(seasons, today);
   return active ? `/fyc/${active.slug}` : '/fyc/archive';
+}
+
+export interface FycFilmDossier {
+  filmKey: string;
+  filmTitle: string;
+  company: FycCompany | null;
+  companyKey: string;
+  outletLabel: string;
+  brandLogo?: string;
+  brandName?: string;
+  image?: string;
+  items: FycItem[];
+  newestYmd: string;
+}
+
+export interface FycEditorialEdition {
+  coverStory: FycItem | null;
+  coverStill: string;
+  coverPullExcerpt: string;
+  coverCompanions: FycItem[];
+  editorialDesk: FycItem[];
+  screeningRoom: FycItem[];
+  behindTheFilm: {
+    lead: FycItem | null;
+    leadStill: string;
+    dispatches: Array<{ item: FycItem; still: string }>;
+  };
+  filmCollection: FycFilmDossier[];
+  seasonArchive: FycItem[];
+}
+
+/**
+ * Organizes the season's published items into the six distinct editorial
+ * sections of the FYC digital magazine edition:
+ *   I. Cover Story, II. Editorial Desk, III. Screening Room,
+ *   IV. Behind the Film, V. Film Collection, VI. Season Archive.
+ */
+export function buildEditorialEdition(
+  items: FycItem[],
+  season?: FycSeason,
+): FycEditorialEdition {
+  const ordered = sortNewestFirst(items);
+
+  // I. Cover Story
+  const byFilmCount = new Map<string, number>();
+  for (const item of ordered) {
+    const fk = item.filmKey || item.id;
+    byFilmCount.set(fk, (byFilmCount.get(fk) ?? 0) + 1);
+  }
+  const coverStory =
+    (season?.coverStoryId ? ordered.find((i) => i.id === season.coverStoryId) : undefined) ??
+    ordered.find((i) => i.kind === 'article' && (byFilmCount.get(i.filmKey || i.id) ?? 0) > 1) ??
+    ordered.find((i) => i.kind === 'article') ??
+    ordered[0] ??
+    null;
+
+  const coverStill = coverStory?.bodyImages?.[1] || coverStory?.image || '';
+  const coverPullExcerpt = coverStory?.paragraphs?.[1] || coverStory?.deck || '';
+  const coverCompanions = coverStory
+    ? ordered.filter((i) => i.id !== coverStory.id && i.filmKey && i.filmKey === coverStory.filmKey)
+    : [];
+
+  // II. Editorial Desk & III. Screening Room
+  const editorialDesk = ordered.filter((i) => i.kind === 'article');
+  const screeningRoom = ordered.filter((i) => i.kind === 'video' && Boolean(i.youtubeId));
+
+  // IV. Behind the Film (Q&As, panels, studio visits, exhibition reporting)
+  const behindCandidates = ordered.filter((i) => i.isBehindTheFilm);
+  const behindLead =
+    behindCandidates.find((i) => /q&a|interview|screening/i.test(i.typeLabel)) ??
+    behindCandidates[0] ??
+    null;
+  const behindDispatches = behindCandidates
+    .filter((i) => !behindLead || i.id !== behindLead.id)
+    .slice(0, 2)
+    .map((item) => ({
+      item,
+      still: item.typeLabel === 'NEWS' || /dune/i.test(item.filmKey || '')
+        ? item.bodyImages?.[1] || item.image || ''
+        : item.image || item.bodyImages?.[0] || '',
+    }));
+
+  // V. The Film Collection (consolidated per film, multi-piece dossiers first)
+  const dossierMap = new Map<string, FycFilmDossier>();
+  for (const item of ordered) {
+    const filmKey = item.filmKey || item.id;
+    const filmTitle = item.filmTitle || item.title;
+    let entry = dossierMap.get(filmKey);
+    if (!entry) {
+      entry = {
+        filmKey,
+        filmTitle,
+        company: item.company,
+        companyKey: item.company?.key ?? 'other-independent',
+        outletLabel: item.brandName || item.company?.label || item.outletLabel,
+        brandLogo: item.brandLogo || item.company?.logo || undefined,
+        brandName: item.brandName || item.company?.label || undefined,
+        items: [],
+        newestYmd: item.ymd,
+      };
+      dossierMap.set(filmKey, entry);
+    }
+    entry.items.push(item);
+    if (item.ymd > entry.newestYmd) entry.newestYmd = item.ymd;
+  }
+  const filmCollection = [...dossierMap.values()]
+    .map((d) => {
+      const article = d.items.find((i) => i.kind === 'article');
+      const imgs = article?.bodyImages ?? [];
+      let pickedStill = article?.image || d.items[0]?.image || '';
+      if (d.filmKey === 'hexed' && imgs[3]) pickedStill = imgs[3];
+      else if (d.filmKey === 'resident-evil' && imgs[2]) pickedStill = imgs[2];
+      else if (d.filmKey === 'the-last-house' && imgs[1]) pickedStill = imgs[1];
+      return { ...d, image: pickedStill };
+    })
+    .sort((a, b) => b.items.length - a.items.length || b.newestYmd.localeCompare(a.newestYmd));
+
+  return {
+    coverStory,
+    coverStill,
+    coverPullExcerpt,
+    coverCompanions,
+    editorialDesk,
+    screeningRoom,
+    behindTheFilm: {
+      lead: behindLead,
+      leadStill: behindLead?.image || '',
+      dispatches: behindDispatches,
+    },
+    filmCollection,
+    seasonArchive: ordered,
+  };
 }

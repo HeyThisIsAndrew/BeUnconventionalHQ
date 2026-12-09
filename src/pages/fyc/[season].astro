@@ -1,25 +1,40 @@
 ---
 /**
- * /fyc/<season>: the FYC (For Your Consideration) season hub.
- * Deep black-to-HQ-red graded masthead with subtle film grain and vignette,
- * shrunk FYC/26 lockup, exact top pills, inline 99th Academy Awards ledger,
- * standalone 12-outlet monochrome sliding logo filter strip (counts shown only
- * when coverage exists, no ALL button, no header line), 3-column coverage grid
- * with top-left ARTICLE/VIDEO stamps and bottom-right studio logo pills over
- * a dark scrim, plain FORMAT · DATE metadata, slim COMING SOON strip, and a
- * tightened black-to-red Awards Dossier band meeting the footer.
+ * /fyc/<season>: BE Unconventional HQ's Awards Season Digital Magazine Edition.
+ *
+ * Preserves:
+ *   - Global Navbar & Site Footer
+ *   - Deep black-to-HQ-red graded Hero Masthead (zero Hexed hero imagery,
+ *     exact OSCARS 2026 & DEC 7, 2026 - MAR 14, 2027 pills, shrunk FYC/26,
+ *     99th Academy Awards ledger & CTAs)
+ *   - 12-Outlet Monochrome Sliding Studio Carousel (zero counts hidden, no ALL
+ *     button, no header line) wired interactively across all six sections
+ *
+ * Magazine Content Architecture (Six Distinct Components):
+ *   I.   The Cover Story        (#0A0A0A)
+ *   II.  The Editorial Desk     (#111111)
+ *   III. The Screening Room     (#070708)
+ *   IV.  Behind the Film        (#111111)
+ *   V.   The Film Collection    (#0A0A0A)
+ *   VI.  The Season Archive     (#0E0E10)
  *
  * A COVERAGE hub only: no private FYC screening dates, venues, RSVP links or
  * eligibility claims. Only /events/oscars-2027 is linked.
  */
 import Layout from '../../layouts/Layout.astro';
-import FycCoverageCard from '../../components/fyc/FycCoverageCard.astro';
 import FycMonogram from '../../components/fyc/FycMonogram.astro';
 import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
+import FycCoverStory from '../../components/fyc/FycCoverStory.astro';
+import FycEditorialDesk from '../../components/fyc/FycEditorialDesk.astro';
+import FycScreeningRoom from '../../components/fyc/FycScreeningRoom.astro';
+import FycBehindTheFilm from '../../components/fyc/FycBehindTheFilm.astro';
+import FycFilmCollection from '../../components/fyc/FycFilmCollection.astro';
+import FycSeasonArchive from '../../components/fyc/FycSeasonArchive.astro';
 import fycConfig from '../../data/fyc.json';
 import {
   datedSeasons, seasonState, formatYmd, formatShortYmd, collectSeasonCoverage,
   resolveMockCoverage, sortNewestFirst, countByCompany, isMockEnabled,
+  buildEditorialEdition,
   type FycSeason, type FycCompany,
 } from '../../lib/fyc.ts';
 import { getArticleFeedItems } from '../../lib/articles.ts';
@@ -63,16 +78,10 @@ const displayItems = isMockFeed
   ? sortNewestFirst(resolveMockCoverage(season, { articles, videos: longFormVideos, companies, allowMock: showMock }))
   : sortNewestFirst(realItems);
 
+const edition = buildEditorialEdition(displayItems, season);
 const companyCounts = countByCompany(displayItems, companies);
 const independentCount = displayItems.filter((i) => !i.company).length;
 const comingSoonOutlets = companies.filter((c) => (companyCounts.get(c.key) ?? 0) === 0);
-
-const spanClassFor = (idx: number, total: number): string => {
-  if (total === 1) return 'fyc-card--half';
-  if (total % 3 === 2 && idx >= total - 2) return 'fyc-card--half';
-  if (total % 3 === 1 && total > 1 && idx === total - 1) return 'fyc-card--solo';
-  return '';
-};
 
 const headline = season.title.toUpperCase();
 const awardName = season.awardName || season.award || season.endLabel || '99th Academy Awards';
@@ -99,7 +108,7 @@ const description = fitDescription(
   preconnect={['https://i.ytimg.com']}
 >
   <main class="fyc-page flex-1 flex flex-col w-full">
-    <!-- 1. Deep Black-to-HQ-Red Graded Hero Masthead (zero Hexed art) -->
+    <!-- Preserved Black-to-HQ-Red Graded Hero Masthead (zero Hexed art) -->
     <section
       class="event-hero fyc-feed-hero w-full max-w-full box-border"
       data-nav-anchor
@@ -170,7 +179,7 @@ const description = fitDescription(
       </div>
     </section>
 
-    <!-- 2. Standalone 12-Outlet Monochrome Sliding Filter Strip (no zero counts, no ALL button, no header line) -->
+    <!-- Preserved 12-Outlet Monochrome Studio Filter Carousel & Scoped Magazine Body -->
     <section class="fyc-filter-section" data-fyc-filter aria-label="Filter coverage by studio and streamer">
       <div class="fyc-strip-outer">
         <div
@@ -216,57 +225,62 @@ const description = fitDescription(
         </div>
       </div>
 
-      <!-- 3. Coverage Grid, Active Clear Bar, Empty State & Slim Coming Soon Strip -->
-      <div class="container-page fyc-grid-wrap" id="fyc-coverage">
-        <div class="fyc-grid" data-fyc-grid>
-          {displayItems.map((item, idx) => (
-            <FycCoverageCard item={item} spanClass={spanClassFor(idx, displayItems.length)} />
-          ))}
-        </div>
-
+      <!-- Compact Filter Status & Empty State Bars -->
+      <div class="fyc-edition-bars">
         <div class="fyc-active-clear" id="fyc-active-clear" hidden>
-          <p class="fyc-active-clear__text" data-fyc-active-text>Filtered view</p>
-          <button type="button" class="fyc-empty-row__reset" data-fyc-reset>
-            Show All Coverage
-          </button>
+          <div class="container-page fyc-bar-inner">
+            <p class="fyc-active-clear__text" data-fyc-active-text>Filtered view</p>
+            <button type="button" class="fyc-empty-row__reset" data-fyc-reset>
+              Show All Coverage
+            </button>
+          </div>
         </div>
 
         <div class="fyc-empty-row" id="fyc-empty-notice" hidden={displayItems.length > 0 ? true : undefined}>
-          <p class="fyc-empty-row__text" data-fyc-empty-text>
-            No FYC coverage published yet.
-          </p>
-          <button type="button" class="fyc-empty-row__reset" data-fyc-reset>
-            Show All Coverage
-          </button>
-        </div>
-
-        {(comingSoonOutlets.length > 0 || independentCount > 0) && (
-          <div class="fyc-coming-soon" aria-label="Coming soon and independent outlets">
-            {independentCount > 0 && (
-              <button
-                type="button"
-                class="fyc-indie-toggle"
-                data-fyc-chip="other-independent"
-                data-fyc-label="OTHER / INDEPENDENT"
-                aria-pressed="false"
-              >
-                Other / Independent ({independentCount})
-              </button>
-            )}
-            {comingSoonOutlets.length > 0 && (
-              <div class="fyc-coming-soon__group">
-                <span class="fyc-coming-soon__label">COMING SOON</span>
-                <span class="fyc-coming-soon__list">
-                  {comingSoonOutlets.map((c) => c.label).join(' · ')}
-                </span>
-              </div>
-            )}
+          <div class="container-page fyc-bar-inner">
+            <p class="fyc-empty-row__text" data-fyc-empty-text>
+              No FYC coverage published yet.
+            </p>
+            <button type="button" class="fyc-empty-row__reset" data-fyc-reset>
+              Show All Coverage
+            </button>
           </div>
+        </div>
+      </div>
+
+      <!-- Six Distinct Editorial Magazine Components -->
+      <div class="fyc-edition-body" data-fyc-edition-body hidden={displayItems.length === 0 ? true : undefined}>
+        {edition.coverStory && (
+          <FycCoverStory
+            item={edition.coverStory}
+            still={edition.coverStill}
+            pullExcerpt={edition.coverPullExcerpt}
+            companions={edition.coverCompanions}
+            awardName={awardName}
+          />
         )}
+
+        <FycEditorialDesk articles={edition.editorialDesk} />
+
+        <FycScreeningRoom videos={edition.screeningRoom} />
+
+        <FycBehindTheFilm
+          lead={edition.behindTheFilm.lead}
+          leadStill={edition.behindTheFilm.leadStill}
+          dispatches={edition.behindTheFilm.dispatches}
+        />
+
+        <FycFilmCollection dossiers={edition.filmCollection} />
+
+        <FycSeasonArchive
+          items={edition.seasonArchive}
+          independentCount={independentCount}
+          comingSoonOutlets={comingSoonOutlets}
+        />
       </div>
     </section>
 
-    <!-- 4. Bottom Graded Awards Dossier Band Meeting the Footer -->
+    <!-- Bottom Graded Awards Dossier Band Meeting the Footer -->
     <section class="fyc-bottom-band" aria-label="Academy Awards Event Page">
       <div class="container-page fyc-bottom">
         <aside class="fyc-bridge">
@@ -296,7 +310,7 @@ const description = fitDescription(
     root.dataset.bound = '1';
 
     const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-fyc-chip]')];
-    const cards = [...root.querySelectorAll<HTMLElement>('[data-fyc-card]')];
+    const editionBody = root.querySelector<HTMLElement>('[data-fyc-edition-body]');
     const emptyNotice = root.querySelector<HTMLElement>('#fyc-empty-notice');
     const emptyTextEl = root.querySelector<HTMLElement>('[data-fyc-empty-text]');
     const activeClearRow = root.querySelector<HTMLElement>('#fyc-active-clear');
@@ -304,21 +318,30 @@ const description = fitDescription(
     const resetBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-fyc-reset]')];
     const strip = root.querySelector<HTMLElement>('[data-fyc-strip]');
 
+    const coverSection = root.querySelector<HTMLElement>('[data-fyc-section="cover"]');
+    const deskSection = root.querySelector<HTMLElement>('[data-fyc-section="desk"]');
+    const deskTabs = [...root.querySelectorAll<HTMLButtonElement>('[data-desk-tab]')];
+    const screeningSection = root.querySelector<HTMLElement>('[data-fyc-section="screening"]');
+    const srItems = [...root.querySelectorAll<HTMLButtonElement>('[data-sr-item]')];
+    const behindSection = root.querySelector<HTMLElement>('[data-fyc-section="behind"]');
+    const behindItems = [...root.querySelectorAll<HTMLElement>('[data-fyc-behind-item]')];
+    const behindSubgrid = root.querySelector<HTMLElement>('.fyc-behind-subgrid');
+    const behindLead = root.querySelector<HTMLElement>('.fyc-behind-lead');
+    const collectionSection = root.querySelector<HTMLElement>('[data-fyc-section="collection"]');
+    const dossiers = [...root.querySelectorAll<HTMLElement>('[data-fyc-dossier]')];
+    const archiveSection = root.querySelector<HTMLElement>('[data-fyc-section="archive"]');
+    const archiveRows = [...root.querySelectorAll<HTMLElement>('[data-fyc-archive-row]')];
+
     let activeKey: string | null = null;
 
-    const layoutVisibleGrid = (visibleCards: HTMLElement[]) => {
-      const total = visibleCards.length;
-      for (let i = 0; i < cards.length; i += 1) {
-        cards[i].classList.remove('fyc-card--half', 'fyc-card--solo');
+    const filterGroup = (elements: HTMLElement[], key: string | null): HTMLElement[] => {
+      const visible: HTMLElement[] = [];
+      for (const el of elements) {
+        const match = key === null || el.dataset.fycCompany === key;
+        el.hidden = !match;
+        if (match) visible.push(el);
       }
-      if (total === 1) {
-        visibleCards[0].classList.add('fyc-card--half');
-      } else if (total % 3 === 2) {
-        visibleCards[total - 2].classList.add('fyc-card--half');
-        visibleCards[total - 1].classList.add('fyc-card--half');
-      } else if (total % 3 === 1 && total > 1) {
-        visibleCards[total - 1].classList.add('fyc-card--solo');
-      }
+      return visible;
     };
 
     const apply = (key: string | null, label: string) => {
@@ -326,17 +349,67 @@ const description = fitDescription(
       for (const chip of chips) {
         chip.setAttribute('aria-pressed', String(key !== null && chip.dataset.fycChip === key));
       }
-      const visibleCards: HTMLElement[] = [];
-      for (const card of cards) {
-        const match = key === null || card.dataset.fycCompany === key;
-        card.hidden = !match;
-        if (match) visibleCards.push(card);
-      }
-      layoutVisibleGrid(visibleCards);
 
-      const visible = visibleCards.length;
+      // Count matching items using the full archive list as ground truth
+      const visibleArchive = filterGroup(archiveRows, key);
+      const visibleCount = visibleArchive.length;
+
+      if (editionBody) {
+        editionBody.hidden = visibleCount === 0;
+      }
+
+      if (coverSection) {
+        coverSection.hidden = key !== null && coverSection.dataset.fycCompany !== key;
+      }
+
+      if (deskSection) {
+        const visibleTabs = filterGroup(deskTabs, key) as HTMLButtonElement[];
+        deskSection.hidden = visibleTabs.length === 0;
+        if (visibleTabs.length > 0) {
+          const activeVisible = visibleTabs.some((t) => t.classList.contains('is-active'));
+          if (!activeVisible || key === null) {
+            const firstIdx = Number(visibleTabs[0].dataset.deskTab);
+            if (!Number.isNaN(firstIdx)) {
+              deskSection.dispatchEvent(new CustomEvent('fyc:desk-select', { detail: { index: firstIdx } }));
+            }
+          }
+        }
+      }
+
+      if (screeningSection) {
+        const visibleReels = filterGroup(srItems, key) as HTMLButtonElement[];
+        screeningSection.hidden = visibleReels.length === 0;
+        if (visibleReels.length > 0) {
+          const activeVisible = visibleReels.some((r) => r.classList.contains('is-active'));
+          if (!activeVisible || key === null) {
+            const firstIdx = Number(visibleReels[0].dataset.srItem);
+            if (!Number.isNaN(firstIdx)) {
+              screeningSection.dispatchEvent(new CustomEvent('fyc:screening-select', { detail: { index: firstIdx } }));
+            }
+          }
+        }
+      }
+
+      if (behindSection) {
+        const visibleBehind = filterGroup(behindItems, key);
+        behindSection.hidden = visibleBehind.length === 0;
+        if (behindLead && behindSubgrid) {
+          const subVisible = [...behindSubgrid.querySelectorAll<HTMLElement>('[data-fyc-behind-item]')].some((el) => !el.hidden);
+          behindSubgrid.hidden = !subVisible;
+        }
+      }
+
+      if (collectionSection) {
+        const visibleDossiers = filterGroup(dossiers, key);
+        collectionSection.hidden = visibleDossiers.length === 0;
+      }
+
+      if (archiveSection) {
+        archiveSection.hidden = visibleCount === 0;
+      }
+
       if (emptyNotice && emptyTextEl) {
-        const showEmpty = visible === 0;
+        const showEmpty = visibleCount === 0;
         emptyNotice.hidden = !showEmpty;
         if (showEmpty) {
           emptyTextEl.textContent = label
@@ -345,10 +418,10 @@ const description = fitDescription(
         }
       }
       if (activeClearRow && activeTextEl) {
-        const showActiveClear = key !== null && visible > 0;
+        const showActiveClear = key !== null && visibleCount > 0;
         activeClearRow.hidden = !showActiveClear;
         if (showActiveClear) {
-          activeTextEl.textContent = `Showing ${visible} ${visible === 1 ? 'item' : 'items'} for ${label}.`;
+          activeTextEl.textContent = `Showing ${visibleCount} ${visibleCount === 1 ? 'item' : 'items'} for ${label}.`;
         }
       }
     };
@@ -391,6 +464,140 @@ const description = fitDescription(
   document.addEventListener('astro:page-load', bindFycPage);
 </script>
 
+<style is:global>
+  /* Temporary classic-Hollywood display font (bundled Cinzel, SIL OFL) until
+     Adobe Fonts Trajan Pro 3 (Regular 400 / Bold 700) web project CSS is added.
+     When ready, swap --font-fyc-display below to 'trajan-pro-3', 'Cinzel', serif. */
+  @font-face {
+    font-family: 'FYCDisplay';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('/fonts/cinzel-700-latin.woff2') format('woff2');
+  }
+
+  .fyc-page {
+    --font-fyc-display: 'FYCDisplay', 'Cinzel', 'Baskerville', Georgia, serif;
+    --color-obsidian: #070708;
+    --color-archive: #0e0e10;
+    --color-text-editorial: #d8d5ce;
+    --color-text-muted: #94908a;
+    --fyc-champagne: #cbb58d;
+    --fyc-champagne-soft: rgba(203, 181, 141, 0.78);
+    --fyc-champagne-rule: rgba(203, 181, 141, 0.24);
+    background: var(--color-black, #0a0a0a);
+    color: var(--color-white, #f0f0f0);
+  }
+
+  /* ── Shared Six-Component Editorial Edition Architecture ── */
+  .fyc-page .fyc-ed-wrap {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  .fyc-page .fyc-ed-section {
+    padding: clamp(3.5rem, 5.8vw, 5.5rem) 0;
+    border-bottom: 1px solid var(--fyc-champagne-rule);
+  }
+  .fyc-page .fyc-ed-section[hidden],
+  .fyc-page .fyc-edition-body[hidden] {
+    display: none;
+  }
+  .fyc-page .fyc-ed-section--black { background: var(--color-black, #0a0a0a); }
+  .fyc-page .fyc-ed-section--surface { background: var(--color-surface, #111111); }
+  .fyc-page .fyc-ed-section--obsidian { background: var(--color-obsidian); }
+  .fyc-page .fyc-ed-section--archive {
+    background: var(--color-archive);
+    border-bottom: 0;
+  }
+
+  .fyc-page .fyc-ed-folio {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding-bottom: 1rem;
+    margin-bottom: clamp(1.85rem, 3.2vw, 2.75rem);
+    border-bottom: 1px solid var(--fyc-champagne-rule);
+  }
+  .fyc-page .fyc-ed-folio__title {
+    margin: 0;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.9rem;
+    font-family: var(--font-fyc-display);
+    font-weight: 400;
+    font-style: normal;
+    font-size: clamp(1.25rem, 1.65vw, 1.58rem);
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    color: #ffffff;
+  }
+  .fyc-page .fyc-ed-folio__num {
+    font-family: var(--font-fyc-display);
+    font-weight: 400;
+    font-style: normal;
+    color: var(--fyc-champagne);
+  }
+  .fyc-page .fyc-ed-folio__sub {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fyc-champagne-soft);
+  }
+
+  .fyc-page .fyc-ed-kicker {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fyc-champagne);
+  }
+  .fyc-page .fyc-ed-action-cue {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-page .fyc-ed-cta {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 44px;
+    padding: 0.72rem 1.35rem;
+    background: var(--color-accent-dim, #990000);
+    border: 1px solid var(--color-accent, #cc0000);
+    border-radius: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-page .fyc-ed-cta:hover {
+      background: var(--color-accent, #cc0000);
+      border-color: #ffffff;
+    }
+  }
+  .fyc-page .fyc-ed-cta:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+</style>
+
 <style>
   @property --fade-start {
     syntax: '<length>';
@@ -403,12 +610,7 @@ const description = fitDescription(
     initial-value: 0px;
   }
 
-  .fyc-page {
-    background: #0a0a0a;
-    color: #f0f0f0;
-  }
-
-  /* ── 1. Deep Black-to-HQ-Red Graded Hero Masthead ── */
+  /* ── 1. Preserved Deep Black-to-HQ-Red Graded Hero Masthead ── */
   .fyc-feed-hero {
     position: relative;
     z-index: 10;
@@ -498,9 +700,9 @@ const description = fitDescription(
     white-space: nowrap;
   }
   .hero-meta-tag--brand {
-    background: rgba(155, 0, 0, 0.22);
-    border-color: rgba(230, 0, 0, 0.45);
-    border-left: 2px solid #e60000;
+    background: rgba(153, 0, 0, 0.24);
+    border-color: rgba(204, 0, 0, 0.5);
+    border-left: 2px solid var(--color-accent, #cc0000);
     color: #ffffff;
   }
   .hero-identity {
@@ -514,6 +716,9 @@ const description = fitDescription(
     margin: 0;
     max-width: 100%;
   }
+  .fyc-hero-h1 :global(.fyc-monogram-subline) {
+    color: var(--fyc-champagne, #cbb58d);
+  }
   .fyc-season-note {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
@@ -521,7 +726,7 @@ const description = fitDescription(
     font-weight: 700;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: #ef4444;
+    color: var(--color-accent-text, #ef4444);
   }
   .hero-tagline.fyc-hero-deck {
     margin: 0;
@@ -561,7 +766,7 @@ const description = fitDescription(
     font-weight: 700;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.56);
+    color: var(--fyc-champagne-soft, rgba(203, 181, 141, 0.78));
   }
   .fyc-hero-billing__item dd {
     margin: 0;
@@ -600,25 +805,25 @@ const description = fitDescription(
     transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
   }
   .fyc-hero-event-btn {
-    border-color: rgba(230, 0, 0, 0.72);
-    background: rgba(155, 0, 0, 0.34);
+    border-color: var(--color-accent, #cc0000);
+    background: var(--color-accent-dim, #990000);
+    color: #ffffff;
   }
   .fyc-hero-yt-btn :global(svg) {
     width: 15px;
     height: 15px;
-    color: #ef4444;
+    color: var(--color-accent-text, #ef4444);
     flex-shrink: 0;
   }
   @media (hover: hover) and (pointer: fine) {
     .hero-action-btn:hover,
     .hero-action-btn:focus-visible {
-      border-color: rgba(var(--brand-rgb, 230, 0, 0), 0.95);
+      border-color: var(--color-accent, #cc0000);
       background: rgba(0, 0, 0, 0.65);
-      box-shadow: 0 0 18px rgba(var(--brand-rgb, 230, 0, 0), 0.25);
     }
     .fyc-hero-event-btn:hover,
     .fyc-hero-event-btn:focus-visible {
-      background: #9b0000;
+      background: var(--color-accent, #cc0000);
       border-color: #ffffff;
     }
   }
@@ -627,7 +832,7 @@ const description = fitDescription(
     outline-offset: 2px;
   }
 
-  /* ── 2. Standalone 12-Logo Monochrome Sliding Strip ── */
+  /* ── 2. Preserved Standalone 12-Logo Monochrome Sliding Strip ── */
   .fyc-filter-section {
     display: flex;
     flex-direction: column;
@@ -638,8 +843,6 @@ const description = fitDescription(
     border-bottom: 1px solid #262626;
     background: #0a0a0a;
   }
-
-  /* Mobile / Tablet (< 1200px): horizontal snap rail with scrollability fade */
   .fyc-strip {
     display: flex;
     padding-inline: 1rem 1.5rem;
@@ -661,25 +864,11 @@ const description = fitDescription(
     animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
     transition: --fade-start 0.2s, --fade-end 0.2s;
   }
-  .fyc-strip::-webkit-scrollbar {
-    display: none;
-  }
-  .fyc-strip.more-start {
-    --fade-start: var(--fade-size);
-  }
-  .fyc-strip.more-end {
-    --fade-end: var(--fade-size);
-  }
-  @keyframes fyc-reveal-fade-start {
-    to {
-      --fade-start: var(--fade-size);
-    }
-  }
-  @keyframes fyc-hide-fade-end {
-    from {
-      --fade-end: var(--fade-size);
-    }
-  }
+  .fyc-strip::-webkit-scrollbar { display: none; }
+  .fyc-strip.more-start { --fade-start: var(--fade-size); }
+  .fyc-strip.more-end { --fade-end: var(--fade-size); }
+  @keyframes fyc-reveal-fade-start { to { --fade-start: var(--fade-size); } }
+  @keyframes fyc-hide-fade-end { from { --fade-end: var(--fade-size); } }
 
   .fyc-outlet {
     position: relative;
@@ -700,9 +889,7 @@ const description = fitDescription(
     cursor: pointer;
     transition: background-color 0.2s ease, box-shadow 0.2s ease;
   }
-  .fyc-outlet:first-child {
-    border-left: 1px solid #262626;
-  }
+  .fyc-outlet:first-child { border-left: 1px solid #262626; }
   .fyc-outlet__visual {
     display: inline-flex;
     align-items: center;
@@ -711,9 +898,7 @@ const description = fitDescription(
     opacity: 0.45;
     transition: opacity 0.2s ease;
   }
-  .fyc-outlet[data-fyc-count='0'] .fyc-outlet__visual {
-    opacity: 0.25;
-  }
+  .fyc-outlet[data-fyc-count='0'] .fyc-outlet__visual { opacity: 0.25; }
   .fyc-outlet__logo {
     display: block;
     height: 20px;
@@ -721,10 +906,7 @@ const description = fitDescription(
     max-width: 100%;
     object-fit: contain;
   }
-  /* Optical weight normalization for Sony Pictures stacked portrait SVG */
-  .fyc-outlet[data-fyc-chip='sony'] .fyc-outlet__logo {
-    height: 34px;
-  }
+  .fyc-outlet[data-fyc-chip='sony'] .fyc-outlet__logo { height: 34px; }
   .fyc-outlet__wordmark {
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.62rem;
@@ -744,7 +926,6 @@ const description = fitDescription(
     letter-spacing: 0.06em;
     color: rgba(255, 255, 255, 0.56);
   }
-
   .fyc-outlet__clear {
     display: none;
     position: absolute;
@@ -758,37 +939,21 @@ const description = fitDescription(
   }
   .fyc-outlet[aria-pressed='true'] {
     background: #181818;
-    box-shadow:
-      inset 0 -3px 0 #e60000,
-      inset 0 1px 0 rgba(230, 0, 0, 0.55);
+    box-shadow: inset 0 -3px 0 var(--color-accent, #cc0000), inset 0 1px 0 rgba(204, 0, 0, 0.55);
   }
-  .fyc-outlet[aria-pressed='true'] .fyc-outlet__count {
-    display: none;
-  }
-  .fyc-outlet[aria-pressed='true'] .fyc-outlet__clear {
-    display: inline;
-  }
-  .fyc-outlet[aria-pressed='true'] .fyc-outlet__visual {
-    opacity: 1;
-  }
+  .fyc-outlet[aria-pressed='true'] .fyc-outlet__count { display: none; }
+  .fyc-outlet[aria-pressed='true'] .fyc-outlet__clear { display: inline; }
+  .fyc-outlet[aria-pressed='true'] .fyc-outlet__visual { opacity: 1; }
   .fyc-outlet:focus-visible {
-    outline: 2px solid #e60000;
+    outline: 2px solid var(--color-accent, #cc0000);
     outline-offset: -2px;
     z-index: 2;
   }
   @media (hover: hover) and (pointer: fine) {
-    .fyc-outlet:hover {
-      box-shadow: inset 0 2px 0 #e60000;
-    }
-    .fyc-outlet[aria-pressed='true']:hover {
-      box-shadow: inset 0 -2px 0 #e60000;
-    }
-    .fyc-outlet:hover .fyc-outlet__visual {
-      opacity: 1;
-    }
+    .fyc-outlet:hover { box-shadow: inset 0 2px 0 var(--color-accent, #cc0000); }
+    .fyc-outlet[aria-pressed='true']:hover { box-shadow: inset 0 -2px 0 var(--color-accent, #cc0000); }
+    .fyc-outlet:hover .fyc-outlet__visual { opacity: 1; }
   }
-
-  /* Desktop (>= 1200px): full 12-tile strip inside page width with clean MUBI right padding */
   @media (min-width: 1200px) {
     .fyc-strip {
       max-width: var(--page-max);
@@ -805,72 +970,48 @@ const description = fitDescription(
       min-height: 68px;
       padding: 0.85rem 0.65rem;
     }
-    .fyc-outlet__logo {
-      height: 24px;
-    }
-    .fyc-outlet[data-fyc-chip='sony'] .fyc-outlet__logo {
-      height: 44px;
-    }
+    .fyc-outlet__logo { height: 24px; }
+    .fyc-outlet[data-fyc-chip='sony'] .fyc-outlet__logo { height: 44px; }
   }
 
-  /* ── 3. Coverage Grid, Empty State & Coming Soon Strip ── */
-  .fyc-grid-wrap {
-    padding-top: clamp(1.75rem, 3vw, 2.5rem);
-    padding-bottom: clamp(1.5rem, 2.5vw, 2.25rem);
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-  .fyc-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.5rem;
-  }
-  @media (min-width: 700px) {
-    .fyc-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (min-width: 1024px) {
-    .fyc-grid {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-  }
-
+  /* ── Active Filter Status & Empty State Bars ── */
   .fyc-active-clear,
   .fyc-empty-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1.25rem;
-    padding: 1rem 1.25rem;
+    width: 100%;
     background: #111111;
-    border: 1px solid #262626;
-    border-left: 3px solid #e60000;
-    border-radius: 0;
+    border-bottom: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
   }
   .fyc-active-clear[hidden],
   .fyc-empty-row[hidden] {
     display: none;
   }
+  .fyc-bar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+    border-left: 3px solid var(--color-accent, #cc0000);
+  }
   .fyc-active-clear__text,
   .fyc-empty-row__text {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.92rem;
-    color: #e5e5e5;
+    font-size: 0.88rem;
+    color: #f3efe6;
   }
   .fyc-empty-row__reset {
     appearance: none;
-    min-height: 48px;
-    padding: 0.75rem 1.35rem;
-    background: #9b0000;
-    border: 1px solid #e60000;
+    min-height: 44px;
+    padding: 0.6rem 1.2rem;
+    background: var(--color-accent-dim, #990000);
+    border: 1px solid var(--color-accent, #cc0000);
     border-radius: 0;
     color: #ffffff;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -879,82 +1020,16 @@ const description = fitDescription(
   }
   @media (hover: hover) and (pointer: fine) {
     .fyc-empty-row__reset:hover {
-      background: #c40000;
+      background: var(--color-accent, #cc0000);
       border-color: #ffffff;
     }
   }
   .fyc-empty-row__reset:focus-visible {
-    outline: 2px solid #e60000;
+    outline: 2px solid #ffffff;
     outline-offset: 2px;
   }
 
-  .fyc-coming-soon {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem 1.25rem;
-    padding: 0.85rem 1.15rem;
-    background: #0a0a0a;
-    border: 1px solid #262626;
-    border-radius: 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    line-height: 1.6;
-    text-transform: uppercase;
-  }
-  .fyc-coming-soon__group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5rem 1rem;
-  }
-  .fyc-coming-soon__label {
-    color: #ffffff;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-  .fyc-coming-soon__list {
-    color: rgba(255, 255, 255, 0.5);
-  }
-  .fyc-indie-toggle {
-    appearance: none;
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    padding: 0.45rem 0.9rem;
-    background: #111111;
-    border: 1px solid #333333;
-    border-radius: 0;
-    color: #d4d4d4;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
-  }
-  .fyc-indie-toggle[aria-pressed='true'] {
-    background: #181818;
-    border-color: #e60000;
-    box-shadow: inset 0 -2px 0 #e60000;
-    color: #ffffff;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .fyc-indie-toggle:hover {
-      border-color: #e60000;
-      color: #ffffff;
-    }
-  }
-  .fyc-indie-toggle:focus-visible {
-    outline: 2px solid #e60000;
-    outline-offset: 2px;
-  }
-
-  /* ── 4. Tightened Bottom Black-to-Red Band Meeting Footer ── */
+  /* ── Bottom Graded Awards Dossier Band Meeting Footer ── */
   .fyc-bottom-band {
     width: 100%;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -978,7 +1053,7 @@ const description = fitDescription(
     padding: 1.4rem 1.75rem;
     background: rgba(10, 10, 12, 0.86);
     border: 1px solid rgba(255, 255, 255, 0.14);
-    border-top: 2px solid #e60000;
+    border-top: 2px solid var(--color-accent, #cc0000);
     border-radius: 0;
   }
   .fyc-bridge__identity {
@@ -994,9 +1069,11 @@ const description = fitDescription(
   }
   .fyc-bridge__copy {
     margin: 0;
-    font-family: var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif));
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-size: clamp(1rem, 0.92rem + 0.35vw, 1.25rem);
     font-weight: 700;
+    font-style: normal;
+    letter-spacing: 0.04em;
     color: #ffffff;
   }
   .fyc-bridge__dates {
@@ -1006,7 +1083,7 @@ const description = fitDescription(
     font-weight: 600;
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.62);
+    color: var(--fyc-champagne, #cbb58d);
   }
   .fyc-bridge__btn {
     display: inline-flex;
@@ -1014,8 +1091,8 @@ const description = fitDescription(
     justify-content: center;
     min-height: 44px;
     padding: 0.7rem 1.35rem;
-    background: #9b0000;
-    border: 1px solid #e60000;
+    background: var(--color-accent-dim, #990000);
+    border: 1px solid var(--color-accent, #cc0000);
     border-radius: 0;
     color: #ffffff;
     font-family: var(--font-body, 'Inter', sans-serif);
@@ -1028,15 +1105,14 @@ const description = fitDescription(
   }
   @media (hover: hover) and (pointer: fine) {
     .fyc-bridge__btn:hover {
-      background: #c40000;
+      background: var(--color-accent, #cc0000);
       border-color: #ffffff;
     }
   }
   .fyc-bridge__btn:focus-visible {
-    outline: 2px solid #e60000;
+    outline: 2px solid #ffffff;
     outline-offset: 2px;
   }
-
   .fyc-trademark {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);

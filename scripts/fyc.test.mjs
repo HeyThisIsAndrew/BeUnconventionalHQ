@@ -13,6 +13,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   seasonState, activeSeason, endedSeasons, datedSeasons, formatYmd, formatShortYmd,
+  formatDuration, extractArticleParagraphs, buildEditorialEdition,
   companyFor, collectSeasonCoverage, resolveMockCoverage, countByCompany,
   groupByCompany, companiesWithCoverage, fycRedirectTarget, isMockEnabled,
 } from '../src/lib/fyc.ts';
@@ -215,12 +216,64 @@ test('mock coverage populates 9 real HQ pieces (5 articles + 4 videos) with real
   assert.equal(counts.get('mubi'), 0, 'MUBI stays at 0 count to verify empty-state & 25% tile');
 });
 
-test('fyc hub removes Hexed hero art and LIMITED-TIME HUB, hides zero counts, renders card logo pills and format · date metadata', () => {
+test('fyc magazine edition groups 9 items across all 6 distinct editorial components cleanly', () => {
+  assert.equal(formatDuration(359), '05:59');
+  assert.equal(formatDuration(1494), '24:54');
+  assert.equal(formatDuration(0), '');
+  assert.deepEqual(
+    extractArticleParagraphs('<p>Short</p><p>First real editorial paragraph &mdash; crisp and complete.</p><p>Second real paragraph.</p>', 2),
+    ['First real editorial paragraph - crisp and complete.'],
+  );
+
+  const feedArticles = (Array.isArray(ARTICLES) ? ARTICLES : []).map((a) => ({
+    ...a,
+    link: a.hasBody && a.slug ? `/intel/${a.slug}` : a.link,
+    isExternal: !(a.hasBody && a.slug),
+  }));
+  const longFormVideos = (Array.isArray(VIDEOS) ? VIDEOS : [])
+    .filter((v) => !v.isShort && !v.isLive)
+    .map((v) => ({
+      ...v,
+      link: v.youtubeId ? `https://www.youtube.com/watch?v=${v.youtubeId}` : v.link,
+      thumbnailUrl: v.thumbnailUrl || v.thumbnail,
+    }));
+
+  const items = resolveMockCoverage(OSCARS, { articles: feedArticles, videos: longFormVideos, companies: COMPANIES, allowMock: true });
+  const edition = buildEditorialEdition(items, OSCARS);
+
+  assert.equal(edition.coverStory?.id, 'mock-disney-hexed');
+  assert.equal(edition.coverCompanions.length, 2);
+  assert.ok(edition.coverStill.length > 0 && edition.coverPullExcerpt.length > 40);
+  assert.equal(edition.editorialDesk.length, 5);
+  assert.ok(edition.editorialDesk.every((a) => Array.isArray(a.paragraphs) && a.paragraphs.length === 2));
+  assert.equal(edition.screeningRoom.length, 4);
+  assert.ok(edition.screeningRoom.every((v) => Boolean(v.youtubeId) && Boolean(v.durationLabel)));
+  assert.equal(edition.behindTheFilm.lead?.id, 'mock-disney-hexed-qa');
+  assert.equal(edition.behindTheFilm.dispatches.length, 2);
+  assert.equal(edition.filmCollection.length, 5);
+  assert.equal(edition.filmCollection[0].filmTitle, 'Hexed');
+  assert.equal(edition.filmCollection[0].items.length, 3);
+  assert.equal(edition.seasonArchive.length, 9);
+});
+
+test('fyc magazine hub renders 6 distinct editorial components on dark HQ palette with upright Cinzel temporary display face and preserves hero/filter locks', () => {
   const pageSrc = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
-  const cardSrc = readFileSync(join(ROOT, 'src/components/fyc/FycCoverageCard.astro'), 'utf8');
-  const monogramSrc = readFileSync(join(ROOT, 'src/components/fyc/FycMonogram.astro'), 'utf8');
+  const componentFiles = [
+    'src/components/fyc/FycCoverStory.astro',
+    'src/components/fyc/FycEditorialDesk.astro',
+    'src/components/fyc/FycScreeningRoom.astro',
+    'src/components/fyc/FycBehindTheFilm.astro',
+    'src/components/fyc/FycFilmCollection.astro',
+    'src/components/fyc/FycSeasonArchive.astro',
+  ];
+  const componentSrcs = componentFiles.map((f) => readFileSync(join(ROOT, f), 'utf8'));
+
+  assert.equal(existsSync(join(ROOT, 'src/components/fyc/FycCoverageCard.astro')), false, 'Old FycCoverageCard.astro must be deleted');
+  for (const name of ['FycCoverStory', 'FycEditorialDesk', 'FycScreeningRoom', 'FycBehindTheFilm', 'FycFilmCollection', 'FycSeasonArchive']) {
+    assert.ok(pageSrc.includes(name), `page must render ${name}`);
+  }
   assert.ok(!/LIMITED-TIME HUB/i.test(pageSrc), 'LIMITED-TIME HUB wording must be removed from /fyc/oscars-2026');
-  assert.ok(!/hexedArticle|hero-backdrop-plate|hub-stage|id="hero-iframe"|hub-rail/.test(pageSrc), 'All Hexed imagery and hero stage/rail must be removed from hero');
+  assert.ok(!/hexedArticle|hero-backdrop-plate|hub-stage|id="hero-iframe"|hub-rail/.test(pageSrc), 'All Hexed imagery and old stage/rail must be removed from hero');
   assert.ok(/fyc-hero-grade/.test(pageSrc) && /fyc-hero-grain/.test(pageSrc) && /fyc-hero-vignette/.test(pageSrc), 'Hero must use deep black-to-red gradient with grain and vignette');
   assert.ok(/FOR YOUR CONSIDERATION · \$\{awardName\.toUpperCase\(\)\}/.test(pageSrc), 'Hero subline must read FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS');
   assert.ok(/2026 Awards Season/.test(pageSrc), '2026 Awards Season clarifying line must be present');
@@ -230,17 +283,15 @@ test('fyc hub removes Hexed hero art and LIMITED-TIME HUB, hides zero counts, re
   assert.ok(!/FILTER BY STUDIO/i.test(pageSrc), 'Filter header label must be removed');
   assert.ok(!/fyc-filter-bar__showing/i.test(pageSrc), 'SHOWING readout must be removed');
   assert.ok(/data-fyc-empty-text/.test(pageSrc) && /`No \$\{label\} FYC coverage published yet\.`/.test(pageSrc), 'Empty notice must preserve space after No');
-  assert.ok(/data-fyc-chip="other-independent"/.test(pageSrc), 'Other / Independent bucket toggle must exist');
-  assert.ok(/fyc-bottom-band/.test(pageSrc) && /:global\(body:has\(\.fyc-page\) footer\.site-footer\)/.test(pageSrc), 'Bottom band must tighten flat black gap before footer');
-  assert.ok(/clamp\(210px,\s*24vw,\s*310px\)/.test(monogramSrc), 'FYC/26 hero monogram must be shrunk');
-  assert.ok(/fyc-card__format/.test(cardSrc) && /fyc-card__brand-pill/.test(cardSrc) && /fyc-card__brand-logo/.test(cardSrc), 'Cards must keep ARTICLE/VIDEO top-left and add white logo pill bottom-right');
-  assert.ok(/data-action="open-video"/.test(cardSrc) && /data-video-id=\{item\.youtubeId\}/.test(cardSrc), 'Video cards must open native #video-modal lightbox');
-  assert.ok(!/\{item\.outletLabel\}/.test(cardSrc), 'Studio name must be removed from grey metadata line below card image');
-  assert.ok(!/FycCredentialBadge/.test(cardSrc), 'Red FYC chip must not be rendered on coverage cards');
-  assert.ok(!/fyc-card__mock/.test(cardSrc), 'MOCK badge must not be rendered on coverage cards');
-  for (const rel of [pageSrc, cardSrc, monogramSrc]) {
-    assert.ok(!/#d9162b/i.test(rel), 'Locked rule: zero #D9162B');
-    assert.ok(!/Arial Black/i.test(rel), 'Locked rule: zero Arial Black');
+  assert.ok(/data-fyc-chip="other-independent"/.test(componentSrcs[5]), 'Other / Independent bucket toggle must exist');
+  assert.ok(/cinzel-700-latin\.woff2/.test(pageSrc) && /--font-fyc-display/.test(pageSrc), 'Temporary Cinzel display face must be wired via --font-fyc-display');
+
+  const allSources = [pageSrc, ...componentSrcs];
+  for (const src of allSources) {
+    assert.ok(!/#d9162b/i.test(src), 'Locked rule: zero #D9162B');
+    assert.ok(!/Arial Black/i.test(src), 'Locked rule: zero Arial Black');
+    assert.ok(!/#f3efe6\s*;[\s\S]{0,60}background/i.test(src), 'Must not reintroduce ivory/cream section backgrounds');
+    assert.ok(!/font-style:\s*italic/i.test(src), 'Zero italic display typography permitted');
   }
 });
 

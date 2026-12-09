@@ -1,0 +1,433 @@
+---
+/**
+ * II · The Editorial Desk (#111111)
+ * Interactive reading spread inspired by /intel's central preview section,
+ * expanded cleanly on HQ's charcoal surface:
+ *   - Left rail (34%): numbered index tabs (01-05) in Regular display type
+ *     with HQ red left active bar.
+ *   - Right reader (66%): wide 16:9 still, awards metadata kicker, Bold
+ *     display headline, two-column real opening paragraphs with champagne
+ *     drop cap, topic tags, and HQ red full-article link.
+ */
+import type { FycItem } from '../../lib/fyc.ts';
+import { getCardImageSources } from '../../lib/card-images.ts';
+
+interface Props {
+  articles: FycItem[];
+}
+
+const { articles } = Astro.props;
+const READER_SIZES = '(max-width: 899px) 100vw, 840px';
+const lead = articles[0] ?? null;
+
+const serialized = articles.map((a, idx) => {
+  const art = a.image ? getCardImageSources(a.image) : null;
+  const studio = (a.brandName || a.company?.label || a.outletLabel).toUpperCase();
+  const author = (a.author || 'Andrew Baxter').toUpperCase();
+  const paras = a.paragraphs?.length ? a.paragraphs : (a.deck ? [a.deck] : []);
+  return {
+    id: a.id,
+    index: idx,
+    companyKey: a.company?.key ?? 'other-independent',
+    meta: `${a.typeLabel}${a.dateLabel ? ` · ${a.dateLabel.toUpperCase()}` : ''} · ${studio} · BY ${author}`,
+    title: a.title,
+    imgSrc: art?.src || '',
+    imgSrcset: art?.srcset || '',
+    paragraphs: paras,
+    tags: a.tags?.length ? a.tags : [studio],
+    href: a.href,
+    external: Boolean(a.external),
+  };
+});
+
+const leadSerialized = serialized[0] ?? null;
+---
+{lead && leadSerialized && (
+  <section
+    class="fyc-ed-section fyc-ed-section--surface fyc-desk-section"
+    id="editorial-desk"
+    data-fyc-section="desk"
+    aria-labelledby="fyc-folio-desk"
+  >
+    <div class="container-page fyc-ed-wrap">
+      <div class="fyc-ed-folio">
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-desk">
+          <span class="fyc-ed-folio__num" aria-hidden="true">II</span>
+          <span>The Editorial Desk</span>
+        </h2>
+        <p class="fyc-ed-folio__sub" data-desk-count>
+          {String(articles.length).padStart(2, '0')} WRITTEN {articles.length === 1 ? 'DISPATCH' : 'DISPATCHES'} · SELECT TO READ
+        </p>
+      </div>
+
+      <div class="fyc-desk-layout">
+        <div class="fyc-desk-index" role="tablist" aria-label="FYC written articles">
+          {articles.map((artItem, idx) => {
+            const studio = (artItem.brandName || artItem.company?.label || artItem.outletLabel).toUpperCase();
+            const isActive = idx === 0;
+            return (
+              <button
+                type="button"
+                class:list={['fyc-desk-tab', { 'is-active': isActive }]}
+                role="tab"
+                aria-selected={isActive ? 'true' : 'false'}
+                data-desk-tab={idx}
+                data-fyc-company={artItem.company?.key ?? 'other-independent'}
+              >
+                <span class="fyc-desk-tab__top">
+                  <span class="fyc-desk-tab__num">{String(idx + 1).padStart(2, '0')}</span>
+                  <span class="fyc-desk-tab__state">
+                    {artItem.typeLabel}{artItem.dateLabel ? ` · ${artItem.dateLabel.toUpperCase()}` : ''}
+                  </span>
+                </span>
+                <span class="fyc-desk-tab__title">{artItem.title}</span>
+                <span class="fyc-desk-tab__studio">{studio}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <article class="fyc-desk-reader" id="fyc-desk-reader" aria-live="polite">
+          <div class="fyc-desk-reader__img-wrap">
+            <img
+              id="fyc-desk-img"
+              src={leadSerialized.imgSrc}
+              srcset={leadSerialized.imgSrcset || undefined}
+              sizes={leadSerialized.imgSrcset ? READER_SIZES : undefined}
+              alt={lead.title}
+              loading="lazy"
+              decoding="async"
+              hidden={!leadSerialized.imgSrc}
+            />
+          </div>
+
+          <p class="fyc-ed-kicker" id="fyc-desk-meta">{leadSerialized.meta}</p>
+          <h3 class="fyc-desk-reader__title" id="fyc-desk-title">{leadSerialized.title}</h3>
+
+          <div class="fyc-desk-reader__body" id="fyc-desk-body">
+            {leadSerialized.paragraphs.map((p) => (
+              <p>{p}</p>
+            ))}
+          </div>
+
+          <div class="fyc-desk-reader__footer">
+            <div class="fyc-desk-tags" id="fyc-desk-tags">
+              {leadSerialized.tags.map((tag) => (
+                <span class="fyc-desk-tag">{tag}</span>
+              ))}
+            </div>
+            <a
+              id="fyc-desk-link"
+              href={leadSerialized.href}
+              class="fyc-ed-cta fyc-desk-cta"
+              {...(leadSerialized.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              <span>Read Full Dispatch</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <script type="application/json" data-desk-data set:html={JSON.stringify(serialized)} />
+  </section>
+)}
+
+<script>
+  interface DeskPayload {
+    index: number;
+    companyKey: string;
+    meta: string;
+    title: string;
+    imgSrc: string;
+    imgSrcset: string;
+    paragraphs: string[];
+    tags: string[];
+    href: string;
+    external: boolean;
+  }
+
+  function initFycEditorialDesk() {
+    const section = document.querySelector<HTMLElement>('[data-fyc-section="desk"]');
+    if (!section || section.dataset.deskInit === '1') return;
+    section.dataset.deskInit = '1';
+
+    const raw = section.querySelector<HTMLScriptElement>('script[data-desk-data]')?.textContent;
+    if (!raw) return;
+    let items: DeskPayload[] = [];
+    try {
+      items = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    const tabs = [...section.querySelectorAll<HTMLButtonElement>('[data-desk-tab]')];
+    const imgEl = section.querySelector<HTMLImageElement>('#fyc-desk-img');
+    const metaEl = section.querySelector<HTMLElement>('#fyc-desk-meta');
+    const titleEl = section.querySelector<HTMLElement>('#fyc-desk-title');
+    const bodyEl = section.querySelector<HTMLElement>('#fyc-desk-body');
+    const tagsEl = section.querySelector<HTMLElement>('#fyc-desk-tags');
+    const linkEl = section.querySelector<HTMLAnchorElement>('#fyc-desk-link');
+
+    const activate = (index: number) => {
+      const item = items[index];
+      if (!item) return;
+
+      for (const tab of tabs) {
+        const active = Number(tab.dataset.deskTab) === index;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+      }
+
+      if (imgEl) {
+        if (item.imgSrc) {
+          imgEl.src = item.imgSrc;
+          if (item.imgSrcset) imgEl.setAttribute('srcset', item.imgSrcset);
+          else imgEl.removeAttribute('srcset');
+          imgEl.alt = item.title;
+          imgEl.hidden = false;
+        } else {
+          imgEl.hidden = true;
+        }
+      }
+      if (metaEl) metaEl.textContent = item.meta;
+      if (titleEl) titleEl.textContent = item.title;
+      if (bodyEl) {
+        bodyEl.replaceChildren();
+        for (const text of item.paragraphs) {
+          const p = document.createElement('p');
+          p.textContent = text;
+          bodyEl.appendChild(p);
+        }
+      }
+      if (tagsEl) {
+        tagsEl.replaceChildren();
+        for (const tag of item.tags) {
+          const span = document.createElement('span');
+          span.className = 'fyc-desk-tag';
+          span.textContent = tag;
+          tagsEl.appendChild(span);
+        }
+      }
+      if (linkEl) {
+        linkEl.href = item.href;
+        if (item.external) {
+          linkEl.setAttribute('target', '_blank');
+          linkEl.setAttribute('rel', 'noopener noreferrer');
+        } else {
+          linkEl.removeAttribute('target');
+          linkEl.removeAttribute('rel');
+        }
+      }
+    };
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        const idx = Number(tab.dataset.deskTab);
+        if (!Number.isNaN(idx)) activate(idx);
+      });
+    }
+
+    section.addEventListener('fyc:desk-select', (ev) => {
+      const idx = (ev as CustomEvent<{ index: number }>).detail?.index;
+      if (typeof idx === 'number') activate(idx);
+    });
+  }
+
+  document.addEventListener('astro:page-load', initFycEditorialDesk);
+</script>
+
+<style>
+  .fyc-desk-layout {
+    display: grid;
+    grid-template-columns: 34% 1fr;
+    gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
+  }
+  .fyc-desk-index {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    padding-right: clamp(1.25rem, 2.5vw, 2.25rem);
+  }
+  .fyc-desk-tab {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+    border-left: 2px solid transparent;
+    border-radius: 0;
+    padding: 1.05rem 0.9rem 1.05rem 1rem;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .fyc-desk-tab[hidden] {
+    display: none;
+  }
+  .fyc-desk-tab:first-child {
+    border-top: 1px solid rgba(255, 255, 255, 0.11);
+  }
+  .fyc-desk-tab.is-active {
+    border-left-color: var(--color-accent, #cc0000);
+    background: var(--color-surface-2, #1a1a1a);
+  }
+  .fyc-desk-tab:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: -2px;
+  }
+  .fyc-desk-tab__top {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.63rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-text-muted, #94908a);
+  }
+  .fyc-desk-tab__num {
+    color: var(--fyc-champagne, #cbb58d);
+    font-variant-numeric: tabular-nums;
+  }
+  .fyc-desk-tab.is-active .fyc-desk-tab__state {
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-desk-tab__title {
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-style: normal;
+    font-size: 0.96rem;
+    line-height: 1.32;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+  }
+  .fyc-desk-tab__studio {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-muted, #94908a);
+  }
+  .fyc-desk-reader {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    min-width: 0;
+  }
+  .fyc-desk-reader__img-wrap {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    background: #080808;
+  }
+  .fyc-desk-reader__img-wrap img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+  .fyc-desk-reader__title {
+    margin: 0;
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 700;
+    font-style: normal;
+    font-size: clamp(1.55rem, 2.25vw, 2.25rem);
+    line-height: 1.16;
+    letter-spacing: 0.035em;
+    color: #ffffff;
+  }
+  .fyc-desk-reader__body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.96rem;
+    line-height: 1.7;
+    color: var(--color-text-editorial, #d8d5ce);
+  }
+  .fyc-desk-reader__body p {
+    margin: 0;
+  }
+  .fyc-desk-reader__body p:first-child::first-letter {
+    float: left;
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-style: normal;
+    font-size: 3.1rem;
+    line-height: 0.86;
+    padding-right: 0.55rem;
+    padding-top: 0.18rem;
+    color: var(--fyc-champagne, #cbb58d);
+  }
+  .fyc-desk-reader__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+  }
+  .fyc-desk-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .fyc-desk-tag {
+    padding: 0.3rem 0.65rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-muted, #94908a);
+  }
+  @media (max-width: 899px) {
+    .fyc-desk-layout {
+      grid-template-columns: 1fr;
+    }
+    .fyc-desk-index {
+      flex-direction: row;
+      overflow-x: auto;
+      border-right: 0;
+      padding-right: 0;
+      padding-bottom: 0.5rem;
+      gap: 0.65rem;
+      scrollbar-width: none;
+    }
+    .fyc-desk-index::-webkit-scrollbar {
+      display: none;
+    }
+    .fyc-desk-tab {
+      flex: 0 0 242px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top: 2px solid transparent;
+      padding: 0.8rem 0.9rem;
+    }
+    .fyc-desk-tab:first-child {
+      border-top: 2px solid transparent;
+    }
+    .fyc-desk-tab.is-active {
+      border-left: 1px solid rgba(255, 255, 255, 0.14);
+      border-top: 2px solid var(--color-accent, #cc0000);
+    }
+    .fyc-desk-tab__title {
+      font-size: 0.88rem;
+    }
+    .fyc-desk-reader__title {
+      font-size: clamp(1.32rem, 5.2vw, 1.75rem);
+    }
+    .fyc-desk-reader__body {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+  }
+</style>

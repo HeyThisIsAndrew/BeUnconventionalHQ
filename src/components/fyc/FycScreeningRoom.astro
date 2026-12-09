@@ -1,0 +1,517 @@
+---
+/**
+ * III · The Screening Room (#070708 Obsidian)
+ * Cinema presentation with one primary inline playable 16:9 stage and a
+ * selectable program reel on the right.
+ *
+ * HARD RULE 3: NO `overflow: hidden` on `.fyc-screening-section`,
+ * `.fyc-screening-shell`, or `.fyc-screening-stage` (cross-origin YouTube
+ * iframe lives inside). Uses shared playWhenReady() from youtube-start.ts and
+ * keeps an always-visible Watch on YouTube escape hatch in Program Notes.
+ */
+import type { FycItem } from '../../lib/fyc.ts';
+import { getCardImageSources } from '../../lib/card-images.ts';
+import { formatShortYmd } from '../../lib/fyc.ts';
+
+interface Props {
+  videos: FycItem[];
+}
+
+const { videos } = Astro.props;
+const STAGE_SIZES = '(max-width: 899px) 100vw, 840px';
+const THUMB_SIZES = '120px';
+
+const program = videos.map((v, idx) => {
+  const art = v.image ? getCardImageSources(v.image) : null;
+  const studio = (v.brandName || v.company?.label || v.outletLabel).toUpperCase();
+  const shortDate = v.ymd ? formatShortYmd(v.ymd) : v.dateLabel.toUpperCase();
+  const dur = v.durationLabel ? ` · ${v.durationLabel}` : '';
+  return {
+    id: v.id,
+    index: idx,
+    youtubeId: v.youtubeId || '',
+    companyKey: v.company?.key ?? 'other-independent',
+    nowMeta: `NOW SCREENING · ${String(idx + 1).padStart(2, '0')} / ${String(videos.length).padStart(2, '0')}${dur} · ${studio}`,
+    listMeta: `${String(idx + 1).padStart(2, '0')} · ${v.typeLabel}${dur}`,
+    studioDate: `${studio}${shortDate ? ` · ${shortDate}` : ''}`,
+    title: v.title,
+    desc: v.paragraphs?.[0] || v.deck || '',
+    watchHref: v.youtubeId
+      ? `https://www.youtube.com/watch?v=${encodeURIComponent(v.youtubeId)}`
+      : v.href,
+    imgSrc: art?.src || v.image || '',
+    imgSrcset: art?.srcset || '',
+  };
+});
+
+const lead = program[0] ?? null;
+---
+{lead && (
+  <section
+    class="fyc-ed-section fyc-ed-section--obsidian fyc-screening-section"
+    id="screening-room"
+    data-fyc-section="screening"
+    aria-labelledby="fyc-folio-screening"
+  >
+    <div class="container-page fyc-ed-wrap">
+      <div class="fyc-ed-folio">
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-screening">
+          <span class="fyc-ed-folio__num" aria-hidden="true">III</span>
+          <span>The Screening Room</span>
+        </h2>
+        <p class="fyc-ed-folio__sub" data-screening-count>
+          CURATED VIDEO PROGRAM · {String(program.length).padStart(2, '0')} {program.length === 1 ? 'SCREENING' : 'SCREENINGS'}
+        </p>
+      </div>
+
+      <div class="fyc-screening-shell">
+        <div class="fyc-screening-stage" data-screening-stage>
+          <div class="fyc-screening-frame">
+            <img
+              id="fyc-sr-img"
+              src={lead.imgSrc}
+              srcset={lead.imgSrcset || undefined}
+              sizes={lead.imgSrcset ? STAGE_SIZES : undefined}
+              alt={lead.title}
+              loading="lazy"
+              decoding="async"
+              class="fyc-screening-still"
+            />
+            <span class="fyc-screening-scrim" aria-hidden="true"></span>
+            <button
+              type="button"
+              class="fyc-screening-play"
+              id="fyc-sr-play"
+              data-screening-play={lead.youtubeId}
+              aria-label={`Play video: ${lead.title}`}
+            >
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </button>
+            <iframe
+              id="fyc-screening-iframe"
+              class="fyc-screening-iframe"
+              src="about:blank"
+              title={lead.title}
+              tabindex="-1"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+              allowfullscreen
+              hidden
+            ></iframe>
+          </div>
+
+          <div class="fyc-screening-notes" aria-live="polite">
+            <div class="fyc-screening-notes__top">
+              <p class="fyc-ed-action-cue fyc-screening-now" id="fyc-sr-meta">{lead.nowMeta}</p>
+              <a
+                id="fyc-sr-watch"
+                href={lead.watchHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="fyc-screening-watch"
+              >
+                Watch on YouTube <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+            <h3 class="fyc-screening-notes__title" id="fyc-sr-title">{lead.title}</h3>
+            {lead.desc && (
+              <p class="fyc-screening-notes__desc" id="fyc-sr-desc">{lead.desc}</p>
+            )}
+          </div>
+        </div>
+
+        <div class="fyc-screening-program" role="list" aria-label="Screening room program">
+          <div class="fyc-screening-program__head">
+            Official Program · {String(program.length).padStart(2, '0')} {program.length === 1 ? 'Reel' : 'Reels'}
+          </div>
+          {program.map((vid, idx) => {
+            const isActive = idx === 0;
+            return (
+              <button
+                type="button"
+                class:list={['fyc-program-item', { 'is-active': isActive }]}
+                data-sr-item={idx}
+                data-fyc-company={vid.companyKey}
+                aria-pressed={isActive ? 'true' : 'false'}
+              >
+                <span class="fyc-program-item__thumb">
+                  <img
+                    src={vid.imgSrc}
+                    srcset={vid.imgSrcset || undefined}
+                    sizes={vid.imgSrcset ? THUMB_SIZES : undefined}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </span>
+                <span class="fyc-program-item__copy">
+                  <span class="fyc-program-item__meta">{vid.listMeta}</span>
+                  <span class="fyc-program-item__title">{vid.title}</span>
+                  <span class="fyc-program-item__studio">{vid.studioDate}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+
+    <script type="application/json" data-screening-data set:html={JSON.stringify(program)} />
+  </section>
+)}
+
+<script>
+  import { playWhenReady } from '../../lib/youtube-start';
+
+  interface ScreeningEntry {
+    index: number;
+    youtubeId: string;
+    nowMeta: string;
+    title: string;
+    desc: string;
+    watchHref: string;
+    imgSrc: string;
+    imgSrcset: string;
+  }
+
+  let cancelScreeningStart: (() => void) | null = null;
+
+  function initFycScreeningRoom() {
+    const section = document.querySelector<HTMLElement>('[data-fyc-section="screening"]');
+    if (!section || section.dataset.srInit === '1') return;
+    section.dataset.srInit = '1';
+
+    const raw = section.querySelector<HTMLScriptElement>('script[data-screening-data]')?.textContent;
+    if (!raw) return;
+    let items: ScreeningEntry[] = [];
+    try {
+      items = JSON.parse(raw);
+    } catch {
+      return;
+    }
+
+    const stage = section.querySelector<HTMLElement>('[data-screening-stage]');
+    const frame = section.querySelector<HTMLIFrameElement>('#fyc-screening-iframe');
+    const stillEl = section.querySelector<HTMLImageElement>('#fyc-sr-img');
+    const playBtn = section.querySelector<HTMLButtonElement>('#fyc-sr-play');
+    const metaEl = section.querySelector<HTMLElement>('#fyc-sr-meta');
+    const titleEl = section.querySelector<HTMLElement>('#fyc-sr-title');
+    const descEl = section.querySelector<HTMLElement>('#fyc-sr-desc');
+    const watchEl = section.querySelector<HTMLAnchorElement>('#fyc-sr-watch');
+    const reels = [...section.querySelectorAll<HTMLButtonElement>('[data-sr-item]')];
+
+    const stopPlayback = () => {
+      cancelScreeningStart?.();
+      cancelScreeningStart = null;
+      if (frame) {
+        if (frame.src !== 'about:blank') frame.src = 'about:blank';
+        frame.hidden = true;
+        frame.tabIndex = -1;
+      }
+      if (stillEl) stillEl.hidden = false;
+      if (playBtn) playBtn.hidden = false;
+      stage?.classList.remove('is-playing');
+    };
+
+    const selectReel = (index: number) => {
+      const item = items[index];
+      if (!item) return;
+      stopPlayback();
+
+      for (const reel of reels) {
+        const active = Number(reel.dataset.srItem) === index;
+        reel.classList.toggle('is-active', active);
+        reel.setAttribute('aria-pressed', String(active));
+      }
+
+      if (stillEl) {
+        stillEl.src = item.imgSrc;
+        if (item.imgSrcset) stillEl.setAttribute('srcset', item.imgSrcset);
+        else stillEl.removeAttribute('srcset');
+        stillEl.alt = item.title;
+      }
+      if (playBtn) {
+        playBtn.dataset.screeningPlay = item.youtubeId;
+        playBtn.setAttribute('aria-label', `Play video: ${item.title}`);
+      }
+      if (frame) frame.title = item.title;
+      if (metaEl) metaEl.textContent = item.nowMeta;
+      if (titleEl) titleEl.textContent = item.title;
+      if (descEl) descEl.textContent = item.desc;
+      if (watchEl) watchEl.href = item.watchHref;
+    };
+
+    playBtn?.addEventListener('click', () => {
+      const id = playBtn.dataset.screeningPlay;
+      if (!id || !frame) return;
+      cancelScreeningStart?.();
+      const embed =
+        `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}` +
+        `?enablejsapi=1&rel=0&modestbranding=1&playsinline=1&origin=${encodeURIComponent(window.location.origin)}`;
+      frame.hidden = false;
+      frame.tabIndex = 0;
+      frame.src = embed;
+      if (stillEl) stillEl.hidden = true;
+      playBtn.hidden = true;
+      stage?.classList.add('is-playing');
+      cancelScreeningStart = playWhenReady(frame);
+    });
+
+    for (const reel of reels) {
+      reel.addEventListener('click', () => {
+        const idx = Number(reel.dataset.srItem);
+        if (!Number.isNaN(idx)) selectReel(idx);
+      });
+    }
+
+    section.addEventListener('fyc:screening-select', (ev) => {
+      const idx = (ev as CustomEvent<{ index: number }>).detail?.index;
+      if (typeof idx === 'number') selectReel(idx);
+    });
+
+    document.addEventListener('astro:before-preparation', stopPlayback, { once: true });
+  }
+
+  document.addEventListener('astro:page-load', initFycScreeningRoom);
+</script>
+
+<style>
+  .fyc-screening-section {
+    position: relative;
+  }
+  .fyc-screening-shell {
+    display: grid;
+    grid-template-columns: 66% 1fr;
+    border: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    border-top: 2px solid var(--color-accent, #cc0000);
+    border-radius: 0;
+    background: #050507;
+  }
+  .fyc-screening-stage {
+    border-right: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .fyc-screening-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000000;
+  }
+  .fyc-screening-still,
+  .fyc-screening-iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    object-fit: cover;
+    color-scheme: dark;
+  }
+  .fyc-screening-still[hidden],
+  .fyc-screening-iframe[hidden],
+  .fyc-screening-play[hidden] {
+    display: none;
+  }
+  .fyc-screening-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to top, rgba(7, 7, 8, 0.72) 0%, transparent 45%);
+  }
+  .fyc-screening-stage.is-playing .fyc-screening-scrim {
+    display: none;
+  }
+  .fyc-screening-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    width: 60px;
+    height: 60px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(153, 0, 0, 0.88);
+    border: 1px solid var(--color-accent, #cc0000);
+    border-radius: 0;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-screening-play:hover {
+      background: var(--color-accent, #cc0000);
+      border-color: #ffffff;
+      transform: translate(-50%, -50%) scale(1.04);
+    }
+  }
+  .fyc-screening-play:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+  .fyc-screening-notes {
+    padding: 1.45rem 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+  .fyc-screening-notes__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .fyc-screening-now {
+    margin: 0;
+  }
+  .fyc-screening-watch {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-accent-text, #ef4444);
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-accent, #cc0000);
+    padding-bottom: 2px;
+  }
+  .fyc-screening-watch:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  .fyc-screening-notes__title {
+    margin: 0;
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-style: normal;
+    font-size: clamp(1.25rem, 1.75vw, 1.75rem);
+    line-height: 1.24;
+    letter-spacing: 0.04em;
+    color: #ffffff;
+  }
+  .fyc-screening-notes__desc {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.9rem;
+    line-height: 1.62;
+    color: var(--color-text-editorial, #d8d5ce);
+    max-width: 68ch;
+  }
+  .fyc-screening-program {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .fyc-screening-program__head {
+    padding: 0.9rem 1.15rem;
+    border-bottom: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--fyc-champagne-soft, rgba(203, 181, 141, 0.78));
+  }
+  .fyc-program-item {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+    border-left: 3px solid transparent;
+    border-radius: 0;
+    padding: 1rem 1.15rem;
+    text-align: left;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 104px 1fr;
+    gap: 0.9rem;
+    align-items: start;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .fyc-program-item[hidden] {
+    display: none;
+  }
+  .fyc-program-item:last-child {
+    border-bottom: 0;
+  }
+  .fyc-program-item.is-active {
+    background: var(--color-surface, #111111);
+    border-left-color: var(--color-accent, #cc0000);
+  }
+  .fyc-program-item:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: -2px;
+  }
+  .fyc-program-item__thumb {
+    display: block;
+    aspect-ratio: 16 / 9;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+  .fyc-program-item__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .fyc-program-item__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    min-width: 0;
+  }
+  .fyc-program-item__meta {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fyc-champagne, #cbb58d);
+    font-variant-numeric: tabular-nums;
+  }
+  .fyc-program-item.is-active .fyc-program-item__meta {
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-program-item__title {
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-style: normal;
+    font-size: 0.88rem;
+    line-height: 1.3;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+  }
+  .fyc-program-item__studio {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-text-muted, #94908a);
+  }
+  @media (max-width: 899px) {
+    .fyc-screening-shell {
+      grid-template-columns: 1fr;
+    }
+    .fyc-screening-stage {
+      border-right: 0;
+      border-bottom: 1px solid var(--fyc-champagne-rule, rgba(203, 181, 141, 0.24));
+    }
+    .fyc-screening-notes {
+      padding: 1.15rem 1rem;
+    }
+    .fyc-screening-notes__title {
+      font-size: clamp(1.15rem, 4.8vw, 1.45rem);
+    }
+    .fyc-program-item {
+      grid-template-columns: 92px 1fr;
+    }
+  }
+</style>
