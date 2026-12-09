@@ -21,7 +21,7 @@ import { readFileSync } from 'node:fs';
 import {
   pickVariant, renderTemplate, validateTemplates, contentTypeOf, platformLength, graphemeLength,
   PLATFORM_LIMITS, ALL_PLATFORMS, trackedLink, titleHashtag, withHashtag, HASHTAG_PLATFORMS,
-  LIVE_PLATFORMS, DRAFT_PLATFORMS, PARKED_PLATFORMS, SAME_TEXT_AS, sharedVariant,
+  LIVE_PLATFORMS, DRAFT_PLATFORMS, PARKED_PLATFORMS, SAME_TEXT_AS, sharedVariant, threadsTopic,
 } from '../social-blast-worker/copy-engine.mjs';
 import { runBlast, runAndReport, validateFeed, livePlatforms, MAX_ATTEMPTS } from '../social-blast-worker/blast.mjs';
 import { blueskyFacets, postBluesky, postThreads, postFacebook, postInstagram, postBuffer, postX, postSubstack, postLinkedin, postTiktok, PostError, scrub } from '../social-blast-worker/platforms.mjs';
@@ -480,6 +480,7 @@ test('Threads: a TEXT container with the link as its card, then publish', async 
   const create = new URLSearchParams(requests[0].init.body);
   assert.equal(create.get('media_type'), 'TEXT');
   assert.equal(create.get('link_attachment'), item().link);
+  assert.equal(create.get('topic_tag'), null, 'no work title, no topic');
   assert.match(requests[2].url, /\/42\/threads_publish$/);
   assert.equal(new URLSearchParams(requests[2].init.body).get('creation_id'), 'c1');
 });
@@ -613,13 +614,13 @@ test('UTM: every platform posts its own tagged link, in the card and in the text
   }
 });
 
-test('hashtag: one, from the work title, on Instagram and Threads (TikTok too, once unparked)', async () => {
+test('hashtag: one, from the work title, on Instagram only (TikTok too, once unparked); Threads gets a topic instead', async () => {
   assert.equal(titleHashtag('Coyote Vs Acme'), '#CoyoteVsAcme');
   assert.equal(titleHashtag('avengers doomsday'), '#AvengersDoomsday');
   assert.equal(titleHashtag("Ocean's Eleven"), '#OceansEleven');
   assert.equal(titleHashtag(''), null);
   assert.equal(titleHashtag(null), null);
-  assert.deepEqual([...HASHTAG_PLATFORMS].sort(), ['instagram', 'threads', 'tiktok']);
+  assert.deepEqual([...HASHTAG_PLATFORMS].sort(), ['instagram', 'tiktok']);
 
   const store = await seededStore();
   const { calls, publishers } = fakePublishers();
@@ -726,4 +727,43 @@ test('TikTok is parked: kept, but never posted or drafted, even if named live', 
   const result = await runBlast(deps({ store, items: [item()], env: { ...SECRETS, LIVE_PLATFORMS: 'bluesky,tiktok' }, templates: approved(), publishers }));
   assert.deepEqual(calls.map((c) => c.platform), ['bluesky']);
   assert.equal(result.entries[0].results.tiktok, undefined);
+});
+
+test('Threads: the work title is the post\'s TOPIC (topic_tag), never a hashtag in the text', async () => {
+  assert.equal(threadsTopic('Spider-Man: Beyond the Spider-Verse'), 'Spider-Man: Beyond the Spider-Verse');
+  assert.equal(threadsTopic('Coyote vs. Acme'), 'Coyote vs Acme', 'no full stops');
+  assert.equal(threadsTopic('Dungeons & Dragons'), 'Dungeons and Dragons', 'no ampersands');
+  assert.equal(threadsTopic('x'.repeat(51)), null, 'over 50 characters: none');
+  assert.equal(threadsTopic(''), null);
+  assert.equal(threadsTopic(null), null);
+
+  const { requests, fetchImpl } = scriptedFetch([{ body: { id: 'c1' } }, { body: { status: 'FINISHED' } }, { body: { id: 'm1' } }, { body: {} }]);
+  await postThreads({ item: item({ workTitle: 'Coyote vs. Acme' }), text: 't', env: SECRETS, fetchImpl, token: 'tok', sleep: async () => {} });
+  assert.equal(new URLSearchParams(requests[0].init.body).get('topic_tag'), 'Coyote vs Acme');
+
+  const store = await seededStore();
+  const { calls, publishers } = fakePublishers();
+  const result = await runBlast(deps({ store, items: [item({ workTitle: 'Godzilla Minus Zero' })], env: { ...SECRETS, LIVE_PLATFORMS: 'threads' }, templates: approved(), publishers }));
+  const threads = calls.find((c) => c.platform === 'threads');
+  assert.ok(!threads.text.includes('#'), 'no hashtag in the Threads text');
+  assert.equal(result.entries[0].results.threads.topic, 'Godzilla Minus Zero');
+});
+
+test('no template writes a hashtag: YouTube Community and Threads show them as plain text', () => {
+  const doc = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
+  for (const list of Object.values(doc.templates)) for (const t of list) assert.doesNotMatch(t.text, /#\p{L}/u, t.id);
+});
+
+test('report: a card platform shows the link it attaches, and Threads shows its topic', async () => {
+  const store = await seededStore();
+  const { publishers } = fakePublishers();
+  const env = { ...SECRETS, SITE_URL: 'https://beunconventionalhq.com', LIVE_PLATFORMS: '' };
+  const result = await runBlast(deps({ store, items: [item({ workTitle: 'Dune' })], env, templates: approved(), publishers }));
+  const r = result.entries[0].results;
+  for (const p of ['bluesky', 'threads', 'facebook']) assert.match(r[p].card, /utm_source=/, p);
+  assert.equal(r.x.card, undefined, 'X has its link in the text');
+  const report = buildReport(result.entries, env);
+  assert.match(report.html, /Link card \(attached, not in the text\): <a href="https:\/\/beunconventionalhq\.com\/intel\/a-story\?utm_source=bluesky/);
+  assert.match(report.html, /Threads topic: <strong>Dune<\/strong>/);
+  assert.match(report.text, /Link card: https:\/\/beunconventionalhq\.com\/intel\/a-story\?utm_source=facebook/);
 });

@@ -18,6 +18,7 @@
  * that is how they are sent. No URL is ever logged, and every error message is
  * scrubbed of every secret before it leaves this module.
  */
+import { threadsTopic } from './copy-engine.mjs';
 
 export class PostError extends Error {
   constructor(message, { maybePosted = false, status = null } = {}) {
@@ -151,7 +152,12 @@ export async function postThreads({ item, text, env, fetchImpl, token, sleep = (
   const user = env.THREADS_USER_ID;
   const container = await call(fetchImpl, `${THREADS_API}/${user}/threads`, {
     method: 'POST',
-    body: form({ media_type: 'TEXT', text, link_attachment: item.link, access_token: accessToken }),
+    body: form({
+      media_type: 'TEXT', text, link_attachment: item.link,
+      // The story's movie or show as the post's topic (Threads has no hashtags).
+      ...(threadsTopic(item.workTitle) ? { topic_tag: threadsTopic(item.workTitle) } : {}),
+      access_token: accessToken,
+    }),
   }, { env, label: 'Threads container' });
   if (!container.id) throw new PostError('Threads container: no id returned');
   // Text containers are usually ready at once; wait briefly if not.

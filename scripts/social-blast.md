@@ -72,13 +72,27 @@ Buffer shows the error on the post in its dashboard.
   Session campaign = autopost) shows which platform's posts bring readers.
   Video links are YouTube watch pages, which Analytics never sees, so they
   are left untagged. Tags already on a link are never overwritten.
-- **One title hashtag (2026-12), Instagram and Threads (and TikTok, which is parked).** The
+- **One title hashtag (2026-12), Instagram only (and TikTok, which is parked).** The
   site works out the movie, show or game a story is about
   (`workTitle` in `/dispatch.json`, `src/lib/work-title.ts`): a story tag
   the headline also says, never a brand (any Featured hub, so no #Marvel or
   #Netflix), an event, our own name or a generic word; trailing format words
   ("review", "trailer") are dropped. No such tag, no hashtag. It is added on
   its own line only if it fits the platform's limit.
+- **Threads gets a TOPIC, not a hashtag** (owner, 2026-12: Threads does not
+  use hashtags). The same name goes in the API's `topic_tag` (added July
+  2025; one topic per post, 1 to 50 characters, no full stops or
+  ampersands, so "Coyote vs. Acme" is sent as "Coyote vs Acme"). The report
+  email shows it as "Threads topic". Meta's docs do not say whether spaces
+  or a link card change anything, so the first live Threads post is the real
+  test; a refusal comes back in the report email.
+- **No hashtags anywhere else.** YouTube Community shows them as plain text,
+  so no template writes one (`#NerdCulture` was removed from seven YouTube
+  templates); a test fails if one comes back.
+- **The report shows the link card.** Bluesky, Threads and Facebook attach
+  the link as a preview card rather than putting it in the text, so the
+  email prints "Link card (attached, not in the text)" with the exact tagged
+  URL under those posts.
 - **A platform added later applies to new stories only.** Each story's
   record lists the platforms it was planned for, so adding Instagram or
   Substack never sends them last week's stories.

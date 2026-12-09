@@ -79,6 +79,8 @@ export function buildReport(entries, env, { inspect = false } = {}) {
       const detail = result.error || result.reason || '';
       text.push(`- ${name}: ${label}${result.templateId ? ` [${result.templateId}]` : ''}${detail ? `: ${detail}` : ''}${result.url ? ` ${result.url}` : ''}`);
       if (result.text) text.push(...result.text.split('\n').map((l) => `    ${l}`));
+      if (result.card) text.push(`    Link card: ${result.card}`);
+      if (result.topic) text.push(`    Topic: ${result.topic}`);
       const link = composeLink(platform, result, env);
       if (link && result.status === 'drafted') text.push(`    ${link.label}: ${link.href}`);
       html.push(`<div style="border:1px solid #ddd;border-radius:6px;padding:10px 12px;margin:8px 0">`,
@@ -86,6 +88,8 @@ export function buildReport(entries, env, { inspect = false } = {}) {
         detail ? `<div style="color:#b00020">${esc(detail)}</div>` : '',
         result.url ? `<div><a href="${esc(result.url)}">${result.via === 'buffer' ? 'Open Buffer' : 'View post'}</a></div>` : '',
         result.text ? `<pre style="white-space:pre-wrap;background:#f6f6f6;padding:8px;border-radius:4px;font:14px/1.4 system-ui,sans-serif;user-select:all">${esc(result.text)}</pre>` : '',
+        result.card ? `<div style="font-size:13px;color:#555">Link card (attached, not in the text): <a href="${esc(result.card)}">${esc(result.card)}</a></div>` : '',
+        result.topic ? `<div style="font-size:13px;color:#555">Threads topic: <strong>${esc(result.topic)}</strong></div>` : '',
         link && result.status === 'drafted' ? `<a href="${esc(link.href)}" style="display:inline-block;padding:6px 12px;background:#111;color:#fff;border-radius:4px;text-decoration:none">${esc(link.label)}</a>` : '',
         `</div>`);
     }

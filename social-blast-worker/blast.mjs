@@ -37,7 +37,7 @@
  * batch of last week's stories to it. Records from before `planned` existed
  * carry the original five.
  */
-import { ALL_PLATFORMS, DRAFT_PLATFORMS, LIVE_PLATFORMS, SAME_TEXT_AS, contentTypeOf, pickVariant, sharedVariant, trackedLink, validateTemplates } from './copy-engine.mjs';
+import { ALL_PLATFORMS, CARD_PLATFORMS, DRAFT_PLATFORMS, LIVE_PLATFORMS, SAME_TEXT_AS, threadsTopic, contentTypeOf, pickVariant, sharedVariant, trackedLink, validateTemplates } from './copy-engine.mjs';
 import { PLATFORM_SECRETS, PostError, blueskySession, scrub } from './platforms.mjs';
 import { buildReport, isProblem } from './report.mjs';
 
@@ -193,6 +193,10 @@ export async function runBlast(deps) {
       }
       usedNow.add(pick.template.id);
       const base = { templateId: pick.template.id, text: pick.text, at: now() };
+      // What the report shows beside the text: the link a card platform
+      // attaches (it is not in the text), and the Threads topic.
+      if (CARD_PLATFORMS.has(platform)) base.card = platformItem.link;
+      if (platform === 'threads' && threadsTopic(item.workTitle)) base.topic = threadsTopic(item.workTitle);
 
       if (mode === 'draft') { record.platforms[platform] = results[platform] = { ...base, status: 'drafted' }; continue; }
       if (mode === 'preview') { record.platforms[platform] = results[platform] = { ...base, status: 'previewed' }; continue; }
