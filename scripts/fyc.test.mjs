@@ -216,6 +216,8 @@ test('fyc hub wires interactive hero video stage, rail, integrated billing, remo
   assert.ok(/playWhenReady/.test(pageSrc), 'Stage playback must use shared playWhenReady helper');
   assert.ok(/hub-rail-card/.test(pageSrc), 'Hero must include interactive .hub-rail thumbnail selector');
   assert.ok(/hub-stage-watch/.test(pageSrc), 'Hero must include Watch on YouTube escape link');
+  assert.ok(!/heroBgSrcset\)\.split\(['"],['"]\)|heroBgSrcset\.split\(['"],['"]\)/.test(pageSrc), 'Never split Substack srcset on bare commas for og:image');
+  assert.ok(/heroBgOg/.test(pageSrc), 'Pass valid absolute heroBgOg URL to Layout image');
   assert.ok(!/\.fyc-feed-hero\s*\{[^}]*overflow:\s*hidden/.test(pageNoCssComments), 'Hard rule 3: no overflow:hidden on .fyc-feed-hero');
   assert.ok(!/\.hero-trailer\.hub-stage\s*\{[^}]*overflow:\s*hidden/.test(pageNoCssComments), 'Hard rule 3: no overflow:hidden on .hero-trailer.hub-stage');
   assert.ok(!/data-fyc-chip="all"/.test(pageSrc), 'ALL filter button must be removed');

@@ -95,10 +95,9 @@ const spanClassFor = (idx: number, total: number): string => {
 const hexedArticle = articles.find((a: any) => a.slug === 'hexed-how-walt-disney-animation-studios');
 const heroRawArt = hexedArticle?.image || heroItems[0]?.image || displayItems.find((i) => i.image)?.image || '';
 const { src: heroBg, srcset: heroBgSrcset } = getCardImageSources(heroRawArt);
-const heroBgLargest =
-  (heroBgSrcset || '').split(',').map((s) => s.trim().split(/\s+/)[0]).filter(Boolean).pop() ||
-  heroBg ||
-  undefined;
+/* Never split srcset on ',' because Substack Cloudinary URLs embed transform commas;
+   use the raw HTTPS URL (or getCardImageSources fallback) directly for og:image. */
+const heroBgOg = /^https?:\/\//i.test(heroRawArt) ? heroRawArt : undefined;
 
 const headline = season.title.toUpperCase();
 const awardName = season.awardName || season.award || season.endLabel || '99th Academy Awards';
@@ -121,7 +120,7 @@ const description = fitDescription(
 <Layout
   title={title}
   description={description}
-  image={heroBgLargest}
+  image={heroBgOg}
   preloadImage={heroBg || undefined}
   preloadImageSrcset={heroBgSrcset || undefined}
   preloadImageSizes="(max-width: 899px) 100vw, 760px"
