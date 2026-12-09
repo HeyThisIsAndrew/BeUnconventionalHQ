@@ -131,6 +131,27 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const SHORT_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 /** True when a season has real, ordered dates. TBD seasons never render. */
+/*
+  THE FYC ARTWORK (2026-12, owner's pick). The studio-logo field is the
+  variation-B "Layered Hollywood" plate (built from public/logos/fyc, no AI
+  art), turned in perspective (the DVE wall). Season-neutral, so a new season
+  swaps only its copy. Re-bake from scripts/fyc.md.
+  - FYC_LOGO_FIELD: the flat field; /fyc tilts it live in CSS.
+  - FYC_DVE_ART: the tilted wall baked into a 16:9 frame, no lettering, for
+    the homepage spotlight slide and the /featured card (each sets its own
+    FYC/26 over it).
+*/
+const fycSrcset = (name: string, widths: number[]) =>
+  widths.map((w) => `/assets/fyc/${name}-${w}.webp ${w}w`).join(', ');
+export const FYC_LOGO_FIELD = {
+  src: '/assets/fyc/fyc-logo-field-1600.webp',
+  srcset: fycSrcset('fyc-logo-field', [960, 1600, 2400]),
+};
+export const FYC_DVE_ART = {
+  src: '/assets/fyc/fyc-dve-1600.webp',
+  srcset: fycSrcset('fyc-dve', [640, 960, 1600, 2400, 3200]),
+};
+
 export function isDated(season: FycSeason): boolean {
   return Boolean(
     season && typeof season.startDate === 'string' && typeof season.endDate === 'string' &&

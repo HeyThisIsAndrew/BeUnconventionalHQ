@@ -93,3 +93,23 @@ When the dates are known, set `startDate` and `endDate`, and write its
   `main`, and the live Substack feed), which is why Universal is empty. Tag a
   published piece `FYC Oscars 2026` (or add it to `picks`) and the next sync
   puts it under Universal; nothing is hardcoded.
+
+## Artwork (FYC-001, FYC-015, FYC-016, owner's pick 2026-12-09)
+
+One system in three places, all from the 12 real logo SVGs (no AI art):
+Gemini's variation-B "Layered Hollywood" studio-logo field, turned in
+perspective (the "DVE" wall). Constants live in `src/lib/fyc.ts`.
+
+- **/fyc hero**: `FYC_LOGO_FIELD` (`public/assets/fyc/fyc-logo-field-*.webp`)
+  is tilted live in CSS (`.fyc-hero-dve__wall`) with the FYC/26 lockup in front
+  from 1280px up; on a phone the wall sits faint at the foot of the hero. The
+  copy, pills, ledger and buttons are unchanged.
+- **Homepage slide and /featured card**: `FYC_DVE_ART`
+  (`public/assets/fyc/fyc-dve-*.webp`) is the same wall baked into a 16:9
+  frame with NO lettering, because both placements set their own FYC/26 over
+  it. The homepage eyebrow is "Awards Season" ("Limited-time hub" is banned).
+- The art is season-neutral: a new season changes copy only.
+- Sources: `~/Desktop/FYC-Hero-Artwork/variation-b-layered-hollywood/`.
+  4K masters (with and without lockup) and the bake script live OUTSIDE the
+  repo in `~/Documents/UpSkill_Projects/fyc-hero-concepts/final/`; rerun
+  `node bake-fyc.mjs` from the worktree root to regenerate the renditions.

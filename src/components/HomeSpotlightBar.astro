@@ -52,8 +52,7 @@ import { getEventStatus, formatEventDateRange } from '../lib/events';
 import { getCardImageSources } from '../lib/card-images';
 import { selectCollections } from '../lib/feed-rails';
 import fycConfig from '../data/fyc.json';
-import { activeSeason, type FycSeason } from '../lib/fyc.ts';
-import { getArticleFeedItems } from '../lib/articles.ts';
+import { activeSeason, FYC_DVE_ART, type FycSeason } from '../lib/fyc.ts';
 
 interface SlideArt {
   src: string;
@@ -305,17 +304,13 @@ if (newest && !nextEvent) {
 
 const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
 if (fycSeason) {
-  const hexedArticle = getArticleFeedItems().find(
-    (a: any) => a.slug === 'hexed-how-walt-disney-animation-studios',
-  );
-  const { src: fycArtSrc, srcset: fycArtSrcset } = getCardImageSources(hexedArticle?.image || '');
   slides.push({
     key: 'fyc',
-    eyebrow: 'Limited-time hub',
+    eyebrow: 'Awards Season',
     title: fycSeason.title,
     href: `/fyc/${fycSeason.slug}`,
     cta: 'See the coverage',
-    art: fycArtSrc ? { src: fycArtSrc, srcset: fycArtSrcset || undefined } : null,
+    art: { src: FYC_DVE_ART.src, srcset: FYC_DVE_ART.srcset },
     artFocus: 'keyart',
     accent: '#E60000',
     external: false,
@@ -958,8 +953,9 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     object-position: center 53%;
   }
 
+  /* The DVE wall sits on the right of its frame, away from the copy. */
   [data-slide-key='fyc'] .spotlight-art {
-    object-position: center 45%;
+    object-position: right center;
   }
 
   /*

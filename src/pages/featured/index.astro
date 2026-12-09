@@ -6,9 +6,7 @@ import { parseVideoId } from '../../lib/platforms/youtube';
 import FycMonogram from '../../components/fyc/FycMonogram.astro';
 import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
 import fycConfig from '../../data/fyc.json';
-import { activeSeason, formatYmd, formatShortYmd, type FycSeason } from '../../lib/fyc.ts';
-import { getArticleFeedItems } from '../../lib/articles.ts';
-import { getCardImageSources } from '../../lib/card-images.ts';
+import { activeSeason, formatYmd, formatShortYmd, FYC_DVE_ART, type FycSeason } from '../../lib/fyc.ts';
 
 /*
   `featuredBrand` docs are read out of src/data/videos.json, which is a frozen
@@ -27,10 +25,6 @@ type Brand = any;
   minutes of the end date.
 */
 const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
-const fycHexed = fycSeason
-  ? getArticleFeedItems().find((a: any) => a.slug === 'hexed-how-walt-disney-animation-studios')
-  : null;
-const fycHeroSources = fycHexed?.image ? getCardImageSources(fycHexed.image) : { src: '', srcset: '' };
 const fycRow: Brand[] = fycSeason ? [{
   _id: `fyc-${fycSeason.slug}`,
   slug: { current: `fyc-${fycSeason.slug}` },
@@ -46,8 +40,8 @@ const fycRow: Brand[] = fycSeason ? [{
     credentialYear: (fycSeason.credentialBadge || 'OSCARS 2026').toUpperCase(),
     nominations: formatYmd(fycSeason.nominationsDate) || 'TBD',
     ceremony: fycSeason.ceremonyLabel || formatYmd(fycSeason.ceremonyDate) || formatYmd(fycSeason.endDate),
-    heroSrc: fycHeroSources.src,
-    heroSrcset: fycHeroSources.srcset,
+    heroSrc: FYC_DVE_ART.src,
+    heroSrcset: FYC_DVE_ART.srcset,
   },
 }] : [];
 
@@ -2995,7 +2989,7 @@ ${activeFonts
   }
 
   .fyc-deck-image {
-    filter: brightness(0.86) contrast(1.04);
+    object-position: right center;
   }
 
   .fyc-deck-scrim {

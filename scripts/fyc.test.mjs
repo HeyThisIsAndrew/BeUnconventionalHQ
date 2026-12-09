@@ -406,3 +406,24 @@ test('homepage FYC lives inside the HomeSpotlightBar carousel with no separate s
   assert.ok(!/FycCredentialBadge/.test(spotlightSrc), 'HomeSpotlightBar must not use the red FYC credential block');
   assert.ok(!/dismiss|spotlight-dismiss/i.test(spotlightSrc), 'HomeSpotlightBar must have no dismiss X button');
 });
+
+test('FYC artwork: one DVE system across the hub hero, homepage slide and /featured card', async () => {
+  const { FYC_LOGO_FIELD, FYC_DVE_ART } = await import('../src/lib/fyc.ts');
+  for (const art of [FYC_LOGO_FIELD, FYC_DVE_ART]) {
+    for (const part of [art.src, ...art.srcset.split(',').map((s) => s.trim().split(' ')[0])]) {
+      assert.ok(existsSync(join(ROOT, 'public', part)), `missing FYC artwork rendition ${part}`);
+    }
+  }
+  const hub = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
+  const home = readFileSync(join(ROOT, 'src/components/HomeSpotlightBar.astro'), 'utf8');
+  const featured = readFileSync(join(ROOT, 'src/pages/featured/index.astro'), 'utf8');
+  assert.ok(/FYC_LOGO_FIELD/.test(hub) && /fyc-hero-dve__wall/.test(hub), 'hub hero renders the live DVE wall');
+  assert.ok(/rotateY\(/.test(hub), 'the hub wall is turned in perspective');
+  assert.ok(/FYC_DVE_ART/.test(home), 'homepage FYC slide uses the baked DVE art');
+  assert.ok(/FYC_DVE_ART/.test(featured), '/featured FYC card uses the baked DVE art');
+  // The handoff lock: no "Limited-time hub" anywhere, and no Hexed key art standing in for the season.
+  for (const [name, src] of [['HomeSpotlightBar', home], ['featured', featured]]) {
+    assert.ok(!/limited-time hub/i.test(src), `${name} must not say "Limited-time hub"`);
+    assert.ok(!/hexed-how-walt-disney-animation-studios/.test(src), `${name} must not use Hexed art for the FYC placement`);
+  }
+});
