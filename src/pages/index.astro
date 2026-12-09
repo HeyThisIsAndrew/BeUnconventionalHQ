@@ -49,10 +49,6 @@ const featured = await getHomeFeatured();
 const featuredKeys = new Set((featured?.items ?? []).map(featuredKey));
 const feed = await getHomepageFeed(featuredKeys);
 const heroImage = feed.hero[0]?.story;
-/* Social card: the lead hero story's art at its LARGEST rendition (the
-   srcset's last candidate), made absolute because og:image must be. */
-const heroOgCandidate = (heroImage?.imageSrcset || '').split(',').map((s) => s.trim().split(/\s+/)[0]).filter(Boolean).pop() || heroImage?.image || '';
-const homeOgImage = heroOgCandidate ? new URL(heroOgCandidate, Astro.site).href : undefined;
 
 /* Hero and Featured avoid repeats. The Intel and Watching shelves each
    keep their newest content even when it also appears above. */
@@ -86,7 +82,6 @@ const railVideos = feed.rail.map((story) => videoById.get(story.videoId)).filter
 
 <Layout
   title={site.name}
-  image={homeOgImage}
   preloadImage={heroImage?.image || undefined}
   preloadImageSrcset={heroImage?.imageSrcset || undefined}
   preloadImageSizes={heroImage?.imageSrcset ? HERO_SIZES : undefined}

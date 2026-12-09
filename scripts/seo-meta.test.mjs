@@ -102,6 +102,12 @@ test('og image: the first item with an absolute https image, else nothing', () =
   assert.equal(ogImageFromItems([]), undefined);
 });
 
+test('homepage og:image stays on the site brand logo (site.image), never overridden by lead story art', () => {
+  const homeSrc = fs.readFileSync(path.join(repoRoot, 'src/pages/index.astro'), 'utf8');
+  assert.ok(!/homeOgImage|heroOgCandidate/.test(homeSrc), 'src/pages/index.astro must not compute homeOgImage from feed.hero[0]');
+  assert.ok(!/<Layout[^>]*\bimage=/.test(homeSrc), 'src/pages/index.astro must leave <Layout image> at its site.image logo default');
+});
+
 if (failures > 0) {
   console.error(`\nseo-meta: ${failures} failing test(s)`);
   process.exit(1);

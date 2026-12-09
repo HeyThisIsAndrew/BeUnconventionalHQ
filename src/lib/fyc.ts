@@ -30,6 +30,7 @@
  */
 import { compactTag } from './hub-coverage.ts';
 import { toYMD } from './events.ts';
+import { editorialPreview } from './editorial-text.ts';
 
 export interface FycMockEntry {
   id: string;
@@ -37,6 +38,7 @@ export interface FycMockEntry {
   outletLabel: string;
   format: string;
   articleSlug?: string;
+  youtubeId?: string;
   titleOverride?: string;
   dateOverride?: string;
   title?: string;
@@ -88,6 +90,7 @@ export interface FycItem {
   href: string;
   external: boolean;
   kind: 'article' | 'video';
+  youtubeId?: string;
   typeLabel: string;
   /** YYYY-MM-DD in Los Angeles time, or '' when the item has no date. */
   ymd: string;
@@ -303,13 +306,14 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
       href: v.link,
       external: /^https?:\/\//.test(v.link),
       kind: 'video',
+      ...(yt ? { youtubeId: yt } : {}),
       typeLabel: coverage ? coverage : short ? 'SHORT' : 'VIDEO',
       ymd,
       dateLabel: formatYmd(ymd),
       company,
       outletLabel: company?.label ?? 'HQ VIDEO',
       image: typeof v.thumbnailUrl === 'string' ? v.thumbnailUrl : typeof v.thumbnail === 'string' ? v.thumbnail : undefined,
-      deck: cleanDeck(v.editorial?.excerpt || ''),
+      deck: cleanDeck(editorialPreview(v)),
       priority: OWN_KINDS.has(coverage) ? 0 : 1,
       ...(isMock ? { isMock: true } : {}),
     });
@@ -323,7 +327,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
  */
 export function resolveMockCoverage(
   season: FycSeason,
-  input: Pick<CoverageInput, 'articles' | 'companies'> & { allowMock?: boolean },
+  input: Pick<CoverageInput, 'articles' | 'companies'> & { videos?: any[]; allowMock?: boolean },
 ): FycItem[] {
   if ((input.allowMock ?? isMockEnabled()) === false) return [];
   const entries = season.mockCoverage ?? [];
@@ -333,6 +337,10 @@ export function resolveMockCoverage(
   for (const a of input.articles ?? []) {
     if (a?.slug) bySlug.set(String(a.slug), a);
   }
+  const byVideo = new Map<string, any>();
+  for (const v of input.videos ?? []) {
+    if (v?.youtubeId) byVideo.set(String(v.youtubeId), v);
+  }
   const companyByKey = new Map<string, FycCompany>(
     (input.companies ?? []).map((c) => [c.key, c]),
   );
@@ -340,6 +348,38 @@ export function resolveMockCoverage(
   const out: FycItem[] = [];
   for (const entry of entries) {
     const company = entry.companyKey ? (companyByKey.get(entry.companyKey) ?? null) : null;
+    const video = entry.youtubeId ? byVideo.get(entry.youtubeId) : null;
+    if (video) {
+      const ymd = entry.dateOverride || isoToYmd(video.publishedAt);
+      const thumb =
+        typeof video.thumbnailUrl === 'string'
+          ? video.thumbnailUrl
+          : typeof video.thumbnail === 'string'
+            ? video.thumbnail
+            : typeof video.image === 'string'
+              ? video.image
+              : undefined;
+      out.push({
+        id: entry.id || `mock:video:${video.youtubeId}`,
+        title: entry.titleOverride || video.title,
+        href: video.link || `https://www.youtube.com/watch?v=${encodeURIComponent(video.youtubeId)}`,
+        external: true,
+        kind: 'video',
+        youtubeId: String(video.youtubeId),
+        typeLabel: (entry.format || video.coverageType || 'VIDEO').toUpperCase(),
+        ymd,
+        dateLabel: formatYmd(ymd),
+        company,
+        outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
+        image: thumb,
+        deck: cleanDeck(entry.deck || editorialPreview(video)),
+        priority: 0,
+        isMock: true,
+        isPlaceholder: false,
+      });
+      continue;
+    }
+
     const article = entry.articleSlug ? bySlug.get(entry.articleSlug) : null;
     if (article) {
       const ymd = entry.dateOverride || isoToYmd(article.isoDate);
@@ -355,7 +395,7 @@ export function resolveMockCoverage(
         company,
         outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
         image: typeof article.image === 'string' ? article.image : undefined,
-        deck: cleanDeck(entry.deck || article.excerpt || article.preview?.[0] || ''),
+        deck: cleanDeck(entry.deck || editorialPreview(article)),
         priority: OWN_KINDS.has(String(entry.format || article.contentType || '').toUpperCase()) ? 0 : 1,
         isMock: true,
         isPlaceholder: false,

@@ -17,15 +17,17 @@ interface Props {
 }
 const { item, spanClass = '' } = Astro.props;
 const external = item.external;
+const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
 const sources = item.image ? getCardImageSources(item.image) : null;
 const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
 ---
 <article
-  class:list={['fyc-card', spanClass]}
+  class:list={['fyc-card', { 'fyc-card--video': isVideo }, spanClass]}
   data-fyc-card
   data-fyc-company={item.company?.key ?? 'other-independent'}
 >
   <div class="fyc-card__media">
+    <span class="fyc-card__format" aria-hidden="true">{isVideo ? 'VIDEO' : 'ARTICLE'}</span>
     {sources ? (
       <img
         src={sources.src}
@@ -51,6 +53,13 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
         )}
       </div>
     )}
+    {isVideo && (
+      <span class="fyc-card__play" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="24" height="24" focusable="false">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+      </span>
+    )}
   </div>
 
   <div class="fyc-card__body">
@@ -71,11 +80,24 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
     </p>
 
     <h3 class="fyc-card__title">
-      <a
-        class="fyc-card__link"
-        href={item.href}
-        {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-      >{item.title}</a>
+      {isVideo ? (
+        <button
+          type="button"
+          class="fyc-card__link fyc-card__link--video"
+          data-hub-play={item.youtubeId}
+          data-type="video"
+          data-title={item.title}
+          data-image={sources?.src || ''}
+        >
+          <span class="sr-only">Play video: </span>{item.title}
+        </button>
+      ) : (
+        <a
+          class="fyc-card__link"
+          href={item.href}
+          {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        >{item.title}</a>
+      )}
     </h3>
 
     {item.deck && <p class="fyc-card__deck">{item.deck}</p>}
@@ -88,10 +110,10 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
     display: flex;
     flex-direction: column;
     min-width: 0;
-    background: #111111;
-    border: 1px solid #262626;
+    background: #0f0f11;
+    border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 0;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
+    transition: transform 0.25s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.25s ease;
   }
   .fyc-card[hidden] {
     display: none;
@@ -113,8 +135,44 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
     aspect-ratio: 16 / 9;
     overflow: hidden;
     background: #080808;
-    border-bottom: 1px solid #262626;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 0;
+  }
+  .fyc-card__format {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    padding: 0.26rem 0.52rem;
+    background: rgba(10, 10, 12, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.88);
+    pointer-events: none;
+  }
+  .fyc-card__play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    background: rgba(10, 10, 12, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 0;
+    color: #ffffff;
+    pointer-events: none;
+    transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
   }
   .fyc-card__img {
     display: block;
@@ -185,8 +243,18 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
     overflow-wrap: anywhere;
   }
   .fyc-card__link {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    font: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    text-align: left;
     color: inherit;
     text-decoration: none;
+    cursor: pointer;
   }
   .fyc-card__link::after {
     content: '';
@@ -215,11 +283,19 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
 
   @media (hover: hover) and (pointer: fine) {
     .fyc-card:hover {
+      transform: translateY(-4px);
       border-color: #e60000;
-      background: #141414;
+      background: #141416;
+      box-shadow: 0 12px 32px rgba(230, 0, 0, 0.14);
     }
     .fyc-card:hover .fyc-card__img {
       transform: scale(1.04);
+    }
+    .fyc-card:hover .fyc-card__play {
+      border-color: #e60000;
+      background: rgba(155, 0, 0, 0.88);
+      box-shadow: 0 0 24px rgba(230, 0, 0, 0.45);
+      transform: translate(-50%, -50%) scale(1.05);
     }
     .fyc-card:hover .fyc-card__title {
       color: var(--color-accent-text, #ef4444);
@@ -227,7 +303,8 @@ const CARD_SIZES = '(max-width: 699px) 100vw, (max-width: 1023px) 50vw, 33vw';
   }
   @media (prefers-reduced-motion: reduce) {
     .fyc-card,
-    .fyc-card__img {
+    .fyc-card__img,
+    .fyc-card__play {
       transition: none;
     }
   }

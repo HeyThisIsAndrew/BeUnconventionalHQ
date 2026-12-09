@@ -61,6 +61,34 @@
           "outletLabel": "SONY PICTURES",
           "format": "REVIEW",
           "articleSlug": "how-resident-evil-makes-being-in"
+        },
+        {
+          "id": "mock-disney-hexed-video",
+          "companyKey": "disney",
+          "outletLabel": "WALT DISNEY STUDIOS",
+          "format": "VIDEO REVIEW",
+          "youtubeId": "oY2cOYPjzmw"
+        },
+        {
+          "id": "mock-disney-hexed-qa",
+          "companyKey": "disney",
+          "outletLabel": "WALT DISNEY STUDIOS",
+          "format": "Q&A",
+          "youtubeId": "hKdEutqFLT0"
+        },
+        {
+          "id": "mock-sony-resident-evil-video",
+          "companyKey": "sony",
+          "outletLabel": "SONY PICTURES",
+          "format": "VIDEO",
+          "youtubeId": "ckRQzrWBYVs"
+        },
+        {
+          "id": "mock-ketchup-coyote-video",
+          "companyKey": null,
+          "outletLabel": "KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT",
+          "format": "VIDEO REVIEW",
+          "youtubeId": "geyEkOlupA0"
         }
       ]
     },

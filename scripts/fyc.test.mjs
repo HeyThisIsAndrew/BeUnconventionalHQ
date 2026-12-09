@@ -20,6 +20,7 @@ import {
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = JSON.parse(readFileSync(join(ROOT, 'src/data/fyc.json'), 'utf8'));
 const ARTICLES = JSON.parse(readFileSync(join(ROOT, 'src/data/articles.json'), 'utf8'));
+const VIDEOS = JSON.parse(readFileSync(join(ROOT, 'src/data/videos.json'), 'utf8'));
 const OSCARS = CONFIG.seasons.find((s) => s.slug === 'oscars-2026');
 const EMMYS = CONFIG.seasons.find((s) => s.slug === 'emmys-2027');
 const COMPANIES = CONFIG.companies;
@@ -159,45 +160,71 @@ test('with nothing tagged there are no real items and no company chips', () => {
   assert.deepEqual(companiesWithCoverage(groups), []);
 });
 
-test('mock coverage populates 5 real HQ articles with real artwork and keeps unrepresented outlets at zero count when allowMock is enabled', () => {
+test('mock coverage populates 9 real HQ pieces (5 articles + 4 videos) with real artwork and keeps unrepresented outlets at zero count when allowMock is enabled', () => {
   const feedArticles = (Array.isArray(ARTICLES) ? ARTICLES : []).map((a) => ({
     ...a,
     link: a.hasBody && a.slug ? `/intel/${a.slug}` : a.link,
     isExternal: !(a.hasBody && a.slug),
   }));
+  const longFormVideos = (Array.isArray(VIDEOS) ? VIDEOS : [])
+    .filter((v) => !v.isShort && !v.isLive)
+    .map((v) => ({
+      ...v,
+      link: v.youtubeId ? `https://www.youtube.com/watch?v=${v.youtubeId}` : v.link,
+      thumbnailUrl: v.thumbnailUrl || v.thumbnail,
+    }));
   assert.deepEqual(
-    resolveMockCoverage(OSCARS, { articles: feedArticles, companies: COMPANIES, allowMock: false }),
+    resolveMockCoverage(OSCARS, { articles: feedArticles, videos: longFormVideos, companies: COMPANIES, allowMock: false }),
     [],
     'mock coverage stays hidden in production when allowMock is false',
   );
-  const mockItems = resolveMockCoverage(OSCARS, { articles: feedArticles, companies: COMPANIES, allowMock: true });
-  assert.equal(mockItems.length, 5);
-  assert.ok(mockItems.every((i) => i.isMock === true && !i.isPlaceholder), 'every preview item resolves to a real article');
-  assert.ok(mockItems.every((i) => typeof i.image === 'string' && i.image.length > 0), 'every card carries real film key art');
+  const mockItems = resolveMockCoverage(OSCARS, { articles: feedArticles, videos: longFormVideos, companies: COMPANIES, allowMock: true });
+  assert.equal(mockItems.length, 9);
+  assert.equal(mockItems.filter((i) => i.kind === 'article').length, 5);
+  assert.equal(mockItems.filter((i) => i.kind === 'video' && i.youtubeId).length, 4);
+  assert.ok(mockItems.every((i) => i.isMock === true && !i.isPlaceholder), 'every preview item resolves to a real published piece');
+  assert.ok(mockItems.every((i) => typeof i.image === 'string' && i.image.length > 0), 'every card carries real film art or video thumbnail');
   assert.deepEqual(
-    mockItems.map((i) => [i.outletLabel, i.typeLabel, i.dateLabel]),
+    mockItems.map((i) => [i.outletLabel, i.typeLabel, i.kind]),
     [
-      ['KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT', 'REVIEW', 'December 3, 2026'],
-      ['WALT DISNEY STUDIOS', 'REVIEW', 'December 1, 2026'],
-      ['WARNER BROS PICTURES', 'NEWS', 'November 2, 2026'],
-      ['SONY PICTURES', 'REVIEW', 'September 4, 2026'],
-      ['NETFLIX', 'REVIEW', 'August 21, 2026'],
+      ['KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT', 'REVIEW', 'article'],
+      ['WALT DISNEY STUDIOS', 'VIDEO REVIEW', 'video'],
+      ['WALT DISNEY STUDIOS', 'REVIEW', 'article'],
+      ['WALT DISNEY STUDIOS', 'Q&A', 'video'],
+      ['WARNER BROS PICTURES', 'NEWS', 'article'],
+      ['SONY PICTURES', 'VIDEO', 'video'],
+      ['KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT', 'VIDEO REVIEW', 'video'],
+      ['SONY PICTURES', 'REVIEW', 'article'],
+      ['NETFLIX', 'REVIEW', 'article'],
     ],
   );
-  assert.equal(mockItems[0].company, null);
   const counts = countByCompany(mockItems, COMPANIES);
+  assert.equal(counts.get('disney'), 3);
+  assert.equal(counts.get('sony'), 2);
+  assert.equal(counts.get('warner-bros'), 1);
+  assert.equal(counts.get('netflix'), 1);
   assert.equal(counts.get('mubi'), 0, 'MUBI stays at 0 count to verify empty-state & 25% tile');
 });
 
-test('fyc hub removes ALL button, filter header bar, red card chips, and keeps empty state spaced', () => {
+test('fyc hub wires interactive hero video stage, rail, integrated billing, removes standalone ledger band, and preserves card/filter locks', () => {
   const pageSrc = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
+  const pageNoCssComments = pageSrc.replace(/\/\*[\s\S]*?\*\//g, '');
   const cardSrc = readFileSync(join(ROOT, 'src/components/fyc/FycCoverageCard.astro'), 'utf8');
+  assert.ok(!/fyc-ledger-band/.test(pageSrc), 'Standalone .fyc-ledger-band between hero and content must be removed');
+  assert.ok(/has-stage/.test(pageSrc) && /hub-stage-item/.test(pageSrc), 'Hero must use interactive .has-stage & .hub-stage-item panes');
+  assert.ok(/id="hero-iframe"/.test(pageSrc) && /data-hub-play/.test(pageSrc), 'Hero stage must include YouTube #hero-iframe and data-hub-play Play button');
+  assert.ok(/playWhenReady/.test(pageSrc), 'Stage playback must use shared playWhenReady helper');
+  assert.ok(/hub-rail-card/.test(pageSrc), 'Hero must include interactive .hub-rail thumbnail selector');
+  assert.ok(/hub-stage-watch/.test(pageSrc), 'Hero must include Watch on YouTube escape link');
+  assert.ok(!/\.fyc-feed-hero\s*\{[^}]*overflow:\s*hidden/.test(pageNoCssComments), 'Hard rule 3: no overflow:hidden on .fyc-feed-hero');
+  assert.ok(!/\.hero-trailer\.hub-stage\s*\{[^}]*overflow:\s*hidden/.test(pageNoCssComments), 'Hard rule 3: no overflow:hidden on .hero-trailer.hub-stage');
   assert.ok(!/data-fyc-chip="all"/.test(pageSrc), 'ALL filter button must be removed');
   assert.ok(!/FILTER BY STUDIO AND STREAMER/i.test(pageSrc), 'Filter header label must be removed');
   assert.ok(!/fyc-filter-bar__showing/i.test(pageSrc), 'SHOWING readout must be removed');
   assert.ok(/2026 Awards Season/.test(pageSrc), '2026 Awards Season clarifying line must be present');
   assert.ok(/data-fyc-empty-text/.test(pageSrc) && /`No \$\{label\} FYC coverage published yet\.`/.test(pageSrc), 'Empty notice must preserve space after No');
   assert.ok(/data-fyc-chip="other-independent"/.test(pageSrc), 'Other / Independent bucket toggle must exist');
+  assert.ok(/fyc-card__play/.test(cardSrc) && /data-hub-play/.test(cardSrc), 'Video coverage cards must render play affordance and wire data-hub-play');
   assert.ok(!/FycCredentialBadge/.test(cardSrc), 'Red FYC chip must not be rendered on coverage cards');
   assert.ok(!/fyc-card__mock/.test(cardSrc), 'MOCK badge must not be rendered on coverage cards');
 });

@@ -1,11 +1,13 @@
 ---
 /**
- * /fyc/<season>: the FYC (For Your Consideration) season hub, using the
- * site's /feed spotlight hero language (FeedSpotlightHero.astro), Season Ledger
- * panel directly below it, standalone 12-outlet sliding logo filter strip
- * (no ALL button, no header bar), 3-column coverage grid with plain feed-style
- * metadata, slim COMING SOON strip for zero-coverage outlets, and bottom bridge
- * to /events/oscars-2027.
+ * /fyc/<season>: the FYC (For Your Consideration) season hub, built on the
+ * site's interactive showcase hero architecture (/featured/[slug] &
+ * FeedSpotlightHero.astro): full-bleed blurred film backdrop, interactive
+ * 16:9 stage with Play/Read panes, YouTube playback & PiP, 5-tile rail,
+ * integrated Season Billing & /events/oscars-2027 CTA, standalone 12-outlet
+ * sliding monochrome logo filter strip (no ALL button, no header bar),
+ * 3-column coverage grid with plain feed-style metadata, slim COMING SOON
+ * strip, and closing Awards Dossier bridge to /events/oscars-2027.
  *
  * A COVERAGE hub, not a calendar: no private FYC screening dates, venues,
  * RSVP links or eligibility claims. Only /events/oscars-2027 is linked.
@@ -23,6 +25,7 @@ import {
 import { getArticleFeedItems } from '../../lib/articles.ts';
 import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
 import { getCardImageSources } from '../../lib/card-images.ts';
+import { SOCIAL_ICONS } from '../../data/icons.js';
 import { pageTitle } from '../../data/content.js';
 import { fitDescription } from '../../lib/seo-meta.ts';
 
@@ -42,18 +45,41 @@ const endLabel = formatYmd(season.endDate);
 
 const showMock = isMockEnabled();
 const articles = getArticleFeedItems();
+const longFormVideos = (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive);
+const shorts = await getShortsUnified();
+
 const realItems = collectSeasonCoverage(season, {
   articles,
-  videos: (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive),
-  shorts: await getShortsUnified(),
+  videos: longFormVideos,
+  shorts,
   companies,
   allowMock: showMock,
 });
 
 const isMockFeed = showMock && realItems.length === 0 && (season.mockCoverage?.length ?? 0) > 0;
 const displayItems = isMockFeed
-  ? sortNewestFirst(resolveMockCoverage(season, { articles, companies, allowMock: showMock }))
+  ? sortNewestFirst(resolveMockCoverage(season, { articles, videos: longFormVideos, companies, allowMock: showMock }))
   : sortNewestFirst(realItems);
+
+const leadHeroVideo =
+  displayItems.find((i) => i.kind === 'video' && i.youtubeId === 'oY2cOYPjzmw') ??
+  displayItems.find((i) => i.kind === 'video' && Boolean(i.youtubeId)) ??
+  displayItems[0] ??
+  null;
+
+const heroItems = leadHeroVideo
+  ? [leadHeroVideo, ...displayItems.filter((i) => i.id !== leadHeroVideo.id).slice(0, 4)]
+  : [];
+
+const heroItemArt = heroItems.map((item) => getCardImageSources(item.image || ''));
+const STAGE_PANE_SIZES = '(max-width: 899px) 100vw, 760px';
+const RAIL_THUMB_SIZES = '160px';
+const leadVideoWatchUrl =
+  heroItems[0]?.kind === 'video' && heroItems[0]?.youtubeId
+    ? `https://www.youtube.com/watch?v=${encodeURIComponent(heroItems[0].youtubeId)}`
+    : '';
+const hasAnyStageVideo = heroItems.some((i) => i.kind === 'video' && Boolean(i.youtubeId)) ||
+  displayItems.some((i) => i.kind === 'video' && Boolean(i.youtubeId));
 
 const companyCounts = countByCompany(displayItems, companies);
 const independentCount = displayItems.filter((i) => !i.company).length;
@@ -67,8 +93,12 @@ const spanClassFor = (idx: number, total: number): string => {
 };
 
 const hexedArticle = articles.find((a: any) => a.slug === 'hexed-how-walt-disney-animation-studios');
-const heroRawArt = hexedArticle?.image || displayItems.find((i) => i.image)?.image || '';
+const heroRawArt = hexedArticle?.image || heroItems[0]?.image || displayItems.find((i) => i.image)?.image || '';
 const { src: heroBg, srcset: heroBgSrcset } = getCardImageSources(heroRawArt);
+const heroBgLargest =
+  (heroBgSrcset || '').split(',').map((s) => s.trim().split(/\s+/)[0]).filter(Boolean).pop() ||
+  heroBg ||
+  undefined;
 
 const headline = season.title.toUpperCase();
 const awardName = season.awardName || season.award || season.endLabel || '99th Academy Awards';
@@ -88,9 +118,17 @@ const description = fitDescription(
 );
 ---
 
-<Layout title={title} description={description}>
+<Layout
+  title={title}
+  description={description}
+  image={heroBgLargest}
+  preloadImage={heroBg || undefined}
+  preloadImageSrcset={heroBgSrcset || undefined}
+  preloadImageSizes="(max-width: 899px) 100vw, 760px"
+  preconnect={['https://i.ytimg.com']}
+>
   <main class="fyc-page flex-1 flex flex-col w-full">
-    <!-- 1. Feed-Style Hero (exact FeedSpotlightHero.astro architecture) -->
+    <!-- 1. Cinematic Hub Showcase Hero (shared /featured/[slug] & FeedSpotlightHero stage architecture) -->
     <section
       class="event-hero fyc-feed-hero w-full max-w-full box-border"
       data-nav-anchor
@@ -120,7 +158,18 @@ const description = fitDescription(
       <div class="hub-stage-wash" aria-hidden="true"></div>
 
       <div class="event-hero-overlay flex flex-col justify-center">
-        <div class="container hero-grid-container w-full max-w-full box-border lg:!px-20 xl:!px-24 has-trailer">
+        <div
+          class:list={[
+            'container',
+            'hero-grid-container',
+            'w-full',
+            'max-w-full',
+            'box-border',
+            'lg:!px-20',
+            'xl:!px-24',
+            { 'has-stage': true },
+          ]}
+        >
           <div class="event-hero-content hero-copy">
             <div class="hero-eyebrow">
               <span class="hero-meta-tag hero-meta-tag--brand">LIMITED-TIME HUB</span>
@@ -134,64 +183,223 @@ const description = fitDescription(
                 <span class="sr-only">{headline}</span>
                 <FycMonogram align="left" size="hero" />
               </h1>
+
               <p class="fyc-season-note">2026 Awards Season</p>
               <p class="hero-tagline fyc-hero-deck">{heroDeck}</p>
+
+              <dl class="fyc-hero-billing" aria-label="99th Academy Awards schedule">
+                <div class="fyc-hero-billing__item">
+                  <dt>Award</dt>
+                  <dd>{awardName}</dd>
+                </div>
+                <div class="fyc-hero-billing__item">
+                  <dt>Nominations</dt>
+                  <dd>{nominationsLabel}</dd>
+                </div>
+                <div class="fyc-hero-billing__item">
+                  <dt>Ceremony</dt>
+                  <dd>{ceremonyLabel}</dd>
+                </div>
+              </dl>
+
+              <div class="hero-actions">
+                <a
+                  href={eventHref}
+                  class="hero-action-btn fyc-hero-event-btn"
+                >
+                  <span>View Oscars Event Page</span>
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+                    <path d="M5 12h14M12 5l7 7-7 7" />
+                  </svg>
+                </a>
+
+                {hasAnyStageVideo && (
+                  <a
+                    class="hero-action-btn hub-stage-watch"
+                    href={leadVideoWatchUrl || 'https://www.youtube.com/@BeUnconventionalHQ'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    hidden={!leadVideoWatchUrl}
+                  >
+                    <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />
+                    <span>Watch on YouTube</span>
+                  </a>
+                )}
+              </div>
             </div>
           </div>
 
-          <div class="hero-trailer hub-stage is-item">
-            {heroBg && (
-              <img
-                src={heroBg}
-                srcset={heroBgSrcset || undefined}
-                sizes="(max-width: 900px) 100vw, 50vw"
-                alt="Hexed key art — BE Unconventional HQ FYC Oscars 2026 anchor artwork"
-                class="fyc-hero-stage-img"
-                loading="eager"
-                fetchpriority="high"
-                decoding="sync"
-              />
+          <div
+            class:list={['hero-trailer', 'hub-stage', { 'is-item': heroItems.length > 0 }]}
+            data-fyc-stage
+          >
+            <div class="hub-stage-mark hub-stage-mark--art" aria-hidden="true">
+              {heroBg && (
+                <>
+                  <img
+                    src={heroBg}
+                    srcset={heroBgSrcset || undefined}
+                    sizes={STAGE_PANE_SIZES}
+                    alt=""
+                    class="hub-stage-art-fill"
+                    loading="eager"
+                    fetchpriority="high"
+                    decoding="sync"
+                  />
+                  <img
+                    src={heroBg}
+                    srcset={heroBgSrcset || undefined}
+                    sizes={STAGE_PANE_SIZES}
+                    alt=""
+                    class="hub-stage-art-img"
+                    loading="eager"
+                    fetchpriority="high"
+                    decoding="sync"
+                  />
+                </>
+              )}
+            </div>
+
+            {hasAnyStageVideo && (
+              <div class="hub-stage-video">
+                <iframe
+                  id="hero-iframe"
+                  class="hub-stage-iframe"
+                  src="about:blank"
+                  title=""
+                  tabindex="-1"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                  allowfullscreen
+                ></iframe>
+                <button type="button" class="hub-stage-pip-close" data-pip-close hidden>
+                  <span class="sr-only">Close the floating video</span>
+                  <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false">
+                    <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" />
+                  </svg>
+                </button>
+              </div>
             )}
+
+            {hasAnyStageVideo && (
+              <button type="button" class="hub-stage-sound" data-sound="off" aria-pressed="false">
+                <svg class="hub-stage-sound-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+                  <g class="hub-stage-sound-off" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="16" y1="9" x2="21" y2="15" />
+                    <line x1="21" y1="9" x2="16" y2="15" />
+                  </g>
+                  <g class="hub-stage-sound-on" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round">
+                    <path d="M16.5 8.8a4.5 4.5 0 0 1 0 6.4" />
+                    <path d="M19 6.5a8 8 0 0 1 0 11" />
+                  </g>
+                </svg>
+                <span class="hub-stage-sound-label">Sound</span>
+              </button>
+            )}
+
+            {heroItems.map((item, i) => {
+              const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
+              const paneArt = heroItemArt[i];
+              const isActive = i === 0;
+              return (
+                <div
+                  class:list={['hub-stage-item', { active: isActive }]}
+                  data-index={i}
+                  aria-hidden={isActive ? 'false' : 'true'}
+                  inert={!isActive ? true : undefined}
+                >
+                  {paneArt?.src && (
+                    <img
+                      src={paneArt.src}
+                      srcset={paneArt.srcset || undefined}
+                      sizes={paneArt.srcset ? STAGE_PANE_SIZES : undefined}
+                      alt=""
+                      class="hub-stage-item-still"
+                      loading={isActive ? 'eager' : 'lazy'}
+                      fetchpriority={isActive ? 'high' : 'low'}
+                      decoding={isActive ? 'sync' : 'async'}
+                    />
+                  )}
+                  <span class="hub-stage-item-scrim" aria-hidden="true"></span>
+                  {isVideo && (
+                    <span class="fyc-stage-center-play" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28" focusable="false">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    </span>
+                  )}
+                  <div class="hub-stage-item-copy">
+                    <span class="hub-stage-item-kind">
+                      {isVideo ? 'VIDEO' : 'ARTICLE'} · {item.outletLabel}
+                    </span>
+                    <p class="hub-stage-item-title">{item.title}</p>
+                    {isVideo ? (
+                      <button
+                        type="button"
+                        class="hub-stage-item-action"
+                        data-hub-play={item.youtubeId}
+                      >
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" focusable="false">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                        <span>Play</span>
+                      </button>
+                    ) : (
+                      <a
+                        href={item.href}
+                        class="hub-stage-item-action"
+                        {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      >
+                        <span>Read</span>
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+                          <path d="M5 12h14M12 5l7 7-7 7" />
+                        </svg>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
+
+          {heroItems.length > 1 && (
+            <div class="hub-rail" role="group" aria-label={`Featured ${season.title} coverage`}>
+              {heroItems.map((item, i) => {
+                const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
+                const thumbArt = heroItemArt[i];
+                const isActive = i === 0;
+                return (
+                  <button
+                    type="button"
+                    class:list={['hub-rail-card', { active: isActive }]}
+                    data-index={i}
+                    aria-pressed={isActive ? 'true' : 'false'}
+                  >
+                    {thumbArt?.src ? (
+                      <img
+                        src={thumbArt.src}
+                        srcset={thumbArt.srcset || undefined}
+                        sizes={thumbArt.srcset ? RAIL_THUMB_SIZES : undefined}
+                        alt=""
+                        class="hub-rail-thumb"
+                        loading="eager"
+                        decoding="async"
+                      />
+                    ) : (
+                      <span class="hub-rail-thumb hub-rail-thumb--empty"></span>
+                    )}
+                    <span class="hub-rail-label">{isVideo ? 'Watch' : 'Read'}</span>
+                    <span class="sr-only">{item.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
     </section>
 
-    <!-- 2. Season Ledger Panel (kept separate below Feed Hero so Feed Hero stays intact) -->
-    <section class="fyc-ledger-band" aria-label="Season Ledger">
-      <div class="container-page">
-        <aside class="fyc-ledger">
-          <div class="fyc-ledger__brand">
-            <FycCredentialBadge
-              tier="large"
-              yearLabel={credentialYear}
-              eventLabel={awardName.toUpperCase()}
-            />
-          </div>
-
-          <dl class="fyc-ledger__rows">
-            <div class="fyc-ledger__row">
-              <dt>Award</dt>
-              <dd>{awardName}</dd>
-            </div>
-            <div class="fyc-ledger__row">
-              <dt>Nominations</dt>
-              <dd>{nominationsLabel}</dd>
-            </div>
-            <div class="fyc-ledger__row">
-              <dt>Ceremony</dt>
-              <dd>{ceremonyLabel}</dd>
-            </div>
-          </dl>
-
-          <div class="fyc-ledger__cta">
-            <a href={eventHref} class="fyc-ledger__btn">View Oscars Event Page</a>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- 3. Standalone 12-Outlet Monochrome Sliding Filter Strip (no ALL button, no header line) -->
+    <!-- 2. Standalone 12-Outlet Monochrome Sliding Filter Strip (flows directly from hero; no ALL button, no header line) -->
     <section class="fyc-filter-section" data-fyc-filter aria-label="Filter coverage by studio and streamer">
       <div class="fyc-strip-outer">
         <div
@@ -237,7 +445,7 @@ const description = fitDescription(
         </div>
       </div>
 
-      <!-- 4. Coverage Grid, Active Clear Bar, Empty State & Slim Coming Soon Strip -->
+      <!-- 3. Coverage Grid, Active Clear Bar, Empty State & Slim Coming Soon Strip -->
       <div class="container-page fyc-grid-wrap" id="fyc-coverage">
         <div class="fyc-grid" data-fyc-grid>
           {displayItems.map((item, idx) => (
@@ -287,10 +495,20 @@ const description = fitDescription(
       </div>
     </section>
 
-    <!-- 5. Bottom Bridge to /events/oscars-2027 -->
+    <!-- 4. Bottom Awards Dossier & Event Bridge to /events/oscars-2027 -->
     <div class="container-page fyc-bottom">
       <aside class="fyc-bridge" aria-label="Academy Awards Event Page">
-        <p class="fyc-bridge__copy">Tracking the 99th Academy Awards?</p>
+        <div class="fyc-bridge__identity">
+          <FycCredentialBadge
+            tier="large"
+            yearLabel={credentialYear}
+            eventLabel={awardName.toUpperCase()}
+          />
+          <div class="fyc-bridge__text">
+            <p class="fyc-bridge__copy">Tracking the {awardName}?</p>
+            <p class="fyc-bridge__dates">Nominations {nominationsLabel} · Ceremony {ceremonyLabel}</p>
+          </div>
+        </div>
         <a href={eventHref} class="fyc-bridge__btn">View the Oscars Event Page</a>
       </aside>
       <p class="fyc-trademark">Logos are trademarks of their owners, used for identification only.</p>
@@ -299,7 +517,284 @@ const description = fitDescription(
 </Layout>
 
 <script>
+  import { playWhenReady } from '../../lib/youtube-start';
+
+  const HUB_START_GRACE_MS = 3000;
+  const SOUND_BLOCKED_KEY = 'hub-sound-blocked';
+  let cancelFycStageStart: (() => void) | null = null;
+  const stopFycStageStart = () => {
+    cancelFycStageStart?.();
+    cancelFycStageStart = null;
+  };
+  const startFycStage = (frame: HTMLIFrameElement) => {
+    stopFycStageStart();
+    cancelFycStageStart = playWhenReady(frame);
+  };
+
+  function initFycStageRail() {
+    const rail = document.querySelector<HTMLElement>('.fyc-feed-hero .hub-rail');
+    const stage = document.querySelector<HTMLElement>('[data-fyc-stage]');
+    if (!rail || !stage || rail.dataset.railInit === '1') return;
+    rail.dataset.railInit = '1';
+
+    const cards = Array.from(rail.querySelectorAll<HTMLButtonElement>('.hub-rail-card'));
+    const panes = Array.from(stage.querySelectorAll<HTMLElement>('.hub-stage-item'));
+    const frame = stage.querySelector<HTMLIFrameElement>('#hero-iframe');
+
+    const show = (index: number) => {
+      cards.forEach((c, i) => {
+        c.classList.toggle('active', i === index);
+        c.setAttribute('aria-pressed', i === index ? 'true' : 'false');
+      });
+      panes.forEach((pane, i) => {
+        const on = i === index;
+        pane.classList.toggle('active', on);
+        pane.setAttribute('aria-hidden', on ? 'false' : 'true');
+        pane.toggleAttribute('inert', !on);
+      });
+      stage.classList.add('is-item');
+      stopFycStageStart();
+      if (frame && frame.src !== 'about:blank') frame.src = 'about:blank';
+      stage.classList.remove('is-playing', 'is-chosen-video');
+    };
+
+    const syncRailFade = () => {
+      const max = rail.scrollWidth - rail.clientWidth;
+      const atStart = rail.scrollLeft <= 1;
+      const atEnd = rail.scrollLeft >= max - 1;
+      rail.style.setProperty('--rail-fade-start', max > 1 && !atStart ? '9%' : '0%');
+      rail.style.setProperty('--rail-fade-end', max > 1 && !atEnd ? '9%' : '0%');
+    };
+    syncRailFade();
+    rail.addEventListener('scroll', syncRailFade, { passive: true });
+    const RO = (window as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+    if (RO) new RO(syncRailFade).observe(rail);
+    else window.addEventListener('resize', syncRailFade);
+
+    const bringIntoView = (card: HTMLElement) => {
+      const pad = parseFloat(getComputedStyle(rail).paddingLeft) || 0;
+      const rr = rail.getBoundingClientRect();
+      const cr = card.getBoundingClientRect();
+      if (cr.left < rr.left + pad) {
+        rail.scrollLeft -= rr.left + pad - cr.left;
+      } else if (cr.right > rr.right - pad) {
+        rail.scrollLeft += cr.right - (rr.right - pad);
+      }
+    };
+
+    cards.forEach((card, i) => {
+      card.addEventListener('click', () => {
+        show(i);
+        bringIntoView(card);
+        syncRailFade();
+      });
+    });
+  }
+
+  function initFycStagePlay() {
+    const stage = document.querySelector<HTMLElement>('[data-fyc-stage]');
+    const frame = stage?.querySelector<HTMLIFrameElement>('#hero-iframe');
+    if (!stage || !frame) return;
+
+    const soundBlocked = () => {
+      try { return sessionStorage.getItem(SOUND_BLOCKED_KEY) === '1'; } catch { return false; }
+    };
+    const rememberSoundBlocked = () => {
+      try { sessionStorage.setItem(SOUND_BLOCKED_KEY, '1'); } catch { /* noop */ }
+    };
+
+    const embedUrl = (id: string, muted: boolean) =>
+      `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}` +
+      `?mute=${muted ? '1' : '0'}&enablejsapi=1&rel=0&modestbranding=1&playsinline=1` +
+      `&origin=${encodeURIComponent(window.location.origin)}`;
+
+    const didStart = (f: HTMLIFrameElement, within: number) =>
+      new Promise<boolean>((resolve) => {
+        let ok = false;
+        const onMsg = (ev: MessageEvent) => {
+          if (ev.source !== f.contentWindow) return;
+          let data: unknown = null;
+          try {
+            data = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+          } catch {
+            return;
+          }
+          const info = (data as { info?: unknown } | null)?.info;
+          const playerState = typeof info === 'object' && info !== null
+            ? (info as { playerState?: number }).playerState
+            : info;
+          if (playerState === 1 || playerState === 3) ok = true;
+        };
+        window.addEventListener('message', onMsg);
+        const ping = window.setInterval(() => {
+          f.contentWindow?.postMessage('{"event":"listening"}', '*');
+        }, 200);
+        window.setTimeout(() => {
+          window.clearInterval(ping);
+          window.removeEventListener('message', onMsg);
+          resolve(ok);
+        }, within);
+      });
+
+    let playToken = 0;
+
+    document.querySelectorAll<HTMLElement>('.fyc-page [data-hub-play]').forEach((btn) => {
+      if (btn.dataset.hubPlayBound === '1') return;
+      btn.dataset.hubPlayBound = '1';
+
+      btn.addEventListener('click', async () => {
+        const id = btn.dataset.hubPlay;
+        if (!id) return;
+        const token = ++playToken;
+
+        stage.classList.remove('is-item');
+        stage.classList.add('is-playing', 'is-chosen-video');
+
+        if (!stage.contains(btn)) {
+          stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        const withSound = !soundBlocked();
+        delete frame.dataset.embedAmbient;
+        frame.src = embedUrl(id, !withSound);
+        startFycStage(frame);
+        stage.dispatchEvent(new CustomEvent('hub:sourcechange', { detail: { muted: !withSound } }));
+        if (!withSound) return;
+
+        if (await didStart(frame, HUB_START_GRACE_MS)) return;
+        if (token !== playToken) return;
+
+        rememberSoundBlocked();
+        frame.src = embedUrl(id, true);
+        startFycStage(frame);
+        stage.dispatchEvent(new CustomEvent('hub:sourcechange', { detail: { muted: true } }));
+      });
+    });
+  }
+
+  function initFycStageSound() {
+    const stage = document.querySelector<HTMLElement>('[data-fyc-stage]');
+    const button = stage?.querySelector<HTMLButtonElement>('.hub-stage-sound');
+    const frame = stage?.querySelector<HTMLIFrameElement>('#hero-iframe');
+    if (!stage || !button || !frame || button.dataset.soundInit === '1') return;
+    button.dataset.soundInit = '1';
+
+    const label = button.querySelector<HTMLElement>('.hub-stage-sound-label');
+    const send = (func: string, args: unknown[] = []) => {
+      frame.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
+    };
+    const paint = (on: boolean) => {
+      button.dataset.sound = on ? 'on' : 'off';
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+      button.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
+      if (label) label.textContent = on ? 'Sound on' : 'Sound';
+    };
+    paint(false);
+
+    stage.addEventListener('hub:sourcechange', (ev) => {
+      const muted = (ev as CustomEvent<{ muted?: boolean }>).detail?.muted;
+      paint(muted === false);
+    });
+
+    button.addEventListener('click', () => {
+      const wantSound = button.dataset.sound !== 'on';
+      if (wantSound) {
+        send('unMute');
+        send('setVolume', [100]);
+        paint(true);
+      } else {
+        send('mute');
+        paint(false);
+      }
+    });
+  }
+
+  function initFycStagePip() {
+    const key = '__hqFycPipTeardown';
+    const prev = (window as any)[key] as (() => void) | undefined;
+    if (typeof prev === 'function') prev();
+    delete (window as any)[key];
+
+    const stage = document.querySelector<HTMLElement>('[data-fyc-stage]');
+    const frame = stage?.querySelector<HTMLIFrameElement>('#hero-iframe');
+    const closeBtn = stage?.querySelector<HTMLButtonElement>('[data-pip-close]');
+    if (!stage || !frame || !closeBtn) return;
+
+    let dismissed = false;
+    const pipHost = stage.closest<HTMLElement>('.event-hero-overlay');
+    const footer = document.querySelector<HTMLElement>('footer.site-footer');
+    let liftFrame = 0;
+
+    const measureLift = () => {
+      liftFrame = 0;
+      if (!footer) return;
+      const intrusion = window.innerHeight - footer.getBoundingClientRect().top;
+      stage.style.setProperty('--pip-lift', `${Math.max(0, Math.ceil(intrusion))}px`);
+    };
+    const scheduleLift = () => {
+      if (!liftFrame) liftFrame = requestAnimationFrame(measureLift);
+    };
+    const watchFooter = (on: boolean) => {
+      window.removeEventListener('scroll', scheduleLift);
+      window.removeEventListener('resize', scheduleLift);
+      if (!on) {
+        if (liftFrame) cancelAnimationFrame(liftFrame);
+        liftFrame = 0;
+        stage.style.removeProperty('--pip-lift');
+        return;
+      }
+      window.addEventListener('scroll', scheduleLift, { passive: true });
+      window.addEventListener('resize', scheduleLift, { passive: true });
+      measureLift();
+    };
+    const setPip = (on: boolean) => {
+      stage.classList.toggle('is-pip', on);
+      pipHost?.classList.toggle('is-pip-host', on);
+      closeBtn.hidden = !on;
+      watchFooter(on);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            dismissed = false;
+            setPip(false);
+            continue;
+          }
+          setPip(!dismissed && stage.classList.contains('is-playing'));
+        }
+      },
+      { threshold: 0, rootMargin: '-80px 0px 0px 0px' },
+    );
+    observer.observe(stage);
+    (window as any)[key] = () => {
+      observer.disconnect();
+      watchFooter(false);
+      stopFycStageStart();
+    };
+
+    if (!closeBtn.dataset.pipBound) {
+      closeBtn.dataset.pipBound = '1';
+      closeBtn.addEventListener('click', () => {
+        dismissed = true;
+        setPip(false);
+        try {
+          frame.contentWindow?.postMessage(
+            JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }),
+            '*',
+          );
+        } catch { /* noop */ }
+      });
+    }
+  }
+
   function bindFycPage() {
+    initFycStageRail();
+    initFycStagePlay();
+    initFycStageSound();
+    initFycStagePip();
+
     const root = document.querySelector<HTMLElement>('[data-fyc-filter]');
     if (!root || root.dataset.bound) return;
     root.dataset.bound = '1';
@@ -357,7 +852,7 @@ const description = fitDescription(
         const showActiveClear = key !== null && visible > 0;
         activeClearRow.hidden = !showActiveClear;
         if (showActiveClear) {
-          activeTextEl.textContent = `Showing ${visible} ${visible === 1 ? 'article' : 'articles'} for ${label}.`;
+          activeTextEl.textContent = `Showing ${visible} ${visible === 1 ? 'item' : 'items'} for ${label}.`;
         }
       }
     };
@@ -417,11 +912,12 @@ const description = fitDescription(
     color: #f0f0f0;
   }
 
-  /* ── 1. Exact FeedSpotlightHero Architecture ── */
+  /* ── 1. Exact Interactive Showcase Hero Architecture ── */
   .fyc-feed-hero {
     position: relative;
-    overflow: hidden;
+    z-index: 10;
     background: #0a0a0a;
+    /* NO overflow: hidden — HARD RULE 3: cross-origin YouTube iframes and fixed PiP live inside. */
   }
   .event-hero-bg-wrapper {
     position: absolute;
@@ -473,7 +969,7 @@ const description = fitDescription(
     pointer-events: none;
     background: radial-gradient(
       90% 80% at 76% 46%,
-      rgba(var(--brand-rgb, 230, 0, 0), 0.2) 0%,
+      rgba(var(--brand-rgb, 230, 0, 0), 0.22) 0%,
       rgba(var(--brand-rgb, 230, 0, 0), 0.09) 36%,
       rgba(var(--brand-rgb, 230, 0, 0), 0.02) 60%,
       transparent 78%
@@ -493,13 +989,17 @@ const description = fitDescription(
     display: flex;
     align-items: center;
     padding-top: clamp(6rem, 4.5rem + 6vw, 8.5rem);
-    padding-bottom: clamp(2.5rem, 2rem + 2.5vw, 4rem);
+    padding-bottom: clamp(2.25rem, 1.8rem + 2vw, 3.25rem);
+  }
+  .event-hero-overlay.is-pip-host {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .hero-grid-container {
     max-width: var(--page-max);
     display: grid;
     grid-template-columns: 1fr;
-    gap: 2rem;
+    gap: 1.75rem 2.25rem;
     align-items: center;
     width: 100%;
   }
@@ -522,32 +1022,31 @@ const description = fitDescription(
     align-items: center;
     justify-content: flex-start;
     gap: 0.5rem;
-    margin-bottom: 1.4rem;
+    margin-bottom: 1.25rem;
   }
   .hero-meta-tag {
     display: inline-block;
     padding: 0.4rem 0.8rem;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-left: 1px solid rgba(255, 255, 255, 0.1);
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.68rem;
     font-weight: 600;
     letter-spacing: 0.2em;
     line-height: 1.2;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.62);
+    color: rgba(255, 255, 255, 0.65);
     white-space: nowrap;
   }
   .hero-meta-tag--brand {
-    border-left: 2px solid rgba(var(--brand-rgb, 230, 0, 0), 0.9);
-    color: rgba(255, 255, 255, 0.86);
+    border-left: 2px solid rgba(var(--brand-rgb, 230, 0, 0), 0.95);
+    color: rgba(255, 255, 255, 0.9);
   }
   .hero-identity {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 1.1rem;
+    gap: 0.9rem;
     max-width: 100%;
   }
   .fyc-hero-h1 {
@@ -559,54 +1058,524 @@ const description = fitDescription(
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: #d4d4d4;
+    color: #ef4444;
   }
   .hero-tagline.fyc-hero-deck {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 500;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     color: rgba(255, 255, 255, 0.78);
-    line-height: 1.6;
+    line-height: 1.58;
     max-width: min(52ch, 100%);
   }
+
+  /* Integrated Season Billing Strip inside hero copy (no standalone slab between hero & grid) */
+  .fyc-hero-billing {
+    margin: 0.15rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.75rem 1.35rem;
+    padding: 0.65rem 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .fyc-hero-billing__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding-right: 1.35rem;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .fyc-hero-billing__item:last-child {
+    padding-right: 0;
+    border-right: 0;
+  }
+  .fyc-hero-billing__item dt {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.52);
+  }
+  .fyc-hero-billing__item dd {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 0.25rem;
+  }
+  .hero-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.48rem;
+    min-height: 44px;
+    padding: 0.55rem 1.05rem;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.36);
+    color: var(--color-white, #f0f0f0);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    line-height: 15px;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .fyc-hero-event-btn {
+    border-color: rgba(230, 0, 0, 0.72);
+    background: rgba(155, 0, 0, 0.28);
+  }
+  .hero-action-btn[hidden] {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hero-action-btn:hover,
+    .hero-action-btn:focus-visible {
+      border-color: rgba(var(--brand-rgb, 230, 0, 0), 0.95);
+      background: rgba(0, 0, 0, 0.6);
+      box-shadow: 0 0 18px rgba(var(--brand-rgb, 230, 0, 0), 0.25);
+    }
+    .fyc-hero-event-btn:hover,
+    .fyc-hero-event-btn:focus-visible {
+      background: #9b0000;
+      border-color: #ffffff;
+    }
+  }
+  .hero-action-btn:focus-visible {
+    outline: 2px solid var(--color-accent-text, #ef4444);
+    outline-offset: 2px;
+  }
+
+  /* ── Interactive Hero Cinema Stage (exact FeedSpotlightHero + /featured/[slug] structure) ── */
   .hero-trailer.hub-stage {
     position: relative;
     width: 100%;
     max-width: 600px;
     margin: 0 auto;
     aspect-ratio: 16 / 9;
-    background: #0a0a0a;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 0;
-    overflow: hidden;
+    z-index: 10;
+    /* NO overflow: hidden — HARD RULE 3: iframe + PiP live here. */
   }
-  .fyc-hero-stage-img {
+  .hub-stage-mark {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .hub-stage-mark--art {
+    filter: none;
+    -webkit-filter: none;
+    opacity: 1;
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .hub-stage-art-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
     display: block;
+  }
+  .hub-stage-art-fill {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    transform: scale(1.12);
+    filter: blur(22px) saturate(1.1) brightness(0.62);
+    -webkit-filter: blur(22px) saturate(1.1) brightness(0.62);
+  }
+  .hub-stage.is-item .hub-stage-mark {
+    opacity: 0;
+  }
+  .hub-stage.is-item .hub-stage-video {
+    pointer-events: none;
+    opacity: 0;
+  }
+  .hub-stage-video {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    opacity: 0;
+    transform: scale(1.02);
+    transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85);
+  }
+  .hub-stage-iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #050505;
+    color-scheme: dark;
+  }
+  .hub-stage.is-playing .hub-stage-video {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+  .hub-stage.is-playing .hub-stage-mark {
+    opacity: 0.28;
+    transform: scale(1.06);
+  }
+  .hub-stage.is-playing .hub-stage-item {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .hub-stage.is-pip .hub-stage-video {
+    position: fixed;
+    top: auto;
+    left: auto;
+    right: clamp(12px, 3vw, 28px);
+    bottom: calc(clamp(12px, 3vw, 28px) + var(--pip-lift, 0px));
+    width: min(360px, max(220px, 42vw));
+    aspect-ratio: 16 / 9;
+    height: auto;
+    inset-inline-start: auto;
+    z-index: 90;
+    opacity: 1;
+    transform: none;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    transition: opacity 0.3s ease;
+  }
+  @media (max-width: 640px) {
+    .hub-stage.is-pip .hub-stage-video {
+      width: min(240px, 62vw);
+    }
+  }
+  .hub-stage-pip-close {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    background: #0a0a0a;
+    color: var(--color-white, #f0f0f0);
+    cursor: pointer;
+  }
+  .hub-stage-pip-close[hidden] {
+    display: none;
+  }
+
+  .hub-stage-sound {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+    z-index: 12;
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.38rem 0.75rem 0.38rem 0.6rem;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.55);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.76;
+    transition: opacity 0.25s ease, border-color 0.25s ease;
+  }
+  .hub-stage.is-playing:not(.is-chosen-video) .hub-stage-sound {
+    display: inline-flex;
+  }
+  .hub-stage-sound-glyph {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .hub-stage-sound[data-sound='off'] .hub-stage-sound-on,
+  .hub-stage-sound[data-sound='on'] .hub-stage-sound-off {
+    display: none;
+  }
+
+  .hub-stage-item {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    opacity: 0;
+    visibility: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    transition: opacity 0.6s ease;
+  }
+  .hub-stage-item.active {
+    opacity: 1;
+    visibility: visible;
+    cursor: pointer;
+  }
+  .hub-stage-item-still {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
+  .hub-stage-item-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to top,
+      rgba(5, 5, 5, 0.94) 0%,
+      rgba(5, 5, 5, 0.86) 16%,
+      rgba(5, 5, 5, 0.64) 34%,
+      rgba(5, 5, 5, 0.34) 55%,
+      rgba(5, 5, 5, 0.1) 80%,
+      transparent 100%
+    );
+  }
+  .fyc-stage-center-play {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    background: rgba(10, 10, 12, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.52);
+    border-radius: 0;
+    color: #ffffff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    pointer-events: none;
+    transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hub-stage-item.active:hover .fyc-stage-center-play {
+      border-color: #e60000;
+      background: rgba(155, 0, 0, 0.88);
+      box-shadow: 0 0 28px rgba(230, 0, 0, 0.5);
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+  }
+  .hub-stage-item-copy {
+    position: absolute;
+    left: 1.35rem;
+    right: 1.35rem;
+    bottom: 1.15rem;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+  .hub-stage-item-kind {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #ef4444;
+  }
+  .hub-stage-item-title {
+    margin: 0;
+    font-family: var(--font-display, sans-serif);
+    font-size: clamp(0.95rem, 1.35vw, 1.25rem);
+    font-weight: 700;
+    line-height: 1.28;
+    color: #ffffff;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .hub-stage-item-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.48rem 1.05rem;
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    border-radius: 0;
+    background: rgba(10, 10, 10, 0.5);
+    color: rgba(255, 255, 255, 0.96);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.25s ease, background-color 0.25s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hub-stage-item-action:hover,
+    .hub-stage-item-action:focus-visible {
+      border-color: #e60000;
+      background: rgba(155, 0, 0, 0.72);
+    }
+  }
+
+  /* ── Hero 5-Item Spotlight Rail ── */
+  .hub-rail {
+    display: flex;
+    gap: 10px;
+    min-width: 0;
+    margin-top: 0.25rem;
+    overflow-x: auto;
+    padding: 10px;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 var(--rail-fade-start, 0%),
+      #000 calc(100% - var(--rail-fade-end, 0%)),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      #000 var(--rail-fade-start, 0%),
+      #000 calc(100% - var(--rail-fade-end, 0%)),
+      transparent 100%
+    );
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .hub-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .hub-rail-card {
+    position: relative;
+    flex: 0 0 auto;
+    width: 108px;
+    aspect-ratio: 16 / 9;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0;
+    background: #111111;
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+  }
+  .hub-rail-card:hover,
+  .hub-rail-card:focus-visible {
+    opacity: 0.9;
+  }
+  .hub-rail-card.active {
+    opacity: 1;
+    border-color: rgba(230, 0, 0, 0.95);
+    transform: scale(1.06);
+    box-shadow: 0 5px 15px rgba(230, 0, 0, 0.42);
+  }
+  .hub-rail-card.active::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -9px;
+    width: 0;
+    height: 0;
+    transform: translateX(-50%);
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+    border-top: 6px solid rgba(230, 0, 0, 0.95);
+    pointer-events: none;
+  }
+  .hub-rail-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .hub-rail-thumb--empty {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(150deg, rgba(230, 0, 0, 0.3) 0%, #0b0b0d 70%);
+  }
+  .hub-rail-label {
+    position: absolute;
+    left: 4px;
+    bottom: 4px;
+    padding: 2px 5px;
+    background: rgba(5, 5, 5, 0.8);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.52rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.94);
+    line-height: 1.1;
+  }
+
   @media (min-width: 900px), (orientation: landscape) and (min-width: 820px) {
-    .hero-grid-container.has-trailer {
+    .hero-grid-container.has-stage {
       grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        'copy trailer'
+        'rail trailer';
+      grid-template-rows: 1fr auto;
       align-items: center;
     }
-    .hero-grid-container.has-trailer .hero-copy {
+    .hero-grid-container.has-stage .hero-copy {
+      grid-area: copy;
       align-self: stretch;
       min-width: 0;
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
     }
-    .hero-grid-container.has-trailer .hero-copy > .hero-identity {
+    .hero-grid-container.has-stage .hero-copy > .hero-identity {
       margin-top: auto;
     }
-    .hero-grid-container.has-trailer .hero-trailer.hub-stage {
+    .hero-grid-container.has-stage .hub-rail {
+      grid-area: rail;
+      align-self: end;
+      margin-top: 0;
+      margin-left: -10px;
+    }
+    .hero-grid-container.has-stage .hero-trailer.hub-stage {
+      grid-area: trailer;
       max-width: 760px;
+    }
+  }
+  @media (min-width: 1536px) {
+    .hero-grid-container.has-stage {
+      grid-template-columns: 1fr 1.2fr;
     }
   }
   @media (orientation: landscape) and (max-height: 450px) {
@@ -616,116 +1585,7 @@ const description = fitDescription(
     }
   }
 
-  /* ── 2. Season Ledger Band (below Feed Hero) ── */
-  .fyc-ledger-band {
-    padding-top: 1.5rem;
-    padding-bottom: 1.75rem;
-    background: #0a0a0a;
-  }
-  .fyc-ledger {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-    background: #0a0a0a;
-    border: 1px solid #262626;
-    border-top: 2px solid #e60000;
-    border-radius: 0;
-  }
-  .fyc-ledger__brand {
-    display: flex;
-    align-items: center;
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid #262626;
-  }
-  .fyc-ledger__rows {
-    margin: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .fyc-ledger__row {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 0.25rem;
-    padding: 0.85rem 1.25rem;
-    border-bottom: 1px solid #262626;
-  }
-  .fyc-ledger__row dt {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
-  }
-  .fyc-ledger__row dd {
-    margin: 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #ffffff;
-  }
-  .fyc-ledger__cta {
-    display: flex;
-    align-items: center;
-    padding: 1rem 1.25rem;
-  }
-  .fyc-ledger__btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    min-height: 44px;
-    padding: 0.7rem 1.25rem;
-    background: #9b0000;
-    border: 1px solid #e60000;
-    border-radius: 0;
-    color: #ffffff;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
-  }
-  @media (min-width: 1024px) {
-    .fyc-ledger {
-      grid-template-columns: auto minmax(0, 1fr) auto;
-    }
-    .fyc-ledger__brand {
-      border-bottom: 0;
-      border-right: 1px solid #262626;
-      padding: 0.9rem 1.35rem;
-    }
-    .fyc-ledger__rows {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .fyc-ledger__row {
-      border-bottom: 0;
-      border-right: 1px solid #262626;
-      padding: 0.85rem 1.25rem;
-    }
-    .fyc-ledger__cta {
-      padding: 0.9rem 1.25rem;
-    }
-    .fyc-ledger__btn {
-      width: auto;
-    }
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .fyc-ledger__btn:hover {
-      background: #c40000;
-      border-color: #ffffff;
-    }
-  }
-  .fyc-ledger__btn:focus-visible {
-    outline: 2px solid #e60000;
-    outline-offset: 2px;
-  }
-
-  /* ── 3. Standalone 12-Logo Monochrome Sliding Strip ── */
+  /* ── 2. Standalone 12-Logo Monochrome Sliding Strip (sits flush below hero) ── */
   .fyc-filter-section {
     display: flex;
     flex-direction: column;
@@ -1052,24 +1912,37 @@ const description = fitDescription(
     outline-offset: 2px;
   }
 
-  /* ── 5. Bottom Event Bridge Band & Trademark Footer Line ── */
+  /* ── 4. Bottom Awards Dossier Bridge Band & Trademark Footer Line ── */
   .fyc-bottom {
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    padding-bottom: 2rem;
+    padding-bottom: 2.5rem;
   }
   .fyc-bridge {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem 1.5rem;
-    padding: 1.25rem 1.5rem;
-    background: #111111;
+    gap: 1.25rem 2rem;
+    padding: 1.5rem 1.75rem;
+    background:
+      radial-gradient(120% 140% at 0% 0%, rgba(204, 0, 0, 0.16) 0%, transparent 55%),
+      #0e0e10;
     border: 1px solid #262626;
-    border-left: 3px solid #e60000;
+    border-top: 2px solid #e60000;
     border-radius: 0;
+  }
+  .fyc-bridge__identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+  }
+  .fyc-bridge__text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
   }
   .fyc-bridge__copy {
     margin: 0;
@@ -1077,6 +1950,15 @@ const description = fitDescription(
     font-size: clamp(1rem, 0.92rem + 0.35vw, 1.25rem);
     font-weight: 700;
     color: #ffffff;
+  }
+  .fyc-bridge__dates {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62);
   }
   .fyc-bridge__btn {
     display: inline-flex;
@@ -1117,7 +1999,13 @@ const description = fitDescription(
 
   @media (prefers-reduced-motion: reduce) {
     .event-hero-bg-animated,
-    .fyc-ledger__btn,
+    .hub-stage-mark,
+    .hub-stage-video,
+    .hub-stage.is-pip .hub-stage-video,
+    .hub-stage-item,
+    .fyc-stage-center-play,
+    .hub-rail-card,
+    .hero-action-btn,
     .fyc-outlet,
     .fyc-outlet__visual,
     .fyc-empty-row__reset,
