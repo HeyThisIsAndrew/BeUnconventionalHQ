@@ -52,7 +52,7 @@ import { getEventStatus, formatEventDateRange } from '../lib/events';
 import { getCardImageSources } from '../lib/card-images';
 import { selectCollections } from '../lib/feed-rails';
 import fycConfig from '../data/fyc.json';
-import { activeSeason, FYC_DVE_ART, type FycSeason } from '../lib/fyc.ts';
+import { activeSeason, FYC_HOME_ART, type FycSeason } from '../lib/fyc.ts';
 
 interface SlideArt {
   src: string;
@@ -310,7 +310,7 @@ if (fycSeason) {
     title: fycSeason.title,
     href: `/fyc/${fycSeason.slug}`,
     cta: 'See the coverage',
-    art: { src: FYC_DVE_ART.src, srcset: FYC_DVE_ART.srcset },
+    art: { src: FYC_HOME_ART.src, srcset: FYC_HOME_ART.srcset },
     artFocus: 'keyart',
     accent: '#E60000',
     external: false,
@@ -1004,6 +1004,21 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         rgba(10, 10, 10, 0.2) 100%
       ),
       linear-gradient(to top, rgba(10, 10, 10, 0.75) 0%, transparent 60%);
+  }
+
+  /* The FYC frame is already dark where the copy sits, so the house scrim
+     (which never drops below 0.2 and buries the marks) is replaced: shade
+     under the words only. On a phone the words are at the foot. */
+  [data-slide-key='fyc'] .spotlight-scrim {
+    background: linear-gradient(to right, rgba(10, 10, 10, 0.9) 0%, rgba(10, 10, 10, 0.6) 24%, transparent 44%);
+  }
+  [data-slide-key='fyc'] .spotlight-cta {
+    background: rgba(10, 10, 10, 0.88);
+  }
+  @media (max-width: 767px) {
+    [data-slide-key='fyc'] .spotlight-scrim {
+      background: linear-gradient(to top, rgba(10, 10, 10, 0.97) 0%, rgba(10, 10, 10, 0.95) 40%, rgba(10, 10, 10, 0.4) 52%, transparent 66%);
+    }
   }
 
   /* The series slide lights in its own colour. Every other slide has no accent

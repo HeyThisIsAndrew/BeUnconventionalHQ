@@ -30,13 +30,14 @@ import FycScreeningRoom from '../../components/fyc/FycScreeningRoom.astro';
 import FycBehindTheFilm from '../../components/fyc/FycBehindTheFilm.astro';
 import FycFilmCollection from '../../components/fyc/FycFilmCollection.astro';
 import FycSeasonArchive from '../../components/fyc/FycSeasonArchive.astro';
+import '../../styles/modules/fyc-wall.css';
 import fycConfig from '../../data/fyc.json';
 import {
   datedSeasons, seasonState, formatYmd, formatShortYmd, collectSeasonCoverage,
   resolveMockCoverage, sortNewestFirst, countByCompany, isMockEnabled,
   buildEditorialEdition,
   type FycSeason, type FycCompany,
-  FYC_LOGO_FIELD,
+  FYC_FIELD,
 } from '../../lib/fyc.ts';
 import { getArticleFeedItems } from '../../lib/articles.ts';
 import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
@@ -128,31 +129,26 @@ const description = fitDescription(
       style="--brand-color: #E60000; --brand-rgb: 230, 0, 0;"
     >
       <div class="event-hero-bg-wrapper" aria-hidden="true">
-        <div class="fyc-hero-grade"></div>
-        {/* The DVE wall: the studio-logo field turned in perspective, with the
-            FYC/26 lockup standing in front of it (desktop). Decorative only:
-            the h1 already carries the name. */}
-        <div class="fyc-hero-dve">
-          <div class="fyc-hero-dve__wall">
-            <img
-              src={FYC_LOGO_FIELD.src}
-              srcset={FYC_LOGO_FIELD.srcset}
-              sizes="(max-width: 767px) 110vw, 60vw"
-              alt=""
-              width="2400"
-              height="1350"
-              decoding="async"
-            />
-            <span class="fyc-hero-dve__cells"></span>
+        {/* The studio wall (src/styles/modules/fyc-wall.css). Decorative: the
+            h1 carries the name. Nothing is painted over the lockup. */}
+        <div class="fyc-wall fyc-wall--lockup fyc-hero-wall">
+          <div class="fyc-wall__surface"><div class="fyc-wall__plane"></div></div>
+          <div class="fyc-wall__marks">
+            <div class="fyc-wall__plane">
+              <picture>
+                <source media="(max-width: 767px)" srcset={FYC_FIELD.phone.srcset} sizes={FYC_FIELD.phone.sizes} />
+                <source media="(min-width: 2100px)" srcset={FYC_FIELD.ultra.srcset} sizes={FYC_FIELD.ultra.sizes} />
+                <img src={FYC_FIELD.src} srcset={FYC_FIELD.srcset} sizes={FYC_FIELD.sizes} alt="" decoding="async" />
+              </picture>
+            </div>
           </div>
-          <svg class="fyc-hero-dve__lockup" viewBox="0 0 960 176" focusable="false">
+          <div class="fyc-hero-grain"></div>
+          <svg class="fyc-wall__lockup" viewBox="0 0 960 176" focusable="false">
             <g transform="translate(454 134) scale(1.06 0.92)"><text x="0" y="0" font-size="112" font-weight="800" letter-spacing="4" text-anchor="end">FYC</text></g>
             <polygon points="496,20 508,20 478,158 466,158" fill="#E60000" />
             <g transform="translate(518 134) scale(1.06 0.92)"><text x="0" y="0" font-size="112" font-weight="800" letter-spacing="3" text-anchor="start">26</text></g>
           </svg>
         </div>
-        <div class="fyc-hero-grain"></div>
-        <div class="fyc-hero-vignette"></div>
       </div>
 
       <div class="event-hero-overlay flex flex-col justify-center">
@@ -779,72 +775,45 @@ const description = fitDescription(
     z-index: 0;
     pointer-events: none;
   }
-  .fyc-hero-grade {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(72% 105% at 88% 46%, rgba(230, 0, 0, 0.44) 0%, rgba(155, 0, 0, 0.28) 38%, rgba(92, 0, 0, 0.1) 64%, transparent 100%),
-      linear-gradient(106deg, #060606 0%, #090708 36%, #240305 66%, #5c0204 86%, #8f0000 100%);
-  }
-  /* The DVE wall (owner's pick, 2026-12). Perspective lives on the wall, not
-     the wrapper, so nothing else in the hero is transformed. Lives inside the
-     clipping bg wrapper, which holds no iframe (hard rule 3). The far edge
-     fades by mask, never a filter on the <img> (hard rule 6). */
-  .fyc-hero-dve {
-    position: absolute;
-    inset: 0;
-  }
-  .fyc-hero-dve__wall {
-    position: absolute;
-    right: -6%;
-    top: 50%;
-    width: 62%;
-    aspect-ratio: 16 / 9;
-    transform: translateY(-50%) perspective(1500px) rotateY(-28deg);
-    transform-origin: right center;
-    outline: 1px solid rgba(255, 255, 255, 0.12);
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 30%);
-    mask-image: linear-gradient(to right, transparent 0%, #000 30%);
-  }
-  .fyc-hero-dve__wall img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  .fyc-hero-dve__cells {
-    position: absolute;
-    inset: 0;
-    background:
-      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 25%),
-      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 33.333%);
-  }
-  .fyc-hero-dve__lockup {
-    position: absolute;
-    right: 6%;
-    top: 50%;
-    width: 34%;
-    transform: translateY(-52%);
-    fill: #fff;
-    font-family: var(--font-cinema-wide, 'Syne', sans-serif);
-    opacity: 0.94;
-  }
-  /* Between the two layouts the copy column runs wide: the lockup would sit
-     under the deck, so only the wall stays. */
+  /* Below 1280 the copy column runs wide and the lockup would sit under the
+     deck, so only the wall stays, with no space cleared in its marks. Each
+     fade starts where that width's deck ends: the copy is protected by the
+     wall stopping, never by darkening the wall. */
   @media (max-width: 1279px) {
-    .fyc-hero-dve__lockup { display: none; }
-  }
-  /* Phone: the wall drops to the foot of the hero, faint, behind the CTAs'
-     right side; the copy above it stays on plain black. */
-  @media (max-width: 767px) {
-    .fyc-hero-dve__wall {
-      width: 120%;
-      top: auto;
-      bottom: -4%;
-      right: -40%;
-      transform: perspective(900px) rotateY(-24deg);
-      opacity: 0.5;
+    .fyc-hero-wall {
+      --fyc-fade: linear-gradient(to right, transparent 45%, rgba(0, 0, 0, 0.12) 50%, rgba(0, 0, 0, 0.5) 57%, #000 66%);
     }
+    .fyc-hero-wall .fyc-wall__lockup { display: none; }
+    .fyc-hero-wall .fyc-wall__marks {
+      -webkit-mask-image: var(--fyc-fade);
+      mask-image: var(--fyc-fade);
+      -webkit-mask-composite: source-over;
+      mask-composite: add;
+    }
+  }
+  @media (max-width: 1023px) {
+    .fyc-hero-wall {
+      --fyc-light-at: 76% 54%;
+      --fyc-fade: linear-gradient(to right, transparent 57%, rgba(0, 0, 0, 0.14) 62%, rgba(0, 0, 0, 0.55) 69%, #000 77%);
+    }
+  }
+  /* Phone: the copy takes the full width, so the wall shows in the two places
+     the copy does not: beside the pills and lockup, and across the foot of
+     the hero behind the buttons, which gets a little more room for it. */
+  @media (max-width: 767px) {
+    .fyc-hero-wall {
+      --fyc-plane-w: 260%;
+      --fyc-plane-persp: 260vw;
+      --fyc-plane-turn: -32deg;
+      --fyc-light-at: 82% 83%;
+      --fyc-light-size: 22% 13%;
+      --fyc-fade:
+        radial-gradient(190px 118px at 100% 136px, #000 0%, #000 56%, transparent 100%),
+        linear-gradient(to bottom, transparent calc(100% - 214px), rgba(0, 0, 0, 0.4) calc(100% - 176px), #000 calc(100% - 132px));
+    }
+    .fyc-feed-hero .event-hero-overlay { padding-bottom: 7.5rem; }
+    .fyc-feed-hero .fyc-hero-yt-btn,
+    .fyc-feed-hero .hero-meta-tag:not(.hero-meta-tag--brand) { background: #101011; }
   }
   .fyc-hero-grain {
     position: absolute;
@@ -853,14 +822,6 @@ const description = fitDescription(
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='fycGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23fycGrain)'/%3E%3C/svg%3E");
     opacity: 0.065;
     mix-blend-mode: overlay;
-  }
-  .fyc-hero-vignette {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      linear-gradient(to top, #0a0a0a 0%, rgba(10, 10, 10, 0.5) 14%, transparent 34%),
-      radial-gradient(ellipse 84% 88% at 44% 48%, transparent 30%, rgba(0, 0, 0, 0.5) 72%, rgba(0, 0, 0, 0.88) 100%);
   }
   .event-hero-overlay {
     position: relative;

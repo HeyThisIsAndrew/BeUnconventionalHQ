@@ -308,7 +308,8 @@ test('fyc magazine hub renders 6 distinct editorial components on dark HQ palett
   }
   assert.ok(!/LIMITED-TIME HUB/i.test(pageSrc), 'LIMITED-TIME HUB wording must be removed from /fyc/oscars-2026');
   assert.ok(!/hexedArticle|hero-backdrop-plate|hub-stage|id="hero-iframe"|hub-rail/.test(pageSrc), 'All Hexed imagery and old stage/rail must be removed from hero');
-  assert.ok(/fyc-hero-grade/.test(pageSrc) && /fyc-hero-grain/.test(pageSrc) && /fyc-hero-vignette/.test(pageSrc), 'Hero must use deep black-to-red gradient with grain and vignette');
+  // The owner replaced the black-to-red grade with the neutral studio wall (2026-12-09).
+  assert.ok(/fyc-hero-wall/.test(pageSrc) && /fyc-hero-grain/.test(pageSrc), 'Hero must use the studio wall with grain');
   assert.ok(/FOR YOUR CONSIDERATION · \$\{awardName\.toUpperCase\(\)\}/.test(pageSrc), 'Hero subline must read FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS');
   assert.ok(/2026 Awards Season/.test(pageSrc), '2026 Awards Season clarifying line must be present');
   assert.ok(/fyc-hero-event-btn/.test(pageSrc) && /fyc-hero-yt-btn/.test(pageSrc), 'Hero must keep Event Page and Watch on YouTube CTAs');
@@ -407,21 +408,32 @@ test('homepage FYC lives inside the HomeSpotlightBar carousel with no separate s
   assert.ok(!/dismiss|spotlight-dismiss/i.test(spotlightSrc), 'HomeSpotlightBar must have no dismiss X button');
 });
 
-test('FYC artwork: one DVE system across the hub hero, homepage slide and /featured card', async () => {
-  const { FYC_LOGO_FIELD, FYC_DVE_ART } = await import('../src/lib/fyc.ts');
-  for (const art of [FYC_LOGO_FIELD, FYC_DVE_ART]) {
-    for (const part of [art.src, ...art.srcset.split(',').map((s) => s.trim().split(' ')[0])]) {
+test('FYC artwork: one studio wall across the hub hero, homepage slide and /featured card', async () => {
+  const { FYC_FIELD, FYC_HOME_ART, FYC_FEATURED_ART } = await import('../src/lib/fyc.ts');
+  for (const set of [FYC_FIELD, FYC_FIELD.phone, FYC_FIELD.ultra, FYC_HOME_ART, FYC_FEATURED_ART]) {
+    for (const part of set.srcset.split(',').map((s) => s.trim().split(' ')[0])) {
       assert.ok(existsSync(join(ROOT, 'public', part)), `missing FYC artwork rendition ${part}`);
     }
   }
-  const hub = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
-  const home = readFileSync(join(ROOT, 'src/components/HomeSpotlightBar.astro'), 'utf8');
-  const featured = readFileSync(join(ROOT, 'src/pages/featured/index.astro'), 'utf8');
-  assert.ok(/FYC_LOGO_FIELD/.test(hub) && /fyc-hero-dve__wall/.test(hub), 'hub hero renders the live DVE wall');
-  assert.ok(/rotateY\(/.test(hub), 'the hub wall is turned in perspective');
-  assert.ok(/FYC_DVE_ART/.test(home), 'homepage FYC slide uses the baked DVE art');
-  assert.ok(/FYC_DVE_ART/.test(featured), '/featured FYC card uses the baked DVE art');
-  // The handoff lock: no "Limited-time hub" anywhere, and no Hexed key art standing in for the season.
+  const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+  const hub = read('src/pages/fyc/[season].astro');
+  const home = read('src/components/HomeSpotlightBar.astro');
+  const featured = read('src/pages/featured/index.astro');
+  const wall = read('src/styles/modules/fyc-wall.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(/fyc-wall\.css/.test(hub) && /FYC_FIELD/.test(hub), 'hub hero renders the live wall');
+  assert.ok(/rotateY\(/.test(wall), 'the wall is turned in perspective');
+  assert.ok(/FYC_HOME_ART/.test(home) && /FYC_FEATURED_ART/.test(featured), 'both placements use the baked wall');
+
+  // ONE red light, kept low. v1 stacked five and became a red banner.
+  const red = Number(wall.match(/--fyc-red:\s*([\d.]+)/)[1]);
+  assert.ok(red > 0 && red <= 0.3, `--fyc-red is ${red}; the owner asked for a subtle accent`);
+  assert.equal((wall.match(/radial-gradient\([^;]*rgba\((204|153), 0, 0/g) || []).length, 1, 'only one red gradient in the wall');
+  assert.ok(!/fyc-hero-grade|fyc-hero-vignette|--fyc-red/.test(hub), 'the hero adds no red or vignette of its own');
+  // The lockup is solid and the last thing in the wall, so nothing shows through it.
+  const lockupRule = wall.match(/\.fyc-wall__lockup \{[^}]*\}/)[0];
+  assert.ok(!/opacity|blend/.test(lockupRule), 'the foreground lockup stays opaque');
+  assert.ok(hub.indexOf('class="fyc-hero-grain"') < hub.indexOf('class="fyc-wall__lockup"'), 'the grain is painted under the lockup');
+
   for (const [name, src] of [['HomeSpotlightBar', home], ['featured', featured]]) {
     assert.ok(!/limited-time hub/i.test(src), `${name} must not say "Limited-time hub"`);
     assert.ok(!/hexed-how-walt-disney-animation-studios/.test(src), `${name} must not use Hexed art for the FYC placement`);

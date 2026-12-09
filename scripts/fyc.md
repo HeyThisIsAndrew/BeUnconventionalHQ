@@ -94,22 +94,35 @@ When the dates are known, set `startDate` and `endDate`, and write its
   published piece `FYC Oscars 2026` (or add it to `picks`) and the next sync
   puts it under Universal; nothing is hardcoded.
 
-## Artwork (FYC-001, FYC-015, FYC-016, owner's pick 2026-12-09)
+## Artwork (FYC-001, FYC-015, FYC-016; refined 2026-12-09)
 
-One system in three places, all from the 12 real logo SVGs (no AI art):
-Gemini's variation-B "Layered Hollywood" studio-logo field, turned in
-perspective (the "DVE" wall). Constants live in `src/lib/fyc.ts`.
+One studio wall in three places: Gemini's variation-B field of the 12 real
+studio marks (no AI art) on 45-degree rows, turned in perspective (the "DVE").
 
-- **/fyc hero**: `FYC_LOGO_FIELD` (`public/assets/fyc/fyc-logo-field-*.webp`)
-  is tilted live in CSS (`.fyc-hero-dve__wall`) with the FYC/26 lockup in front
-  from 1280px up; on a phone the wall sits faint at the foot of the hero. The
-  copy, pills, ledger and buttons are unchanged.
-- **Homepage slide and /featured card**: `FYC_DVE_ART`
-  (`public/assets/fyc/fyc-dve-*.webp`) is the same wall baked into a 16:9
-  frame with NO lettering, because both placements set their own FYC/26 over
-  it. The homepage eyebrow is "Awards Season" ("Limited-time hub" is banned).
-- The art is season-neutral: a new season changes copy only.
-- Sources: `~/Desktop/FYC-Hero-Artwork/variation-b-layered-hollywood/`.
-  4K masters (with and without lockup) and the bake script live OUTSIDE the
-  repo in `~/Documents/UpSkill_Projects/fyc-hero-concepts/final/`; rerun
-  `node bake-fyc.mjs` from the worktree root to regenerate the renditions.
+- **`src/styles/modules/fyc-wall.css` is the one definition** of the turn, the
+  surface and the light. The /fyc hero uses it live and the bake script reads
+  the same file, so after changing it, RE-BAKE or the homepage and /featured
+  will not match.
+- **There is one red light**, `--fyc-red` (0.28, "subtle"; the owner asked for
+  an accent, not a wash). It sits on the wall's surface behind the marks. v1
+  stacked the plate's three red gradients, a 1.7x brightness boost and two
+  hero gradients. Turn the value, never add an overlay.
+- **The marks** are transparent white from the LAYERED SVG, so they carry no
+  lighting. Opacity is set per diagonal row and a hairline runs between rows,
+  which is what makes the 45 degrees read. The same lattice is continued past
+  Gemini's 3840px artboard so wide screens have wall to show.
+- **The lockup** (1280px up) is opaque and painted last; the marks clear a
+  space behind it. Copy is protected by the wall fading out before it, not by
+  darkening the wall. On a phone the wall shows beside the pills and across
+  the foot of the hero, which is 80px taller to make room for it.
+- **Homepage slide** (`fyc-home-*`, 3:1) and **/featured card**
+  (`fyc-featured-*`, 16:9) have no lettering baked in, because each sets its
+  own FYC/26. Both replace their house scrim with a local one. The homepage
+  eyebrow is "Awards Season" ("Limited-time hub" is banned).
+- Season-neutral: a new season changes copy only.
+
+Re-bake, from this repo's root (4K masters land beside the script, outside
+the repo; the source SVG is in `~/Desktop/FYC-Hero-Artwork/`; v1 is kept in
+`archive-v1-98c08cfb/`):
+
+    node ~/Documents/UpSkill_Projects/fyc-hero-concepts/final/bake-fyc.mjs

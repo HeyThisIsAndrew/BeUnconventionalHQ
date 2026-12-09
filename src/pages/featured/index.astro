@@ -6,7 +6,7 @@ import { parseVideoId } from '../../lib/platforms/youtube';
 import FycMonogram from '../../components/fyc/FycMonogram.astro';
 import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
 import fycConfig from '../../data/fyc.json';
-import { activeSeason, formatYmd, formatShortYmd, FYC_DVE_ART, type FycSeason } from '../../lib/fyc.ts';
+import { activeSeason, formatYmd, formatShortYmd, FYC_FEATURED_ART, type FycSeason } from '../../lib/fyc.ts';
 
 /*
   `featuredBrand` docs are read out of src/data/videos.json, which is a frozen
@@ -40,8 +40,8 @@ const fycRow: Brand[] = fycSeason ? [{
     credentialYear: (fycSeason.credentialBadge || 'OSCARS 2026').toUpperCase(),
     nominations: formatYmd(fycSeason.nominationsDate) || 'TBD',
     ceremony: fycSeason.ceremonyLabel || formatYmd(fycSeason.ceremonyDate) || formatYmd(fycSeason.endDate),
-    heroSrc: FYC_DVE_ART.src,
-    heroSrcset: FYC_DVE_ART.srcset,
+    heroSrc: FYC_FEATURED_ART.src,
+    heroSrcset: FYC_FEATURED_ART.srcset,
   },
 }] : [];
 
@@ -2999,12 +2999,10 @@ ${activeFonts
     pointer-events: none;
     border: 1px solid #6e6e6e;
     border-top: 2px solid #e60000;
-    background: linear-gradient(
-      to top,
-      rgba(10, 10, 10, 0.9) 0%,
-      rgba(10, 10, 10, 0.54) 45%,
-      rgba(10, 10, 10, 0.42) 100%
-    );
+    /* The frame is baked with its marks cleared behind the centred lockup, so
+       this only grounds the caption and Enter. It was a flat 42-90% black over
+       the whole card, on top of .deck-card-scrim's own foot gradient. */
+    background: linear-gradient(to top, rgba(10, 10, 10, 0.85) 0%, rgba(10, 10, 10, 0.6) 10%, transparent 24%);
   }
 
   .fyc-deck-centerpiece {
@@ -3021,6 +3019,12 @@ ${activeFonts
   @media (max-width: 767px) {
     .fyc-deck-centerpiece {
       padding: 1.25rem 1.5rem 3.5rem;
+    }
+    /* The lockup fills a phone's card, wider than the space the frame clears. */
+    .fyc-deck-scrim {
+      background:
+        radial-gradient(60% 34% at 50% 44%, rgba(10, 10, 10, 0.72) 0%, rgba(10, 10, 10, 0.64) 62%, transparent 100%),
+        linear-gradient(to top, rgba(10, 10, 10, 0.9) 0%, rgba(10, 10, 10, 0.75) 22%, transparent 36%);
     }
   }
 

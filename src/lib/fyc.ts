@@ -132,24 +132,32 @@ const SHORT_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'S
 
 /** True when a season has real, ordered dates. TBD seasons never render. */
 /*
-  THE FYC ARTWORK (2026-12, owner's pick). The studio-logo field is the
-  variation-B "Layered Hollywood" plate (built from public/logos/fyc, no AI
-  art), turned in perspective (the DVE wall). Season-neutral, so a new season
-  swaps only its copy. Re-bake from scripts/fyc.md.
-  - FYC_LOGO_FIELD: the flat field; /fyc tilts it live in CSS.
-  - FYC_DVE_ART: the tilted wall baked into a 16:9 frame, no lettering, for
-    the homepage spotlight slide and the /featured card (each sets its own
-    FYC/26 over it).
+  THE FYC ARTWORK (2026-12, owner's pick): Gemini's variation-B field of the
+  12 real studio marks on 45-degree rows (no AI art), turned in perspective.
+  Season-neutral, so a new season swaps only its copy. How it is lit and
+  turned: src/styles/modules/fyc-wall.css. Re-bake: scripts/fyc.md.
+  - FYC_FIELD: the flat, transparent marks; /fyc turns them live. They COVER
+    a plane taller than the hero, so `sizes` is the drawn width of the whole
+    file (from the hero's height), not the width of the box.
+  - FYC_HOME_ART / FYC_FEATURED_ART: the lit wall baked for each placement,
+    no lettering, because each sets its own FYC/26 over it.
 */
 const fycSrcset = (name: string, widths: number[]) =>
   widths.map((w) => `/assets/fyc/${name}-${w}.webp ${w}w`).join(', ');
-export const FYC_LOGO_FIELD = {
-  src: '/assets/fyc/fyc-logo-field-1600.webp',
-  srcset: fycSrcset('fyc-logo-field', [960, 1600, 2400]),
+export const FYC_FIELD = {
+  src: '/assets/fyc/fyc-field-1950.webp',
+  srcset: fycSrcset('fyc-field', [1950, 2900, 3900]),
+  sizes: '1950px',
+  phone: { srcset: fycSrcset('fyc-field-phone', [1000, 1500, 2000]), sizes: '1000px' },
+  ultra: { srcset: fycSrcset('fyc-field-ultra', [3500, 5200, 7000]), sizes: '3500px' },
 };
-export const FYC_DVE_ART = {
-  src: '/assets/fyc/fyc-dve-1600.webp',
-  srcset: fycSrcset('fyc-dve', [640, 960, 1600, 2400, 3200]),
+export const FYC_HOME_ART = {
+  src: '/assets/fyc/fyc-home-1920.webp',
+  srcset: fycSrcset('fyc-home', [780, 1200, 1920, 2880, 3840]),
+};
+export const FYC_FEATURED_ART = {
+  src: '/assets/fyc/fyc-featured-1200.webp',
+  srcset: fycSrcset('fyc-featured', [480, 800, 1200, 2000, 2800]),
 };
 
 export function isDated(season: FycSeason): boolean {
