@@ -17,7 +17,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   planDraft, previewText, runKitDraft, validateKitFeed, buildNotice, kitRequest, draftMarker, draftUrl,
-  dedupeStories, titleSubject, weekOf, nextIssueNumber, validateNote, kitDescription, KIT_DESCRIPTION_MAX,
+  dedupeStories, titleSubject, issueMarker, validateNote, kitDescription, KIT_DESCRIPTION_MAX,
 } from '../dispatch-kit-worker/kit-draft.mjs';
 
 const NOW = Date.parse('2026-11-05T16:00:00Z');
@@ -108,16 +108,15 @@ test('stories since the last draft; the first run looks back FIRST_WINDOW_DAYS',
 
 // ─── the run ─────────────────────────────────────────────────────────────
 
-test('dry run by default: a preview, and Kit is only ever READ (for the issue number)', async () => {
+test('dry run by default: a preview, and Kit is never touched (the week label needs nothing from it)', async () => {
   const kit = fakeKit();
   const result = await run({ store: memoryStore(), env: { KIT_API_KEY: 'k' }, fetchImpl: kit.fetchImpl, fetchFeed: async () => feed([story(1)]) });
   assert.equal(result.action, 'preview');
-  assert.ok(kit.requests.every((r) => r.method === 'GET'));
-  // Without a key nothing reaches Kit at all, and the issue line is the week alone.
+  assert.equal(kit.requests.length, 0);
   const keyless = fakeKit();
   const noKey = await run({ store: memoryStore(), env: {}, fetchImpl: keyless.fetchImpl, fetchFeed: async () => feed([story(1)]) });
   assert.equal(keyless.requests.length, 0);
-  assert.match(noKey.plan.issueMarker, /^Week of November 2, 2026$/);
+  assert.equal(noKey.plan.issueMarker, '2026 | WEEK 45');
   kit.requests.length = 0;
   // A forced dry run wins over CREATE_DRAFTS.
   const forced = await run({ store: memoryStore(), env: LIVE, dryRun: true, fetchImpl: kit.fetchImpl, fetchFeed: async () => feed([story(1)]) });
@@ -261,24 +260,27 @@ test('the same source story twice (one link) is a duplicate too; nothing is lost
 
 // ─── issue line and editor note ──────────────────────────────────────────
 
-test('the issue line defaults to the week (Monday, Pacific), numbered from Kit when it can be', () => {
-  assert.equal(weekOf(Date.parse('2026-11-05T16:00:00Z')), 'Week of November 2, 2026');
+test('the issue line is the ISO publication week, "YYYY | WEEK NN" (src/lib/issue-week.ts), never a send count', () => {
+  assert.equal(issueMarker(NOW), '2026 | WEEK 45');
   // Sunday night in Los Angeles is still the previous week, though UTC says Monday.
-  assert.equal(weekOf(Date.parse('2026-11-02T07:30:00Z')), 'Week of October 26, 2026');
-  const past = [{ description: draftMarker('a') }, { description: 'a broadcast made by hand' }, { description: draftMarker('b') }];
-  assert.equal(nextIssueNumber(past, {}), 3);
-  assert.equal(nextIssueNumber(past, { ISSUE_NUMBER_OFFSET: '10' }), 13);
-  const plan = planDraft(feed([story(1)]), null, LIVE, NOW, { issueNumber: 3 });
-  assert.equal(plan.issueMarker, 'Issue 3 | Week of November 2, 2026');
+  assert.equal(issueMarker(Date.parse('2026-11-02T07:30:00Z')), '2026 | WEEK 44');
+  // The first issue of the annual numbering, and the 53-week year before it.
+  assert.equal(issueMarker(Date.parse('2027-01-07T16:00:00Z')), '2027 | WEEK 01');
+  assert.equal(issueMarker(Date.parse('2026-12-31T16:00:00Z')), '2026 | WEEK 53');
+  // A planned send day decides the week, not the day the draft was made.
+  assert.equal(issueMarker(NOW, {}, '2026-11-09'), '2026 | WEEK 46');
+  const plan = planDraft(feed([story(1)]), null, LIVE, NOW, { publishYmd: '2026-11-09' });
+  assert.equal(plan.issueMarker, '2026 | WEEK 46');
+  assert.ok(plan.description.startsWith('2026 | WEEK 46'));
 });
 
 test('the issue line and the note fill the site-rendered pieces, escaped; no note means no block at all', () => {
   const f = { ...feed([story(1)]), issueMarkerHtml: '<M>%%HQ_ISSUE_MARKER%%</M>', editorNoteHtml: '<N>%%HQ_EDITOR_NOTE%%</N>' };
-  const withNote = planDraft(f, null, LIVE, NOW, { issueNumber: 2, editorNote: 'Line one & <two>.\nLine three.' });
-  assert.ok(withNote.content.startsWith('<M>Issue 2 | Week of November 2, 2026</M><N>Line one &amp; &lt;two&gt;.<br>Line three.</N><F1>'));
-  const without = planDraft(f, null, LIVE, NOW, { issueNumber: 2, editorNote: '   ' });
+  const withNote = planDraft(f, null, LIVE, NOW, { editorNote: 'Line one & <two>.\nLine three.' });
+  assert.ok(withNote.content.startsWith('<M>2026 | WEEK 45</M><N>Line one &amp; &lt;two&gt;.<br>Line three.</N><F1>'));
+  const without = planDraft(f, null, LIVE, NOW, { editorNote: '   ' });
   assert.ok(!without.content.includes('<N>'), 'blank note: block left out, no gap');
-  assert.ok(without.content.startsWith('<M>Issue 2'));
+  assert.ok(without.content.startsWith('<M>2026 | WEEK 45'));
 });
 
 test('a saved note goes into the next draft and is then cleared; notes are checked', async () => {
@@ -290,7 +292,7 @@ test('a saved note goes into the next draft and is then cleared; notes are check
   assert.equal(result.action, 'created');
   assert.ok(kit.requests.find((r) => r.method === 'POST').body.content.includes('<N>My note.</N>'));
   assert.equal(await store.get('editorNote'), null);
-  assert.match(result.plan.issueMarker, /^Issue 1 \| /);
+  assert.equal(result.plan.issueMarker, '2026 | WEEK 45');
   assert.throws(() => validateNote('x'.repeat(601)), /600/);
   assert.throws(() => validateNote('A note \u2014 with a dash.'), /em dash/);
   assert.equal(validateNote('  Fine.  '), 'Fine.');
@@ -343,4 +345,77 @@ test('the dry-run notice carries the real boxes; the live one links the draft', 
   assert.match(created.text, /https:\/\/app\.kit\.com\/campaigns\/701\/draft/);
   assert.match(buildNotice({ action: 'nothing-new' }, LIVE).subject, /no new stories/);
   for (const n of [preview, created]) assert.doesNotMatch(n.text, /—/);
+});
+
+// ─── the FYC module (src/lib/dispatch-fyc.ts) ────────────────────────────
+
+const fycBlock = (over = {}) => ({
+  season: 'oscars-2026', mode: 'auto', activeFrom: '2027-01-04', activeTo: '2027-03-21', maxStories: 3, exclude: [],
+  schedule: { timeZone: 'America/Los_Angeles', verified: false, milestones: [{ key: 'nominations', kind: 'announcement', label: 'Nominations', start: '2027-01-21' }] },
+  hubUrl: 'https://beunconventionalhq.com/fyc/oscars-2026',
+  headHtml: '<FH>', milestoneHtml: '<FM>%%HQ_FYC_MILESTONE%%</FM>', footHtml: '<FF>',
+  stories: [
+    { id: 'article:a', link: 'https://x/a', ymd: '2027-01-05', title: 'A', pick: false, html: '<FA>' },
+    { id: 'article:old', link: 'https://x/old', ymd: '2026-12-01', title: 'Old', pick: false, html: '<FO>' },
+    { id: 'article:p', link: 'https://x/p', ymd: '2026-12-02', title: 'Pick', pick: true, html: '<FP>' },
+  ],
+  ...over,
+});
+const JAN7 = Date.parse('2027-01-07T16:00:00Z');
+const janStory = story(1, { pubDate: '2027-01-06T18:00:00Z' });
+
+test('FYC module: off outside its editorial window, on inside it, and the mode overrides both ways', () => {
+  const dec = planDraft({ ...feed([story(1)]), fyc: fycBlock() }, null, LIVE, NOW);
+  assert.equal(dec.fyc.active, false);
+  assert.ok(!dec.content.includes('<FH>'));
+  assert.ok(dec.description.includes('FYC module: off (starts 2027-01-04)'));
+  const jan = planDraft({ ...feed([janStory]), fyc: fycBlock() }, null, LIVE, JAN7);
+  assert.equal(jan.fyc.active, true);
+  assert.equal(jan.issueMarker, '2027 | WEEK 01');
+  assert.equal(planDraft({ ...feed([story(1)]), fyc: fycBlock({ mode: 'on' }) }, null, LIVE, NOW).fyc.active, true);
+  assert.equal(planDraft({ ...feed([janStory]), fyc: fycBlock({ mode: 'off' }) }, null, LIVE, JAN7).fyc.active, false);
+});
+
+test('FYC module: picks first, then coverage newer than the last issue, never last issue\'s or this issue\'s stories', () => {
+  const plan = planDraft({ ...feed([janStory]), fyc: fycBlock() }, { lastPubDate: '2027-01-01T00:00:00Z' }, LIVE, JAN7);
+  assert.deepEqual(plan.fyc.stories.map((s) => s.id), ['article:p', 'article:a']);
+  assert.ok(plan.content.includes('<FH><FP><FA><FF>'), 'joined in order, after the slots');
+  const again = planDraft({ ...feed([janStory]), fyc: fycBlock() }, { lastPubDate: '2027-01-01T00:00:00Z', fycIds: ['article:p', 'article:a'] }, LIVE, JAN7);
+  assert.deepEqual(again.fyc.stories, [], 'nothing repeats from the previous issue');
+  const used = planDraft({ ...feed([{ ...janStory, link: 'https://x/a' }]), fyc: fycBlock() }, { lastPubDate: '2027-01-01T00:00:00Z' }, LIVE, JAN7);
+  assert.ok(!used.fyc.stories.some((s) => s.id === 'article:a'), 'a story already in the slots is not repeated in the module');
+  const excluded = planDraft({ ...feed([janStory]), fyc: fycBlock({ exclude: ['article:p'] }) }, { lastPubDate: '2027-01-01T00:00:00Z' }, LIVE, JAN7);
+  assert.deepEqual(excluded.fyc.stories.map((s) => s.id), ['article:a']);
+});
+
+test('FYC module: no new coverage is a compact update, and an unverified milestone is left out and flagged', () => {
+  const quiet = planDraft({ ...feed([janStory]), fyc: fycBlock({ stories: [] }) }, null, LIVE, JAN7);
+  assert.ok(quiet.content.includes('<FH><FF>'));
+  assert.ok(!quiet.content.includes('<FM>'));
+  assert.ok(quiet.description.includes('compact update'));
+  assert.ok(quiet.description.includes('left out until the schedule is verified'));
+  const verified = fycBlock({ stories: [] });
+  verified.schedule.verified = true;
+  const withMilestone = planDraft({ ...feed([janStory]), fyc: verified }, null, LIVE, JAN7);
+  assert.ok(withMilestone.content.includes('<FM>Nominations: January 21, 2027</FM>'));
+});
+
+test('FYC module: a feed without the block (the site before this change) still makes the same draft', () => {
+  const plan = planDraft(feed([story(1)]), null, LIVE, NOW);
+  assert.equal(plan.fyc.active, false);
+  assert.ok(!plan.description.includes('FYC'));
+});
+
+test('a saved publish date names the issue week, survives a dry run, and is cleared once a draft is created', async () => {
+  const store = memoryStore();
+  await store.put('publishDate', { ymd: '2026-11-09' });
+  const dry = await run({ store, env: LIVE, dryRun: true, fetchImpl: fakeKit().fetchImpl, fetchFeed: async () => feed([story(1)]) });
+  assert.equal(dry.plan.issueMarker, '2026 | WEEK 46');
+  assert.deepEqual(await store.get('publishDate'), { ymd: '2026-11-09' });
+  const kit = fakeKit();
+  const live = await run({ store, env: LIVE, fetchImpl: kit.fetchImpl, fetchFeed: async () => feed([story(1)]) });
+  assert.equal(live.action, 'created');
+  assert.equal(live.plan.issueMarker, '2026 | WEEK 46');
+  assert.equal(await store.get('publishDate'), null);
+  assert.equal((await store.get('state')).issueWeek, '2026 | WEEK 46');
 });

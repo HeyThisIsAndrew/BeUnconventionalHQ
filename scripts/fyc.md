@@ -7,12 +7,12 @@ a full-bleed rotating slide inside the homepage `HomeSpotlightBar` carousel).
 | Where | What |
 |---|---|
 | `/fyc` | Forwards to the running season, or to `/fyc/archive` outside one. |
-| `/fyc/oscars-2026` | Limited-edition awards digital magazine on BE Unconventional HQ's dark palette (`#0A0A0A` / `#111111` / `#070708` / `#0E0E10`, HQ red as the only accent (`#CC0000`/`#990000`/`#EF4444`), neutral white hairlines and labels (no gold anywhere), upright bundled `Cinzel` via `--font-fyc-display` ready for a 1-line Trajan Pro 3 swap). Preserves the black-to-red hero (`OSCARS 2026` + `DEC 7, 2026 - MAR 14, 2027`, shrunk `FYC/26`, ledger, CTAs) and 12-outlet monochrome sliding carousel (zero counts hidden, no `ALL`, no header line), followed by six distinct editorial sections (unnumbered headings): The Cover Story (`FycCoverStory.astro`), The Editorial Desk (`FycEditorialDesk.astro`), The Screening Room (`FycScreeningRoom.astro`), Behind the Film (`FycBehindTheFilm.astro`, with a carousel), The Film Collection (`FycFilmCollection.astro`), and The Season Archive (`FycSeasonArchive.astro`), plus the tightened closing Awards Dossier bridge to `/events/oscars-2027`. |
+| `/fyc/oscars-2026` | The 2026–2027 awards-season hub (the slug and its tag `FYC Oscars 2026` are kept for stable URLs; the eligibility year is 2026). Dark palette, HQ red the only accent, upright `Cinzel` via `--font-fyc-display`. Hero: `OSCARS 2027`, `2026–2027 SEASON`, eyebrow THE ROAD TO THE OSCARS, the owner's deck, CTAs, and a live ledger (CURRENT STAGE, NEXT MILESTONE, OSCAR NIGHT) read from the season's schedule. Then, in order: studio carousel, Cover Story (`FycCoverStory.astro`), Best Picture Race and Major Categories and Category Spotlights (all `FycAwardsDesk.astro`, each only when it has something honest to show), Inside Awards Season (`FycBehindTheFilm.astro`, anchor `#behind-the-film` kept), Film Collection (`FycFilmCollection.astro`), Season Archive (`FycSeasonArchive.astro`, with film, category and type filters), Press & Publicity (`FycPressDesk.astro`), then the closing bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
 | `/featured` | While a season runs, the top `For Your Consideration` row opens on a full-width 16:9 `Hexed` key-art card with Concept 3 `FYC/26` centerpiece and links to `/fyc/<season>`. |
 | Homepage carousel | While a season runs, `FYC/26` rotates inside `HomeSpotlightBar` alongside Lanterns and the other featured tiles using the exact same full-bleed `keyart` slide treatment (`Hexed` background, inline Concept 3 `FYC/26` monogram, and outlined `See the coverage` button). No separate FYC bar or strip. |
 
-Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Brand marks: `public/assets/fyc/*.svg` (`Syne` via `--font-cinema-wide`). Self-hosted monochrome white SVG outlet marks: `public/logos/fyc/*.svg`. Tests: `scripts/fyc.test.mjs`.
+Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Open editorial decisions and the press readiness assessment: `scripts/fyc-editorial-review.md`. Brand marks: `public/assets/fyc/*.svg` (`Syne` via `--font-cinema-wide`). Self-hosted monochrome white SVG outlet marks: `public/logos/fyc/*.svg`. Tests: `scripts/fyc.test.mjs`.
 
 ## It is a coverage hub, not a calendar
 
@@ -63,6 +63,70 @@ When a season ends:
 - the season page stays up and keeps its coverage (its ledger stamp reads
   `ENDED …`), and the coverage keeps its tag, so nothing is deleted.
 
+## Season facts, the schedule and the ledger (FYC-037 to FYC-039)
+
+Three different things, never conflated: the ELIGIBILITY year (`eligibility`,
+2026-01-01 to 2026-12-31), the SEASON (`seasonLabel`, "2026–2027 Season")
+and the CEREMONY (the `ceremony` milestone, the 99th Academy Awards, March
+14, 2027). There is no "season start" date: the Academy publishes none and
+none is invented. `seasonInfo()` (`src/lib/fyc.ts`) is the ONE place pages,
+`/featured`, the homepage slide and the newsletter read these from.
+
+`schedule` holds every Academy date in Los Angeles time
+(`src/lib/awards-schedule.ts`). The ledger: CURRENT STAGE is the shortest
+open milestone (a voting window inside the eligibility year reads as
+voting), else the last one finished (its `doneLabel`), else "Season ahead";
+NEXT MILESTONE is the next one to start; OSCAR NIGHT is the ceremony. It is
+rendered at build time and recomputed in the browser on load, so a page
+built yesterday never shows a stale stage. **`schedule.verified` is false**:
+the dates came from secondary sources because oscars.org refused this
+session (Akamai 403). Read press.oscars.org and the 99th rules, correct any
+date, mark the matching `sources` entry `"kind": "official"`, then set
+`verified: true`; the newsletter shows its milestone line only after that.
+`scripts/awards-schedule.test.mjs`.
+
+## Awards model and statuses (FYC-048 to FYC-052)
+
+`categories` (24, six `major`; Directing and the four acting categories are
+`personFirst`) and `awards` entries, resolved by `src/lib/awards.ts`. Each
+entry: `categoryId`, `filmTitle`, `person` (required where personFirst),
+`status`, `approved`, `coverage` (item ids), `sources`, `analysis`.
+
+| Status | Label | Who decides | Needs |
+| --- | --- | --- | --- |
+| `hq-spotlight` | HQ Spotlight | the owner | coverage |
+| `editorial-contender` | Editorial Contender | the owner | his own `analysis` |
+| `verified-campaign` | FYC Campaign | a studio's public FYC page | a source |
+| `shortlisted` | Shortlisted | the Academy | a source |
+| `nominated` | Nominee | the Academy | a source |
+| `winner` | Winner | the Academy | a source |
+
+Never inferred: a review is not a contender, a tag is not a category, and a
+status only moves up when a source says so. **Only `approved: true` entries
+render.** Unapproved ones are the review list (`awardsReview()`); the one
+shipped is a PROPOSAL (Hexed for Animated Feature, as HQ Spotlight). With no
+approved entries, Best Picture Race and Category Spotlights are not rendered
+and Major Categories is one compact line pointing at nominations day.
+`categoriesVerified` is false: check the list against the 99th rules.
+
+Layout fixture: `PUBLIC_FYC_AWARDS_FIXTURE=true npm run build` loads
+`scripts/fixtures/fyc-awards-fixture.json` (fake "Fixture Person" names) so
+the populated layouts can be checked locally. Never set it in a workflow;
+`scripts/fyc-awards.test.mjs` fails if deploy.yml or branch-preview.yml does.
+
+## Press & Publicity (FYC-054)
+
+`FycPressDesk.astro`, the owner's copy verbatim, a mailto to the real
+site-wide inbox press@beunconventionalhq.com, and links to `/media-kit`,
+`/collaborations` and `/ethics`. No credentials, partnerships, access,
+audience figures or endorsements are claimed anywhere on /fyc.
+
+## The newsletter
+
+THE HQ DISPATCH carries an FYC module in awards season; its window and picks
+live under `newsletter` on the season. See `scripts/hq-dispatch.md`, "The
+FYC module".
+
 ## The next season
 
 `FYC Emmys 2027` is a placeholder with `null` dates, which renders nowhere.
@@ -71,12 +135,13 @@ When the dates are known, set `startDate` and `endDate`, and write its
 
 ## Playback, metadata and leads (2026-12 refinement)
 
-- **Every video on /fyc plays in place.** Cover Story, Screening Room, Behind
-  the Film and the Film Collection each own one STAGE and play through
+- **Every video on /fyc plays in place.** Cover Story, Inside Awards Season
+  and the Film Collection each own one STAGE and play through
   `src/lib/fyc-stage.ts` (iframe created on press, `playWhenReady`, one video
   at a time across the page, always-rendered Watch on YouTube link, refused-
-  embed note). The Season Archive's video rows select and play the reel in
-  the Screening Room. Nothing on /fyc uses `#video-modal`;
+  embed note). The Screening Room was removed in the 2026-12 architecture pass: a video
+  row in the Season Archive or the awards sections plays in the Film
+  Collection's stage (`fyc:collection-play`). Nothing on /fyc uses `#video-modal`;
   `scripts/embed-escape.test.mjs` and `scripts/e2e-tap-targets.test.mjs`
   (`noModal`) fail if it comes back.
 - **Metadata** is `fycMeta()` in `src/lib/fyc.ts`, rendered by
@@ -99,10 +164,10 @@ When the dates are known, set `startDate` and `endDate`, and write its
   stops it, a live reduced-motion listener, and nothing at all for one item.
   `scripts/auto-advance.test.mjs` guards it.
 - **Five sections rotate, each on its own clock** through
-  `src/lib/fyc-rotator.ts`: Cover Story (its related coverage), Editorial
-  Desk, Screening Room, Behind the Film and the Film Collection. The Season
+  `src/lib/fyc-rotator.ts`: Cover Story (its related coverage), the awards
+  sections (their pick lists), Inside Awards Season and the Film Collection. The Season
   Archive does not. Media lists step every 7s (the homepage's); the Cover and
-  the Desk step every 10s, because a 40-word preview takes about that long to
+  the awards sections step every 10s, because a 40-word preview takes about that long to
   read.
 - **An automatic step never plays anything** and never replaces a video the
   reader started: pressing play holds that section until the reader picks
@@ -117,7 +182,7 @@ When the dates are known, set `startDate` and `endDate`, and write its
   so the preview column sets the row height.
 - **Leads (FYC-018).** `buildEditorialEdition()` keeps the configured cover
   film (`coverStoryId`) on the Cover Story and moves a different film to the
-  front of the Screening Room, Behind the Film and the Film Collection when
+  front of Inside Awards Season and the Film Collection when
   one exists. Order is otherwise unchanged, so nothing is dropped.
 - **Preview coverage (FYC-017).** Real season-tagged coverage and preview
   mock coverage are MERGED. As of 2026-12-09 there is no published Wicked:

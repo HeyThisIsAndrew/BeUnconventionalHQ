@@ -4,19 +4,22 @@
  *
  * Preserves:
  *   - Global Navbar & Site Footer
- *   - Deep black-to-HQ-red graded Hero Masthead (zero Hexed hero imagery,
- *     exact OSCARS 2026 & DEC 7, 2026 - MAR 14, 2027 pills, shrunk FYC/26,
- *     99th Academy Awards ledger & CTAs)
+ *   - The studio-wall Hero Masthead (FYC/26 lockup, the season's credential
+ *     and season pills, the schedule ledger, the two CTAs)
  *   - 12-Outlet Monochrome Sliding Studio Carousel (zero counts hidden, no ALL
- *     button, no header line) wired interactively across all six sections
+ *     button, no header line) wired across every section
  *
- * The edition, in order (no section numbering on the page):
- *   The Cover Story (#0A0A0A), The Editorial Desk (#111111), The Screening
- *   Room (#070708), Behind the Film (#111111), The Film Collection
- *   (#0A0A0A), The Season Archive (#0E0E10).
- * The first five are carousels on the site's shared auto-advance clock
- * (src/lib/fyc-rotator.ts over src/lib/auto-advance.ts); the Archive is a
- * static ledger.
+ * The edition, in order (FYC-040; no section numbering on the page):
+ *   hero + ledger, studio carousel, The Cover Story, The Best Picture Race,
+ *   The Major Categories, Category Spotlights, Inside Awards Season, The Film
+ *   Collection, The Season Archive, then Press & Publicity.
+ * The awards sections are ONE component (FycAwardsDesk, the old Editorial
+ * Desk repurposed) over the awards model (src/lib/awards.ts); Inside Awards
+ * Season is Behind the Film repurposed; the Screening Room's job (playing a
+ * video in place) is the Film Collection's stage. The carousels run on the
+ * site's shared clock (src/lib/fyc-rotator.ts over src/lib/auto-advance.ts);
+ * the Archive is a static ledger. An empty category is one quiet line, an
+ * empty Race or Spotlights section is not rendered (FYC-052).
  *
  * A COVERAGE hub only: no private FYC screening dates, venues, RSVP links or
  * eligibility claims. Only /events/oscars-2027 is linked.
@@ -25,8 +28,8 @@ import Layout from '../../layouts/Layout.astro';
 import FycMonogram from '../../components/fyc/FycMonogram.astro';
 import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
 import FycCoverStory from '../../components/fyc/FycCoverStory.astro';
-import FycEditorialDesk from '../../components/fyc/FycEditorialDesk.astro';
-import FycScreeningRoom from '../../components/fyc/FycScreeningRoom.astro';
+import FycAwardsDesk from '../../components/fyc/FycAwardsDesk.astro';
+import FycPressDesk from '../../components/fyc/FycPressDesk.astro';
 import FycBehindTheFilm from '../../components/fyc/FycBehindTheFilm.astro';
 import FycFilmCollection from '../../components/fyc/FycFilmCollection.astro';
 import FycSeasonArchive from '../../components/fyc/FycSeasonArchive.astro';
@@ -34,12 +37,13 @@ import '../../styles/modules/fyc-wall.css';
 import '../../styles/modules/auto-progress.css';
 import fycConfig from '../../data/fyc.json';
 import {
-  datedSeasons, seasonState, formatYmd, formatShortYmd, collectSeasonCoverage,
+  datedSeasons, seasonState, formatShortYmd, collectSeasonCoverage,
   resolveMockCoverage, sortNewestFirst, countByCompany, isMockEnabled,
-  buildEditorialEdition,
+  buildEditorialEdition, seasonInfo,
   type FycSeason, type FycCompany,
   FYC_FIELD,
 } from '../../lib/fyc.ts';
+import { resolveAwards, categoriesByItem, type AwardEntry } from '../../lib/awards.ts';
 import { getArticleFeedItems } from '../../lib/articles.ts';
 import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
 import { SOCIAL_ICONS } from '../../data/icons.js';
@@ -58,10 +62,13 @@ const { season } = Astro.props as { season: FycSeason };
 const companies = fycConfig.companies as FycCompany[];
 const state = seasonState(season);
 const ended = state === 'ended';
-const startLabel = formatYmd(season.startDate);
-const endLabel = formatYmd(season.endDate);
 const startShort = formatShortYmd(season.startDate);
 const endShort = formatShortYmd(season.endDate);
+
+/* FYC-037/038/057: every season word and Academy date on this page comes from
+   seasonInfo() (the season's own config and its `schedule`), the same source
+   the homepage, /featured and the newsletter read. */
+const info = seasonInfo(season);
 
 const showMock = isMockEnabled();
 const articles = getArticleFeedItems();
@@ -93,32 +100,51 @@ const displayItems = sortNewestFirst([
 ]);
 
 const edition = buildEditorialEdition(displayItems, season);
+
+/*
+  FYC-042 to FYC-044: the awards sections show only what the owner associated
+  (`awards` in fyc.json, src/lib/awards.ts). Production: approved entries only.
+  The branch preview also shows proposed ones, badged PROPOSED. A local QA
+  build can add a clearly fake LAYOUT FIXTURE (PUBLIC_FYC_AWARDS_FIXTURE=true,
+  never set in CI or production) so the person-first and multi-entry states
+  can be checked before the owner has filed any.
+*/
+let fixtureAwards: AwardEntry[] = [];
+if (import.meta.env.PUBLIC_FYC_AWARDS_FIXTURE === 'true') {
+  const mods = import.meta.glob('../../../scripts/fixtures/fyc-awards-fixture.json', { import: 'default' });
+  const load = Object.values(mods)[0];
+  if (load) fixtureAwards = ((await load()) as { awards: AwardEntry[] }).awards;
+}
+const awards = resolveAwards(
+  { ...season, awards: [...(season.awards ?? []), ...fixtureAwards] },
+  displayItems,
+  { includeProposed: showMock || fixtureAwards.length > 0 },
+);
+const pictureGroup = awards.major.find((g) => g.category.id === 'picture');
+const hasRace = Boolean(pictureGroup && pictureGroup.entries.length > 0);
+const awardsEmptyNote = info.nominationsWhen !== 'TBD' ? `Academy nominations: ${info.nominationsWhen}.` : '';
+const itemCategories = Object.fromEntries(categoriesByItem(awards.all));
+const categoryOptions = (season.categories ?? []).map((c) => ({ id: c.id, label: c.label }));
 const companyCounts = countByCompany(displayItems, companies);
 const independentCount = displayItems.filter((i) => !i.company).length;
 const comingSoonOutlets = companies.filter((c) => (companyCounts.get(c.key) ?? 0) === 0);
 
 const headline = season.title.toUpperCase();
-const awardName = season.awardName || season.award || season.endLabel || '99th Academy Awards';
-const credentialYear = (season.credentialBadge || 'OSCARS 2026').toUpperCase();
-const heroSubline = `FOR YOUR CONSIDERATION · ${awardName.toUpperCase()}`;
-const heroDeck =
-  season.heroDeck ||
-  season.intro ||
-  "For Your Consideration is how studios campaign for Academy votes, with screenings, Q&As, and screeners. This is HQ's reviews, analysis, and video coverage of the films in that race for the 99th Academy Awards.";
-const nominationsLabel = formatYmd(season.nominationsDate) || 'TBD';
-const ceremonyLabel = season.ceremonyLabel || formatYmd(season.ceremonyDate) || endLabel;
+const { awardName, credentialYear, heroSubline, heroDeck, ledger } = info;
+const seasonPill = (info.seasonLabel || '').toUpperCase();
 const eventHref = season.eventHref || '/events/oscars-2027';
 
 const title = pageTitle(season.title);
 const description = fitDescription(
-  `${season.title}: BE Unconventional HQ's reviews, analysis, and video coverage of the films contending for ${awardName}.`,
-  [`${startLabel} to ${endLabel}.`, 'Filtered by studio and streamer.'],
+  `${season.title}: BE Unconventional HQ's independent coverage of the ${info.seasonLabel || 'awards season'} and the road to the ${awardName}.`,
+  ['Reviews, analysis, interviews and screenings.', 'Filtered by studio and streamer.'],
 );
 ---
 
 <Layout
   title={title}
   description={description}
+  image={new URL('/assets/fyc/fyc-og-1200x630.jpg', Astro.site ?? 'https://beunconventionalhq.com').toString()}
   preconnect={['https://i.ytimg.com']}
 >
   <main class="fyc-page flex-1 flex flex-col w-full">
@@ -157,9 +183,9 @@ const description = fitDescription(
           <div class="event-hero-content hero-copy">
             <div class="hero-eyebrow">
               <span class="hero-meta-tag hero-meta-tag--brand">{credentialYear}</span>
-              <span class="hero-meta-tag">
-                {ended ? `ENDED ${endShort}` : `${startShort} - ${endShort}`}
-              </span>
+              {/* The awards SEASON, not a date range: the Academy publishes no
+                  official season start (FYC-037). */}
+              <span class="hero-meta-tag">{seasonPill || (ended ? `ENDED ${endShort}` : `${startShort} - ${endShort}`)}</span>
             </div>
 
             <div class="hero-identity">
@@ -168,23 +194,25 @@ const description = fitDescription(
                 <FycMonogram align="left" size="hero" subline={heroSubline} />
               </h1>
 
-              <p class="fyc-season-note">2026 Awards Season</p>
+              {info.eyebrow && <p class="fyc-season-note">{info.eyebrow}</p>}
               <p class="hero-tagline fyc-hero-deck">{heroDeck}</p>
 
-              <dl class="fyc-hero-billing" aria-label="99th Academy Awards schedule">
-                <div class="fyc-hero-billing__item">
-                  <dt>Award</dt>
-                  <dd>{awardName}</dd>
-                </div>
-                <div class="fyc-hero-billing__item">
-                  <dt>Nominations</dt>
-                  <dd>{nominationsLabel}</dd>
-                </div>
-                <div class="fyc-hero-billing__item">
-                  <dt>Ceremony</dt>
-                  <dd>{ceremonyLabel}</dd>
-                </div>
+              {/* FYC-039: the ledger reads the season's schedule. It is worked
+                  out at build time AND again in the browser from the same data
+                  (src/lib/awards-schedule.ts), so a page built before voting
+                  closed never says voting is still open. */}
+              <dl class="fyc-hero-billing" aria-label={`${awardName} schedule`} data-fyc-ledger>
+                {(['current', 'next', 'ceremony'] as const).map((slot) => (
+                  <div class="fyc-hero-billing__item" data-ledger-slot={slot} data-state={ledger[slot].state}>
+                    <dt>{ledger[slot].label}</dt>
+                    <dd>
+                      <span class="fyc-ledger-value" data-ledger-value>{ledger[slot].value}</span>
+                      <span class="fyc-ledger-when" data-ledger-when hidden={!ledger[slot].when}>{ledger[slot].when}</span>
+                    </dd>
+                  </div>
+                ))}
               </dl>
+              <script type="application/json" data-fyc-schedule set:html={JSON.stringify({ schedule: season.schedule ?? null, award: awardName })} />
 
               <div class="hero-actions">
                 <a href={eventHref} class="hero-action-btn fyc-hero-event-btn">
@@ -290,9 +318,37 @@ const description = fitDescription(
           />
         )}
 
-        <FycEditorialDesk articles={edition.editorialDesk} />
+        {hasRace && pictureGroup && (
+          <FycAwardsDesk
+            sectionId="best-picture-race"
+            sectionKey="awards-picture"
+            heading="The Best Picture Race"
+            groups={[pictureGroup]}
+            surface="surface"
+          />
+        )}
 
-        <FycScreeningRoom videos={edition.screeningRoom} />
+        <FycAwardsDesk
+          sectionId="major-categories"
+          sectionKey="awards-major"
+          heading="The Major Categories"
+          groups={awards.major}
+          showTabs
+          pictureHref={hasRace ? '#best-picture-race' : undefined}
+          emptyNote={awardsEmptyNote}
+          surface="obsidian"
+        />
+
+        {awards.spotlight.length > 0 && (
+          <FycAwardsDesk
+            sectionId="category-spotlights"
+            sectionKey="awards-spotlight"
+            heading="Category Spotlights"
+            groups={awards.spotlight}
+            showTabs={awards.spotlight.length > 1}
+            surface="black"
+          />
+        )}
 
         <FycBehindTheFilm
           lead={edition.behindTheFilm.lead}
@@ -306,10 +362,13 @@ const description = fitDescription(
           items={edition.seasonArchive}
           independentCount={independentCount}
           comingSoonOutlets={comingSoonOutlets}
-          screeningIds={edition.screeningRoom.map((i) => i.id)}
+          categoriesByItem={itemCategories}
+          categoryOptions={categoryOptions}
         />
       </div>
     </section>
+
+    <FycPressDesk />
 
     <!-- Bottom Graded Awards Dossier Band Meeting the Footer -->
     <section class="fyc-bottom-band" aria-label="Academy Awards Event Page">
@@ -323,7 +382,7 @@ const description = fitDescription(
             />
             <div class="fyc-bridge__text">
               <p class="fyc-bridge__copy">Tracking the {awardName}?</p>
-              <p class="fyc-bridge__dates">Nominations {nominationsLabel} · Ceremony {ceremonyLabel}</p>
+              <p class="fyc-bridge__dates">Nominations {info.nominationsWhen}{info.ceremonyWhen && ` · Ceremony ${info.ceremonyWhen}`}</p>
             </div>
           </div>
           <a href={eventHref} class="fyc-bridge__btn">View the Oscars Event Page</a>
@@ -335,6 +394,8 @@ const description = fitDescription(
 </Layout>
 
 <script>
+  import { buildLedger, type AwardsSchedule } from '../../lib/awards-schedule';
+
   function bindFycPage() {
     const root = document.querySelector<HTMLElement>('[data-fyc-filter]');
     if (!root || root.dataset.bound) return;
@@ -350,10 +411,7 @@ const description = fitDescription(
     const strip = root.querySelector<HTMLElement>('[data-fyc-strip]');
 
     const coverSection = root.querySelector<HTMLElement>('[data-fyc-section="cover"]');
-    const deskSection = root.querySelector<HTMLElement>('[data-fyc-section="desk"]');
-    const deskTabs = [...root.querySelectorAll<HTMLButtonElement>('[data-desk-tab]')];
-    const screeningSection = root.querySelector<HTMLElement>('[data-fyc-section="screening"]');
-    const srItems = [...root.querySelectorAll<HTMLButtonElement>('[data-sr-item]')];
+    const awardSections = [...root.querySelectorAll<HTMLElement>('[data-fyc-awards]')];
     const behindSection = root.querySelector<HTMLElement>('[data-fyc-section="behind"]');
     const behindItems = [...root.querySelectorAll<HTMLElement>('[data-fyc-behind-item]')];
     const collectionSection = root.querySelector<HTMLElement>('[data-fyc-section="collection"]');
@@ -392,34 +450,9 @@ const description = fitDescription(
         coverSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
       }
 
-      if (deskSection) {
-        const visibleTabs = filterGroup(deskTabs, key) as HTMLButtonElement[];
-        deskSection.hidden = visibleTabs.length === 0;
-        if (visibleTabs.length > 0) {
-          const activeVisible = visibleTabs.some((t) => t.classList.contains('is-active'));
-          if (!activeVisible || key === null) {
-            const firstIdx = Number(visibleTabs[0].dataset.deskTab);
-            if (!Number.isNaN(firstIdx)) {
-              deskSection.dispatchEvent(new CustomEvent('fyc:desk-select', { detail: { index: firstIdx } }));
-            }
-          }
-        }
-        deskSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
-      }
-
-      if (screeningSection) {
-        const visibleReels = filterGroup(srItems, key) as HTMLButtonElement[];
-        screeningSection.hidden = visibleReels.length === 0;
-        if (visibleReels.length > 0) {
-          const activeVisible = visibleReels.some((r) => r.classList.contains('is-active'));
-          if (!activeVisible || key === null) {
-            const firstIdx = Number(visibleReels[0].dataset.srItem);
-            if (!Number.isNaN(firstIdx)) {
-              screeningSection.dispatchEvent(new CustomEvent('fyc:screening-select', { detail: { index: firstIdx } }));
-            }
-          }
-        }
-        screeningSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
+      /* The awards sections filter their own lists (category AND studio). */
+      for (const section of awardSections) {
+        section.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
       }
 
       /* Behind the Film and the Film Collection each keep a STAGE showing one
@@ -448,6 +481,7 @@ const description = fitDescription(
 
       if (archiveSection) {
         archiveSection.hidden = visibleCount === 0;
+        archiveSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
       }
 
       if (emptyNotice && emptyTextEl) {
@@ -504,6 +538,36 @@ const description = fitDescription(
   }
 
   document.addEventListener('astro:page-load', bindFycPage);
+
+  /* FYC-039: re-read the ledger against the visitor's own clock. */
+  function refreshFycLedger() {
+    const ledgerEl = document.querySelector<HTMLElement>('[data-fyc-ledger]');
+    const raw = document.querySelector<HTMLScriptElement>('script[data-fyc-schedule]')?.textContent;
+    if (!ledgerEl || !raw) return;
+    let data: { schedule: AwardsSchedule | null; award: string };
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    const ledger = buildLedger(data.schedule, data.award);
+    for (const slot of ['current', 'next', 'ceremony'] as const) {
+      const item = ledgerEl.querySelector<HTMLElement>(`[data-ledger-slot="${slot}"]`);
+      if (!item) continue;
+      const cell = ledger[slot];
+      item.dataset.state = cell.state;
+      const dt = item.querySelector('dt');
+      const value = item.querySelector<HTMLElement>('[data-ledger-value]');
+      const when = item.querySelector<HTMLElement>('[data-ledger-when]');
+      if (dt) dt.textContent = cell.label;
+      if (value) value.textContent = cell.value;
+      if (when) {
+        when.textContent = cell.when;
+        when.hidden = !cell.when;
+      }
+    }
+  }
+  document.addEventListener('astro:page-load', refreshFycLedger);
 </script>
 
 <style is:global>
@@ -1136,11 +1200,24 @@ const description = fitDescription(
   }
   .fyc-hero-billing__item dd {
     margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.84rem;
     font-weight: 600;
     letter-spacing: 0.03em;
     color: #ffffff;
+  }
+
+  .fyc-ledger-when {
+    font-size: 0.74rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .fyc-ledger-when[hidden] {
+    display: none;
   }
 
   /* FYC-030: the two CTAs are one equal-width grid, never hardcoded widths:

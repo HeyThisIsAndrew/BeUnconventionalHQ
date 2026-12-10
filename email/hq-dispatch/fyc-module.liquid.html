@@ -1,0 +1,70 @@
+{% comment %}
+  THE HQ DISPATCH: the FYC module (NEWS-002/003), placed after the topic
+  slots while the awards season is switched on (src/lib/dispatch-fyc.ts).
+  Rendered by the site at build time in PARTS (src/lib/dispatch-boxes.ts),
+  which the Kit draft Worker only joins:
+    part "head"       the banner (static art, never cropped: it is already
+                      3:1), the AWARDS SEASON label and the season line
+    part "story"      one FYC story: its label, headline and the summary the
+                      site already has (never written for the email)
+    part "milestone"  the next Academy milestone, a placeholder the Worker
+                      fills from the season's schedule, only once the owner
+                      has verified it
+    part "foot"       EXPLORE THE FYC HUB
+  Styles are the shell's own (template.html): the same type stack, sizes,
+  dx-* dark-mode classes and red. Images off: the banner's alt text names
+  the module and every word below it is live text.
+{% endcomment %}
+{% if part == 'head' %}
+<!-- ============ FYC: AWARDS SEASON ============ -->
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+  <tr>
+    <td align="left" style="padding:40px 0 0 0; text-align:left;">
+      <a href="{{ hub_url }}" style="text-decoration:none;"><img src="{{ banner_url }}" width="600" height="200" alt="FYC: For Your Consideration. {{ season_label }} on BE Unconventional HQ" style="display:block; width:100%; max-width:600px; height:auto; border:0; outline:none; background-color:#141414; color:#f0f0f0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:14px;"></a>
+    </td>
+  </tr>
+  <tr>
+    <td class="dx-red-bg" height="2" bgcolor="#cc0000" style="height:2px; line-height:2px; font-size:0; background-color:#cc0000;">&nbsp;</td>
+  </tr>
+  <tr>
+    <td align="left" style="padding:18px 0 6px 0; text-align:left; border-bottom:1px solid #1d1d1d;">
+      <p class="dx-red" style="margin:0 0 6px 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:16px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#ff6b6b;">Awards season</p>
+      <h2 class="dx-white" style="margin:0 0 12px 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:20px; line-height:26px; font-weight:900; letter-spacing:0.04em; text-transform:uppercase; color:#f0f0f0;">{{ eyebrow }} <span style="color:#a3a3a3; font-weight:700;">| {{ season_label }}</span></h2>
+    </td>
+  </tr>
+</table>
+{% elsif part == 'story' %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+  <tr>
+    <td style="padding:16px 0; border-bottom:1px solid #1d1d1d; text-align:left;">
+      <p class="dx-red" style="margin:0 0 4px 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:16px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#ff6b6b;">{{ post.label }}</p>
+      <p style="margin:0;"><a href="{{ post.url }}" class="dx-hl dx-white" style="font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:17px; line-height:23px; font-weight:700; color:#f0f0f0; text-decoration:none;">{{ post.title }}</a></p>
+      {% if post.summary != blank %}<p class="dx-body" style="margin:6px 0 0 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:15px; line-height:23px; color:#c8c8c8;">{{ post.summary }}</p>{% endif %}
+      <a href="{{ post.url }}" class="dx-cta" style="display:inline-block; padding:8px 0 0 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:11px; line-height:18px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#f0f0f0; text-decoration:none;">{{ post.cta }} &rsaquo;</a>
+    </td>
+  </tr>
+</table>
+{% elsif part == 'milestone' %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+  <tr>
+    <td style="padding:16px 0; border-bottom:1px solid #1d1d1d; text-align:left;">
+      <p class="dx-red" style="margin:0 0 4px 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:16px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#ff6b6b;">Next on the road to the Oscars</p>
+      <p class="dx-white" style="margin:0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:16px; line-height:22px; font-weight:700; color:#f0f0f0;">{{ milestone }}</p>
+    </td>
+  </tr>
+</table>
+{% elsif part == 'foot' %}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+  <tr>
+    <td align="left" style="padding:20px 0 4px 0; text-align:left;">
+      <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+        <tr>
+          <td class="dx-red-bg" bgcolor="#cc0000" style="background-color:#cc0000;">
+            <a href="{{ hub_url }}" style="display:inline-block; padding:12px 22px; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:16px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#ffffff; text-decoration:none;">Explore the FYC hub &rsaquo;</a>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+{% endif %}

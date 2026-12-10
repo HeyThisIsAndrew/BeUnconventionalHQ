@@ -12,6 +12,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  seasonInfo,
   seasonState, activeSeason, endedSeasons, datedSeasons, formatYmd, formatShortYmd,
   formatDuration, extractArticleParagraphs, buildEditorialEdition,
   companyFor, collectSeasonCoverage, resolveMockCoverage, countByCompany,
@@ -27,19 +28,35 @@ const OSCARS = CONFIG.seasons.find((s) => s.slug === 'oscars-2026');
 const EMMYS = CONFIG.seasons.find((s) => s.slug === 'emmys-2027');
 const COMPANIES = CONFIG.companies;
 
-test('the current season is FYC Oscars 2026, December 7, 2026 to March 14, 2027 with public ceremony dates', () => {
-  assert.equal(OSCARS.title, 'FYC Oscars 2026');
-  assert.equal(OSCARS.startDate, '2026-12-07');
-  assert.equal(OSCARS.endDate, '2027-03-14');
+test('the current season: Oscars 2027 for the 2026–2027 season, the route keeps its slug, dates come from the schedule', () => {
+  assert.equal(OSCARS.slug, 'oscars-2026', 'the route /fyc/oscars-2026 is never renamed without the owner');
+  assert.equal(OSCARS.tag, 'FYC Oscars 2026', 'the coverage tag is the owner\'s contract with Substack and YouTube');
+  assert.equal(OSCARS.title, 'FYC Oscars 2027');
+  assert.equal(OSCARS.credentialBadge, 'OSCARS 2027');
+  assert.equal(OSCARS.seasonLabel, '2026–2027 Season');
+  assert.equal(OSCARS.eyebrow, 'The Road to the Oscars');
   assert.equal(OSCARS.award, '99th Academy Awards');
-  assert.equal(OSCARS.nominationsDate, '2027-01-21');
-  assert.equal(OSCARS.ceremonyDate, '2027-03-14');
   assert.equal(OSCARS.eventHref, '/events/oscars-2027');
   assert.equal(
     OSCARS.heroDeck,
-    "For Your Consideration is how studios campaign for Academy votes, with screenings, Q&As, and screeners. This is HQ's reviews, analysis, and video coverage of the films in that race for the 99th Academy Awards.",
+    'Independent coverage of the films, performances and filmmakers shaping the 2026–2027 awards season. Reviews, analysis, interviews, screenings and the road to the 99th Academy Awards.',
   );
-  assert.ok(OSCARS.intro && !/[—–]/.test(OSCARS.intro), 'intro exists and has no em or en dash');
+  assert.ok(OSCARS.intro && !/—/.test(OSCARS.intro), 'intro exists and has no em dash');
+  /* FYC-037: no second copy of an Academy date outside the schedule. */
+  for (const k of ['nominationsDate', 'ceremonyDate', 'ceremonyLabel']) assert.equal(OSCARS[k], undefined, k);
+  const keys = OSCARS.schedule.milestones.map((m) => m.key);
+  for (const k of ['eligibility', 'preliminary-voting', 'shortlists', 'nominations-voting', 'nominations', 'final-voting', 'ceremony']) {
+    assert.ok(keys.includes(k), `schedule has ${k}`);
+  }
+  assert.equal(OSCARS.schedule.timeZone, 'America/Los_Angeles');
+  assert.equal(OSCARS.schedule.verified, false, 'stays false until the owner checks oscars.org');
+  const info = seasonInfo(OSCARS, Date.parse('2026-12-10T20:00:00Z'));
+  assert.equal(info.credentialYear, 'OSCARS 2027');
+  assert.equal(info.heroSubline, 'FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS');
+  assert.equal(info.nominationsWhen, 'January 21, 2027');
+  assert.equal(info.ceremonyWhen, 'March 14, 2027');
+  assert.equal(info.ledger.current.value, 'Preliminary voting');
+  assert.equal(info.ledger.next.value, 'Shortlists');
 });
 
 test('the 12 outlets are in the locked order and each has a self-hosted SVG logo', () => {
@@ -316,7 +333,7 @@ test('FYC-023: a preview is ONE short string from the standfirst first, capped t
 
 test('FYC-022 to FYC-034: the refinement pass holds in the source', () => {
   const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
-  const rotating = ['FycCoverStory', 'FycEditorialDesk', 'FycScreeningRoom', 'FycBehindTheFilm', 'FycFilmCollection'];
+  const rotating = ['FycCoverStory', 'FycAwardsDesk', 'FycBehindTheFilm', 'FycFilmCollection'];
   for (const name of rotating) {
     const src = read(`src/components/fyc/${name}.astro`);
     assert.ok(/mountFycRotator\(/.test(src), `${name} rotates on the shared clock`);
@@ -326,12 +343,12 @@ test('FYC-022 to FYC-034: the refinement pass holds in the source', () => {
   }
   const archive = read('src/components/fyc/FycSeasonArchive.astro');
   assert.ok(!/mountFycRotator/.test(archive), 'the Season Archive stays a static ledger');
-  const desk = read('src/components/fyc/FycEditorialDesk.astro');
+  const desk = read('src/components/fyc/FycAwardsDesk.astro');
   assert.ok(!/fyc-desk-tags?\b/.test(desk), 'FYC-025: no tag chips under the Desk preview');
   assert.ok(!/first-letter|paragraphs\.map/.test(desk), 'no drop cap, no paragraph columns');
   const cover = read('src/components/fyc/FycCoverStory.astro');
   assert.ok(!/fyc-cover-quote|data-cover-byline|<blockquote/.test(cover), 'no pull quote or byline on the Cover');
-  for (const name of rotating.slice(0, 4)) {
+  for (const name of rotating.slice(0, 3)) {
     assert.ok(/fyc-clamp/.test(read(`src/components/fyc/${name}.astro`)), `${name} clamps its copy`);
   }
   const rotator = read('src/lib/fyc-rotator.ts');
@@ -359,12 +376,11 @@ test('FYC-019/020: /featured shows "FYC" on one line over the studio wall, and k
   assert.ok(!/fyc-featured-\d+\.webp/.test(rule), 'not the lettered card art');
 });
 
-test('fyc magazine hub renders 6 distinct editorial components on dark HQ palette with upright Cinzel temporary display face and preserves hero/filter locks', () => {
+test('fyc magazine hub renders its editorial components on dark HQ palette with upright Cinzel temporary display face and preserves hero/filter locks', () => {
   const pageSrc = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
   const componentFiles = [
     'src/components/fyc/FycCoverStory.astro',
-    'src/components/fyc/FycEditorialDesk.astro',
-    'src/components/fyc/FycScreeningRoom.astro',
+    'src/components/fyc/FycAwardsDesk.astro',
     'src/components/fyc/FycBehindTheFilm.astro',
     'src/components/fyc/FycFilmCollection.astro',
     'src/components/fyc/FycSeasonArchive.astro',
@@ -372,22 +388,22 @@ test('fyc magazine hub renders 6 distinct editorial components on dark HQ palett
   const componentSrcs = componentFiles.map((f) => readFileSync(join(ROOT, f), 'utf8'));
 
   assert.equal(existsSync(join(ROOT, 'src/components/fyc/FycCoverageCard.astro')), false, 'Old FycCoverageCard.astro must be deleted');
-  for (const name of ['FycCoverStory', 'FycEditorialDesk', 'FycScreeningRoom', 'FycBehindTheFilm', 'FycFilmCollection', 'FycSeasonArchive']) {
+  for (const name of ['FycCoverStory', 'FycAwardsDesk', 'FycBehindTheFilm', 'FycFilmCollection', 'FycSeasonArchive', 'FycPressDesk']) {
     assert.ok(pageSrc.includes(name), `page must render ${name}`);
   }
   assert.ok(!/LIMITED-TIME HUB/i.test(pageSrc), 'LIMITED-TIME HUB wording must be removed from /fyc/oscars-2026');
   assert.ok(!/hexedArticle|hero-backdrop-plate|hub-stage|id="hero-iframe"|hub-rail/.test(pageSrc), 'All Hexed imagery and old stage/rail must be removed from hero');
   // The owner replaced the black-to-red grade with the neutral studio wall (2026-12-09).
   assert.ok(/fyc-hero-wall/.test(pageSrc) && /fyc-hero-grain/.test(pageSrc), 'Hero must use the studio wall with grain');
-  assert.ok(/FOR YOUR CONSIDERATION · \$\{awardName\.toUpperCase\(\)\}/.test(pageSrc), 'Hero subline must read FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS');
-  assert.ok(/2026 Awards Season/.test(pageSrc), '2026 Awards Season clarifying line must be present');
+  assert.ok(/heroSubline/.test(pageSrc), 'Hero subline (FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS) comes from seasonInfo()');
+  assert.ok(/info\.eyebrow/.test(pageSrc) && !/2026 Awards Season/.test(pageSrc), 'FYC-038: the eyebrow is the season\'s own ("The Road to the Oscars")');
   assert.ok(/fyc-hero-event-btn/.test(pageSrc) && /fyc-hero-yt-btn/.test(pageSrc), 'Hero must keep Event Page and Watch on YouTube CTAs');
   assert.ok(!/fyc-outlet__zero/.test(pageSrc) && /count > 0 &&/.test(pageSrc) && /fyc-outlet__count/.test(pageSrc), 'Brands row must hide all zero counts and show count only when coverage exists');
   assert.ok(!/data-fyc-chip="all"/.test(pageSrc), 'ALL filter button must be removed');
   assert.ok(!/FILTER BY STUDIO/i.test(pageSrc), 'Filter header label must be removed');
   assert.ok(!/fyc-filter-bar__showing/i.test(pageSrc), 'SHOWING readout must be removed');
   assert.ok(/data-fyc-empty-text/.test(pageSrc) && /`No \$\{label\} FYC coverage published yet\.`/.test(pageSrc), 'Empty notice must preserve space after No');
-  assert.ok(/data-fyc-chip="other-independent"/.test(componentSrcs[5]), 'Other / Independent bucket toggle must exist');
+  assert.ok(/data-fyc-chip="other-independent"/.test(componentSrcs[4]), 'Other / Independent bucket toggle must exist');
   assert.ok(/cinzel-700-latin\.woff2/.test(pageSrc) && /--font-fyc-display/.test(pageSrc), 'Temporary Cinzel display face must be wired via --font-fyc-display');
 
   /* FYC-002/003: no folio numerals, no counts or instructions dressed as copy. */
@@ -399,7 +415,7 @@ test('fyc magazine hub renders 6 distinct editorial components on dark HQ palett
     /* FYC-007/008/010: nothing on /fyc opens the #video-modal lightbox. */
     assert.ok(!/data-action="open-video"/.test(src), 'no lightbox on /fyc');
   }
-  assert.ok(/fycMeta\(/.test(componentSrcs.slice(0, 5).join('\n')), 'sections build their metadata through fycMeta()');
+  assert.ok(/fycMeta\(/.test(componentSrcs.slice(0, 4).join('\n')), 'sections build their metadata through fycMeta()');
   /* FYC-017: preview MERGES real tagged coverage with mock coverage. */
   assert.ok(/\.\.\.realItems,\s*\.\.\.mockItems\.filter/.test(pageSrc), 'real and mock coverage must merge, not replace each other');
   assert.ok(!/isMockFeed/.test(pageSrc));

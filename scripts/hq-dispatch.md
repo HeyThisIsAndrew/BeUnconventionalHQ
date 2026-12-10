@@ -193,11 +193,13 @@ overwrites them with `wrangler.jsonc`.
 ### What goes in an issue, and who writes it
 
 Order: masthead, issue line, editor's note (only if written), FEATURED,
-LATEST FROM THE HQ, ALSO THIS WEEK (only if any), footer.
+LATEST FROM THE HQ, ALSO THIS WEEK (only if any), the FYC module (awards
+season only), footer.
 
 | Piece | Where it comes from | If it is missing |
 | --- | --- | --- |
-| Issue line | "Issue N \| Week of <Monday>", Pacific. N counts this Worker's drafts in Kit (a deleted draft frees its number); `ISSUE_NUMBER_OFFSET` adds issues sent before. Without a Kit key: the week alone. | n/a |
+| Issue line | **"2027 \| WEEK 01"**: the ISO 8601 week of the PUBLICATION day, Los Angeles (`issueWeek()` in `src/lib/issue-week.ts`). Weeks run Monday to Sunday and week 01 holds the year's first Thursday, so Dec 28, 2026 to Jan 3, 2027 is **2026 \| WEEK 53** and Jan 4 to 10, 2027 is **2027 \| WEEK 01**. It is a week, not a send count: a skipped week is a gap and nothing is renumbered. The draft day names it unless you set the day it goes out: `node scripts/trigger-kit-draft.mjs --publish-date 2027-01-04` (used once, then cleared). Needs nothing from Kit. | n/a |
+| FYC awards module | Awards season only, after the main stories: banner, AWARDS SEASON, the season's NEW coverage (your `newsletter.picks` first), the next milestone, EXPLORE THE FYC HUB. See "The FYC module" below. | Outside its window: absent. In it with no new coverage: a compact update (milestone and hub link). Nothing is invented. |
 | Editor's note | **You**, before the Thursday run: `node scripts/trigger-kit-draft.mjs --note "Two or three lines."` (`--note ""` clears it). Used once, then cleared. Max 600 characters, no em dash. Or type it into the draft in Kit. | The block is left out entirely: no box, no gap. Nothing is ever written for you. |
 | FEATURED subtitle | Your standfirst, printed whole: the Local CMS **Override Excerpt (Standfirst)**, else the Substack subtitle. Never rewritten. | Left out and listed under WRITE BEFORE SENDING. |
 | FEATURED lede | A SEPARATE line: whole sentences from the article's opening paragraph (up to about 320 characters), minus any sentence that repeats the subtitle. This is where the date and place live. | Left out. |
@@ -219,9 +221,11 @@ every DC story but one out of the main list; switching it on is an owner call.
 
 ```
 npm run build
-node scripts/dispatch-preview.mjs --out preview.html --issue 1 --note-placeholder \
+node scripts/dispatch-preview.mjs --out preview.html --note-placeholder \
   --subtitle "the-game-awards-2026-tickets-on-sale=<subtitle written in Substack, not synced yet>"
-RESEND_API_KEY=... node scripts/send-dispatch-test.mjs --issue 1     # to andrew@beunconventionalhq.com ONLY
+# the first awards-season issue, 2027 | WEEK 01, with the FYC module:
+node scripts/dispatch-preview.mjs --out week01.html --publish-date 2027-01-04 [--show-milestone] [--fyc on|off]
+RESEND_API_KEY=... node scripts/send-dispatch-test.mjs     # to andrew@beunconventionalhq.com ONLY; only when the owner asks
 ```
 
 The preview inlines every image, so it opens on a phone. The test send
@@ -369,8 +373,42 @@ The owner asked for these to be decided for now. Each can be reversed.
 | ALSO THIS WEEK in the topics layout? | **No.** | Condensing was the point. Duplicates are left out and listed in the notice. The classic layout keeps it. |
 | Group duplicates by franchise (DC, Marvel)? | **No.** Same title or same link only. | By franchise, every DC story but one would leave the main list most weeks. |
 | Combined review + reaction card (dedupe phase 2)? | **Not now.** | Phase 1 needs a real issue or two first. |
-| Issue numbers | **Start at 1** (`ISSUE_NUMBER_OFFSET` 0). | No issue has been sent yet. |
+| Issue numbers | **Superseded (2026-12): ISO weeks, "2027 \| WEEK 01".** `ISSUE_NUMBER_OFFSET` is gone. | The owner's brief (NEWS-006): an issue is filed by the week it goes out, the first one being 2027 W01. |
 | Label colour | **Keep #ff6b6b.** | 6.8:1 on the box, still reads as the brand red. |
+
+### The FYC module (awards season)
+
+Code: `src/lib/dispatch-fyc.ts` (when and which), markup
+`email/hq-dispatch/fyc-module.liquid.html` (pre-rendered into
+`/dispatch.json`'s `fyc` block by `src/pages/dispatch.json.ts`), assembly in
+`planDraft()`. Settings live on the season in `src/data/fyc.json` under
+`newsletter`, all of them the owner's:
+
+| Setting | Meaning | Shipped as |
+| --- | --- | --- |
+| `mode` | `auto` follows the window; `on` / `off` override it (the manual switch) | `auto` |
+| `activeFrom` / `activeTo` | the editorial window, YYYY-MM-DD, Los Angeles, inclusive. Separate from the Academy's schedule on purpose. | 2027-01-04 to 2027-03-21 (**a proposal: confirm or change**) |
+| `maxStories` | rows in the module | 3 |
+| `picks` | stories to carry (article slug, `article:<slug>`, `video:<id>` or YouTube id); first in line, skipped if the previous issue carried them | `[]` |
+| `exclude` | never carry these | `[]` |
+
+Rules: real coverage only (the season's exact tag or `picks`, never mock);
+only stories published since the last issue, so nothing repeats; nothing
+already in this issue's main slots; picks carried last week do not repeat.
+**The milestone line is left out until `schedule.verified` is true** (the
+dates are from secondary sources until someone reads oscars.org); the draft
+notice says what it would have read. It is read as of the publish day.
+
+### The archive (NEWS-008)
+
+`src/data/dispatch-archive.json` holds one record per issue: `{id:
+"2027-W01", kitBroadcastId, status, sentAt, subject}`; `src/lib/dispatch-archive.ts`
+derives the week from `sentAt` (Los Angeles), groups by ISO year, and lists
+**only `status: "sent"`** as public. Drafts, tests and aborted sends can be
+recorded and are never shown as distributed. Add a record by hand after a
+real send. It is empty (2026-12-10): Kit's broadcast list could not be read
+from this session (the Kit MCP needs a paid plan), so confirm in Kit that
+nothing has been sent. There is no public archive page yet.
 
 ### Editorial opt-out (#275)
 

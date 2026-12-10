@@ -76,6 +76,7 @@ const films = dossiers.map((d, idx) => {
     entries: d.items.map((item) => {
       const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
       return {
+        id: item.id,
         isVideo,
         youtubeId: isVideo ? (item.youtubeId as string) : '',
         title: item.title,
@@ -224,6 +225,7 @@ const cellRows = Math.min(4, Math.max(1, ...films.map((f) => f.entries.length)))
   import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
 
   interface FilmEntry {
+    id: string;
     isVideo: boolean;
     youtubeId: string;
     title: string;
@@ -364,6 +366,20 @@ const cellRows = Math.min(4, Math.max(1, ...films.map((f) => f.entries.length)))
         rotator?.manual(featured);
         playEntry(Number(flagPlay.dataset.collectionPlay));
       }
+    });
+
+    /* Another section (the Season Archive, the Awards Desk) asks for a video
+       to play here: put its film on the flagship and play it in place. This
+       is the inline player the Screening Room used to be (FYC-040). */
+    section.addEventListener('fyc:collection-play', (ev) => {
+      const { id, scroll } = (ev as CustomEvent<{ id: string; scroll?: boolean }>).detail ?? { id: '' };
+      const d = films.findIndex((f) => f.entries.some((e) => e.id === id));
+      if (d < 0) return;
+      const i = films[d].entries.findIndex((e) => e.id === id);
+      rotator?.manual(d);
+      if (featured !== d) feature(d);
+      playEntry(i);
+      if (scroll) flagshipEl?.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
     });
 
     /* The studio filter hides cells; keep a matching film on the flagship. */

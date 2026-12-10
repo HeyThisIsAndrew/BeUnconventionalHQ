@@ -52,7 +52,7 @@ import { getEventStatus, formatEventDateRange } from '../lib/events';
 import { getCardImageSources } from '../lib/card-images';
 import { selectCollections } from '../lib/feed-rails';
 import fycConfig from '../data/fyc.json';
-import { activeSeason, FYC_HOME_ART, type FycSeason } from '../lib/fyc.ts';
+import { activeSeason, seasonInfo, FYC_HOME_ART, type FycSeason } from '../lib/fyc.ts';
 
 interface SlideArt {
   src: string;
@@ -306,7 +306,8 @@ const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
 if (fycSeason) {
   slides.push({
     key: 'fyc',
-    eyebrow: 'Awards Season',
+    /* FYC-057: the season's own eyebrow ("The Road to the Oscars"). */
+    eyebrow: seasonInfo(fycSeason).eyebrow || 'Awards Season',
     title: fycSeason.title,
     href: `/fyc/${fycSeason.slug}`,
     cta: 'See the coverage',

@@ -6,7 +6,7 @@ import { parseVideoId } from '../../lib/platforms/youtube';
 import FycMonogram from '../../components/fyc/FycMonogram.astro';
 import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
 import fycConfig from '../../data/fyc.json';
-import { activeSeason, formatYmd, formatShortYmd, FYC_FEATURED_ART, type FycSeason } from '../../lib/fyc.ts';
+import { activeSeason, formatYmd, formatShortYmd, seasonInfo, FYC_FEATURED_ART, type FycSeason } from '../../lib/fyc.ts';
 
 /*
   `featuredBrand` docs are read out of src/data/videos.json, which is a frozen
@@ -25,21 +25,24 @@ type Brand = any;
   minutes of the end date.
 */
 const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
-const fycRow: Brand[] = fycSeason ? [{
+/* FYC-057: every word and date on the row comes from seasonInfo(). */
+const fycInfo = fycSeason ? seasonInfo(fycSeason) : null;
+const fycRow: Brand[] = fycSeason && fycInfo ? [{
   _id: `fyc-${fycSeason.slug}`,
   slug: { current: `fyc-${fycSeason.slug}` },
   title: fycSeason.title,
   hubCategory: 'fyc',
   heroImage: null,
-  description: `${fycSeason.awardName || fycSeason.award || fycSeason.endLabel || '99th Academy Awards'} · Through ${formatYmd(fycSeason.endDate)}`,
+  description: [fycInfo.seasonLabel, fycInfo.awardName].filter(Boolean).join(' · '),
   fyc: {
     href: `/fyc/${fycSeason.slug}`,
     until: formatYmd(fycSeason.endDate),
     untilShort: formatShortYmd(fycSeason.endDate),
-    award: fycSeason.awardName || fycSeason.award || '99th Academy Awards',
-    credentialYear: (fycSeason.credentialBadge || 'OSCARS 2026').toUpperCase(),
-    nominations: formatYmd(fycSeason.nominationsDate) || 'TBD',
-    ceremony: fycSeason.ceremonyLabel || formatYmd(fycSeason.ceremonyDate) || formatYmd(fycSeason.endDate),
+    award: fycInfo.awardName,
+    credentialYear: fycInfo.credentialYear,
+    seasonLabel: fycInfo.seasonLabel,
+    nominations: fycInfo.nominationsWhen,
+    ceremony: fycInfo.ceremonyWhen,
     heroSrc: FYC_FEATURED_ART.src,
     heroSrcset: FYC_FEATURED_ART.srcset,
   },
@@ -860,7 +863,7 @@ ${activeFonts
                                       <div class="fyc-stage-slate__dates">
                                         <span>Nominations: {brand.fyc.nominations}</span>
                                         <span>Ceremony: {brand.fyc.ceremony}</span>
-                                        <span>Through {brand.fyc.until}</span>
+                                        {brand.fyc.seasonLabel && <span>{brand.fyc.seasonLabel}</span>}
                                       </div>
                                     </div>
                                   ) : markUrl ? (

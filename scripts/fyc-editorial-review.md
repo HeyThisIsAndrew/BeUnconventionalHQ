@@ -1,0 +1,85 @@
+# FYC 2026–2027: editorial review list and press readiness
+
+Written 2026-12-10 with the FYC-036 to FYC-058 / NEWS-001 to NEWS-011 pass on
+`feat/fyc-hub`. Everything below is a decision for the owner. Nothing in this
+list has been assumed; where the build needed a value, it ships the cautious
+one and the item says so.
+
+## 1. Decisions waiting on you
+
+| # | Item | What ships now | What you decide |
+| --- | --- | --- | --- |
+| 1 | **Academy schedule** (`fyc.json` > `schedule`) | All 9 milestones from secondary sources, `verified: false`. oscars.org returned 403 to every request from the build session. | Read press.oscars.org and the 99th rules, correct any date or time, mark the source `"kind": "official"`, set `verified: true`. Until then the newsletter omits its milestone line; the site's ledger still shows the dates. |
+| 2 | **Nominations-voting times** | Jan 11 to 15, 2027 with no times (none found). | Add `startTime` / `endTime` if the Academy publishes them. |
+| 3 | **Category list** (`categoriesVerified: false`) | The 24 categories of the 98th Awards. | Confirm against the 99th rules (Stunt Design is reported to start at the 100th). |
+| 4 | **Hexed, Animated Feature, HQ Spotlight** | A PROPOSAL (`approved: false`). Shown on preview builds labelled "(Proposed)", never in production. | Approve it, change the status, or delete the entry. Also confirm Hexed is a 2026 release entered in Animated Feature. |
+| 5 | **Best Picture Race** | Not rendered: no approved Best Picture entries. No review was promoted to contender. | Which films, if any, are your Editorial Contenders, each with your own one-line `analysis`. |
+| 6 | **Acting and directing** | Major Categories shows one compact line per category ("No HQ coverage filed under ... yet"). No names were inferred from reviews. | The people you want to spotlight, and the coverage that supports each. |
+| 7 | **Coyote vs. Acme** | In the archive as coverage, with no category. | Whether it is in the 2026 eligibility year (its release history is unusual) and whether it belongs in any category. |
+| 8 | **Hexed filmmaker Q&A** | Listed as Q&A coverage only. The Inside Awards Season section says "interview" by format and claims no access. | How you want the Q&A described: who it was with and in what setting, in your words. |
+| 9 | **Cover Story** | `coverStoryId` unchanged (Hexed). It is labelled as the HQ's spotlight, not an Academy designation. | Keep or change. |
+| 10 | **Coverage tag** | `FYC Oscars 2026`, unchanged so existing tagged posts keep their place and `/fyc/oscars-2026` keeps its URL. Visitors see "Oscars 2027" and "2026–2027 Season". | Keep, or approve renaming the tag (every tagged post must be retagged the same day). |
+| 11 | **Newsletter window** | `mode: auto`, Jan 4 to Mar 21, 2027 (ceremony week plus one), 3 stories, no picks. | Confirm or change the window and cap; add picks per issue. |
+| 12 | **First issue's publish day** | The draft day names the week unless set. | Before the Week 01 run: `node scripts/trigger-kit-draft.mjs --publish-date 2027-01-04` (or the real day). |
+| 13 | **Sent-issue archive** | Empty. Kit's broadcast list could not be read from the build session (the Kit MCP needs a paid plan). | Confirm in Kit that nothing has been sent, then add each sent issue to `src/data/dispatch-archive.json` after it goes out. |
+| 14 | **Share image** (`/assets/fyc/fyc-og-1200x630.jpg`) | The approved studio-wall art, cropped to 1200x630; the hub had been sharing the site's generic image. | Whether a card of studio logos alone reads as an affiliation when shared without the page. If so, use a card with the FYC/26 mark. |
+
+## 2. Press readiness, from a publicist's view
+
+Question asked: would an awards publicist reading /fyc see a credible outlet to
+invite to screenings and junkets? Assessed on what is on the page and the
+site, with nothing invented to fill a gap.
+
+### In place
+
+- **A direct, real contact.** PRESS & PUBLICITY carries your copy and
+  press@beunconventionalhq.com (the inbox the ethics, privacy, events and
+  collaborations pages already use), with links to the media kit,
+  collaborations and editorial standards.
+- **Standards are public.** `/ethics` is indexable and linked from the
+  press block.
+- **Statuses are not overstated.** Six distinct statuses; Academy statuses
+  need a source and are never inferred. A publicist will not find a film
+  called a "contender" because it was reviewed.
+- **Dates are the Academy's**, in LA time, with a visible ceremony number
+  and date, and no invented "season start".
+- **Coverage is real and dated**: reviews, video reviews and a filmmaker
+  Q&A, each with date, studio and format, filterable by film, category and
+  type.
+- **Technical:** canonical URL, in the sitemap, structured title and
+  description, its own share image (new), no horizontal overflow at 320 to
+  2560px, no console errors, and every video plays in place with a Watch on
+  YouTube link.
+
+### Gaps (editorial, yours to close)
+
+1. **Volume.** Real season-tagged coverage is thin. The preview fills the
+   page with mock coverage; production shows only what is tagged. Most of
+   what a publicist would judge is the next few weeks of tagged reviews and
+   interviews.
+2. **No point of view on the race yet.** With no approved entries, Best
+   Picture Race is absent and Major Categories is one line per category.
+   That is honest, but a publicist reads it as "not covering the race".
+   Items 5 and 6 above close it.
+3. **Audience figures are not on /fyc.** The media kit has them; the hub
+   only links to it. Putting a figure on the hub is your call, and it must be
+   a current number from the media kit, never a round one.
+4. **No byline or about line on the hub.** Who writes this is one click
+   away (/about), not on the page. A one-line "Coverage by Andrew ..." in your
+   words would answer it.
+5. **Q&A access is undescribed** (item 8). A publicist asks "who did you
+   talk to, and where". The page deliberately says nothing until you do.
+
+### Gaps (technical, closed in this pass)
+
+- Generic share image: fixed (item 14 asks you to confirm the art).
+- Press contact: added.
+- Inconsistent season wording (Oscars 2026 vs. 2027): one source,
+  `seasonInfo()`, everywhere including /featured, the homepage and the
+  newsletter.
+
+### Not done, on purpose
+
+No credentials, partnerships, studio relationships, invitations, subscriber
+counts, audience statistics, event access or endorsements appear anywhere,
+and none were drafted for you.

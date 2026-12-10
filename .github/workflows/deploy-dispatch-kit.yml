@@ -11,6 +11,9 @@ on:
       - dispatch-kit-worker/**
       - src/lib/automation-auth.mjs
       - src/lib/automation-email.mjs
+      - src/lib/issue-week.ts
+      - src/lib/dispatch-fyc.ts
+      - src/lib/awards-schedule.ts
       - .github/workflows/deploy-dispatch-kit.yml
   workflow_dispatch:
 
@@ -52,7 +55,7 @@ jobs:
         run: npm ci
       - name: Regression tests
         if: steps.ready.outputs.ok == 'true'
-        run: node --test scripts/dispatch-kit.test.mjs scripts/dispatch-topics.test.mjs && node scripts/dispatch-feed.test.mjs
+        run: node --test scripts/dispatch-kit.test.mjs scripts/dispatch-topics.test.mjs scripts/dispatch-fyc.test.mjs scripts/issue-week.test.mjs && node scripts/dispatch-feed.test.mjs
       - name: Deploy
         if: steps.ready.outputs.ok == 'true'
         env:

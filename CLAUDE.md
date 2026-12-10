@@ -513,6 +513,12 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   EXACT tag or the owner's `picks`; a company badge needs exactly one company
   in the item's own tags. Never invent coverage, companies or dates, and never
   add `picks` without the owner. The season switch is build-time, by date.
+  Academy dates live ONLY in the season's `schedule` (Los Angeles time,
+  `src/lib/awards-schedule.ts`) and stay `verified: false` until someone has
+  read oscars.org; an award status (`src/lib/awards.ts`) is never inferred
+  from a review or a tag, and only `approved` entries render. The newsletter
+  issue line is the ISO week of publication ("2027 | WEEK 01",
+  `src/lib/issue-week.ts`), never a send count.
 - **Google Tag Manager is injected by Cloudflare, not by this repo.** The
   Google tag gateway adds GTM-PDDF3D6K to every production page and serves it
   first-party from `/nlsh`. The repo only pushes `{ event: 'page_view' }` on

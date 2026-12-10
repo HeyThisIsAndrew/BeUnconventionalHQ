@@ -3,10 +3,15 @@
  * The Season Archive (#0E0E10 Deep Charcoal). Approved layout.
  * Compact, accessible zero-thumbnail chronological index of all published FYC
  * coverage (newest first). Articles navigate directly. A video row plays in
- * place in the Screening Room: it scrolls there, selects that reel and
- * starts it (`fyc:screening-select` with `play: true`). No lightbox: the
+ * place in the Film Collection (`fyc:collection-play`; the Screening Room it
+ * used to open is no longer on the page, FYC-040). No lightbox: the
  * #video-modal overlay is not used anywhere on /fyc (FYC-010). Includes the
  * Other / Independent bucket toggle and the upcoming zero-count outlets strip.
+ *
+ * FYC-047: three compact filters (film, award category, content type) over the
+ * same rows, combined with the page's studio filter. Destinations never
+ * change. The category filter appears only when some coverage is associated
+ * with a category (src/lib/awards.ts), and lists only those categories.
  */
 import type { FycCompany, FycItem } from '../../lib/fyc.ts';
 import { formatShortYmd } from '../../lib/fyc.ts';
@@ -15,11 +20,17 @@ interface Props {
   items: FycItem[];
   independentCount: number;
   comingSoonOutlets: FycCompany[];
-  /** The Screening Room's program, in order, by item id. */
-  screeningIds: string[];
+  /** Item id → associated award category ids (approved, or proposed on the preview). */
+  categoriesByItem?: Record<string, string[]>;
+  categoryOptions?: Array<{ id: string; label: string }>;
 }
 
-const { items, independentCount, comingSoonOutlets, screeningIds } = Astro.props;
+const { items, independentCount, comingSoonOutlets, categoriesByItem = {}, categoryOptions = [] } = Astro.props;
+const typeOf = (item: FycItem) => (item.typeLabel === 'ARTICLE' ? 'ARTICLE' : item.typeLabel);
+const filmOptions = [...new Map(items.map((i) => [i.filmKey || i.id, i.filmTitle || i.title])).entries()]
+  .sort((a, b) => a[1].localeCompare(b[1]));
+const typeOptions = [...new Set(items.map(typeOf))].sort();
+const usedCategories = categoryOptions.filter((c) => items.some((i) => (categoriesByItem[i.id] ?? []).includes(c.id)));
 ---
 {items.length > 0 && (
   <section
@@ -33,10 +44,40 @@ const { items, independentCount, comingSoonOutlets, screeningIds } = Astro.props
         <h2 class="fyc-ed-folio__title" id="fyc-folio-archive">The Season Archive</h2>
       </div>
 
+      <div class="fyc-archive-filters" data-archive-filters role="group" aria-label="Filter the archive">
+        {filmOptions.length > 1 && (
+          <label class="fyc-archive-filter">
+            <span class="fyc-archive-filter__label">Film</span>
+            <select data-archive-filter="film">
+              <option value="">All films</option>
+              {filmOptions.map(([key, title]) => <option value={key}>{title}</option>)}
+            </select>
+          </label>
+        )}
+        {usedCategories.length > 0 && (
+          <label class="fyc-archive-filter">
+            <span class="fyc-archive-filter__label">Category</span>
+            <select data-archive-filter="cat">
+              <option value="">All categories</option>
+              {usedCategories.map((c) => <option value={c.id}>{c.label}</option>)}
+            </select>
+          </label>
+        )}
+        {typeOptions.length > 1 && (
+          <label class="fyc-archive-filter">
+            <span class="fyc-archive-filter__label">Type</span>
+            <select data-archive-filter="type">
+              <option value="">All types</option>
+              {typeOptions.map((t) => <option value={t}>{t === 'ARTICLE' ? 'Article' : t.charAt(0) + t.slice(1).toLowerCase()}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      <p class="fyc-archive-none" data-archive-none hidden>No coverage matches these filters.</p>
+
       <div class="fyc-archive-ledger" role="list">
         {items.map((item) => {
-          const reel = item.kind === 'video' && item.youtubeId ? screeningIds.indexOf(item.id) : -1;
-          const isVideo = reel >= 0;
+          const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
           const dateShort = item.ymd ? formatShortYmd(item.ymd) : item.dateLabel.toUpperCase();
           const studio = (item.brandName || item.company?.label || item.outletLabel).toUpperCase();
           const formatStr = isVideo
@@ -47,13 +88,16 @@ const { items, independentCount, comingSoonOutlets, screeningIds } = Astro.props
             role: 'listitem' as const,
             'data-fyc-archive-row': true,
             'data-fyc-company': item.company?.key ?? 'other-independent',
+            'data-film': item.filmKey || item.id,
+            'data-type': typeOf(item),
+            'data-cats': (categoriesByItem[item.id] ?? []).join(' '),
           };
           return isVideo ? (
             <button
               type="button"
               {...rowProps}
-              data-archive-screen={reel}
-              aria-label={`Play in the Screening Room: ${item.title}`}
+              data-archive-play={item.id}
+              aria-label={`Play in the Film Collection: ${item.title}`}
             >
               <span class="fyc-archive-row__date">{dateShort}</span>
               <span class="fyc-archive-row__title">{item.title}</span>
@@ -112,20 +156,88 @@ const { items, independentCount, comingSoonOutlets, screeningIds } = Astro.props
     if (!section || section.dataset.archiveInit === '1') return;
     section.dataset.archiveInit = '1';
     section.addEventListener('click', (ev) => {
-      const row = (ev.target as HTMLElement).closest<HTMLElement>('[data-archive-screen]');
+      const row = (ev.target as HTMLElement).closest<HTMLElement>('[data-archive-play]');
       if (!row) return;
-      const index = Number(row.dataset.archiveScreen);
-      const room = document.querySelector<HTMLElement>('[data-fyc-section="screening"]');
-      if (!room || Number.isNaN(index)) return;
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      room.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
-      room.dispatchEvent(new CustomEvent('fyc:screening-select', { detail: { index, play: true } }));
+      const target = document.querySelector<HTMLElement>('[data-fyc-section="collection"]');
+      target?.dispatchEvent(new CustomEvent('fyc:collection-play', { detail: { id: row.dataset.archivePlay, scroll: true } }));
+    });
+
+    /* The archive's own filters, on top of the page's studio filter. */
+    const rows = [...section.querySelectorAll<HTMLElement>('[data-fyc-archive-row]')];
+    const selects = [...section.querySelectorAll<HTMLSelectElement>('[data-archive-filter]')];
+    const none = section.querySelector<HTMLElement>('[data-archive-none]');
+    let company: string | null = null;
+    const apply = () => {
+      const want = Object.fromEntries(selects.map((s) => [s.dataset.archiveFilter, s.value]));
+      let shown = 0;
+      for (const r of rows) {
+        const ok =
+          (company === null || r.dataset.fycCompany === company) &&
+          (!want.film || r.dataset.film === want.film) &&
+          (!want.type || r.dataset.type === want.type) &&
+          (!want.cat || (r.dataset.cats || '').split(' ').includes(want.cat));
+        r.hidden = !ok;
+        if (ok) shown++;
+      }
+      if (none) none.hidden = shown > 0;
+    };
+    selects.forEach((s) => s.addEventListener('change', apply));
+    section.addEventListener('fyc:filter-change', (ev) => {
+      company = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
+      apply();
     });
   }
   document.addEventListener('astro:page-load', bindFycArchive);
 </script>
 
 <style>
+  .fyc-archive-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1rem;
+    margin: 0 0 1rem;
+  }
+  .fyc-archive-filters:empty {
+    display: none;
+  }
+  .fyc-archive-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .fyc-archive-filter__label {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fyc-label);
+  }
+  .fyc-archive-filter select {
+    min-height: 40px;
+    max-width: 15rem;
+    padding: 0.35rem 2rem 0.35rem 0.7rem;
+    background: #0a0a0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23bbb' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 0.7rem center;
+    border: 1px solid #333333;
+    border-radius: 0;
+    color: #e5e5e5;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.78rem;
+    appearance: none;
+  }
+  .fyc-archive-filter select:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  .fyc-archive-none {
+    margin: 0 0 1rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.86rem;
+    color: var(--color-text-editorial, #d8d5ce);
+  }
+  .fyc-archive-none[hidden] {
+    display: none;
+  }
   .fyc-archive-ledger {
     width: 100%;
     border-top: 1px solid var(--fyc-rule);

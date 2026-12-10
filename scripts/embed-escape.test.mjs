@@ -90,15 +90,14 @@ const PLAYERS = [
     noteId: 'yt-embed-note',
   },
   {
-    /* Every FYC section that plays (Cover Story, Screening Room, Behind the
-       Film, Film Collection) plays in place through ONE module, so its way
-       out is asserted once over the module and the four files that carry
-       the link and the note. */
+    /* Every FYC section that plays (Cover Story, Inside Awards Season, Film
+       Collection) plays in place through ONE module, so its way out is
+       asserted once over the module and the three files that carry the link
+       and the note. */
     label: 'the /fyc in-place stages (src/lib/fyc-stage.ts)',
     file: [
       'src/lib/fyc-stage.ts',
       'src/components/fyc/FycCoverStory.astro',
-      'src/components/fyc/FycScreeningRoom.astro',
       'src/components/fyc/FycBehindTheFilm.astro',
       'src/components/fyc/FycFilmCollection.astro',
     ],
@@ -411,7 +410,6 @@ test('no other file writes an iframe the list above does not cover', () => {
 test('every /fyc section that plays carries the stage escape link and note', () => {
   for (const rel of [
     'src/components/fyc/FycCoverStory.astro',
-    'src/components/fyc/FycScreeningRoom.astro',
     'src/components/fyc/FycBehindTheFilm.astro',
     'src/components/fyc/FycFilmCollection.astro',
   ]) {

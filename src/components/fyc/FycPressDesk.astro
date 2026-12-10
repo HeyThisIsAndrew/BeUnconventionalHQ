@@ -1,0 +1,130 @@
+---
+/**
+ * Press & Publicity (FYC-055): a quiet band near the foot of /fyc for
+ * publicists and studios. It reuses the site's existing contact architecture
+ * and nothing else: the one real press inbox (press@beunconventionalhq.com,
+ * the same address /ethics, /collaborations, /events and the article rail
+ * use), its `press-desk-link` treatment, and links to pages that already
+ * exist (the media kit, collaborations, the ethics policy). It claims no
+ * credential, partnership, invitation, audience figure or access: the copy is
+ * the owner's sentence and the links are to the site's own pages.
+ */
+interface Props {
+  /** Subject line for the email, e.g. "FYC: Awards Season". */
+  subject?: string;
+}
+const { subject = 'FYC Awards Season' } = Astro.props;
+const INBOX = 'press@beunconventionalhq.com';
+const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
+---
+<section class="fyc-press" id="press" aria-labelledby="fyc-press-title">
+  <div class="container-page fyc-press__inner">
+    <div class="fyc-press__copy">
+      <h2 class="fyc-press__title" id="fyc-press-title">Press &amp; Publicity</h2>
+      <p class="fyc-press__text">
+        For screening invitations, filmmaker interviews, press materials and awards-season coverage opportunities, contact BE Unconventional HQ.
+      </p>
+    </div>
+    <div class="fyc-press__actions">
+      <a class="press-desk-link fyc-press__mail" href={mailto}>{INBOX}</a>
+      <ul class="fyc-press__links" aria-label="About BE Unconventional HQ">
+        <li><a href="/media-kit">Media kit</a></li>
+        <li><a href="/collaborations">Collaborations</a></li>
+        <li><a href="/ethics">Editorial standards</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+  .fyc-press {
+    background: var(--color-archive, #0e0e10);
+    border-top: 1px solid var(--fyc-rule, rgba(255, 255, 255, 0.12));
+  }
+  .fyc-press__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 1rem clamp(1.5rem, 4vw, 3.5rem);
+    align-items: center;
+    padding-block: clamp(1.5rem, 2.6vw, 2.25rem);
+  }
+  .fyc-press__title {
+    margin: 0 0 0.45rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-press__text {
+    margin: 0;
+    max-width: 62ch;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--color-text-editorial, #d8d5ce);
+  }
+  .fyc-press__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.7rem;
+  }
+  /* The site's press-desk link (src/pages/events/index.astro): white caps,
+     a red underline that draws in on hover. */
+  .press-desk-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-family: var(--font-display, 'Syne Variable', sans-serif);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-white, #fff);
+    text-decoration: none;
+    background-image: linear-gradient(var(--color-accent, #cc0000), var(--color-accent, #cc0000));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 2px;
+    transition: color 0.3s ease, background-size 0.3s ease;
+    overflow-wrap: anywhere;
+  }
+  .press-desk-link:hover,
+  .press-desk-link:focus-visible {
+    color: var(--color-accent-text, #ef4444);
+    background-size: 100% 2px;
+  }
+  .fyc-press__links {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0;
+    padding: 0;
+  }
+  .fyc-press__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.7);
+    text-decoration: none;
+  }
+  .fyc-press__links a:hover,
+  .fyc-press__links a:focus-visible {
+    color: #ffffff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (max-width: 767px) {
+    .fyc-press__inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

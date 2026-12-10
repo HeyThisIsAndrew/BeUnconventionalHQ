@@ -1,8 +1,13 @@
 ---
 /**
- * Behind the Film (#111111)
- * Original reporting, filmmaker Q&As, studio screenings, panels and
- * exhibition analysis.
+ * Inside Awards Season (#111111), the Behind the Film section repurposed
+ * (FYC-045): screenings, Q&As, cast and crew interviews, studio visits,
+ * festivals, premieres, awards events, campaign analysis, production insight.
+ * Each piece is labelled with ITS OWN format (`format` on a mock entry,
+ * `fycFormat` on an article), so "PRESS SCREENING Q&A" or "INTERVIEW" says
+ * exactly what the piece was and nothing more: the section never implies
+ * access, accreditation, an official FYC event or a partnership that the
+ * piece itself does not state.
  *
  *  - The lead spread is a STAGE (src/lib/fyc-stage.ts): a video plays in
  *    place in the photo frame (FYC-008), never in the old lightbox.
@@ -69,7 +74,7 @@ const first = entries[0] ?? null;
   >
     <div class="container-page fyc-ed-wrap">
       <div class="fyc-ed-folio">
-        <h2 class="fyc-ed-folio__title" id="fyc-folio-behind">Behind the Film</h2>
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-behind">Inside Awards Season</h2>
       </div>
 
       <div class="fyc-behind-lead">
@@ -138,14 +143,14 @@ const first = entries[0] ?? null;
           data-behind-carousel
           role="region"
           aria-roledescription="carousel"
-          aria-label="More from Behind the Film"
+          aria-label="More from Inside Awards Season"
         >
           <div class="fyc-pick-head fyc-behind-carousel__head">
-            <p class="fyc-pick-head__label">More from Behind the Film</p>
-            <FycRotatorControls label="Behind the Film" />
+            <p class="fyc-pick-head__label">More from inside the season</p>
+            <FycRotatorControls label="Inside Awards Season" />
           </div>
 
-          <ul class="fyc-behind-track" data-behind-track tabindex="0" aria-label="Behind the Film pieces">
+          <ul class="fyc-behind-track" data-behind-track tabindex="0" aria-label="Inside Awards Season pieces">
             {entries.map((e) => (
               <li class="fyc-behind-slide" data-fyc-behind-item data-fyc-company={e.companyKey} aria-roledescription="slide">
                 <button

@@ -1,0 +1,648 @@
+---
+/**
+ * The Awards Desk: the Editorial Desk's reading spread (left reader, right
+ * index, the shared rotator), repurposed for the awards model (FYC-042 to
+ * FYC-044, src/lib/awards.ts). ONE component, three uses on /fyc:
+ *   - The Best Picture Race: one category, no tabs. Renders only when the
+ *     owner has associated films with Best Picture.
+ *   - The Major Categories: the six, as a compact tab row. Directing and
+ *     acting are PERSON-FIRST (person, film, status, coverage), with the
+ *     film's still, never a portrait. The Best Picture tab jumps to the Race
+ *     when the Race is on the page. An empty category shows ONE quiet line.
+ *   - Category Spotlights: only the populated categories, in the editor's
+ *     order (`spotlightOrder`), as the same tab row.
+ * Tabs never change by themselves: a reader's category stays put. Within a
+ * category the entries rotate on the shared clock (src/lib/fyc-rotator.ts),
+ * with every existing protection (hover, focus, touch, manual choice, reduced
+ * motion, off screen). A status is only what the entry says (awards.ts), and
+ * a PROPOSED badge marks an association the owner has not approved yet (it
+ * appears only on the branch preview). A video in the coverage list plays in
+ * place in the Film Collection (`fyc:collection-play`).
+ */
+import type { FycItem } from '../../lib/fyc.ts';
+import { fycStudioMark, fycPreviewText } from '../../lib/fyc.ts';
+import type { AwardGroup } from '../../lib/awards.ts';
+import { getCardImageSources } from '../../lib/card-images.ts';
+import FycMeta from './FycMeta.astro';
+import FycRotatorControls from './FycRotatorControls.astro';
+
+interface Props {
+  sectionId: string;
+  sectionKey: string;
+  heading: string;
+  groups: AwardGroup<FycItem>[];
+  showTabs?: boolean;
+  /** Where the Best Picture tab jumps to, when the Race is on the page. */
+  pictureHref?: string;
+  /** One line under an empty category, from the schedule. */
+  emptyNote?: string;
+  surface?: 'surface' | 'black' | 'obsidian';
+}
+
+const {
+  sectionId,
+  sectionKey,
+  heading,
+  groups,
+  showTabs = false,
+  pictureHref,
+  emptyNote = '',
+  surface = 'surface',
+} = Astro.props;
+const READER_SIZES = '(max-width: 899px) 100vw, 820px';
+const THUMB_SIZES = '112px';
+const uid = sectionKey.replace(/[^a-z0-9-]/gi, '');
+
+const entries = groups.flatMap((g) =>
+  g.entries.map((e) => {
+    const lead = e.coverageItems[0] ?? null;
+    const still = e.coverageItems.find((i) => i.image)?.image || '';
+    const art = still ? getCardImageSources(still) : null;
+    const mark = lead ? fycStudioMark(lead) : null;
+    const status = e.statusLabel + (e.proposed ? ' (Proposed)' : '');
+    const studio = lead ? lead.brandName || lead.company?.label || lead.outletLabel : '';
+    const parts = [...(mark || !studio ? [] : [studio]), status, g.category.label].map((p) => p.toUpperCase());
+    const person = g.category.personFirst ? e.person || '' : '';
+    return {
+      cat: g.category.id,
+      companyKey: lead?.company?.key ?? 'other-independent',
+      proposed: e.proposed,
+      meta: { parts, mark },
+      title: person || e.filmTitle,
+      sub: person
+        ? [e.filmTitle, e.role].filter(Boolean).join(' · ')
+        : e.director
+          ? `Directed by ${e.director}`
+          : '',
+      preview: e.summary || (lead ? fycPreviewText(lead) : ''),
+      imgSrc: art?.src || '',
+      imgSrcset: art?.srcset || '',
+      alt: e.filmTitle,
+      coverage: e.coverageItems.slice(0, 3).map((i) => ({
+        id: i.id,
+        title: i.title,
+        type: (i.typeLabel === 'ARTICLE' ? 'Article' : i.typeLabel).toUpperCase(),
+        href: i.href,
+        external: Boolean(i.external),
+        video: i.kind === 'video' && Boolean(i.youtubeId),
+      })),
+    };
+  }),
+).map((e, index) => ({ ...e, index }));
+
+const tabs = groups.map((g) => ({
+  id: g.category.id,
+  label: g.category.label,
+  officialName: g.category.officialName,
+  count: g.entries.length,
+  jump: g.category.id === 'picture' && pictureHref ? pictureHref : '',
+}));
+const firstCat = (tabs.find((t) => t.count > 0 && !t.jump) ?? tabs.find((t) => !t.jump) ?? tabs[0])?.id ?? '';
+const first = entries.find((e) => e.cat === firstCat) ?? null;
+const emptyLine = (label: string) => `No HQ coverage filed under ${label} yet.${emptyNote ? ` ${emptyNote}` : ''}`;
+const firstTab = tabs.find((t) => t.id === firstCat);
+---
+{tabs.length > 0 && (
+  <section
+    class:list={['fyc-ed-section', `fyc-ed-section--${surface}`, 'fyc-awards-section', { 'is-compact': entries.length === 0, 'is-single': entries.length === 1 }]}
+    id={sectionId}
+    data-fyc-section={sectionKey}
+    data-fyc-awards
+    aria-labelledby={`fyc-folio-${uid}`}
+  >
+    <div class="container-page fyc-ed-wrap">
+      <div class="fyc-ed-folio">
+        <h2 class="fyc-ed-folio__title" id={`fyc-folio-${uid}`}>{heading}</h2>
+      </div>
+
+      {showTabs && (
+        <div class="fyc-awards-tabs" role="tablist" aria-label={`${heading}: categories`}>
+          {tabs.map((t) =>
+            t.jump ? (
+              <a class="fyc-awards-tab" href={t.jump} title={t.officialName}>{t.label}<span aria-hidden="true"> ↓</span></a>
+            ) : (
+              <button
+                type="button"
+                class:list={['fyc-awards-tab', { 'is-active': t.id === firstCat, 'is-empty': t.count === 0 }]}
+                role="tab"
+                aria-selected={t.id === firstCat ? 'true' : 'false'}
+                aria-controls={`fyc-awards-body-${uid}`}
+                title={t.officialName}
+                data-award-tab={t.id}
+                data-award-label={t.label}
+              >
+                {t.label}
+              </button>
+            ),
+          )}
+        </div>
+      )}
+
+      <div id={`fyc-awards-body-${uid}`} role={showTabs ? 'tabpanel' : undefined}>
+        <p class="fyc-awards-empty" data-awards-empty hidden={Boolean(first)}>
+          {firstTab ? emptyLine(firstTab.label) : ''}
+        </p>
+
+        {entries.length > 0 && (
+          <div class="fyc-awards-layout" data-awards-layout hidden={!first}>
+            <article class="fyc-awards-reader" data-awards-reader aria-live="polite">
+              <div class="fyc-awards-reader__img-wrap">
+                <img
+                  class="fyc-swap"
+                  data-awards-img
+                  src={first?.imgSrc || undefined}
+                  srcset={first?.imgSrcset || undefined}
+                  sizes={first?.imgSrcset ? READER_SIZES : undefined}
+                  alt={first?.alt || ''}
+                  loading="lazy"
+                  decoding="async"
+                  hidden={!first?.imgSrc}
+                />
+              </div>
+              <div class="fyc-awards-reader__copy fyc-swap" data-awards-copy>
+                {first && <FycMeta meta={first.meta} class="fyc-awards-meta" />}
+                <h3 class="fyc-awards-reader__title fyc-clamp" data-awards-title>{first?.title}</h3>
+                <p class="fyc-awards-reader__sub" data-awards-sub hidden={!first?.sub}>{first?.sub}</p>
+                <p class="fyc-awards-reader__preview fyc-clamp" data-awards-preview hidden={!first?.preview}>{first?.preview}</p>
+                <ul class="fyc-awards-coverage" data-awards-coverage aria-label="HQ coverage">
+                  {first?.coverage.map((c) => (
+                    <li>
+                      {c.video ? (
+                        <button type="button" class="fyc-awards-coverage__link" data-awards-play={c.id}>
+                          <span class="fyc-awards-coverage__type">{c.type}</span>
+                          <span class="fyc-awards-coverage__title">{c.title}</span>
+                        </button>
+                      ) : (
+                        <a class="fyc-awards-coverage__link" href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                          <span class="fyc-awards-coverage__type">{c.type}</span>
+                          <span class="fyc-awards-coverage__title">{c.title}</span>
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+
+            <div class="fyc-awards-side">
+              <div class="fyc-pick-head">
+                <p class="fyc-pick-head__label">{sectionKey === 'awards-picture' ? 'In the race' : 'In this category'}</p>
+                <FycRotatorControls label={heading} />
+              </div>
+              <div class="fyc-pick-list fyc-awards-index" role="tablist" aria-label={heading} aria-orientation="vertical">
+                {entries.map((e) => (
+                  <button
+                    type="button"
+                    class:list={['fyc-pick', { 'is-active': e === first }]}
+                    role="tab"
+                    aria-selected={e === first ? 'true' : 'false'}
+                    data-award-item={e.index}
+                    data-award-cat={e.cat}
+                    data-fyc-company={e.companyKey}
+                    hidden={e.cat !== firstCat}
+                  >
+                    {e.imgSrc && (
+                      <span class="fyc-pick__thumb" aria-hidden="true">
+                        <img src={e.imgSrc} srcset={e.imgSrcset || undefined} sizes={e.imgSrcset ? THUMB_SIZES : undefined} alt="" loading="lazy" decoding="async" />
+                      </span>
+                    )}
+                    <span class="fyc-pick__body">
+                      <FycMeta meta={e.meta} class="fyc-pick__meta" tag="span" />
+                      <span class="fyc-pick__title fyc-clamp">{e.title}{e.sub && <span class="fyc-awards-pick-sub"> · {e.sub}</span>}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+
+    <script type="application/json" data-awards-data set:html={JSON.stringify({ entries, emptyNote })} />
+  </section>
+)}
+
+<script>
+  import { renderFycMeta, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
+
+  interface Coverage { id: string; title: string; type: string; href: string; external: boolean; video: boolean }
+  interface Entry {
+    index: number;
+    cat: string;
+    companyKey: string;
+    meta: FycMetaPayload;
+    title: string;
+    sub: string;
+    preview: string;
+    imgSrc: string;
+    imgSrcset: string;
+    alt: string;
+    coverage: Coverage[];
+  }
+
+  function coverageNode(c: Coverage): HTMLLIElement {
+    const li = document.createElement('li');
+    const node = document.createElement(c.video ? 'button' : 'a');
+    node.className = 'fyc-awards-coverage__link';
+    if (node instanceof HTMLButtonElement) {
+      node.type = 'button';
+      node.dataset.awardsPlay = c.id;
+    } else if (node instanceof HTMLAnchorElement) {
+      node.href = c.href;
+      if (c.external) {
+        node.target = '_blank';
+        node.rel = 'noopener noreferrer';
+      }
+    }
+    const type = document.createElement('span');
+    type.className = 'fyc-awards-coverage__type';
+    type.textContent = c.type;
+    const title = document.createElement('span');
+    title.className = 'fyc-awards-coverage__title';
+    title.textContent = c.title;
+    node.append(type, title);
+    li.append(node);
+    return li;
+  }
+
+  function initAwardsDesk(section: HTMLElement) {
+    if (section.dataset.awardsInit === '1') return;
+    section.dataset.awardsInit = '1';
+    let data: { entries: Entry[]; emptyNote: string };
+    try {
+      data = JSON.parse(section.querySelector('script[data-awards-data]')?.textContent || '');
+    } catch {
+      return;
+    }
+    const { entries, emptyNote } = data;
+    const q = <T extends HTMLElement>(sel: string) => section.querySelector<T>(sel);
+    const tabs = [...section.querySelectorAll<HTMLButtonElement>('[data-award-tab]')];
+    const picks = [...section.querySelectorAll<HTMLButtonElement>('[data-award-item]')];
+    const layout = q<HTMLElement>('[data-awards-layout]');
+    const empty = q<HTMLElement>('[data-awards-empty]');
+    const reader = q<HTMLElement>('[data-awards-reader]');
+    const img = q<HTMLImageElement>('[data-awards-img]');
+    const copy = q<HTMLElement>('[data-awards-copy]');
+    const metaEl = copy?.querySelector<HTMLElement>('.fyc-meta') ?? null;
+    const titleEl = q<HTMLElement>('[data-awards-title]');
+    const subEl = q<HTMLElement>('[data-awards-sub]');
+    const previewEl = q<HTMLElement>('[data-awards-preview]');
+    const coverageEl = q<HTMLElement>('[data-awards-coverage]');
+
+    let cat = tabs.find((t) => t.classList.contains('is-active'))?.dataset.awardTab ?? entries[0]?.cat ?? '';
+    let company: string | null = null;
+    let current = Math.max(0, picks.findIndex((p) => p.classList.contains('is-active')));
+    let rotator: FycRotator | null = null;
+
+    const visible = () => picks.filter((p) => !p.hidden).map((p) => Number(p.dataset.awardItem));
+
+    const activate = (index: number) => {
+      const e = entries[index];
+      if (!e) return;
+      current = index;
+      for (const p of picks) {
+        const on = Number(p.dataset.awardItem) === index;
+        p.classList.toggle('is-active', on);
+        p.setAttribute('aria-selected', String(on));
+      }
+      swapFade([img, copy], () => {
+        swapImage(img, e.imgSrc, e.imgSrcset, e.alt);
+        renderFycMeta(metaEl, e.meta);
+        if (titleEl) titleEl.textContent = e.title;
+        if (subEl) {
+          subEl.textContent = e.sub;
+          subEl.hidden = !e.sub;
+        }
+        if (previewEl) {
+          previewEl.textContent = e.preview;
+          previewEl.hidden = !e.preview;
+        }
+        coverageEl?.replaceChildren(...e.coverage.map(coverageNode));
+      });
+      rotator?.place();
+    };
+
+    /* Category and studio filter together decide what is listed. */
+    const relist = () => {
+      for (const p of picks) {
+        p.hidden = p.dataset.awardCat !== cat || (company !== null && p.dataset.fycCompany !== company);
+      }
+      const vis = visible();
+      if (layout) layout.hidden = vis.length === 0;
+      if (empty) {
+        empty.hidden = vis.length > 0;
+        const label = tabs.find((t) => t.dataset.awardTab === cat)?.dataset.awardLabel ?? '';
+        empty.textContent = company !== null && entries.some((e) => e.cat === cat)
+          ? `No coverage from this studio under ${label}.`
+          : `No HQ coverage filed under ${label} yet.${emptyNote ? ` ${emptyNote}` : ''}`;
+      }
+      if (vis.length && !vis.includes(current)) activate(vis[0]);
+      rotator?.refresh();
+    };
+
+    for (const t of tabs) {
+      t.addEventListener('click', () => {
+        cat = t.dataset.awardTab ?? '';
+        for (const o of tabs) {
+          const on = o === t;
+          o.classList.toggle('is-active', on);
+          o.setAttribute('aria-selected', String(on));
+        }
+        relist();
+        const vis = visible();
+        if (vis.length) {
+          activate(vis[0]);
+          rotator?.external(vis[0]);
+        }
+      });
+    }
+
+    for (const p of picks) {
+      p.addEventListener('click', () => {
+        const idx = Number(p.dataset.awardItem);
+        rotator?.manual(idx);
+        activate(idx);
+      });
+    }
+
+    /* A video in the coverage list plays in place in the Film Collection. */
+    section.addEventListener('click', (ev) => {
+      const btn = (ev.target as HTMLElement).closest<HTMLElement>('[data-awards-play]');
+      if (!btn) return;
+      rotator?.manual(current);
+      const target = document.querySelector<HTMLElement>('[data-fyc-section="collection"]');
+      target?.dispatchEvent(new CustomEvent('fyc:collection-play', { detail: { id: btn.dataset.awardsPlay, scroll: true } }));
+    });
+
+    section.addEventListener('fyc:filter-change', (ev) => {
+      company = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
+      relist();
+      /* With a studio chosen, a section with nothing from it steps aside. */
+      section.hidden = company !== null && !entries.some((e) => e.companyKey === company);
+    });
+
+    if (picks.length > 1) {
+      rotator = mountFycRotator({
+        section,
+        items: picks,
+        duration: FYC_ROTATE_MS.read,
+        current: () => current,
+        select: (i) => activate(i),
+        live: reader,
+      });
+    }
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>('[data-fyc-awards]').forEach(initAwardsDesk);
+  }
+  document.addEventListener('astro:page-load', initAll);
+</script>
+
+<style>
+  .fyc-awards-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0 0 clamp(0.9rem, 1.6vw, 1.25rem);
+  }
+  .fyc-awards-tab {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0.4rem 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.78);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  }
+  .fyc-awards-tab:hover,
+  .fyc-awards-tab:focus-visible {
+    border-color: rgba(255, 255, 255, 0.4);
+    color: #ffffff;
+  }
+  .fyc-awards-tab.is-active {
+    border-color: var(--color-accent, #cc0000);
+    background: rgba(204, 0, 0, 0.16);
+    color: #ffffff;
+  }
+  .fyc-awards-tab.is-empty:not(.is-active) {
+    color: rgba(255, 255, 255, 0.55);
+  }
+  .fyc-awards-empty {
+    margin: 0;
+    padding: 0.85rem 0;
+    border-top: 1px solid var(--fyc-rule);
+    border-bottom: 1px solid var(--fyc-rule);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--color-text-editorial, #d8d5ce);
+  }
+  .fyc-awards-empty[hidden],
+  .fyc-awards-layout[hidden] {
+    display: none;
+  }
+  .fyc-awards-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+    gap: clamp(1.5rem, 3vw, 2.75rem);
+    align-items: stretch;
+  }
+  .fyc-awards-reader {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    min-width: 0;
+  }
+  .fyc-awards-reader__img-wrap {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 2px solid var(--color-accent, #cc0000);
+    background: #080808;
+    aspect-ratio: 16 / 9;
+  }
+  .fyc-awards-reader__img-wrap img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .fyc-awards-reader__img-wrap img[hidden] {
+    display: none;
+  }
+  /* The block reserves its longest form (meta, 2-line title, the sub line, a
+     3-line preview, three coverage rows), so a rotation never moves the page. */
+  .fyc-awards-reader__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+    min-height: calc(var(--fyc-meta-h, 1.4rem) + 2.32 * clamp(1.35rem, 1.9vw, 2rem) + 1.4rem + 4.56rem + 3 * 44px + 4 * 0.55rem);
+  }
+  .fyc-awards-reader__copy [hidden] {
+    display: none;
+  }
+  .fyc-awards-reader__title {
+    --lines: 2;
+    margin: 0;
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 700;
+    font-size: clamp(1.35rem, 1.9vw, 2rem);
+    line-height: 1.16;
+    letter-spacing: 0.035em;
+    color: #ffffff;
+  }
+  .fyc-awards-reader__sub {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--fyc-label);
+  }
+  .fyc-awards-reader__preview {
+    --lines: 3;
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--color-text-editorial, #d8d5ce);
+  }
+  .fyc-awards-coverage {
+    list-style: none;
+    margin: 0.2rem 0 0;
+    padding: 0;
+    border-top: 1px solid var(--fyc-rule);
+  }
+  .fyc-awards-coverage__link {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.4rem 0;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    background: none;
+    color: #ffffff;
+    text-align: left;
+    text-decoration: none;
+    font: inherit;
+    cursor: pointer;
+  }
+  .fyc-awards-coverage__link:hover .fyc-awards-coverage__title,
+  .fyc-awards-coverage__link:focus-visible .fyc-awards-coverage__title {
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-awards-coverage__type {
+    flex: none;
+    min-width: 7.5rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: var(--fyc-label);
+  }
+  .fyc-awards-coverage__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.86rem;
+    transition: color 0.2s ease;
+  }
+  .fyc-awards-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-left: 1px solid var(--fyc-rule);
+    padding-left: clamp(1rem, 2vw, 1.75rem);
+  }
+  .fyc-awards-index {
+    flex: 1 1 auto;
+    contain: size;
+    min-height: 186px;
+  }
+  .fyc-awards-pick-sub {
+    color: var(--fyc-label);
+    font-weight: 500;
+  }
+  /* A section with nothing in any category is one heading, one tab row and
+     one line: compact, not a page of empty panels (FYC-052). */
+  .fyc-awards-section.is-compact {
+    padding-block: clamp(1.75rem, 2.8vw, 2.5rem);
+  }
+  /* One entry in the whole section: no index to choose from, so the reader
+     lays its still and its copy side by side instead of leaving an empty
+     column (FYC-052). */
+  .fyc-awards-section.is-single .fyc-awards-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fyc-awards-section.is-single .fyc-awards-side {
+    display: none;
+  }
+  .fyc-awards-section.is-single .fyc-awards-reader {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: clamp(1.25rem, 2.6vw, 2.25rem);
+    align-items: start;
+  }
+  .fyc-awards-section.is-single .fyc-awards-reader__copy {
+    min-height: 0;
+  }
+  @media (max-width: 899px) {
+    /* minmax(0, ...): a bare 1fr is minmax(auto, 1fr), and the no-wrap
+       coverage titles then size the column past a phone's width. */
+    .fyc-awards-section.is-single .fyc-awards-reader {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .fyc-awards-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .fyc-awards-side {
+      border-left: 0;
+      padding-left: 0;
+    }
+    .fyc-awards-index {
+      contain: none;
+      min-height: 0;
+      max-height: 18.5rem;
+    }
+    .fyc-awards-reader__title {
+      font-size: clamp(1.25rem, 5.2vw, 1.7rem);
+    }
+    .fyc-awards-reader__copy {
+      min-height: calc(var(--fyc-meta-h, 1.4rem) + 2.32 * clamp(1.25rem, 5.2vw, 1.7rem) + 1.4rem + 4.56rem + 3 * 44px + 4 * 0.55rem);
+    }
+    .fyc-awards-coverage__type {
+      min-width: 6rem;
+    }
+  }
+  @media (max-width: 479px) {
+    .fyc-awards-tabs {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-inline: -16px;
+      padding-inline: 16px;
+    }
+    .fyc-awards-tab {
+      flex: none;
+    }
+  }
+</style>

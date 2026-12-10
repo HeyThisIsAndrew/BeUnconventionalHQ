@@ -22,8 +22,11 @@ import { fycRedirectTarget, endedSeasons } from './src/lib/fyc.ts';
   within minutes of its dates. The archive stays out of the sitemap (and is
   noindex) until a season has ended and it has something to list.
 */
-const FYC_TARGET = fycRedirectTarget(fycConfig.seasons);
-const FYC_ARCHIVE_EMPTY = endedSeasons(fycConfig.seasons).length === 0;
+// JSON imports widen string unions (a milestone's `kind`) to string; the data
+// is checked by scripts/fyc.test.mjs and scripts/awards-schedule.test.mjs.
+const FYC_SEASONS = /** @type {import('./src/lib/fyc.ts').FycSeason[]} */ (/** @type {unknown} */ (fycConfig.seasons));
+const FYC_TARGET = fycRedirectTarget(FYC_SEASONS);
+const FYC_ARCHIVE_EMPTY = endedSeasons(FYC_SEASONS).length === 0;
 
 /**
  * Minify every page's `is:inline` scripts after the build. Why, and exactly

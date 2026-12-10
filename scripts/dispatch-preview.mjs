@@ -10,8 +10,17 @@
  *                                          yet (the data file is NOT changed)
  *     --note-placeholder                   show the editor's note slot with a
  *                                          labelled placeholder (preview only)
- *     --issue <n>                          the issue number to show (a real run
- *                                          counts it from Kit)
+ *     --publish-date YYYY-MM-DD            the planned send day (Los Angeles).
+ *                                          It sets the issue line ("2027 | WEEK
+ *                                          01") and whether the FYC awards
+ *                                          module's window is open. The stories
+ *                                          are still this week's.
+ *     --fyc on|off                         force the FYC module for this preview
+ *                                          only (fyc.json is NOT changed)
+ *     --show-milestone                     render the FYC "next milestone" line
+ *                                          even though the schedule is not yet
+ *                                          marked verified (preview only; a real
+ *                                          draft leaves it out until it is)
  *     --layout classic|topics              default topics (one FEATURED + four
  *                                          topic slots)
  *     --reader "film,tv"                   render the PERSONALISED draft as Kit
@@ -47,9 +56,10 @@ function applyEditorial(record) {
  * (opens offline, on a phone), 'cid' returns them as attachments for an email.
  */
 export async function buildPreview({
-  subtitles = {}, notePlaceholder = false, issueNumber = null, images = 'data', now = Date.now(),
-  layout = 'topics', personalize = false, readerTopics = null,
+  subtitles = {}, notePlaceholder = false, publishYmd = '', images = 'data', now = Date.now(),
+  layout = 'topics', personalize = false, readerTopics = null, fycMode = '', showMilestone = false,
 } = {}) {
+  if (publishYmd && !/^\d{4}-\d{2}-\d{2}$/.test(publishYmd)) throw new Error(`--publish-date must be YYYY-MM-DD, got "${publishYmd}"`);
   const feedPath = path.join(ROOT, 'dist/client/dispatch.json');
   if (!fs.existsSync(feedPath)) throw new Error('dist/client/dispatch.json is missing: run `npm run build` first.');
   const feed = JSON.parse(fs.readFileSync(feedPath, 'utf8'));
@@ -70,9 +80,18 @@ export async function buildPreview({
     }
   }
 
+  // Preview-only overrides of the FYC block, on this in-memory copy only.
+  if (feed.fyc && (fycMode || showMilestone)) {
+    feed.fyc = {
+      ...feed.fyc,
+      ...(fycMode ? { mode: fycMode } : {}),
+      ...(showMilestone && feed.fyc.schedule ? { schedule: { ...feed.fyc.schedule, verified: true } } : {}),
+    };
+  }
+
   const env = { NEWSLETTER_NAME: 'THE HQ DISPATCH', LAYOUT: layout, PERSONALIZE: personalize ? 'true' : 'false' };
   const plan = planDraft(feed, null, env, now, {
-    issueNumber,
+    publishYmd,
     editorNote: notePlaceholder ? NOTE_PLACEHOLDER : '',
   });
   if (!plan) throw new Error('No story in the last 7 days: nothing to preview.');
@@ -116,7 +135,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   });
   const out = value('--out') ?? 'dispatch-preview.html';
   const { html, plan } = await buildPreview({
-    subtitles, notePlaceholder: args.includes('--note-placeholder'), issueNumber: value('--issue') ? Number(value('--issue')) : null,
+    subtitles, notePlaceholder: args.includes('--note-placeholder'), publishYmd: value('--publish-date') ?? '',
+    fycMode: value('--fyc') ?? '', showMilestone: args.includes('--show-milestone'),
     layout: value('--layout') ?? 'topics',
     personalize: args.includes('--reader'),
     readerTopics: value('--reader') ?? null,
@@ -129,5 +149,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   console.log(`Main: ${plan.stories.map((s) => s.title).join(' / ')}`);
   if (plan.also.length) console.log(`${plan.layout === 'classic' ? 'Also this week' : 'Left out as duplicates'}: ${plan.also.map((a) => `${a.item.title} (${a.reason} as ${a.sameAs.title})`).join(' / ')}`);
   if (plan.left) console.log(`Left out (over the cap): ${plan.left}`);
+  if (plan.fyc?.notes?.length) console.log(plan.fyc.notes.join('\n'));
+  if (args.includes('--show-milestone')) console.log('(--show-milestone: the FYC milestone line is shown for layout only; a real draft omits it until schedule.verified is true)');
   if (plan.missing.length) console.log(`WRITE BEFORE SENDING:\n${plan.missing.map((m) => `  - ${m.title}: ${m.field}`).join('\n')}`);
 }

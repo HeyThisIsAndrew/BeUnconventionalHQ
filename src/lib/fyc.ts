@@ -32,6 +32,8 @@ import { compactTag } from './hub-coverage.ts';
 import { toYMD } from './events.ts';
 import { editorialPreview } from './editorial-text.ts';
 import { clipPreview } from './homepage-feed.ts';
+import { buildLedger, formatMilestoneDates, milestone, type AwardsSchedule, type Ledger } from './awards-schedule.ts';
+import type { AwardCategory, AwardEntry } from './awards.ts';
 
 export interface FycMockEntry {
   id: string;
@@ -60,9 +62,6 @@ export interface FycSeason {
   endLabel?: string;
   award?: string;
   awardName?: string;
-  nominationsDate?: string;
-  ceremonyDate?: string;
-  ceremonyLabel?: string;
   isActive?: boolean;
   heroMark?: string;
   credentialBadge?: string;
@@ -73,6 +72,67 @@ export interface FycSeason {
   note?: string;
   picks?: string[];
   mockCoverage?: FycMockEntry[];
+  /** "2026–2027 Season": the awards season, never a date range. */
+  seasonLabel?: string;
+  /** "The Road to the Oscars". */
+  eyebrow?: string;
+  eligibility?: { label: string; start: string; end: string; note?: string };
+  schedule?: AwardsSchedule;
+  categoriesVerified?: boolean;
+  categoriesNote?: string;
+  categories?: AwardCategory[];
+  spotlightOrder?: string[];
+  awards?: AwardEntry[];
+  newsletter?: FycNewsletterConfig;
+}
+
+export interface FycNewsletterConfig {
+  mode?: 'auto' | 'on' | 'off';
+  activeFrom?: string;
+  activeTo?: string;
+  maxStories?: number;
+  picks?: string[];
+  exclude?: string[];
+  featuredCategories?: string[];
+}
+
+/**
+ * FYC-057: the season's words and dates, worked out ONCE. The /fyc hero and
+ * bottom band, the homepage FYC slide, the /featured FYC row, the credential
+ * badge and THE HQ DISPATCH's FYC module all read this, so the terminology
+ * ("OSCARS 2027", "2026–2027 SEASON", "The Road to the Oscars") and the
+ * Academy dates (the season's `schedule`) cannot drift between them.
+ */
+export interface FycSeasonInfo {
+  credentialYear: string;
+  seasonLabel: string;
+  eyebrow: string;
+  awardName: string;
+  heroSubline: string;
+  heroDeck: string;
+  /** "January 21, 2027", or 'TBD'. From the schedule's `nominations`. */
+  nominationsWhen: string;
+  /** "March 14, 2027", or ''. From the schedule's `ceremony`. */
+  ceremonyWhen: string;
+  ledger: Ledger;
+}
+
+export function seasonInfo(season: FycSeason, now: Date | number = Date.now()): FycSeasonInfo {
+  const awardName = season.awardName || season.award || season.endLabel || 'Academy Awards';
+  const nominations = milestone(season.schedule, 'nominations');
+  const ceremony = milestone(season.schedule, 'ceremony');
+  const deck = season.heroDeck || season.intro || '';
+  return {
+    credentialYear: (season.credentialBadge || season.title).toUpperCase(),
+    seasonLabel: season.seasonLabel || '',
+    eyebrow: season.eyebrow || '',
+    awardName,
+    heroSubline: `FOR YOUR CONSIDERATION · ${awardName.toUpperCase()}`,
+    heroDeck: deck,
+    nominationsWhen: nominations ? formatMilestoneDates(nominations) : 'TBD',
+    ceremonyWhen: ceremony ? formatMilestoneDates(ceremony) : '',
+    ledger: buildLedger(season.schedule, awardName, now),
+  };
 }
 
 export interface FycCompany {
