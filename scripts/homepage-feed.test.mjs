@@ -198,6 +198,17 @@ test('two event stories in one category: the newest keeps its own tile, Events t
   assert.equal(tile('events'), 'article:g2');
 });
 
+test('skipLatest sends one story to its own tile, and a newer one still replaces it', () => {
+  const opts = { skipLatest: new Set(['article:g3']) };
+  const base = [art(1, { category: 'TV' }), art(2, { category: 'Film' }), art(3, { category: 'TV' })];
+  const tile = (feed, key) => feed.hero.find((p) => p.key === key)?.story.id;
+  const now = buildHomepageFeed(base, [], opts);
+  assert.equal(tile(now, 'tv'), 'article:g3');
+  assert.equal(tile(now, 'latest'), 'article:g2');
+  const later = buildHomepageFeed([...base, art(4, { category: 'TV' }), art(5, { category: 'Film' })], [], opts);
+  assert.equal(tile(later, 'tv'), 'article:g4', 'not a pin');
+});
+
 test('isEventStory: exact own tags or content type, never a substring', () => {
   assert.equal(isEventStory('Events', []), true);
   assert.equal(isEventStory('Games', ['Event']), true);
