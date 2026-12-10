@@ -78,11 +78,15 @@ open milestone (a voting window inside the eligibility year reads as
 voting), else the last one finished (its `doneLabel`), else "Season ahead";
 NEXT MILESTONE is the next one to start; OSCAR NIGHT is the ceremony. It is
 rendered at build time and recomputed in the browser on load, so a page
-built yesterday never shows a stale stage. **`schedule.verified` is false**:
-the dates came from secondary sources because oscars.org refused this
-session (Akamai 403). Read press.oscars.org and the 99th rules, correct any
-date, mark the matching `sources` entry `"kind": "official"`, then set
-`verified: true`; the newsletter shows its milestone line only after that.
+built yesterday never shows a stale stage. **`schedule.verified` is true
+since 2026-12-10**: the owner checked every date and time against the
+Academy's own pages (oscars.org refuses the build session), and every
+source is now one of those pages, `"kind": "official"`. The Academy says its
+dates can change: when one does, correct it, re-check the rest, and keep
+`verified` only if every milestone still cites an official page
+(`scripts/fyc.test.mjs` fails otherwise). The shortlist and nominations
+announcement TIMES are not published, so they have none; never add a guessed
+one. The newsletter's milestone line appears only while `verified` is true.
 `scripts/awards-schedule.test.mjs`.
 
 ## Awards model and statuses (FYC-048 to FYC-052)
@@ -107,7 +111,8 @@ render.** Unapproved ones are the review list (`awardsReview()`); the one
 shipped is a PROPOSAL (Hexed for Animated Feature, as HQ Spotlight). With no
 approved entries, Best Picture Race and Category Spotlights are not rendered
 and Major Categories is one compact line pointing at nominations day.
-`categoriesVerified` is false: check the list against the 99th rules.
+`categoriesVerified` is true (2026-12-10, Rule One of the 99th rules: 24
+categories, Casting included, Stunt Design from the 100th).
 
 Layout fixture: `PUBLIC_FYC_AWARDS_FIXTURE=true npm run build` loads
 `scripts/fixtures/fyc-awards-fixture.json` (fake "Fixture Person" names) so

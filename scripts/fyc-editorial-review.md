@@ -9,9 +9,9 @@ one and the item says so.
 
 | # | Item | What ships now | What you decide |
 | --- | --- | --- | --- |
-| 1 | **Academy schedule** (`fyc.json` > `schedule`) | All 9 milestones from secondary sources, `verified: false`. oscars.org returned 403 to every request from the build session. | Read press.oscars.org and the 99th rules, correct any date or time, mark the source `"kind": "official"`, set `verified: true`. Until then the newsletter omits its milestone line; the site's ledger still shows the dates. |
-| 2 | **Nominations-voting times** | Jan 11 to 15, 2027 with no times (none found). | Add `startTime` / `endTime` if the Academy publishes them. |
-| 3 | **Category list** (`categoriesVerified: false`) | The 24 categories of the 98th Awards. | Confirm against the 99th rules (Stunt Design is reported to start at the 100th). |
+| 1 | **Academy schedule** | **Done 2026-12-10.** All 9 dates confirmed against oscars.org and the Academy Press Office; deadline (5:00 PM), nominations voting (9:00 AM to 5:00 PM) and broadcast (4:00 PM PT) times added; `verified: true`. | Only if the Academy changes a date. |
+| 2 | **Announcement times** | Shortlists (Dec 15) and nominations (Jan 21) have no time: the Academy has not published one. | Add one only when the Academy publishes it. |
+| 3 | **Category list** | **Done 2026-12-10.** The 24 categories confirmed against Rule One of the 99th rules; Stunt Design starts at the 100th; Original Musical not activated. | Nothing. |
 | 4 | **Hexed, Animated Feature, HQ Spotlight** | A PROPOSAL (`approved: false`). Shown on preview builds labelled "(Proposed)", never in production. | Approve it, change the status, or delete the entry. Also confirm Hexed is a 2026 release entered in Animated Feature. |
 | 5 | **Best Picture Race** | Not rendered: no approved Best Picture entries. No review was promoted to contender. | Which films, if any, are your Editorial Contenders, each with your own one-line `analysis`. |
 | 6 | **Acting and directing** | Major Categories shows one compact line per category ("No HQ coverage filed under ... yet"). No names were inferred from reviews. | The people you want to spotlight, and the coverage that supports each. |

@@ -19,7 +19,11 @@ t('the season carries 24 categories: six major (four acting and directing person
   assert.deepEqual(major, ['picture', 'directing', 'lead-actor', 'lead-actress', 'supporting-actor', 'supporting-actress']);
   assert.deepEqual(cats.filter((c) => c.personFirst).map((c) => c.id), major.slice(1));
   for (const c of cats) assert.ok(c.officialName && c.label, c.id);
-  assert.equal(season.categoriesVerified, false, 'stays false until checked against the 99th rules');
+  // Verified 2026-12-10 against Rule One of the 99th rules (24 categories).
+  assert.equal(season.categoriesVerified, true);
+  assert.equal(cats.length, 24);
+  const names = cats.map((c) => c.officialName);
+  for (const n of ['Casting', 'Music (Original Score)', 'Music (Original Song)', 'Makeup and Hairstyling', 'Live Action Short Film']) assert.ok(names.includes(n), n);
 });
 
 t('six distinct statuses, three official, and every official one needs a source', () => {

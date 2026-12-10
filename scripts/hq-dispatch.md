@@ -395,9 +395,10 @@ Code: `src/lib/dispatch-fyc.ts` (when and which), markup
 Rules: real coverage only (the season's exact tag or `picks`, never mock);
 only stories published since the last issue, so nothing repeats; nothing
 already in this issue's main slots; picks carried last week do not repeat.
-**The milestone line is left out until `schedule.verified` is true** (the
-dates are from secondary sources until someone reads oscars.org); the draft
-notice says what it would have read. It is read as of the publish day.
+**The milestone line appears only while `schedule.verified` is true** (it
+is, since the owner checked the dates against oscars.org on 2026-12-10); if
+it is ever set back to false, the line is left out and the draft notice says
+what it would have read. It is read as of the publish day.
 
 ### The archive (NEWS-008)
 

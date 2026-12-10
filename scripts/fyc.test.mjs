@@ -49,7 +49,17 @@ test('the current season: Oscars 2027 for the 2026–2027 season, the route keep
     assert.ok(keys.includes(k), `schedule has ${k}`);
   }
   assert.equal(OSCARS.schedule.timeZone, 'America/Los_Angeles');
-  assert.equal(OSCARS.schedule.verified, false, 'stays false until the owner checks oscars.org');
+  // Verified 2026-12-10 by the owner against the Academy's own pages. A
+  // verified schedule cites ONLY Academy sources, and every milestone cites one.
+  if (OSCARS.schedule.verified) {
+    const official = new Set(OSCARS.schedule.sources.filter((s) => s.kind === 'official' && /^https:\/\/(www|press)\.oscars\.org\//.test(s.url)).map((s) => s.id));
+    assert.equal(official.size, OSCARS.schedule.sources.length, 'a verified schedule lists only official oscars.org sources');
+    for (const m of OSCARS.schedule.milestones) assert.ok(m.sources?.length && m.sources.every((id) => official.has(id)), `${m.key}: cites an official source`);
+  }
+  // Announcement times the Academy has not published are left out, never guessed.
+  for (const k of ['shortlists', 'nominations']) assert.equal(OSCARS.schedule.milestones.find((m) => m.key === k).startTime, undefined, `${k}: no invented time`);
+  assert.equal(OSCARS.categories.length, 24, 'the 99th has 24 competitive categories');
+  assert.ok(!OSCARS.categories.some((c) => /stunt/i.test(c.id + c.officialName)), 'Stunt Design starts at the 100th');
   const info = seasonInfo(OSCARS, Date.parse('2026-12-10T20:00:00Z'));
   assert.equal(info.credentialYear, 'OSCARS 2027');
   assert.equal(info.heroSubline, 'FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS');

@@ -28,27 +28,31 @@
       },
       "schedule": {
         "timeZone": "America/Los_Angeles",
-        "verified": false,
-        "verificationNote": "Dates and times come from reports of the Academy's own announcement and the 99th Awards rules. oscars.org refused every request from the build session (403), so no date here was read on the Academy's own site. Check each against oscars.org, then set verified to true.",
+        "verified": true,
+        "verificationNote": "Verified 2026-12-10 against the Academy's own pages only (the key dates calendar, the 99th rules PDF, the voting procedures page and Academy Press Office releases), checked by the owner because oscars.org refused the build session. The Academy says its dates are subject to change. Not yet published: the times of the shortlist and nominations announcements, stored without a time, never a guessed one.",
         "sources": [
-          { "id": "academy-dates", "label": "Academy and ABC announce show dates for the 99th and 100th Oscars (press.oscars.org; found by search, not readable from the build session)", "url": "https://press.oscars.org/", "kind": "secondary" },
-          { "id": "academy-rules", "label": "99th Academy Awards rules (oscars.org PDF, May 2026)", "url": "https://www.oscars.org/sites/oscars/files/2026-05/99th_oscars_complete_rules.pdf", "kind": "secondary" },
-          { "id": "wikipedia", "label": "99th Academy Awards (Wikipedia)", "url": "https://en.wikipedia.org/wiki/99th_Academy_Awards", "kind": "secondary" }
+          { "id": "academy-key-dates", "label": "99th Oscars and Academy key dates (oscars.org)", "url": "https://www.oscars.org/99th-oscars-and-academy-key-dates", "kind": "official" },
+          { "id": "academy-rules", "label": "99th Academy Awards rules (oscars.org PDF, May 2026)", "url": "https://www.oscars.org/sites/oscars/files/2026-05/99th_oscars_complete_rules.pdf", "kind": "official" },
+          { "id": "academy-bp-deadline", "label": "99th Oscars submission forms due Thursday, November 12 (Academy Press Office)", "url": "https://press.oscars.org/news/99th-oscarsr-submission-forms-due-thursday-november-12", "kind": "official" },
+          { "id": "academy-show-dates", "label": "Academy and ABC announce show dates for the 99th and 100th Oscars (Academy Press Office)", "url": "https://press.oscars.org/news/academy-and-abc-announce-show-dates-99th-and-100th-oscarsr", "kind": "official" },
+          { "id": "academy-voting", "label": "Oscars voting procedures (oscars.org)", "url": "https://www.oscars.org/oscars/voting", "kind": "official" },
+          { "id": "academy-rules-approved", "label": "Awards rules and campaign regulations approved for the 99th Oscars (Academy Press Office)", "url": "https://press.oscars.org/news/awards-rules-and-campaign-promotional-regulations-approved-99th-oscarsr", "kind": "official" },
+          { "id": "academy-stunt-design", "label": "Academy establishes Stunt Design award for the 100th Oscars (Academy Press Office)", "url": "https://press.oscars.org/news/academy-establishes-stunt-design-award-100th-oscarsr", "kind": "official" }
         ],
         "milestones": [
-          { "key": "eligibility", "kind": "period", "label": "2026 eligibility year", "doneLabel": "Eligibility year closed", "start": "2026-01-01", "end": "2026-12-31", "sources": ["academy-rules"] },
-          { "key": "bp-entry-first-half", "kind": "deadline", "label": "Best Picture entry deadline (January to June releases)", "doneLabel": "Best Picture entries closed (January to June releases)", "start": "2026-09-17", "sources": ["academy-rules"] },
-          { "key": "bp-entry-second-half", "kind": "deadline", "label": "Best Picture entry deadline (July to December releases)", "doneLabel": "Best Picture entries closed", "start": "2026-11-12", "sources": ["academy-rules"] },
-          { "key": "preliminary-voting", "kind": "voting", "label": "Preliminary voting", "doneLabel": "Preliminary voting closed", "start": "2026-12-07", "startTime": "09:00", "end": "2026-12-11", "endTime": "17:00", "sources": ["academy-dates", "wikipedia"] },
-          { "key": "shortlists", "kind": "announcement", "label": "Shortlists", "doneLabel": "Shortlists announced", "start": "2026-12-15", "sources": ["academy-dates", "wikipedia"] },
-          { "key": "nominations-voting", "kind": "voting", "label": "Nominations voting", "doneLabel": "Nominations voting closed", "start": "2027-01-11", "end": "2027-01-15", "note": "Opening and closing times not yet confirmed.", "sources": ["academy-dates", "wikipedia"] },
-          { "key": "nominations", "kind": "announcement", "label": "Nominations", "doneLabel": "Nominations announced", "start": "2027-01-21", "sources": ["academy-dates", "wikipedia"] },
-          { "key": "final-voting", "kind": "voting", "label": "Final voting", "doneLabel": "Final voting closed", "start": "2027-02-25", "startTime": "09:00", "end": "2027-03-04", "endTime": "17:00", "sources": ["academy-dates", "wikipedia"] },
-          { "key": "ceremony", "kind": "ceremony", "label": "99th Academy Awards", "doneLabel": "Winners announced", "start": "2027-03-14", "note": "Dolby Theatre, Hollywood, on ABC. A 4 p.m. PT start is reported but not confirmed here.", "sources": ["academy-dates", "wikipedia"] }
+          { "key": "eligibility", "kind": "period", "label": "2026 eligibility year", "doneLabel": "Eligibility year closed", "start": "2026-01-01", "end": "2026-12-31", "sources": ["academy-rules", "academy-rules-approved"] },
+          { "key": "bp-entry-first-half", "kind": "deadline", "label": "Best Picture entry deadline (January to June releases)", "doneLabel": "Best Picture entries closed (January to June releases)", "start": "2026-09-17", "endTime": "17:00", "sources": ["academy-rules"] },
+          { "key": "bp-entry-second-half", "kind": "deadline", "label": "Best Picture entry deadline (July to December releases)", "doneLabel": "Best Picture entries closed", "start": "2026-11-12", "endTime": "17:00", "sources": ["academy-rules", "academy-bp-deadline"] },
+          { "key": "preliminary-voting", "kind": "voting", "label": "Preliminary voting", "doneLabel": "Preliminary voting closed", "start": "2026-12-07", "startTime": "09:00", "end": "2026-12-11", "endTime": "17:00", "sources": ["academy-key-dates"] },
+          { "key": "shortlists", "kind": "announcement", "label": "Shortlists", "doneLabel": "Shortlists announced", "start": "2026-12-15", "note": "Announcement time not yet published by the Academy.", "sources": ["academy-key-dates"] },
+          { "key": "nominations-voting", "kind": "voting", "label": "Nominations voting", "doneLabel": "Nominations voting closed", "start": "2027-01-11", "startTime": "09:00", "end": "2027-01-15", "endTime": "17:00", "sources": ["academy-key-dates"] },
+          { "key": "nominations", "kind": "announcement", "label": "Nominations", "doneLabel": "Nominations announced", "start": "2027-01-21", "note": "Announcement time not yet published by the Academy.", "sources": ["academy-key-dates"] },
+          { "key": "final-voting", "kind": "voting", "label": "Final voting", "doneLabel": "Final voting closed", "start": "2027-02-25", "startTime": "09:00", "end": "2027-03-04", "endTime": "17:00", "sources": ["academy-key-dates"] },
+          { "key": "ceremony", "kind": "ceremony", "label": "99th Academy Awards", "doneLabel": "Winners announced", "start": "2027-03-14", "startTime": "16:00", "note": "Broadcast 4:00 PM PT / 7:00 PM ET on ABC, per the Academy and ABC announcement. Daylight saving time starts that morning, so the zone is America/Los_Angeles, never a fixed offset.", "sources": ["academy-show-dates", "academy-key-dates"] }
         ]
       },
-      "categoriesVerified": false,
-      "categoriesNote": "The 24 categories of the 98th Academy Awards (Casting was new there). Confirm against the 99th rules before relying on it; Stunt Design is reported to start at the 100th.",
+      "categoriesVerified": true,
+      "categoriesNote": "Verified 2026-12-10 against Rule One of the 99th rules and the Academy's voting procedures: 24 competitive categories, 12 of them in preliminary shortlist voting. Casting continues (up to three statuettes from the 99th). Stunt Design starts at the 100th (2027 releases). Original Musical exists in the rules only as a category the Board can activate; no activation found.",
       "categories": [
         { "id": "picture", "officialName": "Best Picture", "label": "Best Picture", "group": "major" },
         { "id": "directing", "officialName": "Directing", "label": "Director", "group": "major", "personFirst": true },
