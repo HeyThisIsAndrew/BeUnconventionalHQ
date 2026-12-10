@@ -23,6 +23,7 @@ one and the item says so.
 | 12 | **First issue's publish day** | The draft day names the week unless set. | Before the Week 01 run: `node scripts/trigger-kit-draft.mjs --publish-date 2027-01-04` (or the real day). |
 | 13 | **Sent-issue archive** | Empty. Kit's broadcast list could not be read from the build session (the Kit MCP needs a paid plan). | Confirm in Kit that nothing has been sent, then add each sent issue to `src/data/dispatch-archive.json` after it goes out. |
 | 14 | **Share image** (`/assets/fyc/fyc-og-1200x630.jpg`) | The approved studio-wall art, cropped to 1200x630; the hub had been sharing the site's generic image. | Whether a card of studio logos alone reads as an affiliation when shared without the page. If so, use a card with the FYC/26 mark. |
+| 15 | **Film Collection descriptions** (FYC-062) | Each film's line is the newest article's own standfirst, unedited. Under the 25-word target: **Hexed** (13 words), **Resident Evil** (21), **Dune: Part Three** (23), **The Last House** (22). **Dune: Part Three**'s comes from a news piece about theater collectibles, so it describes a promotion rather than the film. Coyote vs. Acme (25) is in range. | A one-to-two sentence synopsis per film, in your words, as `summary` on the film's awards entry; it then leads the Film Collection. Nothing was written for you. |
 
 ## 2. Press readiness, from a publicist's view
 

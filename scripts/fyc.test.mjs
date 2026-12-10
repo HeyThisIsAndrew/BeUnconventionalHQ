@@ -18,6 +18,7 @@ import {
   companyFor, collectSeasonCoverage, resolveMockCoverage, countByCompany,
   groupByCompany, companiesWithCoverage, fycRedirectTarget, isMockEnabled,
   fycMeta, fycStudioMark, fycPreviewText, FYC_PREVIEW_CAPS,
+  fycFilmSummary, clipWords, fycDisplayLabel,
 } from '../src/lib/fyc.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -408,7 +409,7 @@ test('fyc magazine hub renders its editorial components on dark HQ palette with 
   assert.ok(/heroSubline/.test(pageSrc), 'Hero subline (FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS) comes from seasonInfo()');
   assert.ok(/info\.eyebrow/.test(pageSrc) && !/2026 Awards Season/.test(pageSrc), 'FYC-038: the eyebrow is the season\'s own ("The Road to the Oscars")');
   assert.ok(/fyc-hero-event-btn/.test(pageSrc) && /fyc-hero-yt-btn/.test(pageSrc), 'Hero must keep Event Page and Watch on YouTube CTAs');
-  assert.ok(!/fyc-outlet__zero/.test(pageSrc) && /count > 0 &&/.test(pageSrc) && /fyc-outlet__count/.test(pageSrc), 'Brands row must hide all zero counts and show count only when coverage exists');
+  assert.ok(!/fyc-outlet__(zero|count)/.test(pageSrc), 'FYC-060: studio tiles carry no counts');
   assert.ok(!/data-fyc-chip="all"/.test(pageSrc), 'ALL filter button must be removed');
   assert.ok(!/FILTER BY STUDIO/i.test(pageSrc), 'Filter header label must be removed');
   assert.ok(!/fyc-filter-bar__showing/i.test(pageSrc), 'SHOWING readout must be removed');
@@ -533,4 +534,53 @@ test('FYC artwork: one studio wall across the hub hero, homepage slide and /feat
     assert.ok(!/limited-time hub/i.test(src), `${name} must not say "Limited-time hub"`);
     assert.ok(!/hexed-how-walt-disney-animation-studios/.test(src), `${name} must not use Hexed art for the FYC placement`);
   }
+});
+
+test('FYC-062: a film\'s line is the owner\'s synopsis, else an article standfirst, else a video\'s; never made from counts', () => {
+  const words = (n, end = '') => Array.from({ length: n }, (_, i) => `w${i}`).join(' ') + end;
+  const art = { kind: 'article', ymd: '2026-11-01', title: 'A', deck: 'An article standfirst that runs long enough to describe the film.' };
+  const vid = { kind: 'video', ymd: '2026-12-01', title: 'V', deck: 'A newer video standfirst that also runs long enough to count here.' };
+  assert.deepEqual(fycFilmSummary({ filmTitle: 'F', items: [art, vid] }, 'The owner wrote this.'), { text: 'The owner wrote this.', source: 'synopsis' });
+  assert.equal(fycFilmSummary({ filmTitle: 'F', items: [vid, art] }).source, 'article', 'an article standfirst beats a newer video');
+  assert.equal(fycFilmSummary({ filmTitle: 'F', items: [vid] }).source, 'video');
+  const thin = { kind: 'article', ymd: '2026-11-01', title: 'Hexed Review', deck: 'Hexed Review' };
+  assert.deepEqual(fycFilmSummary({ filmTitle: 'Hexed', items: [thin] }), { text: '', source: '' }, 'a title is not a description: omit and flag');
+  // 25 to 45 words: a sentence end inside the window wins, else an ellipsis.
+  assert.equal(clipWords(words(40)), words(40));
+  const sentence = `${words(29)}. ${words(30)}`;
+  assert.equal(clipWords(sentence).split(' ').length, 29);
+  assert.ok(clipWords(sentence).endsWith('.'));
+  assert.ok(clipWords(words(80)).endsWith('…'));
+  assert.equal(clipWords(words(80)).split(' ').length, 45);
+
+  const src = readFileSync(join(ROOT, 'src/components/fyc/FycFilmCollection.astro'), 'utf8');
+  assert.ok(!/coverage spanning|written critique|video presentation/i.test(src), 'no generated "HQ coverage spanning..." line');
+  assert.ok(!/'pieces?'|\bpieces?'\s*\)/.test(src) && !/d\.items\.length\}\s*\$\{/.test(src), 'FYC-061: no piece counts in the film meta');
+});
+
+test('FYC-064: display labels sentence-case a stored label and keep acronyms whole', () => {
+  assert.equal(fycDisplayLabel('Q&A'), 'Q&A');
+  assert.equal(fycDisplayLabel('VIDEO REVIEW'), 'Video review');
+  assert.equal(fycDisplayLabel('FYC SCREENING'), 'FYC screening');
+  assert.equal(fycDisplayLabel('SAG-AFTRA PANEL'), 'SAG-AFTRA panel');
+  assert.equal(fycDisplayLabel('hq vfx dga wga'), 'HQ VFX DGA WGA');
+  const archive = readFileSync(join(ROOT, 'src/components/fyc/FycSeasonArchive.astro'), 'utf8');
+  assert.ok(!/charAt\(0\)/.test(archive), 'the archive filter labels go through fycDisplayLabel');
+  assert.ok(!/Independent \(\{independentCount\}\)/.test(archive), 'FYC-060: no count on the Other / Independent tile');
+});
+
+test('FYC-059/065/066: the category selector is the studio strip, press is one button, the band is centred', () => {
+  const desk = readFileSync(join(ROOT, 'src/components/fyc/FycAwardsDesk.astro'), 'utf8');
+  const page = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
+  const strip = readFileSync(join(ROOT, 'src/styles/modules/fyc-strip.css'), 'utf8');
+  assert.ok(/class="fyc-strip fyc-strip--tabs"/.test(desk) && /class="fyc-outlet"/.test(desk), 'category tiles use the shared strip and tile');
+  assert.ok(!/progress/i.test(desk.slice(desk.indexOf('fyc-strip--tabs'), desk.indexOf('fyc-strip--tabs') + 1500)), 'no progress bar in the selector');
+  assert.ok(/aria-selected='true'\]/.test(strip), 'the red underline marks the selected category');
+  assert.ok(!/\.fyc-strip-outer\s*\{/.test(page), 'the strip styles live once, in fyc-strip.css');
+  assert.ok(/bestPrefix/.test(page), 'Major Categories tiles read "Best ..."');
+  const press = readFileSync(join(ROOT, 'src/components/fyc/FycPressDesk.astro'), 'utf8');
+  assert.ok(/<Button href="\/collaborations\/press-kit"[^>]*>View Press Kit<\/Button>/.test(press), 'one shared button to the press kit');
+  assert.ok(existsSync(join(ROOT, 'src/pages/collaborations/press-kit.astro')), 'the press kit route exists');
+  assert.ok(!/href="\/media-kit"|href="\/ethics"/.test(press), 'the three separate links are gone from the band');
+  assert.ok(/\.fyc-bridge \{[^}]*align-items: center;[^}]*text-align: center;/s.test(page), 'the bottom band is centred');
 });

@@ -4,11 +4,17 @@
  * publicists and studios. It reuses the site's existing contact architecture
  * and nothing else: the one real press inbox (press@beunconventionalhq.com,
  * the same address /ethics, /collaborations, /events and the article rail
- * use), its `press-desk-link` treatment, and links to pages that already
- * exist (the media kit, collaborations, the ethics policy). It claims no
+ * use), its `press-desk-link` treatment, and ONE button to the press kit
+ * (FYC-065: it replaced three links to the media kit, collaborations and the
+ * ethics policy, which all still exist). The button is the site's shared
+ * <Button /> (`.cta-button-primary`), pointed where /collaborations' own
+ * "View Press Kit" points: /collaborations/press-kit, the standalone one-sheet,
+ * in a new tab as it opens there. It claims no
  * credential, partnership, invitation, audience figure or access: the copy is
  * the owner's sentence and the links are to the site's own pages.
  */
+import Button from '../Button.astro';
+
 interface Props {
   /** Subject line for the email, e.g. "FYC: Awards Season". */
   subject?: string;
@@ -27,11 +33,7 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
     </div>
     <div class="fyc-press__actions">
       <a class="press-desk-link fyc-press__mail" href={mailto}>{INBOX}</a>
-      <ul class="fyc-press__links" aria-label="About BE Unconventional HQ">
-        <li><a href="/media-kit">Media kit</a></li>
-        <li><a href="/collaborations">Collaborations</a></li>
-        <li><a href="/ethics">Editorial standards</a></li>
-      </ul>
+      <Button href="/collaborations/press-kit" class="fyc-press__kit" target="_blank" rel="noopener">View Press Kit</Button>
     </div>
   </div>
 </section>
@@ -96,31 +98,11 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
     color: var(--color-accent-text, #ef4444);
     background-size: 100% 2px;
   }
-  .fyc-press__links {
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
-    margin: 0;
-    padding: 0;
-  }
-  .fyc-press__links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 32px;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.7);
-    text-decoration: none;
-  }
-  .fyc-press__links a:hover,
-  .fyc-press__links a:focus-visible {
-    color: #ffffff;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  /* The shared button, sized to the band: its 3rem side padding is the
+     site's hero size, too wide beside one line of copy. */
+  .fyc-press__actions :global(.fyc-press__kit) {
+    padding: 0.85rem 1.75rem;
+    min-height: 44px;
   }
   @media (max-width: 767px) {
     .fyc-press__inner {

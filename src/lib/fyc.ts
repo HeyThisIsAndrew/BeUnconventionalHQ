@@ -1025,3 +1025,78 @@ export function fycPreviewText(
     .trim();
   return clipPreview([source], max);
 }
+
+/**
+ * The line under a film in the Film Collection (FYC-062). It replaced a
+ * sentence the page MADE from counts ("HQ coverage spanning one written
+ * critique and one video presentation"), which read as machine output.
+ * Nothing here is written by the site. Source priority:
+ *   1. `synopsis`: the owner's own `summary` on a visible awards entry for
+ *      the film (awards.ts: "the owner's own words; never generated");
+ *   2. the newest ARTICLE's standfirst (`deck`, its Substack subtitle or
+ *      excerpt), since that is copy an editor wrote to sell the piece;
+ *   3. the newest VIDEO's standfirst (its curated deck, else the cleaned
+ *      first line of its description).
+ * A standfirst under 8 words, or one that only repeats a title, is not a
+ * description and is skipped. The result is cut to at most 45 words, at a
+ * sentence end when one falls between 25 and 45 words, else at a word with
+ * an ellipsis; the stored text is never modified. When nothing qualifies the
+ * film shows NO line and `source` is '' so the build can flag it for the
+ * editor (scripts/fyc-editorial-review.md).
+ */
+export const FYC_FILM_SUMMARY_WORDS = { min: 25, max: 45 } as const;
+
+export function clipWords(text: string, max: number = FYC_FILM_SUMMARY_WORDS.max, min: number = FYC_FILM_SUMMARY_WORDS.min): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  const words = clean.split(' ').filter(Boolean);
+  if (words.length <= max) return clean;
+  const head = words.slice(0, max);
+  for (let n = max; n >= min; n--) {
+    if (/[.!?]["'’”)]?$/.test(head[n - 1] ?? '')) return head.slice(0, n).join(' ');
+  }
+  return `${head.join(' ').replace(/[\s,;:.!?\-–]+$/, '')}…`;
+}
+
+export function fycFilmSummary(
+  d: Pick<FycFilmDossier, 'items' | 'filmTitle'>,
+  synopsis = '',
+): { text: string; source: 'synopsis' | 'article' | 'video' | '' } {
+  if (synopsis.trim()) return { text: clipWords(synopsis), source: 'synopsis' };
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const usable = (item: FycItem): string => {
+    const deck = (item.deck || '').replace(/^[\s•·*\-–]+/, '').replace(/\s+/g, ' ').trim();
+    if (deck.split(' ').length < 8) return '';
+    if (norm(deck) === norm(item.title) || norm(deck) === norm(d.filmTitle)) return '';
+    return deck;
+  };
+  const newest = [...d.items].sort((a, b) => (b.ymd || '').localeCompare(a.ymd || ''));
+  for (const kind of ['article', 'video'] as const) {
+    for (const item of newest) {
+      if (item.kind !== kind) continue;
+      const text = usable(item);
+      if (text) return { text: clipWords(text), source: kind };
+    }
+  }
+  return { text: '', source: '' };
+}
+
+/**
+ * Sentence case for a stored UPPERCASE label ("VIDEO REVIEW" -> "Video
+ * review") that keeps the industry's acronyms whole (FYC-064). The archive's
+ * Type filter used charAt(0) + toLowerCase(), which printed "Q&a". Display
+ * only: the stored label, which is also the filter's value, is untouched.
+ */
+export const FYC_ACRONYMS = ['Q&A', 'FYC', 'HQ', 'VFX', 'DGA', 'WGA', 'PGA', 'SAG-AFTRA', 'SAG', 'BAFTA', 'AMPAS', 'TV', 'AMA'] as const;
+const ACRONYM_SET = new Set<string>(FYC_ACRONYMS);
+
+export function fycDisplayLabel(label: string): string {
+  const words = label.trim().split(/\s+/).filter(Boolean);
+  return words
+    .map((w, i) => {
+      const up = w.toUpperCase();
+      if (ACRONYM_SET.has(up)) return up;
+      const lower = w.toLowerCase();
+      return i === 0 ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower;
+    })
+    .join(' ');
+}

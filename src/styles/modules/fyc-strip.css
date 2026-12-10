@@ -1,0 +1,183 @@
+/*
+ * The FYC tile strip: ONE horizontal carousel, two uses (FYC-059).
+ *   - The studio carousel under the /fyc hero (`.fyc-outlet` buttons with
+ *     aria-pressed, a logo or wordmark each).
+ *   - The Major Categories / Category Spotlights selector in
+ *     FycAwardsDesk.astro (`.fyc-outlet` tabs with aria-selected, a text
+ *     label each, `.fyc-strip--tabs`).
+ * Same tiles, borders, background, scroll-snap, edge fades and states. The
+ * red bottom rule is the SELECTED indicator, never a progress bar: neither
+ * strip auto-advances, and nothing here animates on a timer. Tiles carry no
+ * counts (FYC-060). Below 1200px the strip scrolls; from 1200px it is a grid
+ * at the page width with one equal column per tile.
+ * It was scoped CSS in src/pages/fyc/[season].astro until the category
+ * selector needed it; moved here unchanged apart from the shared selected
+ * state and the column count.
+ */
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.fyc-strip-outer {
+  width: 100%;
+  border-top: 1px solid #262626;
+  border-bottom: 1px solid #262626;
+  background: #0a0a0a;
+}
+.fyc-strip {
+  display: flex;
+  padding-inline: 1rem 1.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 3.5rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  --fade-size: 3.5rem;
+  --fade-dir: right;
+  --fade-start-pos: 0;
+  --fade-end-pos: 100%;
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
+  animation: fyc-reveal-fade-start linear both, fyc-hide-fade-end linear both;
+  animation-timeline: scroll(self inline);
+  animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  transition: --fade-start 0.2s, --fade-end 0.2s;
+}
+.fyc-strip::-webkit-scrollbar { display: none; }
+.fyc-strip.more-start { --fade-start: var(--fade-size); }
+.fyc-strip.more-end { --fade-end: var(--fade-size); }
+@keyframes fyc-reveal-fade-start { to { --fade-start: var(--fade-size); } }
+@keyframes fyc-hide-fade-end { from { --fade-end: var(--fade-size); } }
+
+.fyc-outlet {
+  position: relative;
+  appearance: none;
+  flex: 0 0 auto;
+  min-width: 112px;
+  min-height: 60px;
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: start;
+  background: #0a0a0a;
+  border: 0;
+  border-right: 1px solid #262626;
+  border-radius: 0;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.fyc-outlet:first-child { border-left: 1px solid #262626; }
+.fyc-outlet__visual {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  opacity: 0.45;
+  transition: opacity 0.2s ease;
+}
+.fyc-outlet[data-fyc-count='0'] .fyc-outlet__visual { opacity: 0.25; }
+.fyc-outlet__logo {
+  display: block;
+  height: 20px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.fyc-outlet[data-fyc-chip='sony'] .fyc-outlet__logo { height: 34px; }
+.fyc-outlet__wordmark {
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.15;
+}
+.fyc-outlet__clear {
+  display: none;
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-accent-text, #ef4444);
+}
+.fyc-outlet[aria-pressed='true'],
+.fyc-outlet[aria-selected='true'] {
+  background: #181818;
+  box-shadow: inset 0 -3px 0 var(--color-accent, #cc0000), inset 0 1px 0 rgba(204, 0, 0, 0.55);
+}
+.fyc-outlet[aria-pressed='true'] .fyc-outlet__clear { display: inline; }
+.fyc-outlet[aria-pressed='true'] .fyc-outlet__visual,
+.fyc-outlet[aria-selected='true'] .fyc-outlet__visual { opacity: 1; }
+.fyc-outlet:focus-visible {
+  outline: 2px solid var(--color-accent, #cc0000);
+  outline-offset: -2px;
+  z-index: 2;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fyc-outlet:hover { box-shadow: inset 0 2px 0 var(--color-accent, #cc0000); }
+  .fyc-outlet[aria-pressed='true']:hover,
+  .fyc-outlet[aria-selected='true']:hover { box-shadow: inset 0 -3px 0 var(--color-accent, #cc0000), inset 0 1px 0 rgba(204, 0, 0, 0.55); }
+  .fyc-outlet:hover .fyc-outlet__visual { opacity: 1; }
+}
+@media (min-width: 1200px) {
+  .fyc-strip {
+    max-width: var(--page-max);
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3vw, 2.5rem);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    overflow-x: visible;
+    mask: none;
+    animation: none;
+  }
+  .fyc-outlet {
+    min-width: 0;
+    min-height: 68px;
+    padding: 0.85rem 0.65rem;
+  }
+  .fyc-outlet__logo { height: 24px; }
+  .fyc-outlet[data-fyc-chip='sony'] .fyc-outlet__logo { height: 44px; }
+}
+
+/* A text tile (the category selector) reads at the wordmark's style. The
+   studio tiles are logos; at their 0.45 resting opacity TEXT measures 4.48:1
+   on #0a0a0a, just under WCAG AA, so a text tile rests at 0.55 (5.3:1). */
+.fyc-strip--tabs .fyc-outlet__wordmark {
+  white-space: nowrap;
+}
+.fyc-strip--tabs .fyc-outlet__visual {
+  opacity: 0.55;
+}
+.fyc-strip--tabs .fyc-outlet {
+  text-decoration: none;
+}
+@media (min-width: 1200px) {
+  .fyc-strip--tabs .fyc-outlet__wordmark {
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fyc-outlet,
+  .fyc-outlet__visual,
+  .fyc-strip {
+    animation: none;
+    transition: none;
+  }
+}

@@ -37,6 +37,8 @@ interface Props {
   /** One line under an empty category, from the schedule. */
   emptyNote?: string;
   surface?: 'surface' | 'black' | 'obsidian';
+  /** Prefix the tile labels with "Best" (the Major Categories). */
+  bestPrefix?: boolean;
 }
 
 const {
@@ -48,6 +50,7 @@ const {
   pictureHref,
   emptyNote = '',
   surface = 'surface',
+  bestPrefix = false,
 } = Astro.props;
 const READER_SIZES = '(max-width: 899px) 100vw, 820px';
 const THUMB_SIZES = '112px';
@@ -61,7 +64,10 @@ const entries = groups.flatMap((g) =>
     const mark = lead ? fycStudioMark(lead) : null;
     const status = e.statusLabel + (e.proposed ? ' (Proposed)' : '');
     const studio = lead ? lead.brandName || lead.company?.label || lead.outletLabel : '';
-    const parts = [...(mark || !studio ? [] : [studio]), status, g.category.label].map((p) => p.toUpperCase());
+    /* FYC-067: the category is already on screen as the selected tile (or
+       the Race's own heading), so it is not repeated in the meta row. */
+    const showCat = !showTabs && sectionKey !== 'awards-picture';
+    const parts = [...(mark || !studio ? [] : [studio]), status, ...(showCat ? [g.category.label] : [])].map((p) => p.toUpperCase());
     const person = g.category.personFirst ? e.person || '' : '';
     return {
       cat: g.category.id,
@@ -90,9 +96,12 @@ const entries = groups.flatMap((g) =>
   }),
 ).map((e, index) => ({ ...e, index }));
 
+/* FYC-059: the Major Categories tiles read "Best Director", "Best Actor"...
+   The prefix is display only; the stored label stays as it is. */
+const tileLabel = (label: string) => (bestPrefix && !/^best\b/i.test(label) ? `Best ${label}` : label);
 const tabs = groups.map((g) => ({
   id: g.category.id,
-  label: g.category.label,
+  label: tileLabel(g.category.label),
   officialName: g.category.officialName,
   count: g.entries.length,
   jump: g.category.id === 'picture' && pictureHref ? pictureHref : '',
@@ -104,7 +113,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
 ---
 {tabs.length > 0 && (
   <section
-    class:list={['fyc-ed-section', `fyc-ed-section--${surface}`, 'fyc-awards-section', { 'is-compact': entries.length === 0, 'is-single': entries.length === 1 }]}
+    class:list={['fyc-ed-section', `fyc-ed-section--${surface}`, 'fyc-awards-section', { 'has-strip': showTabs, 'is-compact': entries.length === 0, 'is-single': entries.length === 1 }]}
     id={sectionId}
     data-fyc-section={sectionKey}
     data-fyc-awards
@@ -115,29 +124,37 @@ const firstTab = tabs.find((t) => t.id === firstCat);
         <h2 class="fyc-ed-folio__title" id={`fyc-folio-${uid}`}>{heading}</h2>
       </div>
 
-      {showTabs && (
-        <div class="fyc-awards-tabs" role="tablist" aria-label={`${heading}: categories`}>
+    </div>
+
+    {showTabs && (
+      <div class="fyc-strip-outer fyc-awards-strip">
+        <div class="fyc-strip fyc-strip--tabs" data-award-strip role="tablist" aria-label={`${heading}: categories`}>
           {tabs.map((t) =>
             t.jump ? (
-              <a class="fyc-awards-tab" href={t.jump} title={t.officialName}>{t.label}<span aria-hidden="true"> ↓</span></a>
+              <a class="fyc-outlet" href={t.jump} title={t.officialName}>
+                <span class="fyc-outlet__visual"><span class="fyc-outlet__wordmark">{t.label}<span aria-hidden="true"> ↓</span></span></span>
+              </a>
             ) : (
               <button
                 type="button"
-                class:list={['fyc-awards-tab', { 'is-active': t.id === firstCat, 'is-empty': t.count === 0 }]}
+                class="fyc-outlet"
                 role="tab"
                 aria-selected={t.id === firstCat ? 'true' : 'false'}
                 aria-controls={`fyc-awards-body-${uid}`}
+                tabindex={t.id === firstCat ? 0 : -1}
                 title={t.officialName}
                 data-award-tab={t.id}
                 data-award-label={t.label}
               >
-                {t.label}
+                <span class="fyc-outlet__visual"><span class="fyc-outlet__wordmark">{t.label}</span></span>
               </button>
             ),
           )}
         </div>
-      )}
+      </div>
+    )}
 
+    <div class="container-page fyc-ed-wrap">
       <div id={`fyc-awards-body-${uid}`} role={showTabs ? 'tabpanel' : undefined}>
         <p class="fyc-awards-empty" data-awards-empty hidden={Boolean(first)}>
           {firstTab ? emptyLine(firstTab.label) : ''}
@@ -291,7 +308,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     const previewEl = q<HTMLElement>('[data-awards-preview]');
     const coverageEl = q<HTMLElement>('[data-awards-coverage]');
 
-    let cat = tabs.find((t) => t.classList.contains('is-active'))?.dataset.awardTab ?? entries[0]?.cat ?? '';
+    let cat = tabs.find((t) => t.getAttribute('aria-selected') === 'true')?.dataset.awardTab ?? entries[0]?.cat ?? '';
     let company: string | null = null;
     let current = Math.max(0, picks.findIndex((p) => p.classList.contains('is-active')));
     let rotator: FycRotator | null = null;
@@ -342,14 +359,39 @@ const firstTab = tabs.find((t) => t.id === firstCat);
       rotator?.refresh();
     };
 
+    const strip = q<HTMLElement>('[data-award-strip]');
+    /* Bring a tile into the strip's view without moving the page: the strip
+       scrolls sideways below 1200px, and scrollIntoView would scroll the
+       window too. */
+    const reveal = (t: HTMLElement) => {
+      if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+      const s = strip.getBoundingClientRect();
+      const r = t.getBoundingClientRect();
+      if (r.left < s.left + 16) strip.scrollBy({ left: r.left - s.left - 16, behavior: 'smooth' });
+      else if (r.right > s.right - 16) strip.scrollBy({ left: r.right - s.right + 16, behavior: 'smooth' });
+    };
+
     for (const t of tabs) {
+      t.addEventListener('keydown', (ev) => {
+        const i = tabs.indexOf(t);
+        const to = ev.key === 'ArrowRight' ? tabs[(i + 1) % tabs.length]
+          : ev.key === 'ArrowLeft' ? tabs[(i - 1 + tabs.length) % tabs.length]
+          : ev.key === 'Home' ? tabs[0]
+          : ev.key === 'End' ? tabs[tabs.length - 1]
+          : null;
+        if (!to) return;
+        ev.preventDefault();
+        to.focus();
+        to.click();
+      });
       t.addEventListener('click', () => {
         cat = t.dataset.awardTab ?? '';
         for (const o of tabs) {
           const on = o === t;
-          o.classList.toggle('is-active', on);
           o.setAttribute('aria-selected', String(on));
+          o.tabIndex = on ? 0 : -1;
         }
+        reveal(t);
         relist();
         const vis = visible();
         if (vis.length) {
@@ -402,43 +444,20 @@ const firstTab = tabs.find((t) => t.id === firstCat);
 </script>
 
 <style>
-  .fyc-awards-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: 0 0 clamp(0.9rem, 1.6vw, 1.25rem);
+  /* The category selector is the studio carousel's strip
+     (src/styles/modules/fyc-strip.css). It runs full width under the
+     section heading, as the studio strip runs under the hero. */
+  .fyc-awards-section.has-strip .fyc-ed-folio {
+    margin-bottom: 0;
+    border-bottom: 0;
   }
-  .fyc-awards-tab {
-    appearance: none;
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 0.4rem 0.8rem;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 0;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.78);
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    text-decoration: none;
-    cursor: pointer;
-    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  .fyc-awards-strip {
+    margin-bottom: clamp(1rem, 1.8vw, 1.5rem);
   }
-  .fyc-awards-tab:hover,
-  .fyc-awards-tab:focus-visible {
-    border-color: rgba(255, 255, 255, 0.4);
-    color: #ffffff;
-  }
-  .fyc-awards-tab.is-active {
-    border-color: var(--color-accent, #cc0000);
-    background: rgba(204, 0, 0, 0.16);
-    color: #ffffff;
-  }
-  .fyc-awards-tab.is-empty:not(.is-active) {
-    color: rgba(255, 255, 255, 0.55);
+  /* The strip's own bottom rule already closes the row above the line. */
+  .fyc-awards-section.has-strip .fyc-awards-empty {
+    border-top: 0;
+    padding-top: 0;
   }
   .fyc-awards-empty {
     margin: 0;
@@ -631,18 +650,6 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     }
     .fyc-awards-coverage__type {
       min-width: 6rem;
-    }
-  }
-  @media (max-width: 479px) {
-    .fyc-awards-tabs {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      scrollbar-width: none;
-      margin-inline: -16px;
-      padding-inline: 16px;
-    }
-    .fyc-awards-tab {
-      flex: none;
     }
   }
 </style>

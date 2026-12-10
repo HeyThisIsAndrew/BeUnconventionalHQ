@@ -22,7 +22,7 @@
  * HARD RULE 3: nothing from the section down to the flagship stage clips.
  */
 import type { FycFilmDossier, FycItem } from '../../lib/fyc.ts';
-import { fycStudioMark } from '../../lib/fyc.ts';
+import { fycStudioMark, fycFilmSummary } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import { formatShortYmd } from '../../lib/fyc.ts';
 import { SOCIAL_ICONS } from '../../data/icons.js';
@@ -31,9 +31,11 @@ import FycRotatorControls from './FycRotatorControls.astro';
 
 interface Props {
   dossiers: FycFilmDossier[];
+  /** filmKey -> the owner's own synopsis (a visible awards entry's `summary`). */
+  synopses?: Record<string, string>;
 }
 
-const { dossiers } = Astro.props;
+const { dossiers, synopses = {} } = Astro.props;
 const FLAGSHIP_SIZES = '(max-width: 959px) 100vw, 620px';
 const CELL_SIZES = '(max-width: 959px) 100vw, 220px';
 
@@ -46,15 +48,6 @@ const entryRight = (item: FycItem): string => {
   return ['READ', shortDate].filter(Boolean).join(' | ') + ' →';
 };
 
-const describe = (d: FycFilmDossier): string => {
-  const articleCount = d.items.filter((i) => i.kind === 'article').length;
-  const videoCount = d.items.filter((i) => i.kind === 'video').length;
-  const parts: string[] = [];
-  if (articleCount > 0) parts.push(`${articleCount} written ${articleCount === 1 ? 'critique' : 'critiques'}`);
-  if (videoCount > 0) parts.push(`${videoCount} ${videoCount === 1 ? 'video presentation' : 'video presentations'}`);
-  return `HQ coverage spanning ${parts.join(' and ')}.`;
-};
-
 const films = dossiers.map((d, idx) => {
   const art = d.image ? getCardImageSources(d.image) : null;
   const lead = d.items[0];
@@ -64,13 +57,14 @@ const films = dossiers.map((d, idx) => {
     index: idx,
     filmTitle: d.filmTitle,
     companyKey: d.companyKey,
+    /* FYC-061: the studio (its logo, else its name) and ONE date, the
+       newest HQ piece's publish date, the same date every HQ card shows.
+       No piece counts, no studio name beside its own logo. */
     meta: {
       mark,
-      parts: [mark ? '' : d.outletLabel, `${d.items.length} ${d.items.length === 1 ? 'piece' : 'pieces'}`, newest]
-        .filter(Boolean)
-        .map((p) => p.toUpperCase()),
+      parts: [mark ? '' : d.outletLabel, newest].filter(Boolean).map((p) => p.toUpperCase()),
     },
-    summary: describe(d),
+    summary: fycFilmSummary(d, synopses[d.filmKey] ?? '').text,
     imgSrc: art?.src || '',
     imgSrcset: art?.srcset || '',
     entries: d.items.map((item) => {
@@ -88,6 +82,8 @@ const films = dossiers.map((d, idx) => {
   };
 });
 const flagship = films[0] ?? null;
+/* No film has copy: render no summary line at all, rather than reserve it. */
+const anySummary = films.some((f) => f.summary);
 const half = Math.ceil((films.length - 1) / 2);
 /* FYC-034: every film can land in a grid cell when another takes the
    flagship, so each cell reserves the rows of the film with the most pieces
@@ -140,7 +136,9 @@ const cellRows = Math.min(4, Math.max(1, ...films.map((f) => f.entries.length)))
         <div class="fyc-dossier-flagship__body fyc-swap" data-collection-body>
           <FycMeta meta={flagship.meta} id="fyc-collection-meta" />
           <h3 class="fyc-dossier-film-title fyc-clamp" data-collection-title>{flagship.filmTitle}</h3>
-          <p class="fyc-dossier-summary" data-collection-summary>{flagship.summary}</p>
+          {anySummary && (
+            <p class="fyc-dossier-summary" data-collection-summary hidden={!flagship.summary || undefined}>{flagship.summary}</p>
+          )}
           <div class="fyc-dossier-entries" data-collection-entries>
             {flagship.entries.map((e, i) => e.isVideo ? (
               <button type="button" class="fyc-dossier-entry" data-collection-play={i}>
@@ -327,7 +325,10 @@ const cellRows = Math.min(4, Math.max(1, ...films.map((f) => f.entries.length)))
         setFycWatchLink(watch, '');
         renderFycMeta(q('#fyc-collection-meta'), f.meta);
         if (titleEl) titleEl.textContent = f.filmTitle;
-        if (summaryEl) summaryEl.textContent = f.summary;
+        if (summaryEl) {
+          summaryEl.textContent = f.summary;
+          summaryEl.hidden = !f.summary;
+        }
         entriesEl?.replaceChildren(...f.entries.map(entryNode));
         if (entriesEl) entriesEl.scrollTop = 0;
       });
@@ -492,12 +493,22 @@ const cellRows = Math.min(4, Math.max(1, ...films.map((f) => f.entries.length)))
     letter-spacing: 0.06em;
     color: #ffffff;
   }
+  /* FYC-062: one short line from the film's own copy, 25 to 45 words
+     (fycFilmSummary), clamped to 4 lines here and 3 stacked. */
   .fyc-dossier-summary {
     margin: 0 0 0.85rem;
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.92rem;
     line-height: 1.58;
     color: var(--color-text-editorial, #d8d5ce);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+  .fyc-dossier-summary[hidden] {
+    display: none;
   }
   .fyc-dossier-entries {
     display: flex;
@@ -700,6 +711,12 @@ const cellRows = Math.min(4, Math.max(1, ...films.map((f) => f.entries.length)))
       line-clamp: 3;
       overflow: hidden;
       min-height: calc(3em * 1.58);
+    }
+    /* A film with no copy keeps the reserved lines blank, so swapping to it
+       moves nothing below. */
+    .fyc-dossier-flagship__body .fyc-dossier-summary[hidden] {
+      display: -webkit-box;
+      visibility: hidden;
     }
     .fyc-dossier-stage {
       flex: none;

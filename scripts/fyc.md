@@ -122,9 +122,13 @@ the populated layouts can be checked locally. Never set it in a workflow;
 ## Press & Publicity (FYC-054)
 
 `FycPressDesk.astro`, the owner's copy verbatim, a mailto to the real
-site-wide inbox press@beunconventionalhq.com, and links to `/media-kit`,
-`/collaborations` and `/ethics`. No credentials, partnerships, access,
-audience figures or endorsements are claimed anywhere on /fyc.
+site-wide inbox press@beunconventionalhq.com, and ONE button, "View Press
+Kit" (FYC-065): the shared `<Button />` (`.cta-button-primary`) to
+`/collaborations/press-kit`, in a new tab, exactly as /collaborations links
+it. The separate Media kit / Collaborations / Editorial standards links were
+removed from the band; the pages themselves are untouched. No credentials,
+partnerships, access, audience figures or endorsements are claimed anywhere
+on /fyc.
 
 ## The newsletter
 
@@ -159,6 +163,38 @@ When the dates are known, set `startDate` and `endDate`, and write its
   about 45 words; video 200; the Cover 340). CSS `.fyc-clamp` then caps the
   lines (4 on desktop, 3 on a phone; the Cover 5). The stored text is never
   changed and the Desk no longer prints tag chips (the tags still filter).
+
+## Metadata and selectors (FYC-059 to FYC-067, 2026-12-10)
+
+- **One tile strip, two uses.** The studio carousel and the Major Categories
+  / Category Spotlights selector are the same strip,
+  `src/styles/modules/fyc-strip.css` (`.fyc-strip` + `.fyc-outlet`): same
+  tiles, borders, scroll-snap, edge fades and states. The red bottom rule
+  marks the SELECTED tile (`aria-pressed` on a studio, `aria-selected` on a
+  category); it is not a progress bar, neither strip auto-advances, and a
+  reader's category never changes by itself. The category tiles are text
+  in the wordmark style; the Major Categories read "Best ..." (`bestPrefix`,
+  display only). Arrow keys, Home and End move between categories.
+- **No counts on any tile** (FYC-060), the Other / Independent toggle
+  included.
+- **Film Collection meta** (FYC-061) is the studio (its logo, else its name)
+  and ONE date: the newest HQ piece's publish date, the date every HQ card
+  shows. No piece counts. The line under a film (FYC-062) is
+  `fycFilmSummary()`: the owner's `summary` on a visible awards entry for the
+  film, else the newest article's standfirst, else a video's; never a
+  sentence made from counts. 25 to 45 words, clamped to 4 lines (3 stacked).
+  No copy, no line: list the film in `scripts/fyc-editorial-review.md`.
+- **Display labels** go through `fycDisplayLabel()` (FYC-064), sentence case
+  that keeps Q&A, FYC, HQ, VFX, DGA, WGA, PGA, SAG-AFTRA, BAFTA whole. The
+  stored value, which is also the filter value, is untouched.
+- **The awards meta row** drops the category where the category is already on
+  screen (the selected tile, or the Race's own heading).
+- **The archive row** reads FORMAT (and a video's running time); the old
+  "ARTICLE | REVIEW" lead was the internal kind. Its three filters are one
+  grid: one a row with a fixed label column on phones, one equal row from
+  640px.
+- **The bottom band is centred** at every width (FYC-066), one date a line on
+  a phone.
 
 ## Carousels (FYC-031 to FYC-034)
 

@@ -6,8 +6,9 @@
  *   - Global Navbar & Site Footer
  *   - The studio-wall Hero Masthead (FYC/26 lockup, the season's credential
  *     and season pills, the schedule ledger, the two CTAs)
- *   - 12-Outlet Monochrome Sliding Studio Carousel (zero counts hidden, no ALL
- *     button, no header line) wired across every section
+ *   - 12-Outlet Monochrome Sliding Studio Carousel (no counts, FYC-060; no
+ *     ALL button, no header line) wired across every section. Its strip is
+ *     shared with the category selector: src/styles/modules/fyc-strip.css
  *
  * The edition, in order (FYC-040; no section numbering on the page):
  *   hero + ledger, studio carousel, The Cover Story, The Best Picture Race,
@@ -34,6 +35,7 @@ import FycBehindTheFilm from '../../components/fyc/FycBehindTheFilm.astro';
 import FycFilmCollection from '../../components/fyc/FycFilmCollection.astro';
 import FycSeasonArchive from '../../components/fyc/FycSeasonArchive.astro';
 import '../../styles/modules/fyc-wall.css';
+import '../../styles/modules/fyc-strip.css';
 import '../../styles/modules/auto-progress.css';
 import fycConfig from '../../data/fyc.json';
 import {
@@ -121,6 +123,12 @@ const awards = resolveAwards(
   { includeProposed: showMock || fixtureAwards.length > 0 },
 );
 const pictureGroup = awards.major.find((g) => g.category.id === 'picture');
+/* FYC-062: the owner's own film synopsis, where a visible awards entry has
+   one, leads the Film Collection's line for that film. */
+const filmSynopses: Record<string, string> = {};
+for (const e of awards.all) {
+  if (e.summary && !filmSynopses[e.filmKey]) filmSynopses[e.filmKey] = e.summary;
+}
 const hasRace = Boolean(pictureGroup && pictureGroup.entries.length > 0);
 const awardsEmptyNote = info.nominationsWhen !== 'TBD' ? `Academy nominations: ${info.nominationsWhen}.` : '';
 const itemCategories = Object.fromEntries(categoriesByItem(awards.all));
@@ -274,9 +282,6 @@ const description = fitDescription(
                     <span class="fyc-outlet__wordmark">{company.label}</span>
                   )}
                 </span>
-                {count > 0 && (
-                  <span class="fyc-outlet__count" aria-hidden="true">{count}</span>
-                )}
                 <span class="fyc-outlet__clear" aria-hidden="true">×</span>
               </button>
             );
@@ -334,6 +339,7 @@ const description = fitDescription(
           heading="The Major Categories"
           groups={awards.major}
           showTabs
+          bestPrefix
           pictureHref={hasRace ? '#best-picture-race' : undefined}
           emptyNote={awardsEmptyNote}
           surface="obsidian"
@@ -356,7 +362,7 @@ const description = fitDescription(
           dispatches={edition.behindTheFilm.dispatches}
         />
 
-        <FycFilmCollection dossiers={edition.filmCollection} />
+        <FycFilmCollection dossiers={edition.filmCollection} synopses={filmSynopses} />
 
         <FycSeasonArchive
           items={edition.seasonArchive}
@@ -382,7 +388,15 @@ const description = fitDescription(
             />
             <div class="fyc-bridge__text">
               <p class="fyc-bridge__copy">Tracking the {awardName}?</p>
-              <p class="fyc-bridge__dates">Nominations {info.nominationsWhen}{info.ceremonyWhen && ` · Ceremony ${info.ceremonyWhen}`}</p>
+              <p class="fyc-bridge__dates">
+                <span class="fyc-bridge__date">Nominations {info.nominationsWhen}</span>
+                {info.ceremonyWhen && (
+                  <>
+                    <span class="fyc-bridge__date-sep" aria-hidden="true"> · </span>
+                    <span class="fyc-bridge__date">Ceremony {info.ceremonyWhen}</span>
+                  </>
+                )}
+              </p>
             </div>
           </div>
           <a href={eventHref} class="fyc-bridge__btn">View the Oscars Event Page</a>
@@ -408,7 +422,6 @@ const description = fitDescription(
     const activeClearRow = root.querySelector<HTMLElement>('#fyc-active-clear');
     const activeTextEl = root.querySelector<HTMLElement>('[data-fyc-active-text]');
     const resetBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-fyc-reset]')];
-    const strip = root.querySelector<HTMLElement>('[data-fyc-strip]');
 
     const coverSection = root.querySelector<HTMLElement>('[data-fyc-section="cover"]');
     const awardSections = [...root.querySelectorAll<HTMLElement>('[data-fyc-awards]')];
@@ -518,8 +531,11 @@ const description = fitDescription(
       resetBtn.addEventListener('click', () => apply(null, ''));
     }
 
-    /* Scrollability fade fallback for browsers without CSS scroll-driven animations. */
-    if (strip && typeof CSS !== 'undefined' && !CSS.supports('animation-timeline', 'scroll()')) {
+    /* Scrollability fade fallback for browsers without CSS scroll-driven
+       animations, for every strip on the page (the studio carousel and the
+       category selectors share it). */
+    const strips = [...root.querySelectorAll<HTMLElement>('.fyc-strip')];
+    if (typeof CSS !== 'undefined' && !CSS.supports('animation-timeline', 'scroll()')) for (const strip of strips) {
       const first = strip.firstElementChild;
       const last = strip.lastElementChild;
       if (first && last && 'IntersectionObserver' in window) {
@@ -717,6 +733,13 @@ const description = fitDescription(
     object-fit: contain;
     object-position: left center;
     opacity: 0.92;
+  }
+  /* FYC-067: Sony's mark is a stacked torch-and-wordmark, nearly square, so
+     at the row's 16px it was an unreadable smudge. The studio strip already
+     sizes it up for the same reason (fyc-strip.css, 34px against 20px). */
+  .fyc-page .fyc-meta__mark[src$='/sony.svg'] {
+    height: 26px;
+    margin-block: -5px;
   }
   .fyc-page .fyc-logo--mono {
     filter: brightness(0) invert(1);
@@ -918,6 +941,10 @@ const description = fitDescription(
     height: 12px;
     max-width: 72px;
   }
+  .fyc-page .fyc-pick__meta .fyc-meta__mark[src$='/sony.svg'] {
+    height: 20px;
+    margin-block: -4px;
+  }
   .fyc-page .fyc-pick.is-active .fyc-pick__meta.fyc-meta {
     color: var(--color-accent-text, #ef4444);
   }
@@ -1004,17 +1031,6 @@ const description = fitDescription(
 </style>
 
 <style>
-  @property --fade-start {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-  }
-  @property --fade-end {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0px;
-  }
-
   /* ── 1. Preserved Deep Black-to-HQ-Red Graded Hero Masthead ── */
   .fyc-feed-hero {
     position: relative;
@@ -1294,143 +1310,6 @@ const description = fitDescription(
     display: flex;
     flex-direction: column;
   }
-  .fyc-strip-outer {
-    width: 100%;
-    border-top: 1px solid #262626;
-    border-bottom: 1px solid #262626;
-    background: #0a0a0a;
-  }
-  .fyc-strip {
-    display: flex;
-    padding-inline: 1rem 1.5rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 3.5rem;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    --fade-size: 3.5rem;
-    --fade-dir: right;
-    --fade-start-pos: 0;
-    --fade-end-pos: 100%;
-    mask:
-      linear-gradient(black, black) no-clip subtract,
-      linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
-      linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
-    animation: fyc-reveal-fade-start linear both, fyc-hide-fade-end linear both;
-    animation-timeline: scroll(self inline);
-    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
-    transition: --fade-start 0.2s, --fade-end 0.2s;
-  }
-  .fyc-strip::-webkit-scrollbar { display: none; }
-  .fyc-strip.more-start { --fade-start: var(--fade-size); }
-  .fyc-strip.more-end { --fade-end: var(--fade-size); }
-  @keyframes fyc-reveal-fade-start { to { --fade-start: var(--fade-size); } }
-  @keyframes fyc-hide-fade-end { from { --fade-end: var(--fade-size); } }
-
-  .fyc-outlet {
-    position: relative;
-    appearance: none;
-    flex: 0 0 auto;
-    min-width: 112px;
-    min-height: 60px;
-    padding: 0.75rem 0.9rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    scroll-snap-align: start;
-    background: #0a0a0a;
-    border: 0;
-    border-right: 1px solid #262626;
-    border-radius: 0;
-    color: #ffffff;
-    cursor: pointer;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
-  }
-  .fyc-outlet:first-child { border-left: 1px solid #262626; }
-  .fyc-outlet__visual {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    max-width: 100%;
-    opacity: 0.45;
-    transition: opacity 0.2s ease;
-  }
-  .fyc-outlet[data-fyc-count='0'] .fyc-outlet__visual { opacity: 0.25; }
-  .fyc-outlet__logo {
-    display: block;
-    height: 20px;
-    width: auto;
-    max-width: 100%;
-    object-fit: contain;
-  }
-  .fyc-outlet[data-fyc-chip='sony'] .fyc-outlet__logo { height: 34px; }
-  .fyc-outlet__wordmark {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    text-align: center;
-    line-height: 1.15;
-  }
-  .fyc-outlet__count {
-    position: absolute;
-    top: 4px;
-    right: 6px;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.56rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    color: rgba(255, 255, 255, 0.56);
-  }
-  .fyc-outlet__clear {
-    display: none;
-    position: absolute;
-    top: 4px;
-    right: 6px;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
-    font-weight: 800;
-    line-height: 1;
-    color: var(--color-accent-text, #ef4444);
-  }
-  .fyc-outlet[aria-pressed='true'] {
-    background: #181818;
-    box-shadow: inset 0 -3px 0 var(--color-accent, #cc0000), inset 0 1px 0 rgba(204, 0, 0, 0.55);
-  }
-  .fyc-outlet[aria-pressed='true'] .fyc-outlet__count { display: none; }
-  .fyc-outlet[aria-pressed='true'] .fyc-outlet__clear { display: inline; }
-  .fyc-outlet[aria-pressed='true'] .fyc-outlet__visual { opacity: 1; }
-  .fyc-outlet:focus-visible {
-    outline: 2px solid var(--color-accent, #cc0000);
-    outline-offset: -2px;
-    z-index: 2;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .fyc-outlet:hover { box-shadow: inset 0 2px 0 var(--color-accent, #cc0000); }
-    .fyc-outlet[aria-pressed='true']:hover { box-shadow: inset 0 -2px 0 var(--color-accent, #cc0000); }
-    .fyc-outlet:hover .fyc-outlet__visual { opacity: 1; }
-  }
-  @media (min-width: 1200px) {
-    .fyc-strip {
-      max-width: var(--page-max);
-      margin-inline: auto;
-      padding-inline: clamp(1rem, 3vw, 2.5rem);
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      overflow-x: visible;
-      mask: none;
-      animation: none;
-    }
-    .fyc-outlet {
-      min-width: 0;
-      min-height: 68px;
-      padding: 0.85rem 0.65rem;
-    }
-    .fyc-outlet__logo { height: 24px; }
-    .fyc-outlet[data-fyc-chip='sony'] .fyc-outlet__logo { height: 44px; }
-  }
-
   /* ── Active Filter Status & Empty State Bars ── */
   .fyc-active-clear,
   .fyc-empty-row {
@@ -1495,34 +1374,43 @@ const description = fitDescription(
       linear-gradient(106deg, #0a0a0a 0%, #130405 64%, #3c0204 100%);
     padding: clamp(1.75rem, 2.5vw, 2.4rem) 0 1.4rem;
   }
+  /* FYC-066: the band is centred, whole: the credential, the question, the
+     dates, the button and the trademark line share one axis at every width.
+     It was a space-between row that wrapped left-aligned on phones. */
   .fyc-bottom {
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 0.85rem;
     padding-bottom: 0;
+    text-align: center;
   }
   .fyc-bridge {
+    width: 100%;
+    box-sizing: border-box;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 1.25rem 2rem;
-    padding: 1.4rem 1.75rem;
+    justify-content: center;
+    gap: 1.1rem;
+    padding: clamp(1.4rem, 2.4vw, 1.9rem) clamp(1rem, 3vw, 1.75rem);
     background: rgba(10, 10, 12, 0.86);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-top: 2px solid var(--color-accent, #cc0000);
     border-radius: 0;
+    text-align: center;
   }
   .fyc-bridge__identity {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
-    gap: 1rem 1.5rem;
+    gap: 0.9rem;
   }
   .fyc-bridge__text {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    align-items: center;
+    gap: 0.3rem;
   }
   .fyc-bridge__copy {
     margin: 0;
@@ -1542,6 +1430,18 @@ const description = fitDescription(
     text-transform: uppercase;
     color: var(--fyc-label);
   }
+  .fyc-bridge__date {
+    white-space: nowrap;
+  }
+  /* Phones: one date a line, no orphaned separator. */
+  @media (max-width: 599px) {
+    .fyc-bridge__date {
+      display: block;
+    }
+    .fyc-bridge__date-sep {
+      display: none;
+    }
+  }
   .fyc-bridge__btn {
     display: inline-flex;
     align-items: center;
@@ -1557,6 +1457,7 @@ const description = fitDescription(
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
+    text-align: center;
     text-decoration: none;
     transition: background-color 0.2s ease, border-color 0.2s ease;
   }
