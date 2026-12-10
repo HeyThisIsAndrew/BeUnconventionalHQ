@@ -184,6 +184,20 @@ test('event coverage of any category fills the Events tile; its own category tak
   assert.equal(pinned.hero.find((p) => p.key === 'events')?.story.id, 'article:g1');
 });
 
+test('two event stories in one category: the newest keeps its own tile, Events takes the older', () => {
+  /* The Game Awards day, 2026-12-10: both Games stories are event-tagged. */
+  const feed = buildHomepageFeed([
+    art(1, { category: 'Events' }),
+    art(2, { category: 'Games', tags: ['Events'] }), // Tickets On Sale Now
+    art(3, { category: 'Games', tags: ['Events'] }), // My Top Three Predictions
+    art(4, { category: 'Film' }),
+    art(5, { category: 'Film' }),
+  ], []);
+  const tile = (key) => feed.hero.find((p) => p.key === key)?.story.id;
+  assert.equal(tile('games'), 'article:g3');
+  assert.equal(tile('events'), 'article:g2');
+});
+
 test('isEventStory: exact own tags or content type, never a substring', () => {
   assert.equal(isEventStory('Events', []), true);
   assert.equal(isEventStory('Games', ['Event']), true);
