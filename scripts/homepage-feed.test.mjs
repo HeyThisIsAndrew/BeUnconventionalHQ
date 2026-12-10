@@ -18,6 +18,7 @@ import {
   pickPullQuote,
   newUntil,
   NEW_FOR_MS,
+  isEventStory,
 } from '../src/lib/homepage-feed.ts';
 import { pickFeaturedHighlights } from '../src/lib/featured-highlights.ts';
 
@@ -145,6 +146,51 @@ test('hero panels keep the fixed order; LATEST takes the newest, each category i
   const latest = feed.hero.at(-1);
   assert.equal(latest.story.id, 'article:g5', 'LATEST is the newest story of all');
   assert.equal('isNew' in latest, false, 'NEW is decided in the browser from newUntil(), not baked into the build');
+});
+
+test('event coverage of any category fills the Events tile; its own category takes the next newest', () => {
+  /* Andrew, 2026-12: The Game Awards article is category Games, tagged
+     "Events" and "Event". The Events tile kept LA Comic Con (category Events,
+     months older) because only the category field was read. */
+  const articles = [
+    art(1, { category: 'Events' }),                                   // LA Comic Con
+    art(2, { category: 'Games' }),                                    // older Games story
+    art(3, { category: 'Games', tags: ['Gaming', 'Events', 'Event'] }), // The Game Awards
+    art(4, { category: 'Film' }),
+    art(5, { category: 'Film' }),                                     // newest: LATEST
+  ];
+  const feed = buildHomepageFeed(articles, []);
+  const tile = (key) => feed.hero.find((p) => p.key === key)?.story.id;
+  assert.deepEqual(feed.hero.map((p) => p.key), ['film', 'games', 'events', 'latest'], 'panels keep the fixed order');
+  assert.equal(tile('events'), 'article:g3', 'the event-tagged Games story takes Events');
+  assert.equal(tile('games'), 'article:g2', 'Games takes its next newest story');
+  assert.equal(tile('latest'), 'article:g5');
+
+  // An untagged Games story never reaches Events.
+  const plain = buildHomepageFeed([art(1, { category: 'Events' }), art(2, { category: 'Games' })], []);
+  assert.equal(plain.hero.find((p) => p.key === 'events')?.story.id, 'article:g1');
+
+  // A video's topics count too.
+  const v = vid(1, { category: 'Film', tags: ['film', 'events'] });
+  assert.equal(v.isEvent, true);
+
+  // A story pinned to its own category's tile stays there.
+  const pinned = buildHomepageFeed([
+    art(1, { category: 'Events' }),
+    art(2, { category: 'Games', tags: ['Events'], editorial: { featured: true } }),
+    art(3, { category: 'Film' }),
+  ], []);
+  assert.equal(pinned.hero.find((p) => p.key === 'games')?.story.id, 'article:g2');
+  assert.equal(pinned.hero.find((p) => p.key === 'events')?.story.id, 'article:g1');
+});
+
+test('isEventStory: exact own tags or content type, never a substring', () => {
+  assert.equal(isEventStory('Events', []), true);
+  assert.equal(isEventStory('Games', ['Event']), true);
+  assert.equal(isEventStory('Games', ['events']), true);
+  assert.equal(isEventStory('Film', [], 'Event Coverage'), true);
+  assert.equal(isEventStory('Games', ['Eventide', 'Game Awards Event Recap', 'The Game Awards']), false);
+  assert.equal(isEventStory('Games', null), false);
 });
 
 test('a category takes its newest story whether article or video, even from the featured world', () => {
