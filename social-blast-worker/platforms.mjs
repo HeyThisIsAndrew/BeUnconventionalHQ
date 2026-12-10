@@ -18,6 +18,7 @@
  * that is how they are sent. No URL is ever logged, and every error message is
  * scrubbed of every secret before it leaves this module.
  */
+import { threadsTopic } from './copy-engine.mjs';
 
 export class PostError extends Error {
   constructor(message, { maybePosted = false, status = null } = {}) {
@@ -151,7 +152,12 @@ export async function postThreads({ item, text, env, fetchImpl, token, sleep = (
   const user = env.THREADS_USER_ID;
   const container = await call(fetchImpl, `${THREADS_API}/${user}/threads`, {
     method: 'POST',
-    body: form({ media_type: 'TEXT', text, link_attachment: item.link, access_token: accessToken }),
+    body: form({
+      media_type: 'TEXT', text, link_attachment: item.link,
+      // The story's movie or show as the post's topic (Threads has no hashtags).
+      ...(threadsTopic(item.workTitle) ? { topic_tag: threadsTopic(item.workTitle) } : {}),
+      access_token: accessToken,
+    }),
   }, { env, label: 'Threads container' });
   if (!container.id) throw new PostError('Threads container: no id returned');
   // Text containers are usually ready at once; wait briefly if not.
@@ -200,21 +206,31 @@ export async function postFacebook({ item, text, env, fetchImpl }) {
 
 // ─── Instagram ──────────────────────────────────────────────────────────
 
+/** The picture Instagram posts: the branded card, else the plain picture. */
+export function instagramPicture(item) {
+  for (const url of [item?.instagramImageUrl, item?.imageUrl]) if (/^https:\/\//.test(url ?? '')) return url;
+  return null;
+}
+
 /**
- * A single-image feed post: the composed 1200x675 dispatch image (16:9 sits
- * inside Instagram's 1.91:1 limit; JPEG, the only format it accepts) with the
- * text as its caption. Meta FETCHES the image from its URL, so it must be
+ * A single-image feed post with the text as its caption. The picture is the
+ * story's branded 1080x1350 (4:5) card when the feed has a current one
+ * (`instagramImageUrl`, owner 2026-12: it fills the feed and survives the
+ * profile grid's 3:4 crop), else the composed 1200x675 dispatch image (16:9
+ * sits inside Instagram's 1.91:1 limit). Both are JPEG, the only format
+ * Instagram accepts. Meta FETCHES the image from its URL, so it must be
  * public. Captions cannot carry links, so the URL in the text is plain.
  * IG_GRAPH_HOST is graph.facebook.com for an account connected through a
  * Facebook Page (the same Meta app as Threads and Facebook), or
  * graph.instagram.com for Instagram Login.
  */
 export async function postInstagram({ item, text, env, fetchImpl, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
-  if (!/^https:\/\//.test(item.imageUrl ?? '')) throw new PostError('Instagram: the story has no image to post');
+  const imageUrl = instagramPicture(item);
+  if (!imageUrl) throw new PostError('Instagram: the story has no image to post');
   const base = `https://${env.IG_GRAPH_HOST || 'graph.facebook.com'}/${env.GRAPH_API_VERSION || 'v24.0'}`;
   const token = env.IG_ACCESS_TOKEN;
   const container = await call(fetchImpl, `${base}/${env.IG_USER_ID}/media`, {
-    method: 'POST', body: form({ image_url: item.imageUrl, caption: text, access_token: token }),
+    method: 'POST', body: form({ image_url: imageUrl, caption: text, access_token: token }),
   }, { env, label: 'Instagram container' });
   if (!container.id) throw new PostError('Instagram container: no id returned');
   for (let attempt = 0; attempt < 6; attempt++) {

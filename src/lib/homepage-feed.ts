@@ -148,6 +148,12 @@ export interface HomeStory {
   score: string;
   /** Manually or editorially featured. */
   featured?: boolean;
+  /**
+   * Event coverage, whatever its category: the Events tile's pool. A Games
+   * article the author also tagged "Events" (The Game Awards) belongs there,
+   * not only in Games. See isEventStory().
+   */
+  isEvent?: boolean;
   /** The button label for a non-video story, when "Read · N min read" is
       wrong for it (an event tile says "Explore Event"). */
   ctaLabel?: string;
@@ -204,6 +210,20 @@ export function normalizeCategory(raw: unknown): HomeCategory | null {
   if (s === 'games' || s === 'game' || s === 'gaming') return 'Games';
   if (s === 'events' || s === 'event') return 'Events';
   return null;
+}
+
+/**
+ * Does the author mark this piece as event coverage? Its category is Events,
+ * or one of its OWN tags (an article's Substack tags, a video's topics) is
+ * exactly "Event" or "Events", or its content type is Event Coverage. Exact
+ * and normalised, never a substring: "Eventide" or "Game Awards Event Recap"
+ * are not the tag "Event".
+ */
+const EVENT_TAGS = new Set(['event', 'events', 'event coverage']);
+export function isEventStory(category: unknown, tags: unknown, contentType?: unknown): boolean {
+  if (normalizeCategory(category) === 'Events') return true;
+  const own = [...strList(tags), str(contentType)];
+  return own.some((t) => EVENT_TAGS.has(t.toLowerCase().replace(/\s+/g, ' ').trim()));
 }
 
 /** First sentence of a YouTube description, capped. Real copy, just shorter. */
@@ -317,6 +337,7 @@ export function mapArticle(a: RawArticle, deps: MapDeps): HomeStory | null {
     duration: '',
     videoId: '',
     matchText: [headline, ...strList(a.tags)].join(' ').toLowerCase(),
+    isEvent: isEventStory(a.category, a.tags, a.contentType),
     paragraphs: strList(a.preview),
     score,
     featured,
@@ -351,6 +372,7 @@ export function mapVideo(v: RawVideo, deps: MapDeps): HomeStory | null {
     duration: formatDuration(v.durationSeconds),
     videoId: id,
     matchText: [headline, ...strList(v.youtubeTags), ...strList(v.tags)].join(' ').toLowerCase(),
+    isEvent: isEventStory(v.category, v.tags),
     paragraphs: [],
     score: '',
     featured,
@@ -501,18 +523,34 @@ export function buildHomepageFeed(
   const withArt = (s: HomeStory) => Boolean(s.image);
   const hero: HeroPanel[] = [];
   const catKey: Record<HomeCategory, HeroPanel['key']> = { Film: 'film', TV: 'tv', Games: 'games', Events: 'events' };
-  const inCat = (cat: HomeCategory) => (s: HomeStory) => free(s) && withArt(s) && s.category === cat;
+  /* The Events tile takes event coverage of ANY category (isEventStory):
+     The Game Awards is a Games article the author tagged "Events", and it
+     belongs in Events, where LA Comic Con otherwise sat for months as the
+     only story whose category field said Events (Andrew, 2026-12). */
+  const inCat = (cat: HomeCategory) => (s: HomeStory) =>
+    free(s) && withArt(s) && (cat === 'Events'
+      /* A story PINNED to its own category's tile stays there. */
+      ? s.category === cat || (Boolean(s.isEvent) && !s.featured)
+      : s.category === cat);
   /* LATEST claims FIRST: it is always the newest story (Andrew, 2026-12:
      when the Avengers Doomsday trailer landed it went to the Film tile and
      pushed Hexed into LATEST, the reverse of what a reader expects). The
      story it displaces then drops into its own category tile. A pinned
      (`featured`) story is left for the tile it is pinned to. */
   const latest = claim(all.find((s) => free(s) && withArt(s) && !s.featured));
-  for (const cat of HOME_CATEGORIES) {
+  /* Events CLAIMS first, so event coverage that is also Film, TV or Games
+     goes to Events and its other tile takes its next newest story. The
+     panels still render in the fixed order. */
+  const picked = new Map<HomeCategory, HomeStory>();
+  for (const cat of ['Events', ...HOME_CATEGORIES.filter((c) => c !== 'Events')] as HomeCategory[]) {
     const story = claim(
       all.find((s) => s.featured && inCat(cat)(s)) ??
       all.find(inCat(cat))
     );
+    if (story) picked.set(cat, story);
+  }
+  for (const cat of HOME_CATEGORIES) {
+    const story = picked.get(cat);
     if (story) hero.push({ key: catKey[cat], label: HERO_LABELS[catKey[cat]], story });
   }
   if (latest) hero.push({ key: 'latest', label: HERO_LABELS.latest, story: latest });

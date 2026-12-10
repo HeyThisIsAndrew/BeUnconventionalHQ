@@ -5,6 +5,9 @@
  *   node scripts/trigger-social-blast.mjs            run a blast now
  *   node scripts/trigger-social-blast.mjs --inspect  show what the next run
  *                                                    would post; changes nothing
+ *   ... --repost <story link>   re-queue one story on the platforms now live
+ *                               (also retries a refused post, e.g. after a renewed
+ *                               token; never re-posts what already went up)
  *
  * Needs WEBSUB_SECRET (the shared automation secret, already in .env).
  * Runbook: scripts/social-blast.md.
@@ -15,7 +18,10 @@ const BLAST_URL = process.env.SOCIAL_BLAST_URL || 'https://hq-social-blast.heyth
 const inspect = process.argv.includes('--inspect');
 if (!process.env.WEBSUB_SECRET) throw new Error('WEBSUB_SECRET is required; use the existing local .env.');
 
-const body = JSON.stringify({ inspect });
+const at = process.argv.indexOf('--repost');
+const repost = at > 0 ? process.argv[at + 1] : undefined;
+if (at > 0 && !/^https:\/\//.test(repost ?? '')) throw new Error('--repost needs the story link (its guid in /dispatch.json)');
+const body = JSON.stringify({ inspect, ...(repost ? { repost } : {}) });
 const response = await fetch(BLAST_URL, {
   method: 'POST', headers: await signAutomationRequest(process.env.WEBSUB_SECRET, body), body,
   // A live run waits for every platform to answer.

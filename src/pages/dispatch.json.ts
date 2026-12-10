@@ -28,6 +28,8 @@ import alsoTemplate from '../../email/hq-dispatch/also-this-week.liquid.html?raw
 import issueMarkerTemplate from '../../email/hq-dispatch/issue-marker.liquid.html?raw';
 import editorNoteTemplate from '../../email/hq-dispatch/editor-note.liquid.html?raw';
 import manifest from '../data/dispatch-images.json';
+import instagramCards from '../data/instagram-images.json';
+import { instagramCardUrl, type InstagramCardManifest } from '../lib/instagram-card.ts';
 import { site } from '../data/site.js';
 
 export async function GET(context: { site?: URL | string }) {
@@ -58,6 +60,12 @@ export async function GET(context: { site?: URL | string }) {
     items.push({
       ...dispatchJsonItem(entry, imageUrl),
       workTitle: workTitleOf(entry.title, entry.tags, notAWork),
+      instagramImageUrl: instagramCardUrl(
+        { guid: entry.link, title: entry.title, categories: entry.categories },
+        entry.imageSource ? images[entry.imageSource]?.src : null,
+        instagramCards as InstagramCardManifest,
+        siteUrl,
+      ),
       topic: topicOf(entry.categories),
       ...(await renderer.boxes(dispatchKitPost(entry, imageUrl))),
     });

@@ -64,6 +64,11 @@
     "width": 1200,
     "height": 675
   },
+  "https://i.ytimg.com/vi/TLklfm3gDp4/maxresdefault.jpg": {
+    "src": "/dispatch/images/d9e9dcb2e0ac31b7.jpg",
+    "width": 1200,
+    "height": 675
+  },
   "https://i.ytimg.com/vi/UE-LBt-O4aI/maxresdefault.jpg": {
     "src": "/dispatch/images/a307487c1237fddb.jpg",
     "width": 1200,
@@ -126,6 +131,11 @@
   },
   "https://i.ytimg.com/vi/twsiOG7P1jk/maxresdefault.jpg": {
     "src": "/dispatch/images/0727f7f20b359184.jpg",
+    "width": 1200,
+    "height": 675
+  },
+  "https://i.ytimg.com/vi/uHL7YexMvUc/maxresdefault.jpg": {
+    "src": "/dispatch/images/4a863e228e0edd3e.jpg",
     "width": 1200,
     "height": 675
   },
@@ -206,6 +216,11 @@
   },
   "https://substackcdn.com/image/fetch/$s_!i2vp!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F9ecd5fdd-1089-49bc-8543-edc8237398da_3840x2160.png": {
     "src": "/dispatch/images/bd020d170af9d8e7.jpg",
+    "width": 1200,
+    "height": 675
+  },
+  "https://substackcdn.com/image/fetch/$s_!t4nV!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F0dc732d6-d982-4e72-92ec-65ec6fa09fd6_3840x2160.jpeg": {
+    "src": "/dispatch/images/ad94cfe66fbc597c.jpg",
     "width": 1200,
     "height": 675
   },

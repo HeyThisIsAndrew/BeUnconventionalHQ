@@ -140,10 +140,25 @@ jobs:
             npm run sync:dispatch-images -- --execute || echo "dispatch-image sync degraded; the feed uses the fallback art"
           fi
 
+      # Instagram's branded 4:5 cards (scripts/sync-instagram-images.mjs),
+      # drawn from the newsletter images just built. Needs Chrome: the
+      # runner's own, since puppeteer's download is skipped. Non-fatal: a
+      # story without a current card posts its plain picture.
+      - name: Build Instagram cards
+        if: steps.check.outputs.configured == 'true'
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.execute }}" = "false" ]; then
+            npm run sync:dispatch-cards
+          else
+            npm run sync:dispatch-cards -- --execute || echo "instagram-card sync degraded; Instagram posts the plain picture"
+          fi
+
       - name: Commit and push if videos.json changed
         if: steps.check.outputs.configured == 'true'
         run: |
-          if git diff --quiet -- src/data/videos.json src/data/dispatch-images.json; then
+          if git diff --quiet -- src/data/videos.json src/data/dispatch-images.json src/data/instagram-images.json; then
             echo "No changes — nothing to sync."
             exit 0
           fi
@@ -152,5 +167,7 @@ jobs:
           git add src/data/videos.json
           # The newsletter's manifest and the images it names travel together.
           git add src/data/dispatch-images.json public/dispatch/images
+          # Instagram cards: manifest and files together (old cards are pruned).
+          git add -A src/data/instagram-images.json public/dispatch/instagram
           git commit -m "chore: automated YouTube sync" -m "Synced by the sync-youtube.yml workflow (run ${{ github.run_id }})."
           git pull origin HEAD --rebase && git push origin HEAD:${{ github.ref }}

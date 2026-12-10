@@ -11,13 +11,18 @@ Issues #281 (copy engine), #282 (live platforms), #284 (draft queue), #286
 **It ships in dry run.** Nothing posts anywhere until you name a platform in
 `LIVE_PLATFORMS` AND approve the templates it is allowed to use.
 
-**Status (2026-11-07): Bluesky is live** (`LIVE_PLATFORMS: "bluesky"`, the
-owner's call). Threads, Facebook and Instagram are still previews; X,
-Substack Notes and YouTube Community are drafts in the report email.
-Instagram and Buffer (X, Substack Notes) are built and waiting for their keys
-(2026-11-07, see Setup). To switch Bluesky off, set
-`LIVE_PLATFORMS` back to `""` in `social-blast-worker/wrangler.jsonc` and
-merge.
+**Status (2026-12-09): everything is live** (the owner's call):
+`LIVE_PLATFORMS: "bluesky,threads,facebook,instagram,x,substack,linkedin"`.
+YouTube Community has no posting API and stays a draft in the report email;
+TikTok is parked. To switch a platform off, remove it from `LIVE_PLATFORMS`
+in `social-blast-worker/wrangler.jsonc` and merge.
+
+**Re-posting a story on platforms switched on after it ran**:
+`node --env-file=.env scripts/trigger-social-blast.mjs --repost <story link>`
+(the link is its `guid` in /dispatch.json). It clears only results that never
+went up (preview, draft, blocked, missing key, and a failure the platform
+refused, e.g. an expired token you have since renewed: it gets fresh attempts) on the platforms
+live now, so a story already posted somewhere is never posted there twice.
 
 ## How it works
 
@@ -56,8 +61,24 @@ Posts use the platform's link card: Bluesky gets the composed 1200x675
 dispatch image as the card picture; Threads and Facebook build the card from
 the page's own preview image. Links are the site URL for articles and the
 YouTube watch URL for videos (the same links /dispatch.xml carries).
-Instagram posts that same dispatch image with the text as its caption;
-captions cannot carry links, so the URL there is plain text. X gets the URL
+Instagram posts the story's **branded 4:5 card** (owner, 2026-12) with the
+text as its caption; captions cannot carry links, so the URL there is plain
+text. The card is 1080x1350: the logo and the story's kind at the top, the
+whole picture framed, the headline in Oswald, the address and "Link in bio"
+at the foot, over a blurred copy of the picture. It fills the feed and
+survives the profile grid's 3:4 crop, which a 16:9 picture does not.
+`npm run sync:dispatch-cards` (scripts/sync-instagram-images.mjs, design in
+scripts/instagram-image.mjs) draws one per story in headless Chrome, from the
+newsletter image, and commits it to public/dispatch/instagram/ with
+src/data/instagram-images.json; both nightly syncs run it after the
+newsletter images. /dispatch.json offers it as `instagramImageUrl` only while
+its signature still matches the story's headline, kind and picture, so an
+edited headline is never posted on an old card; without a current card
+Instagram posts the plain dispatch image. Old cards ARE pruned (Instagram
+copies the picture when it posts). To change the design, edit
+instagram-image.mjs and bump `INSTAGRAM_CARD_DESIGN` in
+src/lib/instagram-card.ts so every card is redrawn. The report email shows
+the picture Instagram will post. X gets the URL
 at the end of the text and builds its own card from it (keep it inside the
 first 280 characters). Substack Notes get the story as a link card through
 Buffer's `metadata.substack.linkAttachment`, so no URL is added to the text;
@@ -72,13 +93,27 @@ Buffer shows the error on the post in its dashboard.
   Session campaign = autopost) shows which platform's posts bring readers.
   Video links are YouTube watch pages, which Analytics never sees, so they
   are left untagged. Tags already on a link are never overwritten.
-- **One title hashtag (2026-12), Instagram and Threads (and TikTok, which is parked).** The
+- **One title hashtag (2026-12), Instagram only (and TikTok, which is parked).** The
   site works out the movie, show or game a story is about
   (`workTitle` in `/dispatch.json`, `src/lib/work-title.ts`): a story tag
   the headline also says, never a brand (any Featured hub, so no #Marvel or
   #Netflix), an event, our own name or a generic word; trailing format words
   ("review", "trailer") are dropped. No such tag, no hashtag. It is added on
   its own line only if it fits the platform's limit.
+- **Threads gets a TOPIC, not a hashtag** (owner, 2026-12: Threads does not
+  use hashtags). The same name goes in the API's `topic_tag` (added July
+  2025; one topic per post, 1 to 50 characters, no full stops or
+  ampersands, so "Coyote vs. Acme" is sent as "Coyote vs Acme"). The report
+  email shows it as "Threads topic". Meta's docs do not say whether spaces
+  or a link card change anything, so the first live Threads post is the real
+  test; a refusal comes back in the report email.
+- **No hashtags anywhere else.** YouTube Community shows them as plain text,
+  so no template writes one (`#NerdCulture` was removed from seven YouTube
+  templates); a test fails if one comes back.
+- **The report shows the link card.** Bluesky, Threads and Facebook attach
+  the link as a preview card rather than putting it in the text, so the
+  email prints "Link card (attached, not in the text)" with the exact tagged
+  URL under those posts.
 - **A platform added later applies to new stories only.** Each story's
   record lists the platforms it was planned for, so adding Instagram or
   Substack never sends them last week's stories.

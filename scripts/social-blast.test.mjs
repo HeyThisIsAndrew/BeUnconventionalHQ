@@ -21,10 +21,10 @@ import { readFileSync } from 'node:fs';
 import {
   pickVariant, renderTemplate, validateTemplates, contentTypeOf, platformLength, graphemeLength,
   PLATFORM_LIMITS, ALL_PLATFORMS, trackedLink, titleHashtag, withHashtag, HASHTAG_PLATFORMS,
-  LIVE_PLATFORMS, DRAFT_PLATFORMS, PARKED_PLATFORMS, SAME_TEXT_AS, sharedVariant,
+  LIVE_PLATFORMS, DRAFT_PLATFORMS, PARKED_PLATFORMS, SAME_TEXT_AS, sharedVariant, threadsTopic,
 } from '../social-blast-worker/copy-engine.mjs';
-import { runBlast, runAndReport, validateFeed, livePlatforms, MAX_ATTEMPTS } from '../social-blast-worker/blast.mjs';
-import { blueskyFacets, postBluesky, postThreads, postFacebook, postInstagram, postBuffer, postX, postSubstack, postLinkedin, postTiktok, PostError, scrub } from '../social-blast-worker/platforms.mjs';
+import { runBlast, runAndReport, validateFeed, livePlatforms, MAX_ATTEMPTS, requeueForLive } from '../social-blast-worker/blast.mjs';
+import { blueskyFacets, postBluesky, postThreads, postFacebook, postInstagram, postBuffer, postX, postSubstack, postLinkedin, postTiktok, PostError, scrub, instagramPicture } from '../social-blast-worker/platforms.mjs';
 import { buildReport } from '../social-blast-worker/report.mjs';
 
 const TEMPLATES = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
@@ -480,6 +480,7 @@ test('Threads: a TEXT container with the link as its card, then publish', async 
   const create = new URLSearchParams(requests[0].init.body);
   assert.equal(create.get('media_type'), 'TEXT');
   assert.equal(create.get('link_attachment'), item().link);
+  assert.equal(create.get('topic_tag'), null, 'no work title, no topic');
   assert.match(requests[2].url, /\/42\/threads_publish$/);
   assert.equal(new URLSearchParams(requests[2].init.body).get('creation_id'), 'c1');
 });
@@ -545,6 +546,32 @@ test('Instagram: image container, wait until FINISHED, publish, then the permali
   await assert.rejects(postInstagram({ item: item({ imageUrl: '' }), text: 't', env: SECRETS, fetchImpl }), /no image/);
   const broken = scriptedFetch([{ body: { id: 'c2' } }, { body: { status_code: 'ERROR' } }]);
   await assert.rejects(postInstagram({ item: item(), text: 't', env: SECRETS, fetchImpl: broken.fetchImpl }), (e) => /ERROR/.test(e.message) && !e.maybePosted);
+});
+
+test('Instagram posts the branded 4:5 card when the feed has one, else the plain picture', async () => {
+  const card = 'https://hq.test/dispatch/instagram/abc.jpg';
+  assert.equal(instagramPicture(item({ instagramImageUrl: card })), card);
+  assert.equal(instagramPicture(item({ instagramImageUrl: null })), item().imageUrl, 'no current card: the plain picture');
+  assert.equal(instagramPicture(item({ instagramImageUrl: 'http://hq.test/x.jpg' })), item().imageUrl, 'never a non-https card');
+  assert.equal(instagramPicture(item({ instagramImageUrl: null, imageUrl: '' })), null);
+
+  const { requests, fetchImpl } = scriptedFetch([
+    { body: { id: 'c1' } }, { body: { status_code: 'FINISHED' } }, { body: { id: 'm1' } }, { body: { permalink: 'https://www.instagram.com/p/x/' } },
+  ]);
+  await postInstagram({ item: item({ instagramImageUrl: card }), text: 't', env: SECRETS, fetchImpl, sleep: async () => {} });
+  assert.equal(new URLSearchParams(requests[0].init.body).get('image_url'), card);
+});
+
+test('report: Instagram shows the picture it posts, the card when there is one', async () => {
+  const card = 'https://beunconventionalhq.com/dispatch/instagram/abc.jpg';
+  const store = await seededStore();
+  const { publishers } = fakePublishers();
+  const env = { ...SECRETS, SITE_URL: 'https://beunconventionalhq.com', LIVE_PLATFORMS: '' };
+  const result = await runBlast(deps({ store, items: [item({ instagramImageUrl: card })], env, templates: approved(), publishers }));
+  assert.equal(result.entries[0].results.instagram.picture, card);
+  const report = buildReport(result.entries, env);
+  assert.ok(report.html.includes(`<img src="${card}"`), 'the card is shown in the email');
+  assert.match(report.text, /Picture: https:\/\/beunconventionalhq\.com\/dispatch\/instagram\/abc\.jpg/);
 });
 
 test('Buffer: one createPost, shared now, refusals read from the 200 body', async () => {
@@ -613,13 +640,13 @@ test('UTM: every platform posts its own tagged link, in the card and in the text
   }
 });
 
-test('hashtag: one, from the work title, on Instagram and Threads (TikTok too, once unparked)', async () => {
+test('hashtag: one, from the work title, on Instagram only (TikTok too, once unparked); Threads gets a topic instead', async () => {
   assert.equal(titleHashtag('Coyote Vs Acme'), '#CoyoteVsAcme');
   assert.equal(titleHashtag('avengers doomsday'), '#AvengersDoomsday');
   assert.equal(titleHashtag("Ocean's Eleven"), '#OceansEleven');
   assert.equal(titleHashtag(''), null);
   assert.equal(titleHashtag(null), null);
-  assert.deepEqual([...HASHTAG_PLATFORMS].sort(), ['instagram', 'threads', 'tiktok']);
+  assert.deepEqual([...HASHTAG_PLATFORMS].sort(), ['instagram', 'tiktok']);
 
   const store = await seededStore();
   const { calls, publishers } = fakePublishers();
@@ -651,14 +678,16 @@ test('LinkedIn via Buffer: a text post on its own channel, link in the text, no 
   assert.equal(input.metadata, undefined);
 });
 
-test('LinkedIn is off until the owner names it: a draft, never a post', async () => {
+test('a platform is off until the owner names it: a draft, never a post', async () => {
   const store = await seededStore();
   const { calls, publishers } = fakePublishers();
   const result = await runBlast(deps({ store, items: [item()], env: { ...SECRETS, LIVE_PLATFORMS: 'bluesky' }, templates: approved(), publishers }));
   assert.deepEqual(calls.map((c) => c.platform), ['bluesky']);
   assert.equal(result.entries[0].results.linkedin.status, 'drafted');
   const wrangler = readFileSync(new URL('../social-blast-worker/wrangler.jsonc', import.meta.url), 'utf8');
-  assert.match(wrangler, /"LIVE_PLATFORMS": "bluesky",/, 'only the owner switches platforms on');
+  /* The live list is pinned to the owner's last decision, so a change has to
+     come with its test: 2026-12-09, the owner switched every platform on. */
+  assert.match(wrangler, /"LIVE_PLATFORMS": "bluesky,threads,facebook,instagram,x,substack,linkedin",/, 'only the owner switches platforms on');
 });
 
 test('LinkedIn posts the Facebook text, word for word, with its own link (no templates of its own)', async () => {
@@ -726,4 +755,78 @@ test('TikTok is parked: kept, but never posted or drafted, even if named live', 
   const result = await runBlast(deps({ store, items: [item()], env: { ...SECRETS, LIVE_PLATFORMS: 'bluesky,tiktok' }, templates: approved(), publishers }));
   assert.deepEqual(calls.map((c) => c.platform), ['bluesky']);
   assert.equal(result.entries[0].results.tiktok, undefined);
+});
+
+test('Threads: the work title is the post\'s TOPIC (topic_tag), never a hashtag in the text', async () => {
+  assert.equal(threadsTopic('Spider-Man: Beyond the Spider-Verse'), 'Spider-Man: Beyond the Spider-Verse');
+  assert.equal(threadsTopic('Coyote vs. Acme'), 'Coyote vs Acme', 'no full stops');
+  assert.equal(threadsTopic('Dungeons & Dragons'), 'Dungeons and Dragons', 'no ampersands');
+  assert.equal(threadsTopic('x'.repeat(51)), null, 'over 50 characters: none');
+  assert.equal(threadsTopic(''), null);
+  assert.equal(threadsTopic(null), null);
+
+  const { requests, fetchImpl } = scriptedFetch([{ body: { id: 'c1' } }, { body: { status: 'FINISHED' } }, { body: { id: 'm1' } }, { body: {} }]);
+  await postThreads({ item: item({ workTitle: 'Coyote vs. Acme' }), text: 't', env: SECRETS, fetchImpl, token: 'tok', sleep: async () => {} });
+  assert.equal(new URLSearchParams(requests[0].init.body).get('topic_tag'), 'Coyote vs Acme');
+
+  const store = await seededStore();
+  const { calls, publishers } = fakePublishers();
+  const result = await runBlast(deps({ store, items: [item({ workTitle: 'Godzilla Minus Zero' })], env: { ...SECRETS, LIVE_PLATFORMS: 'threads' }, templates: approved(), publishers }));
+  const threads = calls.find((c) => c.platform === 'threads');
+  assert.ok(!threads.text.includes('#'), 'no hashtag in the Threads text');
+  assert.equal(result.entries[0].results.threads.topic, 'Godzilla Minus Zero');
+});
+
+test('no template writes a hashtag: YouTube Community and Threads show them as plain text', () => {
+  const doc = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
+  for (const list of Object.values(doc.templates)) for (const t of list) assert.doesNotMatch(t.text, /#\p{L}/u, t.id);
+});
+
+test('report: a card platform shows the link it attaches, and Threads shows its topic', async () => {
+  const store = await seededStore();
+  const { publishers } = fakePublishers();
+  const env = { ...SECRETS, SITE_URL: 'https://beunconventionalhq.com', LIVE_PLATFORMS: '' };
+  const result = await runBlast(deps({ store, items: [item({ workTitle: 'Dune' })], env, templates: approved(), publishers }));
+  const r = result.entries[0].results;
+  for (const p of ['bluesky', 'threads', 'facebook']) assert.match(r[p].card, /utm_source=/, p);
+  assert.equal(r.x.card, undefined, 'X has its link in the text');
+  const report = buildReport(result.entries, env);
+  assert.match(report.html, /Link card \(attached, not in the text\): <a href="https:\/\/beunconventionalhq\.com\/intel\/a-story\?utm_source=bluesky/);
+  assert.match(report.html, /Threads topic: <strong>Dune<\/strong>/);
+  assert.match(report.text, /Link card: https:\/\/beunconventionalhq\.com\/intel\/a-story\?utm_source=facebook/);
+});
+
+test('repost: a previewed story is posted on the platforms switched on since, and nothing posted goes up twice', async () => {
+  const store = await seededStore();
+  const story = item();
+  const first = fakePublishers();
+  await runBlast(deps({ store, items: [story], env: { ...SECRETS, LIVE_PLATFORMS: 'bluesky' }, templates: approved(), publishers: first.publishers }));
+  assert.deepEqual(first.calls.map((c) => c.platform), ['bluesky']);
+
+  // Switched on: a plain run leaves the story alone, it already ran.
+  const env = { ...SECRETS, LIVE_PLATFORMS: 'bluesky,threads,facebook,instagram' };
+  const quiet = fakePublishers();
+  await runBlast(deps({ store, items: [story], env, templates: approved(), publishers: quiet.publishers }));
+  assert.deepEqual(quiet.calls, []);
+
+  const again = fakePublishers();
+  await runBlast({ ...deps({ store, items: [story], env, templates: approved(), publishers: again.publishers }), repost: story.guid });
+  assert.deepEqual(again.calls.map((c) => c.platform).sort(), ['facebook', 'instagram', 'threads'], 'never Bluesky again');
+
+  const once = fakePublishers();
+  await runBlast({ ...deps({ store, items: [story], env, templates: approved(), publishers: once.publishers }), repost: story.guid });
+  assert.deepEqual(once.calls, [], 'a second repost posts nothing');
+
+  await assert.rejects(runBlast({ ...deps({ store, items: [story], env, templates: approved(), publishers: once.publishers }), repost: 'https://x.test/nope' }), /not in dispatch\.json/);
+});
+
+test('requeueForLive keeps posted and unknown results, clears only what never went up (failures included)', () => {
+  const record = { guid: 'g', skipped: 'old', planned: ['bluesky', 'threads'], platforms: {
+    bluesky: { status: 'posted' }, threads: { status: 'previewed' }, x: { status: 'drafted' },
+    facebook: { status: 'unknown' }, instagram: { status: 'failed-final', attempts: 3 }, linkedin: { status: 'failed', attempts: 1 },
+  } };
+  const out = requeueForLive(record, new Set(['bluesky', 'threads', 'x', 'facebook', 'instagram', 'linkedin']));
+  assert.deepEqual(Object.keys(out.platforms).sort(), ['bluesky', 'facebook'], 'posted and unknown are kept; failures start over');
+  assert.equal(out.skipped, undefined);
+  assert.ok(['threads', 'x', 'facebook', 'instagram'].every((p) => out.planned.includes(p)));
 });
