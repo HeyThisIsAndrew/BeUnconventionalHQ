@@ -62,8 +62,10 @@ const brands: Brand[] = [...fycRow, ...getFeaturedBrandsLocal()];
 */
 const categoryLabels: Record<string, string> = {
   ...HUB_CATEGORY_LABELS,
-  /* The FYC row header reads "For Your Consideration" so the card title
-     ("FYC Oscars 2026") is never repeated across heading, card, and panel. */
+  /* The FYC row's accessible name is "For Your Consideration" (screen
+     readers and the outline); what it SHOWS is "FYC" on one line (FYC-019),
+     see the title markup below. The full words wrapped to three lines on a
+     phone at the rows' wide tracking. */
   ...(fycSeason ? { fyc: 'For Your Consideration' } : {}),
 };
 
@@ -544,7 +546,12 @@ ${activeFonts
                   <span class="accordion-header-bg" aria-hidden="true"></span>
 
                   <span class="accordion-title" data-demo-font={DEMO_FONTS[index % DEMO_FONTS.length].id}>
-                    {categoryLabels[category] || category}
+                    {category === 'fyc' ? (
+                      <Fragment>
+                        <span class="accordion-title-short" aria-hidden="true">FYC</span>
+                        <span class="sr-only">{categoryLabels.fyc}</span>
+                      </Fragment>
+                    ) : (categoryLabels[category] || category)}
                     {IS_DEV && (
                       <span class="accordion-title-demo-label">
                         — {DEMO_FONTS[index % DEMO_FONTS.length].label}
@@ -1962,6 +1969,56 @@ ${activeFonts
   .accordion-section.expanded .accordion-header-bg {
     opacity: 0;
     pointer-events: none;
+  }
+
+  /*
+    THE FYC HEADING BAR (FYC-020). The approved studio wall, clean (no
+    lettering: the row's own "FYC" is the only word on it), under a
+    black-to-red grade that keeps the left third black for the label and lets
+    the logos read through on the right. It is the same box as every other
+    row's bar (only its background changes), so height and alignment match,
+    and it stays on in both states, because the bar IS the FYC row's identity.
+    Files are the homepage slide's own (FYC_HOME_ART in src/lib/fyc.ts),
+    picked by width: a phone never fetches the desktop file.
+  */
+  .accordion-section[data-category='fyc'] .accordion-header-bg {
+    opacity: 1;
+    background-color: #050505;
+    background-image:
+      linear-gradient(to right, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 26%, rgba(60, 0, 0, 0.55) 58%, rgba(155, 0, 0, 0.5) 100%),
+      url('/assets/fyc/fyc-home-780.webp');
+    background-size: cover, cover;
+    /* The wall is a diagonal grid, so any band crosses logos. 48.6% centres the
+       bar on the Warner Bros. / Paramount row; because the art is always 3:1 and
+       the bar ~64px, that offset lands on the same row at every width. */
+    background-position: center, right 48.6%;
+    background-repeat: no-repeat;
+  }
+  @media (min-width: 768px) {
+    .accordion-section[data-category='fyc'] .accordion-header-bg {
+      background-image:
+        linear-gradient(to right, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 26%, rgba(60, 0, 0, 0.55) 58%, rgba(155, 0, 0, 0.5) 100%),
+        url('/assets/fyc/fyc-home-1920.webp');
+    }
+  }
+  @media (min-width: 1921px) {
+    .accordion-section[data-category='fyc'] .accordion-header-bg {
+      background-image:
+        linear-gradient(to right, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 26%, rgba(60, 0, 0, 0.55) 58%, rgba(155, 0, 0, 0.5) 100%),
+        url('/assets/fyc/fyc-home-2880.webp');
+    }
+  }
+  .accordion-section[data-category='fyc'].collapsed:hover .accordion-header-bg {
+    opacity: 1;
+    filter: brightness(1.18);
+  }
+  .accordion-section[data-category='fyc'].expanded .accordion-header-bg {
+    opacity: 1;
+  }
+  .accordion-section[data-category='fyc'] .accordion-title {
+    white-space: nowrap;
+    position: relative;
+    z-index: 2;
   }
 
 
@@ -3952,6 +4009,12 @@ ${activeFonts
       margin-left: 0 !important;
       font-size: 0.65rem !important;
       margin-top: 0.15rem;
+    }
+    /* ...but not the FYC row's visible label, which IS the title (FYC-019). */
+    .accordion-title span.accordion-title-short {
+      display: inline;
+      font-size: inherit !important;
+      margin-top: 0;
     }
 
     /* Two clamped lines of tracked-out caps is 40px of the ~200px of card

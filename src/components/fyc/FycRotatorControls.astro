@@ -1,0 +1,28 @@
+---
+/**
+ * Controls for one FYC carousel (src/lib/fyc-rotator.ts): previous, pause /
+ * resume, next, and the section's ONE progress bar (the homepage hero's
+ * `.acc-progress` spec, src/styles/modules/auto-progress.css). Everything
+ * ships `hidden` and the rotator reveals what applies: nothing without
+ * JavaScript, nothing for a single item, no pause or progress under reduced
+ * motion. The progress bar is moved into the active item by the rotator.
+ */
+interface Props {
+  label: string;
+  class?: string;
+}
+const { label, class: className } = Astro.props;
+---
+<div class:list={['fyc-rot-controls', className]} data-rot-controls role="group" aria-label={`${label} controls`} hidden>
+  <button type="button" class="fyc-rot-btn" data-rot-prev aria-label={`Previous: ${label}`}>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" /></svg>
+  </button>
+  <button type="button" class="fyc-rot-btn fyc-rot-toggle" data-rot-toggle aria-pressed="false" aria-label="Pause auto-advance" hidden>
+    <svg class="fyc-rot-icon-pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
+    <svg class="fyc-rot-icon-play" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>
+  </button>
+  <button type="button" class="fyc-rot-btn" data-rot-next aria-label={`Next: ${label}`}>
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
+  </button>
+  <span class="hq-progress fyc-rot-progress" data-rot-progress aria-hidden="true" hidden><span class="hq-progress-fill"></span></span>
+</div>

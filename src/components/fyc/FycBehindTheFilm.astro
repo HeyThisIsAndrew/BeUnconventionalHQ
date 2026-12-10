@@ -8,19 +8,25 @@
  *    place in the photo frame (FYC-008), never in the old lightbox.
  *  - Below it, every piece in the section sits in one carousel (FYC-011).
  *    Choosing a card puts it on the stage (and plays it, for a video).
- *    Prev/next, swipe (native scroll), arrow keys, a 7s auto-advance that
- *    pauses on hover, focus, any interaction and while a video plays, a
- *    pause button, and prefers-reduced-motion (no auto-advance at all).
- *    No loop clones: it wraps to the start. When every card fits, nothing
- *    moves and the controls are hidden.
+ *  - FYC-031: the carousel runs on the shared clock (src/lib/fyc-rotator.ts)
+ *    at the homepage's 7s. Each step puts the next piece on the STAGE (it
+ *    used to only scroll the track, so on desktop, where every card fits, it
+ *    never moved at all) and scrolls the track to keep that card in view.
+ *    It holds on hover, focus, touch, any manual choice and while a video
+ *    plays, and never starts one. Prev/next, pause, arrow keys, swipe
+ *    (native scroll), and no auto-advance under reduced motion. No loop
+ *    clones: it wraps to the start.
+ *  - FYC-026: the cards are compact (photo, studio, meta, a 2-line headline);
+ *    four to a row on a desktop.
  *  - The carousel may scroll (it clips) because no player lives inside it;
  *    HARD RULE 3 is about the stage, which is its sibling.
  */
 import type { FycItem } from '../../lib/fyc.ts';
-import { fycMeta } from '../../lib/fyc.ts';
+import { fycMeta, fycPreviewText } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import FycMeta from './FycMeta.astro';
+import FycRotatorControls from './FycRotatorControls.astro';
 
 interface Props {
   lead: FycItem | null;
@@ -29,8 +35,8 @@ interface Props {
 }
 
 const { lead, leadStill, dispatches } = Astro.props;
-const LEAD_SIZES = '(max-width: 959px) 100vw, 720px';
-const CARD_SIZES = '(max-width: 767px) 85vw, 420px';
+const LEAD_SIZES = '(max-width: 959px) 100vw, 780px';
+const CARD_SIZES = '(max-width: 599px) 82vw, (max-width: 959px) 46vw, 320px';
 
 const entries = [
   ...(lead ? [{ item: lead, still: leadStill || lead.image || '' }] : []),
@@ -38,14 +44,13 @@ const entries = [
 ].map(({ item, still }, idx) => {
   const leadArt = still ? getCardImageSources(still) : null;
   const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
-  const isPanel = /panel|grove/i.test((item.tags ?? []).join(' ') + ' ' + (item.paragraphs?.[1] ?? ''));
   return {
     index: idx,
     isVideo,
     youtubeId: isVideo ? (item.youtubeId as string) : '',
     title: item.title,
-    deck: (isPanel ? item.paragraphs?.[1] : item.paragraphs?.[0]) || item.deck || '',
-    meta: fycMeta(item, { withDuration: true }),
+    deck: fycPreviewText(item),
+    meta: fycMeta(item),
     imgSrc: leadArt?.src || '',
     imgSrcset: leadArt?.srcset || '',
     href: item.href,
@@ -77,7 +82,7 @@ const first = entries[0] ?? null;
               alt={first.title}
               loading="lazy"
               decoding="async"
-              class="fyc-behind-stage__img"
+              class="fyc-behind-stage__img fyc-swap"
               data-behind-img
               hidden={!first.imgSrc}
             />
@@ -106,10 +111,10 @@ const first = entries[0] ?? null;
           </div>
         </div>
 
-        <div class="fyc-behind-lead__copy" aria-live="polite">
+        <div class="fyc-behind-lead__copy fyc-swap" data-behind-copy aria-live="polite">
           <FycMeta meta={first.meta} id="fyc-behind-meta" />
-          <h3 class="fyc-behind-lead__title" data-behind-title>{first.title}</h3>
-          <p class="fyc-behind-lead__deck" data-behind-deck hidden={!first.deck}>{first.deck}</p>
+          <h3 class="fyc-behind-lead__title fyc-clamp" data-behind-title>{first.title}</h3>
+          <p class="fyc-behind-lead__deck fyc-clamp" data-behind-deck hidden={!first.deck}>{first.deck}</p>
           <button type="button" class="fyc-ed-cta" data-behind-play-cta hidden={!first.isVideo}>
             <span>Play Video</span>
             <span aria-hidden="true">▶</span>
@@ -135,17 +140,9 @@ const first = entries[0] ?? null;
           aria-roledescription="carousel"
           aria-label="More from Behind the Film"
         >
-          <div class="fyc-behind-carousel__controls" data-behind-controls>
-            <button type="button" class="fyc-behind-ctl" data-behind-prev aria-label="Previous">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6" /></svg>
-            </button>
-            <button type="button" class="fyc-behind-ctl" data-behind-pause aria-label="Pause automatic advance" aria-pressed="false">
-              <svg class="fyc-behind-ctl__pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
-              <svg class="fyc-behind-ctl__resume" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>
-            </button>
-            <button type="button" class="fyc-behind-ctl" data-behind-next aria-label="Next">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6" /></svg>
-            </button>
+          <div class="fyc-pick-head fyc-behind-carousel__head">
+            <p class="fyc-pick-head__label">More from Behind the Film</p>
+            <FycRotatorControls label="Behind the Film" />
           </div>
 
           <ul class="fyc-behind-track" data-behind-track tabindex="0" aria-label="Behind the Film pieces">
@@ -172,7 +169,7 @@ const first = entries[0] ?? null;
                     {e.isVideo && <span class="fyc-behind-card__play" aria-hidden="true">▶</span>}
                   </span>
                   <FycMeta meta={e.meta} class="fyc-behind-card__meta" tag="span" />
-                  <span class="fyc-behind-card__title">{e.title}</span>
+                  <span class="fyc-behind-card__title fyc-clamp">{e.title}</span>
                 </button>
               </li>
             ))}
@@ -186,7 +183,8 @@ const first = entries[0] ?? null;
 )}
 
 <script>
-  import { createFycStage, renderFycMeta, setFycWatchLink, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { createFycStage, renderFycMeta, setFycWatchLink, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
 
   interface BehindEntry {
     index: number;
@@ -200,8 +198,6 @@ const first = entries[0] ?? null;
     href: string;
     external: boolean;
   }
-
-  const ADVANCE_MS = 7000;
 
   function initFycBehindTheFilm() {
     const section = document.querySelector<HTMLElement>('[data-fyc-section="behind"]');
@@ -217,18 +213,17 @@ const first = entries[0] ?? null;
     const q = <T extends Element>(sel: string) => section.querySelector<T>(sel);
     const stageEl = q<HTMLElement>('[data-behind-stage]');
     if (!stageEl) return;
+    const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     /* ── The stage ── */
     let current = 0;
-    let stagePlaying = false;
+    let rotator: FycRotator | null = null;
     const stage = createFycStage(stageEl, {
       note: q<HTMLElement>('[data-behind-note]'),
-      onChange: (playing) => {
-        stagePlaying = playing;
-        syncTimer();
-      },
+      onChange: (playing) => rotator?.setPlaying(playing),
     });
     const img = q<HTMLImageElement>('[data-behind-img]');
+    const copy = q<HTMLElement>('[data-behind-copy]');
     const play = q<HTMLButtonElement>('[data-behind-play]');
     const playCta = q<HTMLButtonElement>('[data-behind-play-cta]');
     const read = q<HTMLAnchorElement>('[data-behind-read]');
@@ -236,6 +231,20 @@ const first = entries[0] ?? null;
     const titleEl = q<HTMLElement>('[data-behind-title]');
     const deckEl = q<HTMLElement>('[data-behind-deck]');
     const cards = [...section.querySelectorAll<HTMLButtonElement>('[data-behind-card]')];
+    const track = q<HTMLElement>('[data-behind-track]');
+
+    /* Keep the active card in view by scrolling the TRACK only (never the
+       page: scrollIntoView would drag the reader to this section on every
+       automatic step). */
+    const revealCard = (index: number) => {
+      const card = cards[index];
+      const slide = card?.closest<HTMLElement>('.fyc-behind-slide');
+      if (!track || !slide) return;
+      const left = slide.offsetLeft - track.offsetLeft;
+      const right = left + slide.offsetWidth;
+      if (left >= track.scrollLeft && right <= track.scrollLeft + track.clientWidth) return;
+      track.scrollTo({ left: Math.max(0, left), behavior: reduced() ? 'auto' : 'smooth' });
+    };
 
     const select = (index: number) => {
       const e = entries[index];
@@ -247,30 +256,34 @@ const first = entries[0] ?? null;
         c.classList.toggle('is-active', on);
         c.setAttribute('aria-pressed', String(on));
       }
-      swapImage(img, e.imgSrc, e.imgSrcset, e.title);
-      if (play) {
-        play.hidden = !e.isVideo;
-        play.setAttribute('aria-label', `Play video: ${e.title}`);
-      }
-      if (playCta) playCta.hidden = !e.isVideo;
-      setFycWatchLink(watch, e.youtubeId);
-      renderFycMeta(q('#fyc-behind-meta'), e.meta);
-      if (titleEl) titleEl.textContent = e.title;
-      if (deckEl) {
-        deckEl.textContent = e.deck;
-        deckEl.hidden = !e.deck;
-      }
-      if (read) {
-        read.hidden = e.isVideo;
-        read.href = e.href;
-        if (e.external) {
-          read.target = '_blank';
-          read.rel = 'noopener noreferrer';
-        } else {
-          read.removeAttribute('target');
-          read.removeAttribute('rel');
+      swapFade([img, copy], () => {
+        swapImage(img, e.imgSrc, e.imgSrcset, e.title);
+        if (play) {
+          play.hidden = !e.isVideo;
+          play.setAttribute('aria-label', `Play video: ${e.title}`);
         }
-      }
+        if (playCta) playCta.hidden = !e.isVideo;
+        setFycWatchLink(watch, e.youtubeId);
+        renderFycMeta(q('#fyc-behind-meta'), e.meta);
+        if (titleEl) titleEl.textContent = e.title;
+        if (deckEl) {
+          deckEl.textContent = e.deck;
+          deckEl.hidden = !e.deck;
+        }
+        if (read) {
+          read.hidden = e.isVideo;
+          read.href = e.href;
+          if (e.external) {
+            read.target = '_blank';
+            read.rel = 'noopener noreferrer';
+          } else {
+            read.removeAttribute('target');
+            read.removeAttribute('rel');
+          }
+        }
+      });
+      revealCard(index);
+      rotator?.place();
     };
     const playCurrent = () => {
       const e = entries[current];
@@ -282,136 +295,35 @@ const first = entries[0] ?? null;
       c.addEventListener('click', () => {
         const idx = Number(c.dataset.behindCard);
         if (Number.isNaN(idx)) return;
+        rotator?.manual(idx);
         select(idx);
         if (entries[idx]?.isVideo) playCurrent();
         stageEl.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
       });
     }
+    /* The studio filter: put a visible piece on the stage, keep rotating. */
     section.addEventListener('fyc:behind-select', (ev) => {
       const idx = (ev as CustomEvent<{ index: number }>).detail?.index;
-      if (typeof idx === 'number') select(idx);
+      if (typeof idx !== 'number') return;
+      select(idx);
+      rotator?.external(idx);
     });
-
-    /* ── The carousel ── */
-    const carousel = q<HTMLElement>('[data-behind-carousel]');
-    const track = q<HTMLElement>('[data-behind-track]');
-    const controls = q<HTMLElement>('[data-behind-controls]');
-    const prev = q<HTMLButtonElement>('[data-behind-prev]');
-    const next = q<HTMLButtonElement>('[data-behind-next]');
-    const pauseBtn = q<HTMLButtonElement>('[data-behind-pause]');
-    const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    let pausedByUser = false;
-    let hovering = false;
-    let focused = false;
-    let onScreen = false;
-
-    const slides = () => [...(track?.querySelectorAll<HTMLElement>('.fyc-behind-slide') ?? [])].filter((s) => !s.hidden);
-    const overflows = () => Boolean(track && track.scrollWidth - track.clientWidth > 2);
-    const step = () => {
-      const s = slides();
-      if (!track || s.length < 2) return track?.clientWidth ?? 0;
-      return s[1].offsetLeft - s[0].offsetLeft;
-    };
-    const go = (dir: 1 | -1) => {
-      if (!track || !overflows()) return;
-      const max = track.scrollWidth - track.clientWidth;
-      const behavior: ScrollBehavior = reduced() ? 'auto' : 'smooth';
-      if (dir === 1 && track.scrollLeft >= max - 2) track.scrollTo({ left: 0, behavior });
-      else if (dir === -1 && track.scrollLeft <= 2) track.scrollTo({ left: max, behavior });
-      else track.scrollBy({ left: dir * step(), behavior });
-    };
-
-    function syncTimer() {
-      const run =
-        overflows() && !reduced() && !pausedByUser && !hovering && !focused && !stagePlaying && onScreen && !document.hidden;
-      if (run && !timer) timer = setInterval(() => go(1), ADVANCE_MS);
-      if (!run && timer) {
-        clearInterval(timer);
-        timer = undefined;
-      }
-    }
-    const restart = () => {
-      if (timer) {
-        clearInterval(timer);
-        timer = undefined;
-      }
-      syncTimer();
-    };
-    const syncControls = () => {
-      const moves = overflows();
-      if (controls) controls.hidden = !moves;
-      carousel?.classList.toggle('is-static', !moves);
-      if (pauseBtn) pauseBtn.hidden = reduced();
-      syncTimer();
-    };
-
-    prev?.addEventListener('click', () => {
-      go(-1);
-      restart();
-    });
-    next?.addEventListener('click', () => {
-      go(1);
-      restart();
-    });
-    pauseBtn?.addEventListener('click', () => {
-      pausedByUser = !pausedByUser;
-      pauseBtn.setAttribute('aria-pressed', String(pausedByUser));
-      pauseBtn.setAttribute('aria-label', pausedByUser ? 'Resume automatic advance' : 'Pause automatic advance');
-      syncTimer();
-    });
-    track?.addEventListener('keydown', (ev) => {
-      if (ev.key === 'ArrowRight') {
-        ev.preventDefault();
-        go(1);
-      } else if (ev.key === 'ArrowLeft') {
-        ev.preventDefault();
-        go(-1);
-      }
-    });
-    carousel?.addEventListener('pointerenter', () => {
-      hovering = true;
-      syncTimer();
-    });
-    carousel?.addEventListener('pointerleave', () => {
-      hovering = false;
-      syncTimer();
-    });
-    carousel?.addEventListener('focusin', () => {
-      focused = true;
-      syncTimer();
-    });
-    carousel?.addEventListener('focusout', (ev) => {
-      if (!carousel.contains(ev.relatedTarget as Node | null)) {
-        focused = false;
-        syncTimer();
-      }
-    });
-    /* A swipe or drag is an interaction: start the 7s over from its end. */
-    track?.addEventListener('pointerdown', restart, { passive: true });
-    track?.addEventListener('touchstart', restart, { passive: true });
-
-    const life = new AbortController();
-    if (carousel && 'IntersectionObserver' in window) {
-      const io = new IntersectionObserver((list) => {
-        onScreen = list.some((e) => e.isIntersecting);
-        syncTimer();
-      });
-      io.observe(carousel);
-      life.signal.addEventListener('abort', () => io.disconnect());
-    }
-    document.addEventListener('visibilitychange', syncTimer, { signal: life.signal });
-    window.addEventListener('resize', syncControls, { signal: life.signal });
-    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', syncControls, { signal: life.signal });
     section.addEventListener('fyc:filter-change', () => {
       track?.scrollTo({ left: 0 });
-      syncControls();
-    }, { signal: life.signal });
-    document.addEventListener('astro:before-preparation', () => {
-      if (timer) clearInterval(timer);
-      life.abort();
-    }, { once: true });
-    syncControls();
+      revealCard(current);
+      rotator?.refresh();
+    });
+
+    if (cards.length > 1) {
+      rotator = mountFycRotator({
+        section,
+        items: cards,
+        duration: FYC_ROTATE_MS.media,
+        current: () => current,
+        select: (i) => select(i),
+        live: copy,
+      });
+    }
   }
 
   document.addEventListener('astro:page-load', initFycBehindTheFilm);
@@ -420,8 +332,8 @@ const first = entries[0] ?? null;
 <style>
   .fyc-behind-lead {
     display: grid;
-    grid-template-columns: 56% 1fr;
-    gap: clamp(1.75rem, 3.5vw, 3.25rem);
+    grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+    gap: clamp(1.5rem, 3vw, 2.75rem);
     align-items: stretch;
   }
   .fyc-behind-lead__visual {
@@ -431,9 +343,10 @@ const first = entries[0] ?? null;
     border: 1px solid rgba(255, 255, 255, 0.14);
     background: #070707;
   }
+  /* FYC-022: the 16:9 frame sets the lead's height; the copy is clamped. */
   .fyc-behind-stage {
     flex: 1 1 auto;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 16 / 9;
   }
   .fyc-behind-stage__img {
     position: absolute;
@@ -459,83 +372,62 @@ const first = entries[0] ?? null;
   .fyc-behind-stage-bar:not(:has(> :not([hidden]))) {
     display: none;
   }
+  /* FYC-034: when the carousel mixes articles and videos, an article keeps the
+     bar's row (empty and invisible), so stepping onto a video never pushes the
+     page down by the Watch on YouTube row. */
+  .fyc-ed-section:has([data-behind-video]) .fyc-behind-stage-bar:not(:has(> :not([hidden]))) {
+    display: flex;
+    visibility: hidden;
+    /* the 44px link plus the 1px rule a filled bar measures */
+    min-height: 45px;
+  }
   .fyc-behind-lead__copy {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
+    align-self: center;
     align-items: flex-start;
-    gap: 0.95rem;
+    gap: 0.7rem;
     min-width: 0;
+  }
+  /* FYC-034 without gaps: the text block reserves its longest form (meta, a
+     2-line title, a 4-line deck, the button) as ONE box, centred beside the
+     stage with its text at the top, so the button follows the text directly
+     and an advance never moves the block, its text or the page. */
+  .fyc-behind-lead__copy {
+    min-height: calc(var(--fyc-meta-h, 1.4rem) + 2.36 * clamp(1.3rem, 1.85vw, 1.9rem) + 6.08rem + 44px + 3 * 0.7rem);
   }
   .fyc-behind-lead__copy [hidden] {
     display: none;
   }
   .fyc-behind-lead__title {
+    --lines: 2;
     margin: 0;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 400;
     font-style: normal;
-    font-size: clamp(1.4rem, 2.05vw, 2.05rem);
+    font-size: clamp(1.3rem, 1.85vw, 1.9rem);
     line-height: 1.18;
     letter-spacing: 0.04em;
     color: #ffffff;
   }
   .fyc-behind-lead__deck {
+    --lines: 4;
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.95rem;
-    line-height: 1.65;
+    line-height: 1.6;
     color: var(--color-text-editorial, #d8d5ce);
   }
 
   /* ── Carousel ── */
   .fyc-behind-carousel {
-    margin-top: clamp(2rem, 3.5vw, 2.75rem);
-    padding-top: clamp(1.25rem, 2.5vw, 1.75rem);
+    margin-top: clamp(1.25rem, 2.4vw, 1.85rem);
+    padding-top: 0.5rem;
     border-top: 1px solid var(--fyc-rule);
   }
-  .fyc-behind-carousel__controls {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
-  }
-  .fyc-behind-carousel__controls[hidden] {
-    display: none;
-  }
-  .fyc-behind-ctl {
-    appearance: none;
-    width: 44px;
-    height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 0;
-    color: #ffffff;
-    cursor: pointer;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
-  }
-  .fyc-behind-ctl[hidden] {
-    display: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .fyc-behind-ctl:hover {
-      border-color: var(--color-accent, #cc0000);
-      background: rgba(204, 0, 0, 0.12);
-    }
-  }
-  .fyc-behind-ctl:focus-visible {
-    outline: 2px solid var(--color-accent, #cc0000);
-    outline-offset: 2px;
-  }
-  .fyc-behind-ctl__resume,
-  .fyc-behind-ctl[aria-pressed='true'] .fyc-behind-ctl__pause {
-    display: none;
-  }
-  .fyc-behind-ctl[aria-pressed='true'] .fyc-behind-ctl__resume {
-    display: block;
+  .fyc-behind-carousel__head {
+    margin-bottom: 0.6rem;
   }
   .fyc-behind-track {
     list-style: none;
@@ -543,8 +435,8 @@ const first = entries[0] ?? null;
     padding: 0;
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: calc((100% - 2 * 1.5rem) / 3);
-    gap: 1.5rem;
+    grid-auto-columns: calc((100% - 3 * 1.25rem) / 4);
+    gap: 1.25rem;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;
@@ -565,13 +457,14 @@ const first = entries[0] ?? null;
     display: none;
   }
   .fyc-behind-card {
+    position: relative;
     appearance: none;
     width: 100%;
     height: 100%;
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
-    padding: 0 0 0.9rem;
+    gap: 0.45rem;
+    padding: 0 0 0.65rem;
     background: transparent;
     border: 0;
     border-bottom: 2px solid transparent;
@@ -619,13 +512,15 @@ const first = entries[0] ?? null;
     color: var(--color-accent-text, #ef4444);
   }
   .fyc-behind-card__title {
+    --lines: 2;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 400;
     font-style: normal;
-    font-size: 1rem;
+    font-size: 0.9rem;
     line-height: 1.3;
     letter-spacing: 0.03em;
     color: #ffffff;
+    min-height: calc(2em * 1.3);
     transition: color 0.2s ease;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -633,9 +528,20 @@ const first = entries[0] ?? null;
       color: var(--color-accent-text, #ef4444);
     }
   }
+  @media (max-width: 1199px) {
+    .fyc-behind-track {
+      grid-auto-columns: calc((100% - 2 * 1.25rem) / 3);
+    }
+  }
   @media (max-width: 959px) {
     .fyc-behind-lead {
       grid-template-columns: 1fr;
+    }
+    .fyc-behind-lead__deck {
+      --lines: 3;
+    }
+    .fyc-behind-lead__copy {
+      min-height: calc(var(--fyc-meta-h, 1.4rem) + 2.36 * clamp(1.3rem, 1.85vw, 1.9rem) + 4.56rem + 44px + 3 * 0.7rem);
     }
     .fyc-behind-stage {
       flex: none;
@@ -644,7 +550,7 @@ const first = entries[0] ?? null;
       font-size: clamp(1.22rem, 4.8vw, 1.65rem);
     }
     .fyc-behind-track {
-      grid-auto-columns: calc((100% - 1.5rem) / 2);
+      grid-auto-columns: calc((100% - 1.25rem) / 2);
     }
   }
   @media (max-width: 599px) {

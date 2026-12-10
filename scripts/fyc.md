@@ -80,9 +80,41 @@ When the dates are known, set `startDate` and `endDate`, and write its
   `scripts/embed-escape.test.mjs` and `scripts/e2e-tap-targets.test.mjs`
   (`noModal`) fail if it comes back.
 - **Metadata** is `fycMeta()` in `src/lib/fyc.ts`, rendered by
-  `FycMeta.astro` (and `renderFycMeta()` on the client): studio logo, then
-  FORMAT | DATE in the "The HQ Is Watching" card treatment. The studio's name
-  only appears when it has no logo.
+  `FycMeta.astro` (and `renderFycMeta()` on the client): STUDIO | TYPE |
+  DATE for an article, STUDIO | TYPE | DURATION for a video (FYC-024). The
+  studio is its logo when it has one, else its name, never both. No byline.
+- **Previews are one short string** (FYC-023): `fycPreviewText()` takes the
+  standfirst (`deck`) first, then the first paragraph, and clips it with the
+  homepage's `clipPreview()` to `FYC_PREVIEW_CAPS` (article 260 characters,
+  about 45 words; video 200; the Cover 340). CSS `.fyc-clamp` then caps the
+  lines (4 on desktop, 3 on a phone; the Cover 5). The stored text is never
+  changed and the Desk no longer prints tag chips (the tags still filter).
+
+## Carousels (FYC-031 to FYC-034)
+
+- **One clock, the homepage's.** `src/lib/auto-advance.ts` is the rAF clock
+  lifted out of `HeroAccordion.astro` (which now runs on it): named holds
+  (hover, focus until it leaves the section, touch, a manual pause, a manual
+  selection, a playing video, off screen), a 100ms frame cap so a hidden tab
+  stops it, a live reduced-motion listener, and nothing at all for one item.
+  `scripts/auto-advance.test.mjs` guards it.
+- **Five sections rotate, each on its own clock** through
+  `src/lib/fyc-rotator.ts`: Cover Story (its related coverage), Editorial
+  Desk, Screening Room, Behind the Film and the Film Collection. The Season
+  Archive does not. Media lists step every 7s (the homepage's); the Cover and
+  the Desk step every 10s, because a 40-word preview takes about that long to
+  read.
+- **An automatic step never plays anything** and never replaces a video the
+  reader started: pressing play holds that section until the reader picks
+  something else. A manual pick stops the rotation; the pause button resumes
+  it.
+- **Progress** is `.hq-progress` (`src/styles/modules/auto-progress.css`),
+  the homepage bar's spec (3px, #9b0000), written from the clock each frame,
+  so it cannot drift from the timer. Controls (`FycRotatorControls.astro`)
+  and the bar are hidden when a filter leaves one item.
+- **No layout shift on advance**: media are fixed-ratio, titles and previews
+  reserve their clamped lines, and the selection lists are `contain: size`
+  so the preview column sets the row height.
 - **Leads (FYC-018).** `buildEditorialEdition()` keeps the configured cover
   film (`coverStoryId`) on the Cover Story and moves a different film to the
   front of the Screening Room, Behind the Film and the Film Collection when

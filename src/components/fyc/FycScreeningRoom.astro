@@ -2,7 +2,13 @@
 /**
  * The Screening Room (#070708 Obsidian)
  * Cinema presentation: one 16:9 stage that plays in place, and a selectable
- * program on the right that is the stage's height (FYC-006) and scrolls.
+ * program on the right that is the stage's height (FYC-022) and scrolls.
+ * The program is compact (FYC-026: thumbnail, studio, meta, headline, active
+ * bar) and rotates on the shared clock (src/lib/fyc-rotator.ts) at the
+ * homepage's 7s. Rotating only changes the still and the notes; it never
+ * starts the player, and it holds while the player is playing. Selecting a
+ * reel still does not play it (the visitor presses Play); the Season
+ * Archive's rows still select AND play, because that is a press.
  *
  * HARD RULE 3: NO `overflow: hidden` on `.fyc-screening-section`,
  * `.fyc-screening-shell`, `.fyc-screening-stage` or `.fyc-screening-frame`
@@ -12,18 +18,19 @@
  * `fyc:screening-select` with `{ index, play: true }`.
  */
 import type { FycItem } from '../../lib/fyc.ts';
-import { fycMeta } from '../../lib/fyc.ts';
+import { fycMeta, fycPreviewText } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import FycMeta from './FycMeta.astro';
+import FycRotatorControls from './FycRotatorControls.astro';
 
 interface Props {
   videos: FycItem[];
 }
 
 const { videos } = Astro.props;
-const STAGE_SIZES = '(max-width: 899px) 100vw, 840px';
-const THUMB_SIZES = '120px';
+const STAGE_SIZES = '(max-width: 899px) 100vw, 800px';
+const THUMB_SIZES = '112px';
 
 const program = videos.map((v, idx) => {
   const art = v.image ? getCardImageSources(v.image) : null;
@@ -32,10 +39,9 @@ const program = videos.map((v, idx) => {
     index: idx,
     youtubeId: v.youtubeId || '',
     companyKey: v.company?.key ?? 'other-independent',
-    meta: fycMeta(v, { withDuration: true }),
-    listMeta: fycMeta(v, { withDuration: true }),
+    meta: fycMeta(v),
     title: v.title,
-    desc: v.paragraphs?.[0] || v.deck || '',
+    desc: fycPreviewText(v),
     imgSrc: art?.src || v.image || '',
     imgSrcset: art?.srcset || '',
   };
@@ -66,7 +72,7 @@ const lead = program[0] ?? null;
               alt={lead.title}
               loading="lazy"
               decoding="async"
-              class="fyc-screening-still"
+              class="fyc-screening-still fyc-swap"
             />
             <span class="fyc-screening-scrim" aria-hidden="true"></span>
             <button
@@ -81,7 +87,7 @@ const lead = program[0] ?? null;
             </button>
           </div>
 
-          <div class="fyc-screening-notes" aria-live="polite">
+          <div class="fyc-screening-notes fyc-swap" id="fyc-sr-notes" aria-live="polite">
             <div class="fyc-screening-notes__top">
               <FycMeta meta={lead.meta} id="fyc-sr-meta" />
               <a
@@ -92,43 +98,49 @@ const lead = program[0] ?? null;
                 class="fyc-stage-watch fyc-stage-watch--red"
               ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
             </div>
-            <h3 class="fyc-screening-notes__title" id="fyc-sr-title">{lead.title}</h3>
-            <p class="fyc-screening-notes__desc" id="fyc-sr-desc" hidden={!lead.desc}>{lead.desc}</p>
+            <h3 class="fyc-screening-notes__title fyc-clamp" id="fyc-sr-title">{lead.title}</h3>
+            <p class="fyc-screening-notes__desc fyc-clamp" id="fyc-sr-desc" hidden={!lead.desc}>{lead.desc}</p>
             <p class="fyc-stage-note" id="fyc-sr-note" hidden>
               YouTube will not play this video in an embedded player. Watch it on YouTube instead.
             </p>
           </div>
         </div>
 
-        <div class="fyc-screening-program" role="list" aria-label="Screening room program">
-          <div class="fyc-screening-program__head">The Program</div>
-          {program.map((vid, idx) => {
-            const isActive = idx === 0;
-            return (
-              <button
-                type="button"
-                class:list={['fyc-program-item', { 'is-active': isActive }]}
-                data-sr-item={idx}
-                data-fyc-company={vid.companyKey}
-                aria-pressed={isActive ? 'true' : 'false'}
-              >
-                <span class="fyc-program-item__thumb">
-                  <img
-                    src={vid.imgSrc}
-                    srcset={vid.imgSrcset || undefined}
-                    sizes={vid.imgSrcset ? THUMB_SIZES : undefined}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </span>
-                <span class="fyc-program-item__copy">
-                  <span class="fyc-program-item__title">{vid.title}</span>
-                  <FycMeta meta={vid.listMeta} class="fyc-program-item__meta" tag="span" />
-                </span>
-              </button>
-            );
-          })}
+        <div class="fyc-screening-side">
+          <div class="fyc-pick-head fyc-screening-program__head">
+            <p class="fyc-pick-head__label">The Program</p>
+            <FycRotatorControls label="Screening Room" />
+          </div>
+          <div class="fyc-pick-list fyc-screening-program" aria-label="Screening room program">
+            {program.map((vid, idx) => {
+              const isActive = idx === 0;
+              return (
+                <button
+                  type="button"
+                  class:list={['fyc-pick', 'fyc-program-item', { 'is-active': isActive }]}
+                  data-sr-item={idx}
+                  data-fyc-company={vid.companyKey}
+                  aria-pressed={isActive ? 'true' : 'false'}
+                >
+                  <span class="fyc-pick__thumb" aria-hidden="true">
+                    <img
+                      src={vid.imgSrc}
+                      srcset={vid.imgSrcset || undefined}
+                      sizes={vid.imgSrcset ? THUMB_SIZES : undefined}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <span class="fyc-pick__play">▶</span>
+                  </span>
+                  <span class="fyc-pick__body">
+                    <FycMeta meta={vid.meta} class="fyc-pick__meta" tag="span" />
+                    <span class="fyc-pick__title fyc-clamp">{vid.title}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </div>
@@ -138,7 +150,8 @@ const lead = program[0] ?? null;
 )}
 
 <script>
-  import { createFycStage, renderFycMeta, setFycWatchLink, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { createFycStage, renderFycMeta, setFycWatchLink, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
 
   interface ScreeningEntry {
     index: number;
@@ -164,7 +177,12 @@ const lead = program[0] ?? null;
 
     const frameEl = section.querySelector<HTMLElement>('[data-screening-frame]');
     if (!frameEl) return;
-    const stage = createFycStage(frameEl, { note: section.querySelector<HTMLElement>('#fyc-sr-note') });
+    let rotator: FycRotator | null = null;
+    const stage = createFycStage(frameEl, {
+      note: section.querySelector<HTMLElement>('#fyc-sr-note'),
+      onChange: (playing) => rotator?.setPlaying(playing),
+    });
+    const notesEl = section.querySelector<HTMLElement>('#fyc-sr-notes');
     const stillEl = section.querySelector<HTMLImageElement>('#fyc-sr-img');
     const playBtn = section.querySelector<HTMLButtonElement>('#fyc-sr-play');
     const titleEl = section.querySelector<HTMLElement>('#fyc-sr-title');
@@ -183,15 +201,18 @@ const lead = program[0] ?? null;
         reel.classList.toggle('is-active', active);
         reel.setAttribute('aria-pressed', String(active));
       }
-      swapImage(stillEl, item.imgSrc, item.imgSrcset, item.title);
-      playBtn?.setAttribute('aria-label', `Play video: ${item.title}`);
-      renderFycMeta(section.querySelector('#fyc-sr-meta'), item.meta);
-      if (titleEl) titleEl.textContent = item.title;
-      if (descEl) {
-        descEl.textContent = item.desc;
-        descEl.hidden = !item.desc;
-      }
-      setFycWatchLink(watchEl, item.youtubeId);
+      swapFade([stillEl, notesEl], () => {
+        swapImage(stillEl, item.imgSrc, item.imgSrcset, item.title);
+        playBtn?.setAttribute('aria-label', `Play video: ${item.title}`);
+        renderFycMeta(section.querySelector('#fyc-sr-meta'), item.meta);
+        if (titleEl) titleEl.textContent = item.title;
+        if (descEl) {
+          descEl.textContent = item.desc;
+          descEl.hidden = !item.desc;
+        }
+        setFycWatchLink(watchEl, item.youtubeId);
+      });
+      rotator?.place();
     };
 
     const playCurrent = () => {
@@ -204,16 +225,37 @@ const lead = program[0] ?? null;
     for (const reel of reels) {
       reel.addEventListener('click', () => {
         const idx = Number(reel.dataset.srItem);
-        if (!Number.isNaN(idx)) selectReel(idx);
+        if (Number.isNaN(idx)) return;
+        rotator?.manual(idx);
+        selectReel(idx);
       });
     }
 
+    /* From the Season Archive (a press: select and play) or the studio filter
+       (put a visible reel on the stage and keep rotating). */
     section.addEventListener('fyc:screening-select', (ev) => {
       const detail = (ev as CustomEvent<{ index: number; play?: boolean }>).detail;
       if (typeof detail?.index !== 'number') return;
+      if (detail.play) rotator?.manual(detail.index);
       selectReel(detail.index);
       if (detail.play) playCurrent();
+      else rotator?.external(detail.index);
     });
+
+    if (reels.length > 1) {
+      rotator = mountFycRotator({
+        section,
+        items: reels,
+        duration: FYC_ROTATE_MS.media,
+        current: () => current,
+        select: (i) => selectReel(i),
+        live: notesEl,
+      });
+    }
+
+    /* The studio filter hid or showed items (or this whole section): re-count,
+       so one visible item drops the controls and the progress bar. */
+    section.addEventListener('fyc:filter-change', () => rotator?.refresh());
   }
 
   document.addEventListener('astro:page-load', initFycScreeningRoom);
@@ -225,7 +267,7 @@ const lead = program[0] ?? null;
   }
   .fyc-screening-shell {
     display: grid;
-    grid-template-columns: 66% 1fr;
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
     align-items: stretch;
     border: 1px solid var(--fyc-rule);
     border-top: 2px solid var(--color-accent, #cc0000);
@@ -265,125 +307,59 @@ const lead = program[0] ?? null;
     display: none;
   }
   .fyc-screening-notes {
-    padding: 1.45rem 1.75rem;
+    padding: 1rem 1.5rem 1.15rem;
     display: flex;
     flex-direction: column;
-    gap: 0.7rem;
+    gap: 0.5rem;
   }
   .fyc-screening-notes__top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    gap: 0 0.75rem;
   }
   .fyc-stage-watch--red {
     color: var(--color-accent-text, #ef4444);
   }
   .fyc-screening-notes__title {
+    --lines: 2;
     margin: 0;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 400;
     font-style: normal;
-    font-size: clamp(1.25rem, 1.75vw, 1.75rem);
+    font-size: clamp(1.15rem, 1.6vw, 1.6rem);
     line-height: 1.24;
     letter-spacing: 0.04em;
     color: #ffffff;
+    min-height: calc(2em * 1.24);
   }
   .fyc-screening-notes__desc {
+    --lines: 3;
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.9rem;
-    line-height: 1.62;
+    line-height: 1.6;
     color: var(--color-text-editorial, #d8d5ce);
     max-width: 68ch;
+    min-height: calc(3em * 1.6);
   }
-  /* FYC-006: the stage sets the row height; `contain: size` keeps the
-     program out of that sizing so it stretches to match and scrolls inside.
-     It is the stage's SIBLING, never its ancestor, so it may scroll. */
-  .fyc-screening-program {
+  /* FYC-022: the stage sets the row height; the program is the stage's
+     SIBLING (never its ancestor, so it may scroll) and `contain: size` keeps
+     it out of that sizing so it stretches to match and scrolls inside. */
+  .fyc-screening-side {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    contain: size;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   }
   .fyc-screening-program__head {
-    padding: 0.9rem 1.15rem;
+    padding: 0 0.5rem 0 1rem;
+    margin-bottom: 0;
     border-bottom: 1px solid var(--fyc-rule);
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.65rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--fyc-label);
   }
-  .fyc-program-item {
-    appearance: none;
-    background: transparent;
-    border: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.11);
-    border-left: 3px solid transparent;
-    border-radius: 0;
-    padding: 1rem 1.15rem;
-    text-align: left;
-    cursor: pointer;
-    display: grid;
-    grid-template-columns: 104px 1fr;
-    gap: 0.9rem;
-    align-items: start;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
-  }
-  .fyc-program-item[hidden] {
-    display: none;
-  }
-  .fyc-program-item:last-child {
-    border-bottom: 0;
-  }
-  .fyc-program-item.is-active {
-    background: var(--color-surface, #111111);
-    border-left-color: var(--color-accent, #cc0000);
-  }
-  .fyc-program-item:focus-visible {
-    outline: 2px solid var(--color-accent, #cc0000);
-    outline-offset: -2px;
-  }
-  .fyc-program-item__thumb {
-    display: block;
-    aspect-ratio: 16 / 9;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    overflow: hidden;
-  }
-  .fyc-program-item__thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-  .fyc-program-item__copy {
-    display: flex;
-    flex-direction: column;
-    gap: 0.28rem;
-    min-width: 0;
-  }
-  .fyc-program-item__meta.fyc-meta {
-    font-size: 0.62rem;
-    letter-spacing: 0.14em;
-    color: var(--color-text-muted, #94908a);
-  }
-  .fyc-program-item.is-active .fyc-program-item__meta.fyc-meta {
-    color: var(--color-accent-text, #ef4444);
-  }
-  .fyc-program-item__title {
-    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
-    font-weight: 400;
-    font-style: normal;
-    font-size: 0.88rem;
-    line-height: 1.3;
-    letter-spacing: 0.03em;
-    color: #ffffff;
+  .fyc-screening-program {
+    flex: 1 1 auto;
+    contain: size;
   }
   @media (max-width: 899px) {
     .fyc-screening-shell {
@@ -391,20 +367,17 @@ const lead = program[0] ?? null;
     }
     .fyc-screening-program {
       contain: none;
-      overflow-y: visible;
+      max-height: 18.5rem;
     }
     .fyc-screening-stage {
       border-right: 0;
       border-bottom: 1px solid var(--fyc-rule);
     }
     .fyc-screening-notes {
-      padding: 1.15rem 1rem;
+      padding: 0.9rem 1rem 1rem;
     }
     .fyc-screening-notes__title {
-      font-size: clamp(1.15rem, 4.8vw, 1.45rem);
-    }
-    .fyc-program-item {
-      grid-template-columns: 92px 1fr;
+      font-size: clamp(1.1rem, 4.8vw, 1.4rem);
     }
   }
 </style>

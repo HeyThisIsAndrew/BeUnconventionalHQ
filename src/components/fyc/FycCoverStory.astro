@@ -2,46 +2,54 @@
 /**
  * The Cover Story (#0A0A0A).
  * Asymmetric spread: the left frame is a STAGE (src/lib/fyc-stage.ts) and
- * the right column is the piece on it. The cover and its companion coverage
- * form one selectable list (FYC-007): a video plays in place in the frame,
- * an article swaps the still, headline, standfirst, excerpt and CTA. The
- * active piece stays highlighted, and switching always stops the video.
- * Both columns stretch to one height (FYC-006); the frame grows, never clips.
- * HARD RULE 3: nothing from .fyc-cover-section down to the stage clips.
+ * the right column is the piece on it, then the cover's related coverage as
+ * one selectable list. A video plays in place in the frame (a click on a
+ * video in the list plays it, as before); an article swaps the still,
+ * headline, preview and action. Switching always stops the video.
+ *
+ * FYC-022: the 16:9 stage sets the row height. The right column fits it: the
+ * copy is clamped (title 2 lines, preview 5 lines on desktop, 3 on a phone)
+ * and the list takes the space left, scrolling inside itself (`contain:
+ * size`). FYC-031: the list rotates on the shared clock (src/lib/fyc-rotator.ts),
+ * at the 10s reading pace; it never plays a video and never moves while one
+ * plays. HARD RULE 3: nothing from .fyc-cover-section down to the stage clips.
  */
 import type { FycItem } from '../../lib/fyc.ts';
-import { fycMeta } from '../../lib/fyc.ts';
+import { fycMeta, fycPreviewText, FYC_PREVIEW_CAPS } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import FycMeta from './FycMeta.astro';
+import FycRotatorControls from './FycRotatorControls.astro';
 
 interface Props {
   item: FycItem;
   still: string;
-  pullExcerpt: string;
+  /** Kept for the page's call signature; the pull quote is retired (FYC-023). */
+  pullExcerpt?: string;
   companions: FycItem[];
 }
 
-const { item, still, pullExcerpt, companions } = Astro.props;
+const { item, still, companions } = Astro.props;
 const STILL_SIZES = '(max-width: 959px) 100vw, 760px';
+const THUMB_SIZES = '112px';
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase());
 
 const pieces = [item, ...companions].map((p, idx) => {
   const imgUrl = idx === 0 ? still || p.image : p.image;
   const art = imgUrl ? getCardImageSources(imgUrl) : null;
+  const thumb = p.image ? getCardImageSources(p.image) : art;
   const isVideo = p.kind === 'video' && Boolean(p.youtubeId);
   return {
     index: idx,
     isVideo,
     youtubeId: isVideo ? (p.youtubeId as string) : '',
     title: p.title,
-    meta: fycMeta(p, { withDuration: true }),
-    listMeta: [p.typeLabel, isVideo ? p.durationLabel : ''].filter(Boolean).join(' | '),
-    byline: `BY ${(p.author || 'Andrew Baxter').toUpperCase()}`,
-    standfirst: p.paragraphs?.[0] || p.deck || '',
-    quote: idx === 0 ? pullExcerpt : '',
+    meta: fycMeta(p),
+    preview: fycPreviewText(p, FYC_PREVIEW_CAPS.cover),
     imgSrc: art?.src || '',
     imgSrcset: art?.srcset || '',
+    thumbSrc: thumb?.src || '',
+    thumbSrcset: thumb?.srcset || '',
     href: p.href,
     external: Boolean(p.external),
     ctaLabel: idx === 0 ? 'Read the Cover Essay' : `Read the ${p.typeLabel === 'ARTICLE' ? 'Article' : titleCase(p.typeLabel)}`,
@@ -73,7 +81,7 @@ const lead = pieces[0];
             loading="eager"
             fetchpriority="high"
             decoding="sync"
-            class="fyc-cover-img"
+            class="fyc-cover-img fyc-swap"
             data-cover-img
             hidden={!lead.imgSrc}
           />
@@ -102,47 +110,55 @@ const lead = pieces[0];
         </div>
       </div>
 
-      <div class="fyc-cover-editorial" aria-live="polite">
-        <FycMeta meta={lead.meta} id="fyc-cover-meta" />
-
-        <h3 class="fyc-cover-title" data-cover-title>{lead.title}</h3>
-
-        <p class="fyc-cover-byline" data-cover-byline>{lead.byline}</p>
-
-        <p class="fyc-cover-standfirst" data-cover-standfirst hidden={!lead.standfirst}>{lead.standfirst}</p>
-
-        <blockquote class="fyc-cover-quote" data-cover-quote hidden={!lead.quote}>{lead.quote}</blockquote>
-
-        <a
-          href={lead.href}
-          class="fyc-ed-cta fyc-cover-cta"
-          data-cover-cta
-          hidden={lead.isVideo}
-          {...(lead.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        >
-          <span data-cover-cta-label>{lead.ctaLabel}</span>
-          <span aria-hidden="true">→</span>
-        </a>
-        <button type="button" class="fyc-ed-cta fyc-cover-play-cta" data-cover-play-cta hidden={!lead.isVideo}>
-          <span>Play Video</span>
-          <span aria-hidden="true">▶</span>
-        </button>
+      <div class="fyc-cover-editorial">
+        <div class="fyc-cover-copy fyc-swap" data-cover-copy aria-live="polite">
+          <FycMeta meta={lead.meta} id="fyc-cover-meta" />
+          <h3 class="fyc-cover-title fyc-clamp" data-cover-title>{lead.title}</h3>
+          <p class="fyc-cover-preview fyc-clamp" data-cover-preview hidden={!lead.preview}>{lead.preview}</p>
+          <div class="fyc-cover-actions">
+            <a
+              href={lead.href}
+              class="fyc-ed-cta fyc-cover-cta"
+              data-cover-cta
+              hidden={lead.isVideo}
+              {...(lead.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              <span data-cover-cta-label>{lead.ctaLabel}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <button type="button" class="fyc-ed-cta fyc-cover-play-cta" data-cover-play-cta hidden={!lead.isVideo}>
+              <span>Play Video</span>
+              <span aria-hidden="true">▶</span>
+            </button>
+          </div>
+        </div>
 
         {pieces.length > 1 && (
           <div class="fyc-cover-companion">
-            <p class="fyc-cover-companion__label">More on {item.filmTitle || 'This Film'}</p>
-            <div class="fyc-cover-companion__list">
+            <div class="fyc-pick-head">
+              <p class="fyc-pick-head__label">More on {item.filmTitle || 'This Film'}</p>
+              <FycRotatorControls label="Cover Story" />
+            </div>
+            <div class="fyc-pick-list fyc-cover-companion__list">
               {pieces.map((p) => (
                 <button
                   type="button"
-                  class:list={['fyc-cover-companion__item', { 'is-active': p.index === 0 }]}
+                  class:list={['fyc-pick', { 'is-active': p.index === 0 }]}
                   data-cover-item={p.index}
                   data-cover-video={p.isVideo ? '' : undefined}
                   data-fyc-company={p.companyKey}
                   aria-pressed={p.index === 0 ? 'true' : 'false'}
                 >
-                  <span class="fyc-cover-companion__title">{p.title}</span>
-                  <span class="fyc-cover-companion__meta">{p.listMeta}{p.isVideo ? ' ▶' : ''}</span>
+                  {p.thumbSrc && (
+                    <span class="fyc-pick__thumb" aria-hidden="true">
+                      <img src={p.thumbSrc} srcset={p.thumbSrcset || undefined} sizes={p.thumbSrcset ? THUMB_SIZES : undefined} alt="" loading="lazy" decoding="async" />
+                      {p.isVideo && <span class="fyc-pick__play">▶</span>}
+                    </span>
+                  )}
+                  <span class="fyc-pick__body">
+                    <FycMeta meta={p.meta} class="fyc-pick__meta" tag="span" />
+                    <span class="fyc-pick__title fyc-clamp">{p.title}</span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -156,7 +172,8 @@ const lead = pieces[0];
 </section>
 
 <script>
-  import { createFycStage, renderFycMeta, setFycWatchLink, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { createFycStage, renderFycMeta, setFycWatchLink, swapImage, swapFade, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
 
   interface CoverPiece {
     index: number;
@@ -164,9 +181,7 @@ const lead = pieces[0];
     youtubeId: string;
     title: string;
     meta: FycMetaPayload;
-    byline: string;
-    standfirst: string;
-    quote: string;
+    preview: string;
     imgSrc: string;
     imgSrcset: string;
     href: string;
@@ -188,8 +203,13 @@ const lead = pieces[0];
     const q = <T extends Element>(sel: string) => section.querySelector<T>(sel);
     const stageEl = q<HTMLElement>('[data-cover-stage]');
     if (!stageEl) return;
-    const stage = createFycStage(stageEl, { note: q<HTMLElement>('[data-cover-note]') });
+    let rotator: FycRotator | null = null;
+    const stage = createFycStage(stageEl, {
+      note: q<HTMLElement>('[data-cover-note]'),
+      onChange: (playing) => rotator?.setPlaying(playing),
+    });
     const img = q<HTMLImageElement>('[data-cover-img]');
+    const copy = q<HTMLElement>('[data-cover-copy]');
     const play = q<HTMLButtonElement>('[data-cover-play]');
     const playCta = q<HTMLButtonElement>('[data-cover-play-cta]');
     const cta = q<HTMLAnchorElement>('[data-cover-cta]');
@@ -220,30 +240,31 @@ const lead = pieces[0];
         el.classList.toggle('is-active', on);
         el.setAttribute('aria-pressed', String(on));
       }
-      swapImage(img, p.imgSrc, p.imgSrcset, `${p.title} still`);
-      if (play) {
-        play.hidden = !p.isVideo;
-        play.setAttribute('aria-label', `Play video: ${p.title}`);
-      }
-      setFycWatchLink(watch, p.youtubeId);
-      renderFycMeta(q('#fyc-cover-meta'), p.meta);
-      setText('[data-cover-title]', p.title);
-      setText('[data-cover-byline]', p.byline);
-      setText('[data-cover-standfirst]', p.standfirst);
-      setText('[data-cover-quote]', p.quote);
-      if (cta) {
-        cta.hidden = p.isVideo;
-        cta.href = p.href;
-        if (p.external) {
-          cta.target = '_blank';
-          cta.rel = 'noopener noreferrer';
-        } else {
-          cta.removeAttribute('target');
-          cta.removeAttribute('rel');
+      swapFade([img, copy], () => {
+        swapImage(img, p.imgSrc, p.imgSrcset, `${p.title} still`);
+        if (play) {
+          play.hidden = !p.isVideo;
+          play.setAttribute('aria-label', `Play video: ${p.title}`);
         }
-      }
-      if (ctaLabel) ctaLabel.textContent = p.ctaLabel;
-      if (playCta) playCta.hidden = !p.isVideo;
+        setFycWatchLink(watch, p.youtubeId);
+        renderFycMeta(q('#fyc-cover-meta'), p.meta);
+        setText('[data-cover-title]', p.title);
+        setText('[data-cover-preview]', p.preview);
+        if (cta) {
+          cta.hidden = p.isVideo;
+          cta.href = p.href;
+          if (p.external) {
+            cta.target = '_blank';
+            cta.rel = 'noopener noreferrer';
+          } else {
+            cta.removeAttribute('target');
+            cta.removeAttribute('rel');
+          }
+        }
+        if (ctaLabel) ctaLabel.textContent = p.ctaLabel;
+        if (playCta) playCta.hidden = !p.isVideo;
+      });
+      rotator?.place();
     };
 
     play?.addEventListener('click', playCurrent);
@@ -252,6 +273,7 @@ const lead = pieces[0];
       el.addEventListener('click', () => {
         const idx = Number(el.dataset.coverItem);
         if (Number.isNaN(idx)) return;
+        rotator?.manual(idx);
         select(idx);
         if (pieces[idx]?.isVideo) {
           playCurrent();
@@ -261,6 +283,21 @@ const lead = pieces[0];
         }
       });
     }
+
+    if (items.length > 1) {
+      rotator = mountFycRotator({
+        section,
+        items,
+        duration: FYC_ROTATE_MS.read,
+        current: () => current,
+        select: (i) => select(i),
+        live: copy,
+      });
+    }
+
+    /* The studio filter hid or showed items (or this whole section): re-count,
+       so one visible item drops the controls and the progress bar. */
+    section.addEventListener('fyc:filter-change', () => rotator?.refresh());
   }
 
   document.addEventListener('astro:page-load', initFycCoverStory);
@@ -269,12 +306,11 @@ const lead = pieces[0];
 <style>
   .fyc-cover-grid {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: clamp(2rem, 4vw, 3.75rem);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(1.5rem, 3vw, 2.75rem);
     align-items: stretch;
   }
   .fyc-cover-visual {
-    grid-column: span 7;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -282,11 +318,12 @@ const lead = pieces[0];
     border-top: 2px solid var(--color-accent, #cc0000);
     background: #050506;
   }
-  /* The frame grows to the column's height (FYC-006): aspect-ratio is its
-     floor, flex-grow the rest. The still covers it; a video letterboxes. */
+  /* FYC-022: the 16:9 frame is what sets the row's height. It grows only if
+     the right column's minimum (copy plus three list rows) is taller, and the
+     still covers it; a video letterboxes. */
   .fyc-cover-stage {
     flex: 1 1 auto;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 16 / 9;
   }
   .fyc-cover-img {
     position: absolute;
@@ -312,146 +349,103 @@ const lead = pieces[0];
   .fyc-cover-stage-bar:not(:has(> :not([hidden]))) {
     display: none;
   }
+  /* FYC-034: when the carousel mixes articles and videos, an article keeps the
+     bar's row (empty and invisible), so stepping onto a video never pushes the
+     page down by the Watch on YouTube row. */
+  .fyc-ed-section:has([data-cover-video]) .fyc-cover-stage-bar:not(:has(> :not([hidden]))) {
+    display: flex;
+    visibility: hidden;
+    /* the 44px link plus the 1px rule a filled bar measures */
+    min-height: 45px;
+  }
   .fyc-cover-editorial {
-    grid-column: span 5;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: 1rem;
+  }
+  .fyc-cover-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.7rem;
+    flex: none;
   }
   .fyc-cover-editorial [hidden] {
     display: none;
   }
   .fyc-cover-title {
+    --lines: 2;
     margin: 0;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 700;
     font-style: normal;
-    font-size: clamp(1.7rem, 2.35vw, 2.55rem);
+    font-size: clamp(1.45rem, 2vw, 2.2rem);
     line-height: 1.14;
     letter-spacing: 0.04em;
     color: #ffffff;
+    /* Two lines are reserved, so a one-line headline does not move the list. */
+    min-height: calc(2em * 1.14);
   }
-  .fyc-cover-byline {
+  .fyc-cover-preview {
+    --lines: 5;
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.68rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--color-text-muted, #94908a);
-  }
-  .fyc-cover-standfirst {
-    margin: 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.98rem;
-    line-height: 1.68;
+    font-size: 0.95rem;
+    line-height: 1.6;
     color: var(--color-text-editorial, #d8d5ce);
   }
-  .fyc-cover-quote {
-    margin: 0.2rem 0;
-    padding: 0.25rem 0 0.25rem 1.2rem;
-    border-left: 2px solid var(--color-accent, #cc0000);
-    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
-    font-weight: 400;
-    font-style: normal;
-    font-size: 0.96rem;
-    line-height: 1.6;
-    letter-spacing: 0.03em;
-    color: #ffffff;
+  .fyc-cover-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
   }
   .fyc-cover-companion {
     width: 100%;
-    margin-top: auto;
-    padding-top: 1.1rem;
-    border-top: 1px solid var(--fyc-rule);
-  }
-  .fyc-cover-companion__label {
-    margin: 0 0 0.5rem;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--fyc-label);
-  }
-  .fyc-cover-companion__list {
+    flex: 1 1 auto;
     display: flex;
     flex-direction: column;
+    min-height: 0;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--fyc-rule);
   }
-  .fyc-cover-companion__item {
-    appearance: none;
-    background: none;
-    border: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    border-left: 2px solid transparent;
-    border-radius: 0;
-    padding: 0.6rem 0.25rem 0.6rem 0.75rem;
-    width: 100%;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
-    text-align: left;
-    cursor: pointer;
-    min-height: 44px;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+  /* Out of the row's sizing; at least three rows tall, scrolls past that. */
+  .fyc-cover-companion__list {
+    flex: 1 1 auto;
+    contain: size;
+    min-height: 186px;
   }
-  .fyc-cover-companion__item:last-child {
-    border-bottom: 0;
-  }
-  .fyc-cover-companion__item.is-active {
-    border-left-color: var(--color-accent, #cc0000);
-    background: var(--color-surface, #111111);
-  }
-  .fyc-cover-companion__title {
-    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
-    font-weight: 400;
-    font-style: normal;
-    font-size: 0.92rem;
-    line-height: 1.38;
-    letter-spacing: 0.03em;
-    color: #ffffff;
-    transition: color 0.2s ease;
-  }
-  .fyc-cover-companion__meta {
-    flex-shrink: 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.64rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.7);
-  }
-  .fyc-cover-companion__item.is-active .fyc-cover-companion__meta {
-    color: var(--color-accent-text, #ef4444);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .fyc-cover-companion__item:hover .fyc-cover-companion__title {
-      color: var(--color-accent-text, #ef4444);
+  @media (max-width: 1199px) {
+    .fyc-cover-preview {
+      --lines: 4;
     }
-  }
-  .fyc-cover-companion__item:focus-visible {
-    outline: 2px solid var(--color-accent, #cc0000);
-    outline-offset: -2px;
   }
   @media (max-width: 959px) {
     .fyc-cover-grid {
       grid-template-columns: 1fr;
     }
-    .fyc-cover-visual,
-    .fyc-cover-editorial {
-      grid-column: span 1;
-    }
     .fyc-cover-stage {
       flex: none;
     }
     .fyc-cover-title {
-      font-size: clamp(1.45rem, 6vw, 2rem);
+      font-size: clamp(1.3rem, 5.6vw, 1.85rem);
     }
-    .fyc-cover-companion {
-      margin-top: 0.65rem;
+    .fyc-cover-preview {
+      --lines: 3;
+    }
+    /* FYC-034 stacked: the copy sets its own height here, so it reserves its
+       longest form as one block (meta, 2-line title, 3-line preview, the
+       button) and the button still follows the text directly. */
+    .fyc-cover-title {
+      min-height: 0;
+    }
+    .fyc-cover-copy {
+      min-height: calc(var(--fyc-meta-h, 1.4rem) + 2.28 * clamp(1.3rem, 5.6vw, 1.85rem) + 4.56rem + 44px + 3 * 0.7rem);
+    }
+    .fyc-cover-companion__list {
+      contain: none;
+      min-height: 0;
+      max-height: 18.5rem;
     }
   }
 </style>

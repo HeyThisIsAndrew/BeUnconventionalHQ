@@ -16,7 +16,7 @@ import {
   formatDuration, extractArticleParagraphs, buildEditorialEdition,
   companyFor, collectSeasonCoverage, resolveMockCoverage, countByCompany,
   groupByCompany, companiesWithCoverage, fycRedirectTarget, isMockEnabled,
-  fycMeta, fycStudioMark,
+  fycMeta, fycStudioMark, fycPreviewText, FYC_PREVIEW_CAPS,
 } from '../src/lib/fyc.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -274,20 +274,89 @@ test('FYC-018: with only the cover film to show, it still leads (no empty sectio
   assert.equal(edition.filmCollection[0]?.filmKey, 'solo');
 });
 
-test('FYC-004/005: the metadata line is FORMAT | STUDIO | DATE, and drops the studio name when its logo shows', () => {
+test('FYC-024: the metadata line is STUDIO | TYPE | DATE (article) or DURATION (video), and the studio is a logo OR a name', () => {
   const disney = COMPANIES.find((c) => c.key === 'disney');
   const base = {
     id: 'x', title: 'X', href: '/x', external: false, kind: 'video', typeLabel: 'VIDEO REVIEW', ymd: '2026-12-07',
-    dateLabel: '', company: disney, outletLabel: 'Disney', priority: 0, durationLabel: '05:59',
+    dateLabel: '', company: disney, outletLabel: 'Disney', priority: 0, durationLabel: '07:50',
   };
-  const withLogo = fycMeta(base, { withDuration: true });
+  const withLogo = fycMeta(base);
   assert.equal(withLogo.mark?.src, disney.logo);
-  assert.deepEqual(withLogo.parts, ['VIDEO REVIEW', '05:59', 'DEC 7, 2026']);
-  const noLogo = fycMeta({ ...base, company: null, outletLabel: 'HQ Coverage' });
+  assert.deepEqual(withLogo.parts, ['VIDEO REVIEW', '07:50'], 'the logo is the studio slot: the name is not repeated');
+  const noLogo = fycMeta({ ...base, company: null, outletLabel: 'Sony Pictures' });
   assert.equal(noLogo.mark, null);
-  assert.deepEqual(noLogo.parts, ['VIDEO REVIEW', 'HQ COVERAGE', 'DEC 7, 2026']);
+  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'VIDEO REVIEW', '07:50']);
+  const article = fycMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01', company: null, outletLabel: 'Disney', durationLabel: undefined });
+  assert.deepEqual(article.parts, ['DISNEY', 'REVIEW', 'DEC 1, 2026']);
+  const noDuration = fycMeta({ ...base, durationLabel: undefined });
+  assert.deepEqual(noDuration.parts, ['VIDEO REVIEW', 'DEC 7, 2026'], 'a video with no duration falls back to its date');
+  assert.ok(!fycMeta(base).parts.some((p) => /^BY /.test(p)), 'no byline in a preview');
   const ketchup = fycStudioMark({ company: null, brandLogo: '/logos/fyc/ketchup-entertainment.png', brandName: 'Ketchup Entertainment', outletLabel: '' });
   assert.equal(ketchup?.mono, true, 'the PNG mark is drawn white with a filter');
+});
+
+test('FYC-023: a preview is ONE short string from the standfirst first, capped to the word targets', () => {
+  // Realistic copy: ~6 characters a word, which is what the caps are sized for.
+  const long = 'Bradley Cooper directs and stars opposite Carey Mulligan in a sweeping portrait of Leonard Bernstein, tracing the composer through decades of marriage, ambition and music. '.repeat(6).trim();
+  const art = fycPreviewText({ kind: 'article', deck: long, paragraphs: ['ignored'] });
+  assert.ok(art.length <= FYC_PREVIEW_CAPS.article + 1, `article preview ${art.length}`);
+  const words = art.split(/\s+/).length;
+  assert.ok(words >= 25 && words <= 50, `article preview is ${words} words`);
+  assert.ok(!/\n/.test(art), 'never paragraphs');
+  const vid = fycPreviewText({ kind: 'video', deck: long });
+  assert.ok(vid.length <= FYC_PREVIEW_CAPS.video + 1, `video preview ${vid.length}`);
+  const vWords = vid.split(/\s+/).length;
+  assert.ok(vWords >= 20 && vWords <= 37, `video preview is ${vWords} words`);
+  assert.equal(fycPreviewText({ kind: 'article', deck: '', paragraphs: ['Body first paragraph.'] }), 'Body first paragraph.', 'falls back to the first paragraph');
+  assert.equal(fycPreviewText({ kind: 'article', deck: 'Short standfirst.', paragraphs: ['Body.'] }), 'Short standfirst.', 'the standfirst wins');
+  assert.equal(fycPreviewText({ kind: 'video', deck: '• Bulleted line' }), 'Bulleted line', 'no list marker');
+  const cover = fycPreviewText({ kind: 'article', deck: long }, FYC_PREVIEW_CAPS.cover);
+  assert.ok(cover.length <= FYC_PREVIEW_CAPS.cover + 1 && cover.length > art.length);
+});
+
+test('FYC-022 to FYC-034: the refinement pass holds in the source', () => {
+  const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
+  const rotating = ['FycCoverStory', 'FycEditorialDesk', 'FycScreeningRoom', 'FycBehindTheFilm', 'FycFilmCollection'];
+  for (const name of rotating) {
+    const src = read(`src/components/fyc/${name}.astro`);
+    assert.ok(/mountFycRotator\(/.test(src), `${name} rotates on the shared clock`);
+    assert.ok(!/setInterval\(/.test(src), `${name} has no private timer`);
+    assert.ok(/fycPreviewText\(|summary/.test(src), `${name} uses the capped preview`);
+    assert.ok(!/\.play\(|playCurrent\(\)/.test(src.match(/select: \(i\) => \{?[^}]*\}?/)?.[0] ?? ''), `${name}: an automatic step never plays`);
+  }
+  const archive = read('src/components/fyc/FycSeasonArchive.astro');
+  assert.ok(!/mountFycRotator/.test(archive), 'the Season Archive stays a static ledger');
+  const desk = read('src/components/fyc/FycEditorialDesk.astro');
+  assert.ok(!/fyc-desk-tags?\b/.test(desk), 'FYC-025: no tag chips under the Desk preview');
+  assert.ok(!/first-letter|paragraphs\.map/.test(desk), 'no drop cap, no paragraph columns');
+  const cover = read('src/components/fyc/FycCoverStory.astro');
+  assert.ok(!/fyc-cover-quote|data-cover-byline|<blockquote/.test(cover), 'no pull quote or byline on the Cover');
+  for (const name of rotating.slice(0, 4)) {
+    assert.ok(/fyc-clamp/.test(read(`src/components/fyc/${name}.astro`)), `${name} clamps its copy`);
+  }
+  const rotator = read('src/lib/fyc-rotator.ts');
+  assert.ok(/createAutoAdvance/.test(rotator) && /astro:before-swap/.test(rotator), 'one clock per section, destroyed on navigation');
+  assert.ok(/'video'/.test(rotator), 'a playing video holds the rotation');
+  assert.ok(/media: 7000/.test(rotator), 'media lists use the homepage 7s');
+  const hero = read('src/components/home/HeroAccordion.astro');
+  assert.ok(/createAutoAdvance/.test(hero) && /const DURATION = 7000/.test(hero), 'the homepage hero runs on the same clock');
+  const page = read('src/pages/fyc/[season].astro');
+  assert.ok(/<span>View Oscars<\/span>/.test(page) && !/View Oscars Event Page/.test(page), 'FYC-030: the CTA reads View Oscars');
+  assert.ok(/grid-auto-columns: 1fr/.test(page) && /white-space: nowrap/.test(page), 'FYC-030: equal-width, non-wrapping CTAs');
+  assert.ok(!/Roman numerals|I\.\s+The Cover Story/.test(page), 'FYC-028: no section numerals');
+  assert.ok(/auto-progress\.css/.test(page), 'the homepage progress bar style is used');
+  const progress = read('src/styles/modules/auto-progress.css');
+  assert.ok(/#9b0000/i.test(progress) && /height: 3px/.test(progress), 'progress is the homepage spec: 3px, blood red, no gold');
+});
+
+test('FYC-019/020: /featured shows "FYC" on one line over the studio wall, and keeps the full name for assistive tech', () => {
+  const featured = readFileSync(join(ROOT, 'src/pages/featured/index.astro'), 'utf8');
+  assert.ok(/aria-hidden="true">FYC<\/span>/.test(featured), 'the visible label is FYC');
+  assert.ok(/<span class="sr-only">\{categoryLabels\.fyc\}<\/span>/.test(featured) && /fyc: 'For Your Consideration'/.test(featured), 'the accessible name is For Your Consideration');
+  const rule = featured.match(/\.accordion-section\[data-category='fyc'\] \.accordion-header-bg \{[\s\S]*?\}/)?.[0] ?? '';
+  assert.ok(/fyc-home-\d+\.webp/.test(rule), 'the heading bar carries the clean studio wall');
+  assert.ok(/rgba\(0, 0, 0, 0\.9\d\)/.test(rule) && /rgba\(155, 0, 0/.test(rule), 'black-to-red grade');
+  assert.ok(!/fyc-featured-\d+\.webp/.test(rule), 'not the lettered card art');
 });
 
 test('fyc magazine hub renders 6 distinct editorial components on dark HQ palette with upright Cinzel temporary display face and preserves hero/filter locks', () => {

@@ -127,8 +127,8 @@ export interface FycMetaPayload {
 }
 
 /**
- * Client twin of FycMeta.astro: the studio logo, then FORMAT | DATE parts
- * with the same pipe separator "The HQ Is Watching" cards use.
+ * Client twin of FycMeta.astro: the studio logo (or name), then TYPE and
+ * DATE or DURATION, with ContentCard's non-breaking pipe separator (FYC-024).
  */
 export function renderFycMeta(el: HTMLElement | null, meta: FycMetaPayload | null | undefined): void {
   if (!el || !meta) return;
@@ -170,4 +170,22 @@ export function swapImage(img: HTMLImageElement | null, src: string, srcset: str
   else img.removeAttribute('srcset');
   img.src = src;
   img.alt = alt;
+}
+
+/**
+ * Apply a preview change and replay the fade-in on what changed: Intel's own
+ * swap (IntelMagazine.astro `.is-swapping`), so a carousel step reads as a
+ * deliberate change rather than text mutating in place. The change is applied
+ * synchronously; only the paint animates, so nothing waits on a timer and the
+ * layout never moves (the boxes keep their size). The animation is
+ * `.fyc-swap.is-swapping` in the page's global styles, off under reduced motion.
+ */
+export function swapFade(els: Array<HTMLElement | null>, apply: () => void): void {
+  apply();
+  for (const el of els) {
+    if (!el) continue;
+    el.classList.remove('is-swapping');
+    void el.offsetWidth;
+    el.classList.add('is-swapping');
+  }
 }

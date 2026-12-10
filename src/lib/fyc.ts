@@ -31,6 +31,7 @@
 import { compactTag } from './hub-coverage.ts';
 import { toYMD } from './events.ts';
 import { editorialPreview } from './editorial-text.ts';
+import { clipPreview } from './homepage-feed.ts';
 
 export interface FycMockEntry {
   id: string;
@@ -907,10 +908,14 @@ export function fycStudioMark(item: Pick<FycItem, 'brandLogo' | 'brandName' | 'c
 }
 
 /**
- * The metadata line, in the order "The HQ Is Watching" uses on its cards:
- * FORMAT | STUDIO | DATE, pipe separated (FYC-004). The studio name is left
- * out when its logo is shown beside the line, so it is never said twice.
- * `extra` appends trailing parts (a byline) after the date.
+ * The metadata line (FYC-024), in the order the site's Intel and "The HQ Is
+ * Watching" cards read: STUDIO | TYPE | DATE for an article, STUDIO | TYPE |
+ * DURATION for a video ("DISNEY | REVIEW | DEC 1, 2026",
+ * "SONY PICTURES | VIDEO REVIEW | 07:50"). The studio slot is the LOGO when the
+ * item has one (rendered before the text by FycMeta.astro), and its NAME only
+ * when it has none, so the studio is never said twice. A video with no known
+ * duration falls back to its date. No byline: site previews carry none.
+ * `extra` appends trailing parts.
  */
 export interface FycMeta {
   parts: string[];
@@ -919,18 +924,44 @@ export interface FycMeta {
 
 export function fycMeta(
   item: FycItem,
-  opts: { withDuration?: boolean; extra?: string[]; withMark?: boolean } = {},
+  opts: { extra?: string[]; withMark?: boolean; withDuration?: boolean } = {},
 ): FycMeta {
   const mark = opts.withMark === false ? null : fycStudioMark(item);
-  const format = item.typeLabel === 'ARTICLE' ? 'Article' : item.typeLabel;
-  const parts: string[] = [format];
-  if (opts.withDuration && item.durationLabel) parts.push(item.durationLabel);
+  const parts: string[] = [];
   if (!mark) {
     const studio = item.brandName || item.company?.label || item.outletLabel;
     if (studio) parts.push(studio);
   }
+  parts.push(item.typeLabel === 'ARTICLE' ? 'Article' : item.typeLabel);
   const date = item.ymd ? formatShortYmd(item.ymd) : item.dateLabel;
-  if (date) parts.push(date);
+  const tail = item.kind === 'video' && opts.withDuration !== false && item.durationLabel ? item.durationLabel : date;
+  if (tail) parts.push(tail);
   for (const e of opts.extra ?? []) if (e) parts.push(e);
   return { parts: parts.map((p) => p.toUpperCase()), mark };
+}
+
+/**
+ * Preview copy for an FYC selection (FYC-023), modelled on Intel's preview:
+ * ONE short string, never paragraphs. Source priority: the piece's own
+ * standfirst (`deck`: the CMS/Substack excerpt or subtitle for an article,
+ * the cleaned short description for a video, see collectSeasonCoverage), then
+ * its first body paragraph. Clipped on a word boundary by the homepage's own
+ * clipPreview(). The caps are measured to the brief's word targets at the
+ * page's ~5.8 characters a word: articles 25 to 45 words (260), videos 20 to
+ * 35 (200); the Cover Story gets a little more room (340). CSS line-clamps it
+ * as well, so a long word cannot push it past its lines. The stored text is
+ * never modified.
+ */
+export const FYC_PREVIEW_CAPS = { article: 260, video: 200, cover: 340 } as const;
+
+export function fycPreviewText(
+  item: Pick<FycItem, 'kind' | 'deck' | 'paragraphs'>,
+  cap?: number,
+): string {
+  const max = cap ?? (item.kind === 'video' ? FYC_PREVIEW_CAPS.video : FYC_PREVIEW_CAPS.article);
+  const source = (item.deck || item.paragraphs?.[0] || '')
+    .replace(/^[\s•·*\-–]+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return clipPreview([source], max);
 }

@@ -1,8 +1,9 @@
 ---
 /**
- * The FYC metadata line (FYC-004, FYC-005): the studio logo when there is one,
- * then FORMAT | DATE in the "The HQ Is Watching" card treatment (uppercase
- * Inter, pipe separators). The studio NAME appears only when no logo does.
+ * The FYC metadata line (FYC-024): STUDIO | TYPE | DATE for an article,
+ * STUDIO | TYPE | DURATION for a video, in ContentCard's slot treatment
+ * (uppercase Inter, aria-hidden non-breaking pipe separators). The studio is
+ * its LOGO when it has one and its NAME only when it does not, never both.
  * renderFycMeta() in src/lib/fyc-stage.ts is its client twin; keep them alike.
  */
 import type { FycMeta as FycMetaData } from '../../lib/fyc.ts';

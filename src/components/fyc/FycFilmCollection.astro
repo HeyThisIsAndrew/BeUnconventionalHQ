@@ -10,11 +10,15 @@
  *    always shows every OTHER film, so it stays four cells: the featured
  *    film's cell is set aside with `.is-featured`, not `hidden`, because
  *    `hidden` belongs to the studio filter.
- *  - The flagship auto-advances through the films every 8s (FYC-013). It
- *    pauses on hover, focus and while a video plays, stops for good once
- *    the reader picks a film, has a pause button, and never runs under
- *    prefers-reduced-motion.
- *  - Equal heights (FYC-006): the flagship's two columns stretch together.
+ *  - The flagship auto-advances through the films on the shared clock
+ *    (src/lib/fyc-rotator.ts, FYC-031) at the homepage's 7s, with the
+ *    homepage's progress bar along the flagship's foot. It holds on hover,
+ *    focus, touch and while a video plays, stops once the reader picks a
+ *    film (until they press Play), has prev / pause / next, and never runs
+ *    under prefers-reduced-motion. It never starts a video.
+ *  - FYC-034: the flagship's 16:9 frame sets its height and the entries list
+ *    scrolls inside the rest (`contain: size`), so a film with more pieces
+ *    can no longer change the page's height mid-advance.
  * HARD RULE 3: nothing from the section down to the flagship stage clips.
  */
 import type { FycFilmDossier, FycItem } from '../../lib/fyc.ts';
@@ -23,6 +27,7 @@ import { getCardImageSources } from '../../lib/card-images.ts';
 import { formatShortYmd } from '../../lib/fyc.ts';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import FycMeta from './FycMeta.astro';
+import FycRotatorControls from './FycRotatorControls.astro';
 
 interface Props {
   dossiers: FycFilmDossier[];
@@ -83,6 +88,11 @@ const films = dossiers.map((d, idx) => {
 });
 const flagship = films[0] ?? null;
 const half = Math.ceil((films.length - 1) / 2);
+/* FYC-034: every film can land in a grid cell when another takes the
+   flagship, so each cell reserves the rows of the film with the most pieces
+   (capped at 4; more scroll inside the cell). Advancing then never changes
+   a cell's height, and so never the page's. */
+const cellRows = Math.min(4, Math.max(1, ...films.map((f) => f.entries.length)));
 ---
 {flagship && (
   <section
@@ -91,15 +101,10 @@ const half = Math.ceil((films.length - 1) / 2);
     data-fyc-section="collection"
     aria-labelledby="fyc-folio-collection"
   >
-    <div class="container-page fyc-ed-wrap">
+    <div class="container-page fyc-ed-wrap fyc-collection-wrap" style={`--fyc-cell-rows: ${cellRows}`}>
       <div class="fyc-ed-folio">
         <h2 class="fyc-ed-folio__title" id="fyc-folio-collection">The Film Collection</h2>
-        {films.length > 1 && (
-          <button type="button" class="fyc-collection-pause" data-collection-pause aria-pressed="false" aria-label="Pause automatic advance" hidden>
-            <svg class="fyc-collection-pause__pause" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
-            <svg class="fyc-collection-pause__resume" viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>
-          </button>
-        )}
+        {films.length > 1 && <FycRotatorControls label="Film Collection" />}
       </div>
 
       <article class="fyc-dossier-flagship" data-collection-flagship aria-live="polite">
@@ -112,7 +117,7 @@ const half = Math.ceil((films.length - 1) / 2);
               alt={flagship.filmTitle}
               loading="lazy"
               decoding="async"
-              class="fyc-dossier-stage__img"
+              class="fyc-dossier-stage__img fyc-swap"
               data-collection-img
               hidden={!flagship.imgSrc}
             />
@@ -131,9 +136,9 @@ const half = Math.ceil((films.length - 1) / 2);
             ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
           </div>
         </div>
-        <div class="fyc-dossier-flagship__body">
+        <div class="fyc-dossier-flagship__body fyc-swap" data-collection-body>
           <FycMeta meta={flagship.meta} id="fyc-collection-meta" />
-          <h3 class="fyc-dossier-film-title" data-collection-title>{flagship.filmTitle}</h3>
+          <h3 class="fyc-dossier-film-title fyc-clamp" data-collection-title>{flagship.filmTitle}</h3>
           <p class="fyc-dossier-summary" data-collection-summary>{flagship.summary}</p>
           <div class="fyc-dossier-entries" data-collection-entries>
             {flagship.entries.map((e, i) => e.isVideo ? (
@@ -149,6 +154,7 @@ const half = Math.ceil((films.length - 1) / 2);
             ))}
           </div>
         </div>
+        <span class="fyc-dossier-progress-slot" data-collection-progress aria-hidden="true"></span>
       </article>
 
       {films.length > 1 && (
@@ -214,7 +220,8 @@ const half = Math.ceil((films.length - 1) / 2);
 )}
 
 <script>
-  import { createFycStage, renderFycMeta, setFycWatchLink, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { createFycStage, renderFycMeta, setFycWatchLink, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
 
   interface FilmEntry {
     isVideo: boolean;
@@ -235,8 +242,6 @@ const half = Math.ceil((films.length - 1) / 2);
     entries: FilmEntry[];
   }
 
-  const ADVANCE_MS = 8000;
-
   function initFycFilmCollection() {
     const section = document.querySelector<HTMLElement>('[data-fyc-section="collection"]');
     if (!section || section.dataset.collectionInit === '1') return;
@@ -251,23 +256,29 @@ const half = Math.ceil((films.length - 1) / 2);
     const q = <T extends Element>(sel: string) => section.querySelector<T>(sel);
     const stageEl = q<HTMLElement>('[data-collection-stage]');
     if (!stageEl) return;
+    const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let featured = 0;
-    let playing = false;
+    let rotator: FycRotator | null = null;
     const stage = createFycStage(stageEl, {
       note: q<HTMLElement>('[data-collection-note]'),
-      onChange: (p) => {
-        playing = p;
-        syncTimer();
-      },
+      onChange: (p) => rotator?.setPlaying(p),
     });
+    const flagshipEl = q<HTMLElement>('[data-collection-flagship]');
+    const bodyEl = q<HTMLElement>('[data-collection-body]');
     const img = q<HTMLImageElement>('[data-collection-img]');
     const watch = q<HTMLAnchorElement>('[data-collection-watch]');
     const titleEl = q<HTMLElement>('[data-collection-title]');
     const summaryEl = q<HTMLElement>('[data-collection-summary]');
     const entriesEl = q<HTMLElement>('[data-collection-entries]');
+    const progressSlot = q<HTMLElement>('[data-collection-progress]');
     const cells = [...section.querySelectorAll<HTMLElement>('[data-dossier-index]')];
-    const pauseBtn = q<HTMLButtonElement>('[data-collection-pause]');
+    /* The rotator's items, one per film in film order (the featured film's
+       cell is set aside with .is-featured, never `hidden`, so it still counts). */
+    const heads = cells
+      .map((c) => c.querySelector<HTMLElement>('[data-dossier-select]'))
+      .filter((h): h is HTMLElement => Boolean(h))
+      .sort((a, b) => Number(a.dataset.dossierSelect) - Number(b.dataset.dossierSelect));
 
     /* The grid's hairlines follow the VISIBLE cells, so they are classes
        set here rather than :nth-child (which counts hidden ones too). */
@@ -309,14 +320,18 @@ const half = Math.ceil((films.length - 1) / 2);
       if (!f) return;
       featured = index;
       stage.stop();
-      swapImage(img, f.imgSrc, f.imgSrcset, f.filmTitle);
-      setFycWatchLink(watch, '');
-      renderFycMeta(q('#fyc-collection-meta'), f.meta);
-      if (titleEl) titleEl.textContent = f.filmTitle;
-      if (summaryEl) summaryEl.textContent = f.summary;
-      entriesEl?.replaceChildren(...f.entries.map(entryNode));
+      swapFade([img, bodyEl], () => {
+        swapImage(img, f.imgSrc, f.imgSrcset, f.filmTitle);
+        setFycWatchLink(watch, '');
+        renderFycMeta(q('#fyc-collection-meta'), f.meta);
+        if (titleEl) titleEl.textContent = f.filmTitle;
+        if (summaryEl) summaryEl.textContent = f.summary;
+        entriesEl?.replaceChildren(...f.entries.map(entryNode));
+        if (entriesEl) entriesEl.scrollTop = 0;
+      });
       for (const c of cells) c.classList.toggle('is-featured', Number(c.dataset.dossierIndex) === index);
       relayout();
+      rotator?.place();
     };
 
     const playEntry = (i: number) => {
@@ -326,33 +341,8 @@ const half = Math.ceil((films.length - 1) / 2);
       stage.play(e.youtubeId, e.title);
     };
 
-    /* ── Auto-advance ── */
-    const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    let chosen = false;
-    let pausedByUser = false;
-    let hovering = false;
-    let focused = false;
-    let onScreen = false;
-    const candidates = () =>
-      cells.filter((c) => !c.hidden).map((c) => Number(c.dataset.dossierIndex)).sort((a, b) => a - b);
-    const advance = () => {
-      const list = candidates();
-      if (list.length < 2) return;
-      const next = list.find((i) => i > featured) ?? list[0];
-      feature(next);
-    };
-    function syncTimer() {
-      const run =
-        films.length > 1 && candidates().length > 1 && !reduced() && !chosen && !pausedByUser &&
-        !hovering && !focused && !playing && onScreen && !document.hidden;
-      if (run && !timer) timer = setInterval(advance, ADVANCE_MS);
-      if (!run && timer) {
-        clearInterval(timer);
-        timer = undefined;
-      }
-      if (pauseBtn) pauseBtn.hidden = reduced() || chosen || candidates().length < 2;
-    }
+    const bringFlagship = () =>
+      flagshipEl?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
 
     section.addEventListener('click', (ev) => {
       const target = ev.target as HTMLElement;
@@ -360,103 +350,62 @@ const half = Math.ceil((films.length - 1) / 2);
       const cellPlay = target.closest<HTMLElement>('[data-dossier-play]');
       const flagPlay = target.closest<HTMLElement>('[data-collection-play]');
       if (sel) {
-        chosen = true;
-        feature(Number(sel.dataset.dossierSelect));
-        syncTimer();
-        q<HTMLElement>('[data-collection-flagship]')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+        const idx = Number(sel.dataset.dossierSelect);
+        rotator?.manual(idx);
+        feature(idx);
+        bringFlagship();
       } else if (cellPlay) {
         const [d, i] = (cellPlay.dataset.dossierPlay || '').split(':').map(Number);
-        chosen = true;
+        rotator?.manual(d);
         feature(d);
         playEntry(i);
-        q<HTMLElement>('[data-collection-flagship]')?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+        bringFlagship();
       } else if (flagPlay) {
-        chosen = true;
+        rotator?.manual(featured);
         playEntry(Number(flagPlay.dataset.collectionPlay));
-      }
-    });
-    pauseBtn?.addEventListener('click', () => {
-      pausedByUser = !pausedByUser;
-      pauseBtn.setAttribute('aria-pressed', String(pausedByUser));
-      pauseBtn.setAttribute('aria-label', pausedByUser ? 'Resume automatic advance' : 'Pause automatic advance');
-      syncTimer();
-    });
-    section.addEventListener('pointerenter', () => { hovering = true; syncTimer(); });
-    section.addEventListener('pointerleave', () => { hovering = false; syncTimer(); });
-    section.addEventListener('focusin', () => { focused = true; syncTimer(); });
-    section.addEventListener('focusout', (ev) => {
-      if (!section.contains(ev.relatedTarget as Node | null)) {
-        focused = false;
-        syncTimer();
       }
     });
 
     /* The studio filter hides cells; keep a matching film on the flagship. */
     section.addEventListener('fyc:filter-change', (ev) => {
       const key = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
-      const list = candidates();
+      const list = cells
+        .filter((c) => !c.hidden)
+        .map((c) => Number(c.dataset.dossierIndex))
+        .sort((a, b) => a - b);
       if (key !== null && films[featured]?.companyKey !== key && list.length) feature(list[0]);
-      else if (key === null && !chosen) feature(0);
+      else if (key === null && !rotator?.clock.isHeld('stopped')) feature(0);
       relayout();
-      syncTimer();
+      rotator?.external(featured);
+      rotator?.refresh();
     });
 
-    const life = new AbortController();
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver((list) => {
-        onScreen = list.some((e) => e.isIntersecting);
-        syncTimer();
+    if (heads.length > 1) {
+      rotator = mountFycRotator({
+        section,
+        items: heads,
+        duration: FYC_ROTATE_MS.media,
+        current: () => featured,
+        select: (i) => {
+          feature(i);
+        },
+        live: flagshipEl,
+        progressHost: () => progressSlot,
       });
-      io.observe(section);
-      life.signal.addEventListener('abort', () => io.disconnect());
     }
-    document.addEventListener('visibilitychange', syncTimer, { signal: life.signal });
-    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', syncTimer, { signal: life.signal });
-    document.addEventListener('astro:before-preparation', () => {
-      if (timer) clearInterval(timer);
-      life.abort();
-    }, { once: true });
-    syncTimer();
   }
 
   document.addEventListener('astro:page-load', initFycFilmCollection);
 </script>
 
 <style>
-  .fyc-collection-pause {
-    appearance: none;
-    width: 44px;
-    height: 44px;
-    align-self: center;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 0;
-    color: #ffffff;
-    cursor: pointer;
-  }
-  .fyc-collection-pause[hidden] {
-    display: none;
-  }
-  .fyc-collection-pause:focus-visible {
-    outline: 2px solid var(--color-accent, #cc0000);
-    outline-offset: 2px;
-  }
-  .fyc-collection-pause__resume,
-  .fyc-collection-pause[aria-pressed='true'] .fyc-collection-pause__pause {
-    display: none;
-  }
-  .fyc-collection-pause[aria-pressed='true'] .fyc-collection-pause__resume {
-    display: block;
-  }
   .fyc-dossier-flagship {
+    position: relative;
     display: grid;
     grid-template-columns: 1.15fr 1fr;
-    gap: clamp(1.75rem, 3.5vw, 3rem);
-    padding: clamp(1.5rem, 2.8vw, 2.25rem);
-    margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    padding: clamp(1.1rem, 2vw, 1.6rem);
+    margin-bottom: clamp(1rem, 2vw, 1.5rem);
     background: var(--color-surface, #111111);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-left: 2px solid var(--color-accent, #cc0000);
@@ -502,9 +451,22 @@ const half = Math.ceil((films.length - 1) / 2);
     min-width: 0;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
+  }
+  /* The progress bar runs along the flagship's foot (fyc-rotator.ts moves
+     the section's one bar into this slot). */
+  .fyc-dossier-progress-slot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0;
+  }
+  .fyc-dossier-progress-slot .fyc-rot-progress {
+    bottom: 0;
   }
   .fyc-dossier-film-title {
+    --lines: 2;
     margin: 0.45rem 0 0.5rem;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 700;
@@ -515,7 +477,7 @@ const half = Math.ceil((films.length - 1) / 2);
     color: #ffffff;
   }
   .fyc-dossier-summary {
-    margin: 0 0 1.25rem;
+    margin: 0 0 0.85rem;
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.92rem;
     line-height: 1.58;
@@ -526,14 +488,28 @@ const half = Math.ceil((films.length - 1) / 2);
     flex-direction: column;
     border-top: 1px solid var(--fyc-rule);
   }
+  /* FYC-034: out of the flagship's sizing, so a film with more pieces cannot
+     grow the page mid-advance; it scrolls inside the frame's height. */
+  .fyc-dossier-flagship__body .fyc-dossier-entries {
+    flex: 1 1 auto;
+    min-height: 132px;
+    contain: size;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  }
   .fyc-dossier-entry {
     appearance: none;
+    flex: none;
     background: none;
     border: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.11);
-    padding: 0.72rem 0;
+    padding: 0.6rem 0;
     width: 100%;
-    min-height: 44px;
+    /* FYC-034: one fixed row height (and a clamped title below), so the rows
+       a list reserves are exact and nothing is ever cut mid-line. */
+    height: var(--fyc-entry-h, 44px);
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -547,6 +523,12 @@ const half = Math.ceil((films.length - 1) / 2);
     padding-bottom: 0;
   }
   .fyc-dossier-entry__title {
+    min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--fyc-entry-lines, 1);
+    line-clamp: var(--fyc-entry-lines, 1);
+    overflow: hidden;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 400;
     font-style: normal;
@@ -575,13 +557,21 @@ const half = Math.ceil((films.length - 1) / 2);
     outline: 2px solid var(--color-accent, #cc0000);
     outline-offset: 2px;
   }
+  .fyc-dossier-grid .fyc-dossier-entries {
+    height: calc(var(--fyc-cell-rows, 3) * var(--fyc-entry-h, 44px) + 1px);
+    contain: size;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  }
   .fyc-dossier-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     border-top: 1px solid var(--fyc-rule);
   }
   .fyc-dossier-cell {
-    padding: clamp(1.75rem, 3vw, 2.4rem) 0;
+    padding: clamp(1.1rem, 2vw, 1.6rem) 0;
     border-bottom: 1px solid var(--fyc-rule);
     min-width: 0;
   }
@@ -610,10 +600,10 @@ const half = Math.ceil((films.length - 1) / 2);
     text-align: left;
     cursor: pointer;
     display: grid;
-    grid-template-columns: 180px 1fr;
-    gap: 1.25rem;
+    grid-template-columns: 160px 1fr;
+    gap: 1.1rem;
     align-items: center;
-    margin-bottom: 1rem;
+    margin-bottom: 0.6rem;
   }
   .fyc-dossier-cell__head:focus-visible {
     outline: 2px solid var(--color-accent, #cc0000);
@@ -658,34 +648,76 @@ const half = Math.ceil((films.length - 1) / 2);
       border-color: var(--color-accent, #cc0000);
     }
   }
+  /* Entry rows: one line of title on a wide screen, two on a phone, where a
+     single line would cut most headlines to a couple of words. */
+  .fyc-collection-wrap {
+    --fyc-entry-lines: 1;
+    --fyc-entry-h: 44px;
+  }
   @media (max-width: 959px) {
+    .fyc-collection-wrap {
+      --fyc-entry-lines: 2;
+      --fyc-entry-h: calc(2 * 0.9rem * 1.34 + 1.2rem + 1px);
+    }
     .fyc-dossier-flagship,
     .fyc-dossier-grid {
       grid-template-columns: 1fr;
     }
     .fyc-dossier-flagship {
-      padding: 1.25rem;
+      padding: 1rem;
+      gap: 1rem;
+    }
+    /* FYC-034 stacked: here the flagship body sets its own height, so every
+       part of it is a fixed size: a 2-line title, a 3-line summary and the
+       same reserved rows as a cell. Swapping films then moves nothing. */
+    .fyc-dossier-flagship__body .fyc-dossier-entries {
+      min-height: 0;
+      height: calc(var(--fyc-cell-rows, 3) * var(--fyc-entry-h, 44px) + 1px);
+    }
+    .fyc-dossier-flagship__body .fyc-dossier-film-title {
+      min-height: calc(2em * 1.08);
+    }
+    .fyc-dossier-flagship__body .fyc-dossier-summary {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      overflow: hidden;
+      min-height: calc(3em * 1.58);
     }
     .fyc-dossier-stage {
       flex: none;
     }
     .fyc-dossier-cell.is-left,
     .fyc-dossier-cell.is-right {
-      padding: 1.5rem 0;
+      padding: 1rem 0;
       border-right: 0;
     }
     .fyc-dossier-cell.is-last-row {
       border-bottom: 1px solid var(--fyc-rule);
-      padding-bottom: 1.5rem;
+      padding-bottom: 1rem;
     }
     /* Stacked, only the very last visible cell drops its rule. */
     .fyc-dossier-cell.is-last-row:not(:has(~ .fyc-dossier-cell.is-last-row)) {
       border-bottom: 0;
       padding-bottom: 0;
     }
+    /* Density (FYC-027): the thumbnail stays a thumbnail on a phone; full
+       width it made each of four cells a screen tall. */
     .fyc-dossier-cell__head {
-      grid-template-columns: 1fr;
+      grid-template-columns: 120px 1fr;
       gap: 0.85rem;
+    }
+    .fyc-dossier-cell__title {
+      font-size: 1.1rem;
+      /* exactly two lines' room, so every cell head is one height whichever
+         film sits in it */
+      min-height: calc(2em * 1.15);
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
     }
   }
 </style>
