@@ -1453,7 +1453,18 @@ const description = fitDescription(
   .fyc-bridge__date {
     white-space: nowrap;
   }
-  /* Under 1024: still one row, tighter, and a slightly smaller lockup. */
+  /* A tight row (under 1200): one date a line, so the " · " can never be
+     orphaned at a line end or start. */
+  @media (max-width: 1199px) {
+    .fyc-bridge__date {
+      display: block;
+    }
+    .fyc-bridge__date-sep {
+      display: none;
+    }
+  }
+  /* Under 1024: still one row, tighter, a slightly smaller lockup, and the
+     button may take two lines so the copy keeps its width. */
   @media (max-width: 1023px) {
     .fyc-bridge {
       gap: 1.25rem;
@@ -1461,10 +1472,18 @@ const description = fitDescription(
       min-height: 112px;
     }
     .fyc-bridge__lockup {
-      zoom: 0.88;
+      zoom: 0.8;
+    }
+    .fyc-bridge__copy {
+      font-size: 0.98rem;
+    }
+    .fyc-bridge__btn.fyc-bridge__btn {
+      white-space: normal;
+      max-width: 12.5rem;
+      padding: 0.6rem 1rem;
     }
   }
-  /* Phones: stack lockup, copy, button, all left-aligned, one date a line. */
+  /* Phones: stack lockup, copy, button, all left-aligned. */
   @media (max-width: 599px) {
     .fyc-bridge {
       flex-direction: column;
@@ -1477,14 +1496,13 @@ const description = fitDescription(
       zoom: 1;
       max-width: 100%;
     }
-    .fyc-bridge__date {
-      display: block;
-    }
-    .fyc-bridge__date-sep {
-      display: none;
-    }
-    .fyc-bridge__btn {
+    .fyc-bridge__btn.fyc-bridge__btn {
       align-self: stretch;
+      max-width: none;
+    }
+  }
+  @media (max-width: 359px) {
+    .fyc-bridge__date {
       white-space: normal;
     }
   }
