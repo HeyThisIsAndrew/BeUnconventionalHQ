@@ -40,10 +40,23 @@ const [, , _ancestor, oursPath, theirsPath, realPath = ''] = process.argv;
 
   Every name here is a field on a VIDEO document, because videos were the only
   thing in this store when the driver was written.
+
+  The list had drifted from the sync: it named `status` (the field has been
+  `contentStatus` for a while) and none of `editorial`, `editorialNotes`,
+  `sortDate`, `badge1`, the hero overrides or the series fields. Merging main
+  into feat/fyc-hub (2026-12-11) then dropped two `editorial.fycFormat` labels
+  without a word, because main's copy of those videos stamped itself newer.
+  The rule now: every field `planVideoSync()` in scripts/sync-youtube.mjs
+  carries forward from the existing doc is editorial (except the FACTUAL
+  `thumbnailVersion`), and scripts/merge-driver.test.mjs fails if one is
+  missing here.
 */
 const EDITORIAL = [
-  'featured', 'notes', 'status', 'manualTaxonomyOverride',
+  'featured', 'notes', 'status', 'contentStatus', 'manualTaxonomyOverride',
   'hubs', 'topics', 'requiresReview', 'hidden', 'order',
+  'editorial', 'editorialNotes', 'manualTypeOverride', 'franchises', 'characters',
+  'coverageType', 'series', 'featuredSeries', 'seriesAccent', 'sortDate',
+  'badge1', 'customHeroLogo', 'customHeroBrandLabel',
 ];
 
 /*

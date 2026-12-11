@@ -40,6 +40,32 @@ const doc = (id, over = {}) => ({ videoId: id, views: 1, featured: false, _updat
 
 console.log('Synced-data merge driver:');
 
+test('every field the YouTube sync carries forward is protected as editorial', () => {
+  /* The list drifted once and silently dropped two editorial.fycFormat labels
+     in a merge. Read both lists from source so a new carried field fails here. */
+  const here = dirname(fileURLToPath(import.meta.url));
+  const sync = readFileSync(join(here, 'sync-youtube.mjs'), 'utf8');
+  const driver = readFileSync(DRIVER, 'utf8');
+  const FACTUAL = new Set(['thumbnailVersion']);
+  const carried = [...new Set([...sync.matchAll(/existingDoc\?\.([A-Za-z0-9_]+)/g)].map((m) => m[1]))]
+    .filter((f) => !FACTUAL.has(f));
+  const list = driver.match(/const EDITORIAL = \[([\s\S]*?)\];/);
+  assert.ok(list, 'EDITORIAL list found');
+  const protectedFields = new Set([...list[1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
+  assert.ok(carried.length >= 15, `read the carried fields (${carried.length})`);
+  const missing = carried.filter((f) => !protectedFields.has(f));
+  assert.deepEqual(missing, [], `unprotected editorial fields: ${missing.join(', ')}`);
+});
+
+test('an editorial block one side added is never dropped for a newer sync stamp', () => {
+  const ours   = [doc('a', { editorial: { fycFormat: 'Q&A' }, _updatedAt: '2026-01-01' })];
+  const theirs = [doc('a', { views: 50, _updatedAt: '2026-12-01' })];
+  const { ok, output, result } = merge([], ours, theirs);
+  assert.ok(!ok, 'refuses rather than resolving silently');
+  assert.match(output, /editorial/);
+  assert.deepEqual(result[0].editorial, { fycFormat: 'Q&A' }, 'our file is left untouched');
+});
+
 test('a document only one side has is never dropped', () => {
   const { ok, result } = merge([], [doc('a'), doc('b')], [doc('a'), doc('c')]);
   assert.ok(ok, 'should auto-resolve');

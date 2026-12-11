@@ -1424,7 +1424,10 @@
       "disney"
     ],
     "requiresReview": false,
-    "manualTaxonomyOverride": false
+    "manualTaxonomyOverride": false,
+    "editorial": {
+      "fycFormat": "REVIEW"
+    }
   },
   {
     "_id": "youtube-Zupd7apoU70",
@@ -2014,7 +2017,10 @@
       "disney"
     ],
     "requiresReview": false,
-    "manualTaxonomyOverride": false
+    "manualTaxonomyOverride": false,
+    "editorial": {
+      "fycFormat": "Q&A"
+    }
   },
   {
     "_id": "youtube-kdQNPeIkXpg",
