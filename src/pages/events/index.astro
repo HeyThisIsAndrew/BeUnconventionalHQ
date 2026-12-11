@@ -11,6 +11,7 @@ import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import SpanningCalendarModal from '../../components/SpanningCalendarModal.astro';
 import { getEventsLocal, urlFor } from '../../lib/local-content';
 import { toYMD } from '../../lib/events';
+import { getPublishedArticles, articleHref } from '../../lib/articles';
 
 /*
   ─── NO LONGER PAGINATED ────────────────────────────────────────────────────
@@ -29,6 +30,19 @@ import { toYMD } from '../../lib/events';
   in the sitemap Google has already read. Same reasoning, same precedent, as
   the feed pagination collapse recorded beside it.
 */
+/*
+  LATEST COVERAGE: the three newest published articles, linked from the
+  page by their own headlines. /events had the site's most impressions and
+  no outbound links to the writing at all (Search Console, Nov 11 to
+  Dec 8, 2026: 58 impressions, 0 clicks), so a reader or a crawler arriving
+  here met a dead end. Newest first, by the same published date the Intel
+  feed uses, so it never needs hand-editing.
+*/
+const latestCoverage = getPublishedArticles()
+  .filter((a) => a.hasBody)
+  .sort((a, b) => String(b.isoDate).localeCompare(String(a.isoDate)))
+  .slice(0, 3);
+
 const allEvents = getEventsLocal();
 const today = toYMD();
 
@@ -195,6 +209,27 @@ const eventsOgImage = featuredEvent?.heroImage ? urlFor(featuredEvent.heroImage)
               </div>
             </section>
           )}
+
+          {latestCoverage.length > 0 && (
+            <section class="events-latest-coverage" aria-labelledby="latest-coverage-heading">
+              <SectionHeading
+                title="Latest Coverage"
+                id="latest-coverage-heading"
+                linkLabel="All Intel"
+                linkHref="/intel"
+              />
+              <ul class="events-latest-list">
+                {latestCoverage.map((a) => (
+                  <li>
+                    <a href={articleHref(a)} class="events-latest-link">
+                      {a.category && <span class="events-latest-meta">{a.category}{a.contentType ? ` | ${a.contentType}` : ''}</span>}
+                      <span class="events-latest-title">{a.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </section>
 
         {/*
@@ -268,6 +303,49 @@ const eventsOgImage = featuredEvent?.heroImage ? urlFor(featuredEvent.heroImage)
   <SubscribeCTA />
   <SpanningCalendarModal events={allEvents} />
 </Layout>
+
+<style>
+  .events-latest-coverage {
+    margin-top: 3rem;
+  }
+  .events-latest-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.75rem;
+  }
+  .events-latest-link {
+    display: block;
+    padding: 0.85rem 1rem;
+    border-left: 3px solid var(--color-accent);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--color-white);
+    text-decoration: none;
+    transition: background-color 0.2s ease;
+  }
+  .events-latest-link:hover,
+  .events-latest-link:focus-visible {
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .events-latest-meta {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-white-muted);
+  }
+  .events-latest-title {
+    display: block;
+    font-family: var(--font-story, var(--font-display));
+    font-weight: var(--font-story-weight, 700);
+    font-size: 1.05rem;
+    line-height: 1.3;
+  }
+</style>
 
 <style>
   /*

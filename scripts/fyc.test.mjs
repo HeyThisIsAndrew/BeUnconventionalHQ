@@ -582,5 +582,11 @@ test('FYC-059/065/066: the category selector is the studio strip, press is one b
   assert.ok(/<Button href="\/collaborations\/press-kit"[^>]*>View Press Kit<\/Button>/.test(press), 'one shared button to the press kit');
   assert.ok(existsSync(join(ROOT, 'src/pages/collaborations/press-kit.astro')), 'the press kit route exists');
   assert.ok(!/href="\/media-kit"|href="\/ethics"/.test(press), 'the three separate links are gone from the band');
-  assert.ok(/\.fyc-bridge \{[^}]*align-items: center;[^}]*text-align: center;/s.test(page), 'the bottom band is centred');
+  // The owner's 2026-12-11 redesign: ONE row (lockup | copy | button), never
+  // the FYC-066 centred stack, over the EXISTING banner asset kept faint.
+  assert.ok(/\.fyc-bridge \{[^}]*flex-direction: row;[^}]*justify-content: space-between;[^}]*text-align: left;/s.test(page), 'the bottom band is one space-between row');
+  assert.ok(!/\.fyc-bridge \{[^}]*text-align: center;/s.test(page), 'no centred stack remains');
+  assert.ok(/url\('\/dispatch\/fyc\/fyc-banner-1200x400\.jpg'\)/.test(page) && existsSync(join(ROOT, 'public/dispatch/fyc/fyc-banner-1200x400.jpg')), 'the band art is the existing FYC banner');
+  assert.ok(/\.fyc-bridge::before \{[^}]*opacity: 0\.1;/s.test(page), 'the banner sits at 10% opacity');
+  assert.ok(/<a href=\{eventHref\} class="fyc-bridge__btn">View the Oscars Event Page<\/a>/.test(page), 'button text and link unchanged');
 });

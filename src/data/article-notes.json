@@ -1,0 +1,67 @@
+{
+  "_comment": "Site-side additions to an /intel/ article, keyed by slug and rendered by src/components/ArticleNotes.astro OUTSIDE the synced body (the Substack sync owns bodyHtml and would overwrite an edit there). `update` renders above the body; `readNext` renders after it. A paragraph is a list of plain strings and {href, text} links. Facts here must come from the article or the site's own pages: nothing invented. No em dashes. See scripts/article-notes.test.mjs.",
+  "updates": {
+    "the-game-awards-2026-tickets-on-sale": {
+      "label": "Update, December 11, 2026",
+      "paragraphs": [
+        [
+          "The Game Awards 2026 has wrapped. The show took place on Thursday, December 10 at the Peacock Theater in downtown Los Angeles. For the night itself, head to the ",
+          { "href": "/events/the-game-awards-2026", "text": "Game Awards 2026 event hub" },
+          ", and see ",
+          { "href": "/intel/the-game-awards-2026-my-top-three", "text": "my top three predictions going into the show" },
+          "."
+        ]
+      ],
+      "guide": {
+        "heading": "The Game Awards 2027 tickets: what to expect",
+        "sections": [
+          {
+            "heading": "Venue",
+            "paragraphs": [
+              ["The 2026 show was held at the Peacock Theater in downtown Los Angeles. This guide will be updated when the venue for The Game Awards 2027 is announced."]
+            ]
+          },
+          {
+            "heading": "When tickets go on sale",
+            "paragraphs": [
+              ["In 2026, public tickets went on sale on October 29 at 10 a.m. through AXS, about six weeks before the December 10 show. If 2027 follows the same pattern, expect an on-sale date in late October, but treat that as a pattern, not an announcement."]
+            ]
+          },
+          {
+            "heading": "Seating and prices",
+            "paragraphs": [
+              ["Only a limited number of tickets were released to the public in 2026, and seating sections and prices were set on the official AXS listing when sales opened. Check that listing for 2027 tiers the day tickets go live."]
+            ]
+          },
+          {
+            "heading": "How to get notified",
+            "paragraphs": [
+              [
+                "The 2026 tickets were sold through the ",
+                { "href": "https://www.axs.com/events/1554271/the-game-awards-tickets", "text": "official Game Awards tickets page on AXS" },
+                ". Watch The Game Awards' own channels from October for the 2027 link. The 2026 show also streamed live on YouTube, so a seat in the theater was not the only way to watch."
+              ]
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "readNext": {
+    "godzilla-minus-zero-review": [
+      { "href": "/intel/dune-part-three-the-architecture", "text": "How Dune: Part Three turned the theater into viral marketing" },
+      { "href": "/intel/coyote-vs-acme-looking-back-was-it", "text": "Coyote vs. Acme: was it worth the drama?" },
+      { "href": "/intel/hexed-how-walt-disney-animation-studios", "text": "Hexed: how Walt Disney Animation Studios broke its own mold" }
+    ],
+    "dune-part-three-the-architecture": [
+      { "href": "/intel/godzilla-minus-zero-review", "text": "My Godzilla Minus Zero review" },
+      { "href": "/intel/dune-part-three-final-trailer-denis", "text": "Dune: Part Three final trailer: three films vs. Marvel's 30" },
+      { "href": "/intel/coyote-vs-acme-looking-back-was-it", "text": "Coyote vs. Acme: was it worth the drama?" }
+    ],
+    "the-game-awards-2026-tickets-on-sale": [
+      { "href": "/intel/the-game-awards-2026-my-top-three", "text": "The Game Awards 2026: my top three predictions and why GTA VI takes Game of the Year" },
+      { "href": "/events/the-game-awards-2026", "text": "The Game Awards 2026 event hub" },
+      { "href": "/intel/grand-theft-auto-vi-the-worlds-biggest", "text": "GTA VI: the world's biggest out-of-office sweepstakes" }
+    ]
+  }
+}

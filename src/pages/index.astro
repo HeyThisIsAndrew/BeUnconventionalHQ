@@ -78,10 +78,15 @@ const railVideos = feed.rail.map((story) => videoById.get(story.videoId)).filter
   `crossorigin`; see the note in Layout.astro), because the socket it warmed
   was never the one the image used.
 */
+
+/* The homepage <title>, owner's exact wording (2026-12-11). Longer than the
+   60 characters the other pages are fitted to, by choice: it names the brand
+   AND what the site covers, and Google truncates the tail, not the brand. */
+const HOME_TITLE = `${site.name}: Where Nerd Culture Gets Cinematic | Film, TV, Games, and Live Events`;
 ---
 
 <Layout
-  title={site.name}
+  title={HOME_TITLE}
   preloadImage={heroImage?.image || undefined}
   preloadImageSrcset={heroImage?.imageSrcset || undefined}
   preloadImageSizes={heroImage?.imageSrcset ? HERO_SIZES : undefined}

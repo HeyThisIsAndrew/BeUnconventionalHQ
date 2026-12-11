@@ -376,28 +376,28 @@ const description = fitDescription(
 
     <FycPressDesk />
 
-    <!-- Bottom Graded Awards Dossier Band Meeting the Footer -->
+    <!-- Bottom band: one row, lockup | copy | button (owner's redesign, 2026-12-11) -->
     <section class="fyc-bottom-band" aria-label="Academy Awards Event Page">
       <div class="container-page fyc-bottom">
         <aside class="fyc-bridge">
-          <div class="fyc-bridge__identity">
+          <div class="fyc-bridge__lockup">
             <FycCredentialBadge
               tier="large"
               yearLabel={credentialYear}
               eventLabel={awardName.toUpperCase()}
             />
-            <div class="fyc-bridge__text">
-              <p class="fyc-bridge__copy">Tracking the {awardName}?</p>
-              <p class="fyc-bridge__dates">
-                <span class="fyc-bridge__date">Nominations {info.nominationsWhen}</span>
-                {info.ceremonyWhen && (
-                  <>
-                    <span class="fyc-bridge__date-sep" aria-hidden="true"> · </span>
-                    <span class="fyc-bridge__date">Ceremony {info.ceremonyWhen}</span>
-                  </>
-                )}
-              </p>
-            </div>
+          </div>
+          <div class="fyc-bridge__text">
+            <p class="fyc-bridge__copy">Tracking the {awardName}?</p>
+            <p class="fyc-bridge__dates">
+              <span class="fyc-bridge__date">Nominations {info.nominationsWhen}</span>
+              {info.ceremonyWhen && (
+                <>
+                  <span class="fyc-bridge__date-sep" aria-hidden="true"> · </span>
+                  <span class="fyc-bridge__date">Ceremony {info.ceremonyWhen}</span>
+                </>
+              )}
+            </p>
           </div>
           <a href={eventHref} class="fyc-bridge__btn">View the Oscars Event Page</a>
         </aside>
@@ -1365,60 +1365,80 @@ const description = fitDescription(
     outline-offset: 2px;
   }
 
-  /* ── Bottom Graded Awards Dossier Band Meeting Footer ── */
+  /* ── Bottom band: ONE horizontal row (owner's redesign, 2026-12-11) ──
+     Lockup | copy (left-aligned) | button, space-between. It replaces the
+     FYC-066 centred stack, which the owner rejected. The art behind it is the
+     EXISTING FYC banner (/dispatch/fyc/fyc-banner-1200x400.jpg, the studio
+     wall the newsletter uses) at 10% opacity under a black-to-transparent
+     overlay: texture, never a picture competing with the copy. No new image,
+     no new colour: the red is the lockup's #e60000 (top rule) and the
+     button's existing style. Phones (<=599px) stack lockup, copy, button,
+     all left-aligned. */
   .fyc-bottom-band {
     width: 100%;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background:
-      radial-gradient(65% 120% at 92% 65%, rgba(230, 0, 0, 0.34) 0%, rgba(155, 0, 0, 0.18) 44%, transparent 78%),
-      linear-gradient(106deg, #0a0a0a 0%, #130405 64%, #3c0204 100%);
-    padding: clamp(1.75rem, 2.5vw, 2.4rem) 0 1.4rem;
+    background: #050505;
+    padding: clamp(1.5rem, 2.4vw, 2.25rem) 0 1.4rem;
   }
-  /* FYC-066: the band is centred, whole: the credential, the question, the
-     dates, the button and the trademark line share one axis at every width.
-     It was a space-between row that wrapped left-aligned on phones. */
   .fyc-bottom {
     display: flex;
     flex-direction: column;
-    align-items: center;
     gap: 0.85rem;
     padding-bottom: 0;
-    text-align: center;
   }
   .fyc-bridge {
+    position: relative;
+    isolation: isolate;
     width: 100%;
     box-sizing: border-box;
+    min-height: 128px;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    justify-content: center;
-    gap: 1.1rem;
-    padding: clamp(1.4rem, 2.4vw, 1.9rem) clamp(1rem, 3vw, 1.75rem);
-    background: rgba(10, 10, 12, 0.86);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-top: 2px solid var(--color-accent, #cc0000);
+    justify-content: space-between;
+    gap: clamp(1.5rem, 2.2vw, 2rem);
+    padding: 1.25rem clamp(1.25rem, 1.8vw, 1.75rem);
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 2px solid #e60000;
     border-radius: 0;
-    text-align: center;
+    text-align: left;
   }
-  .fyc-bridge__identity {
+  .fyc-bridge::before,
+  .fyc-bridge::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .fyc-bridge::before {
+    background: url('/dispatch/fyc/fyc-banner-1200x400.jpg') center / cover no-repeat;
+    opacity: 0.1;
+  }
+  .fyc-bridge::after {
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0) 100%);
+  }
+  .fyc-bridge__lockup {
+    flex: none;
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.9rem;
   }
   .fyc-bridge__text {
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 0.3rem;
+    align-items: flex-start;
+    gap: 0.35rem;
   }
   .fyc-bridge__copy {
     margin: 0;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
-    font-size: clamp(1rem, 0.92rem + 0.35vw, 1.25rem);
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.3rem);
     font-weight: 700;
     font-style: normal;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: #ffffff;
   }
   .fyc-bridge__dates {
@@ -1433,16 +1453,44 @@ const description = fitDescription(
   .fyc-bridge__date {
     white-space: nowrap;
   }
-  /* Phones: one date a line, no orphaned separator. */
+  /* Under 1024: still one row, tighter, and a slightly smaller lockup. */
+  @media (max-width: 1023px) {
+    .fyc-bridge {
+      gap: 1.25rem;
+      padding: 1rem 1.25rem;
+      min-height: 112px;
+    }
+    .fyc-bridge__lockup {
+      zoom: 0.88;
+    }
+  }
+  /* Phones: stack lockup, copy, button, all left-aligned, one date a line. */
   @media (max-width: 599px) {
+    .fyc-bridge {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 1rem;
+      padding: 1.25rem 1rem;
+    }
+    .fyc-bridge__lockup {
+      zoom: 1;
+      max-width: 100%;
+    }
     .fyc-bridge__date {
       display: block;
     }
     .fyc-bridge__date-sep {
       display: none;
     }
+    .fyc-bridge__btn {
+      align-self: stretch;
+      white-space: normal;
+    }
   }
   .fyc-bridge__btn {
+    flex: none;
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     justify-content: center;

@@ -17,6 +17,7 @@ import {
   DESCRIPTION_MAX,
   fitTitleName,
   composeTitle,
+  articleTitle,
   fitDescription,
   articleDescription,
   ogImageFromItems,
@@ -62,9 +63,36 @@ test('every hand-written article title fits on its own and names a real article'
   const list = Array.isArray(articles) ? articles : articles.articles ?? Object.values(articles);
   const slugs = new Set(list.map((a) => a.slug));
   for (const [slug, title] of Object.entries(overrides)) {
-    assert.ok(title.length <= TITLE_MAX, `${slug}: ${title.length} characters`);
+    // 64, not TITLE_MAX: the owner set the Dune title (62) word for word on
+    // 2026-12-11. Anything longer should be a shorter name, not a waiver.
+    assert.ok(title.length <= 64, `${slug}: ${title.length} characters`);
     assert.ok(slugs.has(slug), `${slug} is not an article slug (renamed or removed?)`);
     assert.ok(!/—/.test(title), `${slug}: no em dashes in visitor copy`);
+  }
+});
+
+test('an article title ALWAYS carries the brand (owner, 2026-12-11)', () => {
+  assert.equal(articleTitle('Clayface Review', BRAND), 'Clayface Review | BE Unconventional HQ');
+  const long = 'The Boys Season 5 Episode 5: The Chaos Finally Clicks';
+  assert.equal(articleTitle(long, BRAND), `${long} | BE Unconventional HQ`);
+  // An override is used verbatim; a long headline is fitted, never pasted whole.
+  assert.equal(
+    articleTitle('ignored', BRAND, 'Dune: Part Three | The Architecture of Viral Theater Marketing'),
+    'Dune: Part Three | The Architecture of Viral Theater Marketing | BE Unconventional HQ',
+  );
+  const fitted = articleTitle("How Resident Evil Makes Being in the Theater Feel Like You're Actually Holding a Controller", BRAND);
+  assert.ok(fitted.endsWith(' | BE Unconventional HQ') && fitted.length <= TITLE_MAX + BRAND.length + 3, fitted);
+});
+
+test('every hand-written article description names a real article and fits', () => {
+  const descs = JSON.parse(fs.readFileSync(path.join(repoRoot, 'src/data/seo-overrides.json'), 'utf8')).articleDescriptions ?? {};
+  const articles = JSON.parse(fs.readFileSync(path.join(repoRoot, 'src/data/articles.json'), 'utf8'));
+  const list = Array.isArray(articles) ? articles : articles.articles ?? Object.values(articles);
+  const slugs = new Set(list.map((a) => a.slug));
+  for (const [slug, text] of Object.entries(descs)) {
+    assert.ok(slugs.has(slug), `${slug} is not an article slug`);
+    assert.ok(text.length >= DESCRIPTION_MIN && text.length <= DESCRIPTION_MAX, `${slug}: ${text.length} characters`);
+    assert.ok(!/—/.test(text), `${slug}: no em dashes in visitor copy`);
   }
 });
 

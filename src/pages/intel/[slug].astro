@@ -1,6 +1,5 @@
 ---
-import { pageTitle } from '../../data/content.js';
-import { articleDescription } from '../../lib/seo-meta.ts';
+import { articleDescription, articleTitle } from '../../lib/seo-meta.ts';
 import seoOverrides from '../../data/seo-overrides.json';
 /**
  * Article reader — /intel/<slug>
@@ -36,6 +35,7 @@ import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import FloatingPageNav from '../../components/FloatingPageNav.astro';
 import ArticleSupportRail from '../../components/ArticleSupportRail.astro';
 import ArticleAuthorBlock from '../../components/ArticleAuthorBlock.astro';
+import ArticleNotes from '../../components/ArticleNotes.astro';
 import SubstackGallery from '../../components/SubstackGallery.astro';
 import YouTubeEmbed from '../../components/YouTubeEmbed.astro';
 import InstagramEmbed from '../../components/InstagramEmbed.astro';
@@ -259,86 +259,109 @@ const readableDate = new Date(article.isoDate).toLocaleDateString('en-US', {
 });
 
 /*
-  Schema selection.
-
-  Shared fields first, then the type-specific wrapper. `sameAs` declares the
-  Substack original as the same work published elsewhere WITHOUT conceding
-  canonical status to it — the canonical tag still points here.
+  Search title and description. Every article title is "Name | Brand"
+  (articleTitle(), owner's call 2026-12-11); the name is a hand-written
+  override when seo-overrides.json has one, else the fitted headline. A
+  hand-written description replaces the one built from the subtitle, and
+  is otherwise left alone: most articles already carry a good one.
 */
-const publisher = {
-  '@type': 'Organization',
-  name: site.name,
-  logo: { '@type': 'ImageObject', url: logoUrl },
-};
+const titleOverride = (seoOverrides.articleTitles as Record<string, string>)[article.slug];
+const pageTitleText = articleTitle(article.title, site.name, titleOverride);
+const metaDescription =
+  (seoOverrides.articleDescriptions as Record<string, string> | undefined)?.[article.slug] ??
+  articleDescription(article, ['Read the full story on BE Unconventional HQ.']);
+
+/*
+  ─── STRUCTURED DATA: ONE @graph ────────────────────────────────────────────
+
+  Person, Organization and the article are separate nodes joined by @id, so
+  Google reads one author entity across every post instead of an anonymous
+  Person per page. The Person uses ONLY what the site already publishes about
+  the author (DEFAULT_BYLINE and the /author/andrew-baxter profile): no
+  credentials, awards or affiliations are claimed here.
+
+  Every post is an Article (NewsArticle for time-sensitive Dispatch and
+  Announcement pieces). A Review node is ADDED only when the article carries
+  a score: Google's review snippet requires reviewRating, and a Review without
+  one is reported as an invalid item in Search Console. itemReviewed names
+  the WORK (the headline's subject, "Godzilla Minus Zero"), not the headline.
+  `sameAs` declares the Substack original without conceding canonical status.
+*/
+const authorUrl = new URL('/author/andrew-baxter', site.url).toString();
+const personId = `${authorUrl}#person`;
+const orgId = `${site.url.replace(/\/$/, '')}/#organization`;
+const articleId = `${canonical}#article`;
 
 const author = {
   '@type': 'Person',
+  '@id': personId,
   name: DEFAULT_BYLINE.name,
   jobTitle: DEFAULT_BYLINE.role,
   description: DEFAULT_BYLINE.bio,
-  url: new URL('/author/andrew-baxter', site.url).toString(),
+  url: authorUrl,
 };
 
-const shared = {
+const publisher = {
+  '@type': 'Organization',
+  '@id': orgId,
+  name: site.name,
+  url: site.url,
+  logo: { '@type': 'ImageObject', url: logoUrl },
+};
+
+const articleNode: Record<string, any> = {
+  '@type':
+    article.contentType === 'Dispatch' || article.contentType === 'Announcement' ? 'NewsArticle' : 'Article',
+  '@id': articleId,
   headline: article.title,
-  description: article.excerpt,
+  description: metaDescription,
   image: heroImage,
   datePublished: article.isoDate,
   dateModified: article.lastUpdated ?? article.isoDate,
-  author,
-  publisher,
+  author: { '@id': personId },
+  publisher: { '@id': orgId },
   mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
   articleSection: article.category,
-  sameAs: article.link || undefined,
+  url: canonical,
+  ...(article.link ? { sameAs: article.link } : {}),
 };
 
-let articleSchema: Record<string, any>;
-
-if (article.contentType === 'Review') {
-  /*
-    Review schema. `itemReviewed` is required — without it Google rejects the
-    markup. Google requires specific types for itemReviewed (e.g., Movie, TVSeries,
-    VideoGame). We infer the type based on the article's category.
-  */
-  let itemType = 'Thing';
-  if (article.category === 'Film') {
-    itemType = 'Movie';
-  } else if (article.category === 'TV') {
-    itemType = article.title.toLowerCase().includes('episode') ? 'Episode' : 'TVSeries';
-  } else if (article.category === 'Games' || article.category === 'Gaming') {
-    itemType = 'VideoGame';
-  } else {
-    // Google Rich Results requires specific types for Reviews.
-    // 'Thing' is invalid. If we don't know the exact category, 'CreativeWork' or 'Product'
-    // are better fallbacks, though Google prefers even more specific ones.
-    // Since this is an entertainment site, 'MediaObject' or 'Product' can work,
-    // but 'Movie'/'TVSeries' are the most common. We'll default to 'Product' to appease Google's schema parser.
-    itemType = 'Product';
-  }
-
-  articleSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Review',
-    ...shared,
-    itemReviewed: { '@type': itemType, name: article.title },
-    ...(article.score
-      ? {
-          reviewRating: {
-            '@type': 'Rating',
-            ratingValue: article.score.value,
-            bestRating: article.score.best,
-            worstRating: 0,
-          },
-        }
-      : {}),
-  };
-} else if (article.contentType === 'Dispatch' || article.contentType === 'Announcement') {
-  // Time-sensitive reporting → NewsArticle.
-  articleSchema = { '@context': 'https://schema.org', '@type': 'NewsArticle', ...shared };
-} else {
-  // Analysis, Interview and anything unmapped → the general Article type.
-  articleSchema = { '@context': 'https://schema.org', '@type': 'Article', ...shared };
+/* The reviewed work: the headline's subject, before its first separator,
+   with a trailing "Review" dropped ("Clayface Review" -> "Clayface"). */
+function reviewedWorkName(title: string): string {
+  const subject = String(title).split(/\s+[|–-]\s+|:\s+/)[0] ?? String(title);
+  return subject.replace(/\s+(premiere\s+)?review$/i, '').trim() || String(title);
 }
+
+let reviewNode: Record<string, any> | null = null;
+if (article.contentType === 'Review' && article.score) {
+  let itemType = 'CreativeWork';
+  if (article.category === 'Film') itemType = 'Movie';
+  else if (article.category === 'TV') itemType = /episode/i.test(article.title) ? 'Episode' : 'TVSeries';
+  else if (article.category === 'Games' || article.category === 'Gaming') itemType = 'VideoGame';
+  reviewNode = {
+    '@type': 'Review',
+    '@id': `${canonical}#review`,
+    name: article.title,
+    url: canonical,
+    datePublished: article.isoDate,
+    author: { '@id': personId },
+    publisher: { '@id': orgId },
+    itemReviewed: { '@type': itemType, name: reviewedWorkName(article.title), image: heroImage },
+    reviewRating: {
+      '@type': 'Rating',
+      ratingValue: article.score.value,
+      bestRating: article.score.best,
+      worstRating: 0,
+    },
+    isPartOf: { '@id': articleId },
+  };
+}
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@graph': [articleNode, ...(reviewNode ? [reviewNode] : []), author, publisher],
+};
 
 /*
   ─── BREADCRUMBS, THE MACHINE HALF ──────────────────────────────────────────
@@ -379,8 +402,8 @@ const breadcrumbSchema = {
 ---
 
 <Layout
-  title={pageTitle((seoOverrides.articleTitles as Record<string, string>)[article.slug] ?? article.title)}
-  description={articleDescription(article, ['Read the full story on BE Unconventional HQ.'])}
+  title={pageTitleText}
+  description={metaDescription}
   image={heroImage}
   preloadImage={heroImageSources?.src || article.image}
   preloadImageSrcset={heroImageSources?.srcset || undefined}
@@ -504,7 +527,11 @@ const breadcrumbSchema = {
 
           {/* Sanitized at sync time against a semantic allowlist — no scripts,
               styles, classes or iframes survive. Heading ids added by buildToc. */}
+          <ArticleNotes slug={article.slug} part="update" />
+
           <div class="article-body" set:html={bodyHtml} />
+
+          <ArticleNotes slug={article.slug} part="readNext" />
 
           {/* Site furniture, rendered from the CMS rather than from the post.
               Outside `.article-body` on purpose: it is not the author's copy,

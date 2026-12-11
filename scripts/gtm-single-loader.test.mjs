@@ -1,5 +1,14 @@
 /*
-  Google Tag Manager is loaded ONCE, by Cloudflare, and never by this repo.
+  Google Tag Manager is loaded ONCE.
+
+  ─── 2026-12-11: THE LOADER CAME BACK INTO THE LAYOUT ─────────────────────
+  Cloudflare's Google tag gateway stopped injecting the loader: the live
+  homepage carried only the <noscript> iframe, so GTM and GA4 never ran (0
+  users). The gateway still SERVES the container at /nlsh/gtm.js. Layout.astro
+  now loads it once, from /nlsh on beunconventionalhq.com and from
+  googletagmanager.com elsewhere, and skips the load if a copy is already on
+  the page. Everything below the original bug report still holds: no
+  Partytown, no /api/proxy relay, one start push, page_view per navigation.
 
   ─── THE BUG THIS GUARDS ──────────────────────────────────────────────────
   Cloudflare's Google tag gateway injects GTM-PDDF3D6K into every production
@@ -43,12 +52,20 @@ const proxy = code(read('src/pages/api/proxy.js'));
 
 console.log('\nGTM single loader');
 
-check('the layout does not load gtm.js (Cloudflare injects it)', () => {
-  assert.ok(
-    !/<script[^>]*googletagmanager\.com\/gtm\.js/.test(layout),
-    'Layout.astro loads gtm.js. The Cloudflare tag gateway already injects the ' +
-      'container, so this makes a second copy and every tag fires twice.',
-  );
+check('the layout loads the container exactly once, first party on production, and never twice', () => {
+  const loaders = layout.match(/gtm\.js\?id=/g) ?? [];
+  // One selector (the duplicate check) and the two halves of one src.
+  assert.equal(loaders.length, 3, `expected the one loader's three gtm.js?id= references, found ${loaders.length}`);
+  assert.ok(!/<script[^>]*src=[^>]*gtm\.js/.test(layout), 'no static <script src=gtm.js>: the guarded loader is the only one');
+  assert.ok(/'\/nlsh\/gtm\.js\?id='/.test(layout), 'production loads the container first party, from the gateway path /nlsh');
+  assert.ok(/'https:\/\/www\.googletagmanager\.com\/gtm\.js\?id='/.test(layout), 'previews load it from googletagmanager.com (no gateway there)');
+  assert.ok(/script\[src\*="gtm\.js\?id='/.test(layout) && /window\.google_tag_manager\[gtmId\]/.test(layout) && /if \(loaded\) return;/.test(layout),
+    'the loader must skip when a copy is already on the page (the gateway may inject again)');
+  const start = layout.indexOf("'gtm.start'");
+  const load = layout.indexOf("document.createElement('script')", start);
+  assert.ok(start > -1 && load > start, 'the gtm.js start event is pushed BEFORE the container loads, as in Google\'s snippet');
+  assert.ok(!/gtag\/js\?id=/.test(layout), 'one install only: GTM. No gtag.js beside it');
+  assert.ok(/ns\.html\?id=\$\{gtmId\}/.test(layout), 'the <noscript> iframe stays for no-JS visitors');
 });
 
 check('nothing runs through Partytown', () => {
@@ -65,8 +82,8 @@ check('/api/proxy does not relay tag scripts', () => {
 });
 
 check('the gtm.js start event is pushed exactly once', () => {
-  /* The gateway injects the loader only. Without this push the Google tag
-     never loads and GA4 records nothing, while TikTok and Meta look fine. */
+  /* Without this push the Google tag never loads and GA4 records nothing,
+     while TikTok and Meta look fine. */
   const pushes = layout.match(/'gtm\.start':\s*new Date\(\)\.getTime\(\),\s*event:\s*'gtm\.js'/g) ?? [];
   assert.equal(pushes.length, 1, `expected one gtm.js start push in Layout.astro, found ${pushes.length}`);
   const guard = layout.indexOf("window['setup'] = true");

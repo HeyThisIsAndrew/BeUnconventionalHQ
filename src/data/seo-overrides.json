@@ -1,5 +1,5 @@
 {
-  "_comment": "Hand-written <title> names for articles whose Substack headline is over 60 characters. Keyed by article slug. Only the browser/search title changes: the headline on the page stays the author's. Remove an entry and the code falls back to fitting the headline (src/lib/seo-meta.ts). See scripts/seo-meta.test.mjs.",
+  "_comment": "Hand-written <title> names and meta descriptions for articles, keyed by article slug. Only the browser/search title and description change: the headline and body on the page stay the author's. Every /intel/ title renders as '<name> | BE Unconventional HQ' (articleTitle() in src/lib/seo-meta.ts). An articleTitles entry replaces the fitted headline; remove one and the code falls back to fitting the headline. An articleDescriptions entry replaces the description built from the subtitle. See scripts/seo-meta.test.mjs.",
   "articleTitles": {
     "how-resident-evil-makes-being-in": "Resident Evil Makes the Theater Feel Like a Controller",
     "dune-part-three-final-trailer-denis": "Dune: Part Three Final Trailer: Three Films vs. Marvel's 30",
@@ -11,6 +11,10 @@
     "avengers-doomsday-when-cinematic": "Avengers: Doomsday Hype Meets Toy-Grade Merchandise",
     "grand-theft-auto-vi-the-worlds-biggest": "GTA VI: The World's Biggest Out-of-Office Sweepstakes",
     "lanterns-premiere-review-dcs-biggest": "LANTERNS Premiere Review: DC's Biggest Hit?",
-    "dune-part-three-the-architecture": "Dune: Part Three and Viral Theater Marketing"
+    "dune-part-three-the-architecture": "Dune: Part Three | The Architecture of Viral Theater Marketing",
+    "the-game-awards-2026-tickets-on-sale": "The Game Awards Tickets: 2026 Recap & 2027 On-Sale Guide"
+  },
+  "articleDescriptions": {
+    "the-game-awards-2026-tickets-on-sale": "The Game Awards 2026 is a wrap at Peacock Theater. See how ticket sales, pricing, and seating worked, plus when to expect The Game Awards 2027 tickets."
   }
 }

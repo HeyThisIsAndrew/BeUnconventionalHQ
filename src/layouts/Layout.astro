@@ -344,39 +344,57 @@ const fallbackMark = await getImage({
       })();
     </script>
     {/*
-      GTM IS NOT LOADED HERE. Cloudflare's Google tag gateway injects the
-      container (GTM-PDDF3D6K) into every HTML response on production and
-      serves it first-party from /nlsh (see public/_routes.json). This file
-      used to load a second copy through Partytown, and the two ran side by
-      side: TikTok reported "Duplicate Pixel ID", and the Partytown copy was
-      fetched through /api/proxy, which kept serving a container version
-      Google had already replaced, so a GA4 ID fix never reached visitors.
-      Do not add a gtm.js snippet back while the gateway is on.
-      scripts/gtm-single-loader.test.mjs guards this.
+      GTM IS LOADED HERE, ONCE (2026-12-11). Cloudflare's Google tag gateway
+      used to inject the container loader into every production HTML
+      response. It stopped: measured on 2026-12-11, the live homepage carried
+      only the <noscript> iframe below and no loader, so GTM, and with it GA4
+      (G-FWG8KL9Z5M), never ran and GA4 recorded 0 users. The gateway itself
+      is still on: /nlsh/gtm.js?id=GTM-PDDF3D6K answers 200 with the
+      container, first party (see public/_routes.json, which keeps /nlsh off
+      this Worker).
 
-      Consequence: local dev and preview load no GTM at all, and turning the
-      gateway off in Cloudflare turns tracking off.
+      So the loader below fetches the container from /nlsh on the production
+      host (first party, as the gateway intended) and from
+      www.googletagmanager.com anywhere else (branch previews: the gateway is
+      a zone feature and has no /nlsh on workers.dev). It refuses to load a
+      second copy: if a gtm.js script for this container is already on the
+      page, or the container has already registered itself, it does nothing,
+      so the gateway switching injection back on cannot double every tag.
+      Partytown and /api/proxy stay out (they served a stale container, see
+      scripts/gtm-single-loader.test.mjs, which guards all of this).
+      ONE install: GTM. No gtag.js snippet, because the GA4 tag lives in the
+      container next to Meta and TikTok.
 
-      THE gtm.js START EVENT IS OURS TO SEND. It is the first half of Google's
-      standard snippet; the gateway (with "Set up tag" off) injects only the
-      loader, not this push. Without it GA4 never loads: measured on
-      production, the Google tag registered G-FWG8KL9Z5M as a bootstrap stub,
-      page_view sat in the dataLayer, and no hit left the page, while TikTok
-      and Meta fired normally. Pushing it made GA4 send one hit per page.
+      THE gtm.js START EVENT IS OURS TO SEND, and it is sent before the
+      loader, exactly as Google's own snippet orders them. Without it GA4
+      never loads: measured on production earlier, the Google tag registered
+      G-FWG8KL9Z5M as a bootstrap stub, page_view sat in the dataLayer, and no
+      hit left the page, while TikTok and Meta fired normally.
     */}
 
     <!-- Google Tag Manager: start event, and page_view for every navigation -->
     {gtmId && (
-      <script is:inline>
+      <script is:inline data-gtm-id={gtmId}>
         if (typeof window !== 'undefined') {
           if (!window['setup']) {
             window['setup'] = true;
             window.dataLayer = window.dataLayer || [];
-            
-            // Wait for window.load before pushing gtm.start so marketing pixels
-            // (Meta, TikTok, Clarity) do not block the critical rendering path.
+            var gtmId = (document.currentScript && document.currentScript.getAttribute('data-gtm-id')) || '';
+
+            // Wait for window.load before pushing gtm.start and loading the
+            // container, so marketing pixels (Meta, TikTok, Clarity) do not
+            // block the critical rendering path (home-lcp-budget.test.mjs).
             window.addEventListener('load', function() {
               window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+              if (!gtmId) return;
+              var loaded = document.querySelector('script[src*="gtm.js?id=' + gtmId + '"]') ||
+                (window.google_tag_manager && window.google_tag_manager[gtmId]);
+              if (loaded) return;
+              var firstParty = /(^|\.)beunconventionalhq\.com$/.test(location.hostname);
+              var tag = document.createElement('script');
+              tag.async = true;
+              tag.src = (firstParty ? '/nlsh/gtm.js?id=' : 'https://www.googletagmanager.com/gtm.js?id=') + gtmId;
+              document.head.appendChild(tag);
             });
 
             // ClientRouter swaps pages without full reloads, so this script only
