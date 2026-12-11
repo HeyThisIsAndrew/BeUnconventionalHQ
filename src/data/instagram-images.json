@@ -59,12 +59,6 @@
     "height": 1350,
     "sig": "0070e1476aa20335"
   },
-  "https://www.youtube.com/watch?v=EGMzvjdaMJE": {
-    "src": "/dispatch/instagram/1d7f1e5e35e6cc5c.jpg",
-    "width": 1080,
-    "height": 1350,
-    "sig": "1d7f1e5e35e6cc5c"
-  },
   "https://www.youtube.com/watch?v=KYrCx3vYPsY": {
     "src": "/dispatch/instagram/a5e6eca17eac91df.jpg",
     "width": 1080,
@@ -118,5 +112,11 @@
     "width": 1080,
     "height": 1350,
     "sig": "1a40ae765aa17c84"
+  },
+  "https://www.youtube.com/watch?v=yVA4_YMuFgI": {
+    "src": "/dispatch/instagram/39d89284427c0f02.jpg",
+    "width": 1080,
+    "height": 1350,
+    "sig": "39d89284427c0f02"
   }
 }
