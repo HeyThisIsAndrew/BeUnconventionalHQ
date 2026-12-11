@@ -1,4 +1,5 @@
 import { PUBLISH_TIME_ZONE } from './publish-timezone.js';
+import { versionedThumbnail } from './thumbnail-version.ts';
 /**
  * Video read-path: Sanity `video` documents → the shape pages already render.
  *
@@ -143,7 +144,8 @@ export function mapSanityVideo(doc: any, { categorize }: MapOptions = {}): Unifi
     link: isShort
       ? `https://www.youtube.com/shorts/${id}`
       : `https://www.youtube.com/watch?v=${id}`,
-    thumbnail: doc.thumbnailUrl || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+    // Versioned so a re-uploaded thumbnail is a new URL (src/lib/thumbnail-version.ts).
+    thumbnail: versionedThumbnail(doc.thumbnailUrl || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, doc.thumbnailVersion),
     category: topicMatch ?? categorize?.(doc.title) ?? 'General',
     badge1: doc.badge1,
     badge2: doc.badge2,

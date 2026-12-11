@@ -165,7 +165,12 @@ test('the strip rung is small and low quality, and only a strip-sized slot can p
 });
 
 test('the hero art route is not an open proxy', () => {
-  assert.deepEqual(parseHeroArtParams('Q5uT7qsvd20', '800.webp'), { id: 'Q5uT7qsvd20', width: 800 });
+  assert.deepEqual(parseHeroArtParams('Q5uT7qsvd20', '800.webp'), { id: 'Q5uT7qsvd20', width: 800, version: '' });
+  // The thumbnail's version as YouTube writes it (src/lib/thumbnail-version.ts): lowercase hex only.
+  assert.deepEqual(parseHeroArtParams('Q5uT7qsvd20', '800-6b1c5880.webp'), { id: 'Q5uT7qsvd20', width: 800, version: '6b1c5880' });
+  assert.equal(parseHeroArtParams('Q5uT7qsvd20', '800-xyz.webp'), null, 'a version is hex, nothing else');
+  assert.equal(parseHeroArtParams('Q5uT7qsvd20', '800-6B1C5880.webp'), null, 'lowercase only: one URL per version');
+  assert.equal(parseHeroArtParams('Q5uT7qsvd20', '800-.webp'), null);
   assert.equal(parseHeroArtParams('Q5uT7qsvd20', '801.webp'), null, 'only the ladder widths');
   assert.equal(parseHeroArtParams('../../etc/pa', '800.webp'), null);
   assert.equal(parseHeroArtParams('Q5uT7qsvd20x', '800.webp'), null, 'an id is exactly 11 characters');

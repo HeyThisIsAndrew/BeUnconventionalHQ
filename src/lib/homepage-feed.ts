@@ -83,26 +83,32 @@ export const HERO_CLOSED_SIZES = '130px';
  */
 export const HERO_STRIP_WIDTH = 240;
 export const HERO_ART_WIDTHS = [HERO_STRIP_WIDTH, 400, 600, 800, 900, 1200] as const;
-const WSRV_YT_RUNG = /^https:\/\/wsrv\.nl\/\?url=i\.ytimg\.com%2Fvi%2F([A-Za-z0-9_-]{11})%2Fmaxresdefault\.jpg&(?:amp;)?w=(\d+)&(?:amp;)?output=webp&(?:amp;)?q=85&(?:amp;)?we$/;
+/* The thumbnail's version (src/lib/thumbnail-version.ts) rides along as
+   `%3Fv%3D<hex>` inside the proxied URL, and moves into the PATH of ours:
+   the edge cache keys on it, so a re-uploaded thumbnail is a new image there
+   too. Unversioned rungs keep the old path exactly. */
+const WSRV_YT_RUNG = /^https:\/\/wsrv\.nl\/\?url=i\.ytimg\.com%2Fvi%2F([A-Za-z0-9_-]{11})%2Fmaxresdefault\.jpg(?:%3Fv%3D([0-9a-f]{1,10}))?&(?:amp;)?w=(\d+)&(?:amp;)?output=webp&(?:amp;)?q=85&(?:amp;)?we$/;
 
-export function heroArtPath(videoId: string, width: number): string {
-  return `/img/yt/${videoId}/${width}.webp`;
+export function heroArtPath(videoId: string, width: number, version = ''): string {
+  return `/img/yt/${videoId}/${width}${/^[0-9a-f]{1,10}$/.test(version) ? `-${version}` : ''}.webp`;
 }
 
 export function firstPartyHeroSrcset(srcset: string): string {
   if (!srcset) return srcset;
   let videoId = '';
+  let version = '';
   const rewritten = srcset
     .split(', ')
     .map((candidate) => {
       const [url, descriptor] = candidate.trim().split(/\s+/);
       const m = WSRV_YT_RUNG.exec(url ?? '');
-      if (!m || !(HERO_ART_WIDTHS as readonly number[]).includes(Number(m[2]))) return candidate;
+      if (!m || !(HERO_ART_WIDTHS as readonly number[]).includes(Number(m[3]))) return candidate;
       videoId = m[1];
-      return `${heroArtPath(m[1], Number(m[2]))} ${descriptor}`;
+      version = m[2] ?? '';
+      return `${heroArtPath(m[1], Number(m[3]), version)} ${descriptor}`;
     })
     .join(', ');
-  return videoId ? `${heroArtPath(videoId, HERO_STRIP_WIDTH)} ${HERO_STRIP_WIDTH}w, ${rewritten}` : rewritten;
+  return videoId ? `${heroArtPath(videoId, HERO_STRIP_WIDTH, version)} ${HERO_STRIP_WIDTH}w, ${rewritten}` : rewritten;
 }
 
 export interface ImageSources {

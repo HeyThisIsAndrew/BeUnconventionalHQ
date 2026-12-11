@@ -830,3 +830,42 @@ test('requeueForLive keeps posted and unknown results, clears only what never we
   assert.equal(out.skipped, undefined);
   assert.ok(['threads', 'x', 'facebook', 'instagram'].every((p) => out.planned.includes(p)));
 });
+
+// ─── channel originals (owner's rule, 2026-12) ──────────────────────────
+
+test('a channel original (noSocial) is skipped and reported, never posted, on any platform', async () => {
+  const store = await seededStore();
+  const { calls, publishers } = fakePublishers();
+  const vlog = item({ guid: 'https://www.youtube.com/watch?v=yVA4_YMuFgI', kind: 'video', noSocial: true });
+  const env = { ...SECRETS, LIVE_PLATFORMS: ALL_PLATFORMS.join(',') };
+  const result = await runBlast(deps({ store, items: [vlog], env, templates: approved(), publishers }));
+  assert.equal(calls.length, 0);
+  assert.match(result.entries[0].skipped, /channel original/);
+  assert.deepEqual(result.entries[0].results, {});
+
+  const again = await runBlast(deps({ store, items: [vlog], env, templates: approved(), publishers }));
+  assert.equal(again.action, 'nothing-new', 'reported once, then left alone');
+  assert.equal(calls.length, 0);
+
+  await runBlast({ ...deps({ store, items: [vlog], env, templates: approved(), publishers }), repost: vlog.guid });
+  assert.equal(calls.length, 0, 'a repost cannot override it');
+});
+
+test('a story marked noSocial after it partly posted: pending retries stop, what went up is kept', async () => {
+  const store = await seededStore();
+  const guid = 'https://www.youtube.com/watch?v=yVA4_YMuFgI';
+  await store.put(`item:${guid}`, {
+    guid, title: 'A Story', link: guid, firstSeenAt: NOW, planned: ['bluesky', 'threads'],
+    platforms: {
+      bluesky: { status: 'posted', id: 'b-1', url: 'https://bsky.example/1' },
+      threads: { status: 'failed', attempts: 1, error: 'temporary' },
+    },
+  });
+  const { calls, publishers } = fakePublishers();
+  const env = { ...SECRETS, LIVE_PLATFORMS: 'bluesky,threads' };
+  const result = await runBlast(deps({ store, items: [item({ guid, link: guid, noSocial: true })], env, templates: approved(), publishers }));
+  assert.equal(calls.length, 0, 'the Threads retry is not attempted');
+  assert.match(result.entries[0].skipped, /channel original/);
+  const record = await store.get(`item:${guid}`);
+  assert.equal(record.platforms.bluesky.status, 'posted');
+});

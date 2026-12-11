@@ -31,6 +31,7 @@
  */
 import { articlePath } from '../data/sections.js';
 import { editorialPreview } from './editorial-text.ts';
+import { isChannelOriginal } from './channel-original.ts';
 
 /** How many stories the feed lists. Kit takes the ones new since its last
  *  send; twenty covers a week of articles and videos with room to spare. */
@@ -353,6 +354,9 @@ export interface DispatchJsonItem {
       when there is no current one (src/lib/instagram-card.ts). The Worker
       posts the plain imageUrl then. */
   instagramImageUrl?: string | null;
+  /** True for a channel original (src/lib/channel-original.ts): the social
+      Worker records it as skipped and never posts it. Absent otherwise. */
+  noSocial?: true;
 }
 
 /**
@@ -371,5 +375,6 @@ export function dispatchJsonItem(entry: DispatchEntry, imageUrl: string): Dispat
     categories: entry.categories,
     imageUrl,
     newsletter: entry.newsletter,
+    ...(isChannelOriginal(entry.tags) ? { noSocial: true as const } : {}),
   };
 }

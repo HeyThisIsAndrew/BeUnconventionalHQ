@@ -168,6 +168,19 @@ export async function runBlast(deps) {
     const type = contentTypeOf(item, doc);
     record.type = type;
 
+    /* A channel original (the HQ's own vlog or channel update, owner's rule
+       2026-12) is never posted: the site marks it `noSocial` in
+       /dispatch.json (src/lib/channel-original.ts). This runs before any
+       copy is picked, and on a story already partly handled it stops every
+       platform still pending (a retry); what already went up is kept in the
+       record. A repost cannot override it. */
+    if (item.noSocial === true) {
+      record.skipped = 'a channel original (tagged "channel vlog" or "channel update"), which never goes to social';
+      await store.put(itemKey(item.guid), record);
+      entries.push({ item, type, skipped: record.skipped, results: {} });
+      continue;
+    }
+
     if (!existing && now() - Date.parse(item.pubDate) > maxAgeMs) {
       record.skipped = `published more than ${maxAgeMs / 3600000} hours before it reached the feed`;
       await store.put(itemKey(item.guid), record);

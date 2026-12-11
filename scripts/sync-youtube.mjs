@@ -21,6 +21,7 @@ import fs from 'node:fs';
 import { withFileLock } from './file-lock.mjs';
 
 import { createYouTubeClient } from '../src/lib/platforms/youtube.ts';
+import { fetchThumbnailVersions } from '../src/lib/thumbnail-version.ts';
 
 config();
 
@@ -134,6 +135,9 @@ export function planVideoSync(video, match, existingDoc, now = new Date()) {
 
   // 1. Calculate the standard synced factual fields
   const syncedFields = mapVideoToSyncedFields(video, now);
+  /* FACTUAL, but kept when this run could not read it: a failed HEAD must
+     never flip a thumbnail's URL (src/lib/thumbnail-version.ts). */
+  syncedFields.thumbnailVersion = video.thumbnailVersion || existingDoc?.thumbnailVersion || '';
 
   // 2. Check for manual type override
   let docType = existingDoc?.manualTypeOverride || null;
@@ -268,6 +272,12 @@ async function run() {
   const ids = await collectUploadIds(yt, YOUTUBE_CHANNEL_ID);
   console.log(`Found ${ids.length} uploads. Fetching details…`);
   const videos = await yt.getVideoDetails(ids);
+
+  /* Each thumbnail's version (its upload time, from i.ytimg.com's ETag), so a
+     re-uploaded thumbnail gets a new URL on the site. src/lib/thumbnail-version.ts. */
+  const thumbVersions = await fetchThumbnailVersions(videos.filter((v) => v?.id).map((v) => v.id), (url, init) => fetch(url, init));
+  for (const v of videos) if (v?.id && thumbVersions.has(v.id)) v.thumbnailVersion = thumbVersions.get(v.id);
+  console.log(`Read ${thumbVersions.size}/${videos.length} thumbnail versions.`);
 
   const now = new Date();
   const syncedDocs = videos.filter(v => v && v.id).map((v) => {
