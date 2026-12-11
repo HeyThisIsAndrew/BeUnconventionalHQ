@@ -232,6 +232,23 @@ When the dates are known, set `startDate` and `endDate`, and write its
   published piece `FYC Oscars 2026` (or add it to `picks`) and the next sync
   puts it under Universal; nothing is hardcoded.
 
+## Cinematic layer (2026-12-11)
+
+- **Section reveal is opt-in by script.** `bindFycReveal()` in
+  `src/pages/fyc/[season].astro` marks only the sections that start BELOW the
+  fold with `data-fyc-reveal` and fades them up as they enter. Without JS,
+  under `prefers-reduced-motion`, or without IntersectionObserver nothing is
+  marked, so nothing is ever hidden. The reveal ends at `transform: none`, so
+  no stage iframe gets a transformed or clipping ancestor (hard rule 3).
+- **Slate markers**: each section title carries a short red bar and a
+  hairline (`.fyc-ed-folio::before/::after`); the dark sections get a soft
+  stage-light glow. Both are CSS only, no assets.
+- **Hero motion**: film grain steps and the studio wall drifts (a slow Ken
+  Burns push). Both stop under reduced motion.
+- **Heights stay reserved**: Cover, Inside Awards and the awards reader keep
+  3 title lines, so a long headline never clips and a rotation never moves
+  the page.
+
 ## Artwork (FYC-001, FYC-015, FYC-016; refined 2026-12-09)
 
 One studio wall in three places: Gemini's variation-B field of the 12 real

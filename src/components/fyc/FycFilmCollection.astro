@@ -722,18 +722,37 @@ const cellRows = Math.min(4, Math.max(1, ...films.map((f) => f.entries.length)))
       flex: none;
     }
     .fyc-dossier-cell.is-left,
-    .fyc-dossier-cell.is-right {
+    .fyc-dossier-cell.is-right,
+    .fyc-dossier-cell.is-featured {
       padding: 1rem 0;
       border-right: 0;
     }
-    .fyc-dossier-cell.is-last-row {
+    /* Stacked (2026-12-11): every cell sized to its own pieces. Reserving
+       the longest film's rows in each cell left ~170px of black under a
+       one-piece film. A cell's height can only change when a film moves
+       onto the flagship, so the film on the flagship STAYS in the list here,
+       marked as now showing, and the list never reflows. */
+    .fyc-dossier-grid .fyc-dossier-entries {
+      height: auto;
+      contain: none;
+      overflow: visible;
+    }
+    .fyc-dossier-cell.is-featured:not([hidden]) {
+      display: block;
+      border-bottom: 1px solid var(--fyc-rule);
+    }
+    .fyc-dossier-cell.is-featured .fyc-dossier-cell__thumb {
+      border-color: var(--color-accent, #cc0000);
+    }
+    .fyc-dossier-cell.is-featured .fyc-dossier-cell__title {
+      color: var(--color-accent-text, #ef4444);
+    }
+    /* Stacked, every listed film is ruled off, the last one included: the
+       film on the flagship is listed too now, and it can sit anywhere. */
+    .fyc-dossier-cell.is-last-row,
+    .fyc-dossier-cell.is-last-row:not(:has(~ .fyc-dossier-cell.is-last-row)) {
       border-bottom: 1px solid var(--fyc-rule);
       padding-bottom: 1rem;
-    }
-    /* Stacked, only the very last visible cell drops its rule. */
-    .fyc-dossier-cell.is-last-row:not(:has(~ .fyc-dossier-cell.is-last-row)) {
-      border-bottom: 0;
-      padding-bottom: 0;
     }
     /* Density (FYC-027): the thumbnail stays a thumbnail on a phone; full
        width it made each of four cells a screen tall. */

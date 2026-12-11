@@ -375,7 +375,9 @@ const lead = pieces[0];
     display: none;
   }
   .fyc-cover-title {
-    --lines: 2;
+    /* Three lines (2026-12-11): at two, "Hexed: How Walt Disney Animation
+       Studios Broke Its Own Mold" lost its last word at 1440. */
+    --lines: 3;
     margin: 0;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 700;
@@ -384,8 +386,8 @@ const lead = pieces[0];
     line-height: 1.14;
     letter-spacing: 0.04em;
     color: #ffffff;
-    /* Two lines are reserved, so a one-line headline does not move the list. */
-    min-height: calc(2em * 1.14);
+    /* Three lines are reserved, so a shorter headline does not move the list. */
+    min-height: calc(3em * 1.14);
   }
   .fyc-cover-preview {
     --lines: 5;
@@ -440,7 +442,7 @@ const lead = pieces[0];
       min-height: 0;
     }
     .fyc-cover-copy {
-      min-height: calc(var(--fyc-meta-h, 1.4rem) + 2.28 * clamp(1.3rem, 5.6vw, 1.85rem) + 4.56rem + 44px + 3 * 0.7rem);
+      min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.42 * clamp(1.3rem, 5.6vw, 1.85rem) + 4.56rem + 44px + 3 * 0.7rem);
     }
     .fyc-cover-companion__list {
       contain: none;

@@ -150,7 +150,7 @@ const first = entries[0] ?? null;
             <FycRotatorControls label="Inside Awards Season" />
           </div>
 
-          <ul class="fyc-behind-track" data-behind-track tabindex="0" aria-label="Inside Awards Season pieces">
+          <ul class="fyc-behind-track" data-behind-track data-count={Math.min(entries.length, 4)} tabindex="0" aria-label="Inside Awards Season pieces">
             {entries.map((e) => (
               <li class="fyc-behind-slide" data-fyc-behind-item data-fyc-company={e.companyKey} aria-roledescription="slide">
                 <button
@@ -400,13 +400,13 @@ const first = entries[0] ?? null;
      stage with its text at the top, so the button follows the text directly
      and an advance never moves the block, its text or the page. */
   .fyc-behind-lead__copy {
-    min-height: calc(var(--fyc-meta-h, 1.4rem) + 2.36 * clamp(1.3rem, 1.85vw, 1.9rem) + 6.08rem + 44px + 3 * 0.7rem);
+    min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.54 * clamp(1.3rem, 1.85vw, 1.9rem) + 6.08rem + 44px + 3 * 0.7rem);
   }
   .fyc-behind-lead__copy [hidden] {
     display: none;
   }
   .fyc-behind-lead__title {
-    --lines: 2;
+    --lines: 3;
     margin: 0;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 400;
@@ -533,8 +533,16 @@ const first = entries[0] ?? null;
       color: var(--color-accent-text, #ef4444);
     }
   }
+  /* Fewer pieces than columns: the cards share the width instead of leaving
+     an empty slot at the end of the row (2026-12-11). */
+  .fyc-behind-track[data-count='3'] {
+    grid-auto-columns: calc((100% - 2 * 1.25rem) / 3);
+  }
+  .fyc-behind-track[data-count='2'] {
+    grid-auto-columns: calc((100% - 1.25rem) / 2);
+  }
   @media (max-width: 1199px) {
-    .fyc-behind-track {
+    .fyc-behind-track:not([data-count='2']) {
       grid-auto-columns: calc((100% - 2 * 1.25rem) / 3);
     }
   }
@@ -546,7 +554,7 @@ const first = entries[0] ?? null;
       --lines: 3;
     }
     .fyc-behind-lead__copy {
-      min-height: calc(var(--fyc-meta-h, 1.4rem) + 2.36 * clamp(1.3rem, 1.85vw, 1.9rem) + 4.56rem + 44px + 3 * 0.7rem);
+      min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.54 * clamp(1.22rem, 4.8vw, 1.65rem) + 4.56rem + 44px + 3 * 0.7rem);
     }
     .fyc-behind-stage {
       flex: none;
@@ -554,12 +562,15 @@ const first = entries[0] ?? null;
     .fyc-behind-lead__title {
       font-size: clamp(1.22rem, 4.8vw, 1.65rem);
     }
-    .fyc-behind-track {
+    .fyc-behind-track,
+    .fyc-behind-track:not([data-count='2']) {
       grid-auto-columns: calc((100% - 1.25rem) / 2);
     }
   }
   @media (max-width: 599px) {
-    .fyc-behind-track {
+    .fyc-behind-track,
+    .fyc-behind-track:not([data-count='2']),
+    .fyc-behind-track[data-count] {
       grid-auto-columns: 82%;
       gap: 1rem;
     }

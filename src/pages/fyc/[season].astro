@@ -584,6 +584,42 @@ const description = fitDescription(
     }
   }
   document.addEventListener('astro:page-load', refreshFycLedger);
+
+  /* Cinematic reveal (2026-12-11): each edition section rises into view the
+     first time it reaches the viewport. Opt-in by JS, so the page is whole
+     without it; off under reduced motion; and once a section is in, its
+     transform computes to `none`, so no player inside it ever sits under a
+     transformed ancestor. */
+  let revealObserver: IntersectionObserver | null = null;
+  function bindFycReveal() {
+    revealObserver?.disconnect();
+    revealObserver = null;
+    const page = document.querySelector<HTMLElement>('.fyc-page');
+    if (!page || !('IntersectionObserver' in window)) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const sections = [...page.querySelectorAll<HTMLElement>('.fyc-ed-section, .fyc-press, .fyc-bottom-band')];
+    const fold = window.innerHeight * 0.92;
+    const pending = sections.filter((el) => el.getBoundingClientRect().top > fold);
+    if (!pending.length) return;
+    pending.forEach((el) => el.setAttribute('data-fyc-reveal', ''));
+    page.classList.add('fyc-reveal');
+    revealObserver = new IntersectionObserver(
+      (records) => {
+        for (const r of records) {
+          if (!r.isIntersecting) continue;
+          r.target.classList.add('is-revealed');
+          revealObserver?.unobserve(r.target);
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.04 },
+    );
+    pending.forEach((el) => revealObserver!.observe(el));
+  }
+  document.addEventListener('astro:page-load', bindFycReveal);
+  document.addEventListener('astro:before-swap', () => {
+    revealObserver?.disconnect();
+    revealObserver = null;
+  });
 </script>
 
 <style is:global>
@@ -1028,6 +1064,74 @@ const description = fitDescription(
       animation: none;
     }
   }
+
+  /* ── Cinematic layer (2026-12-11) ──
+     The slate: every section heading carries a short HQ-red bar on its rule,
+     like a clapperboard's top stripe, and the rule fades out to the right
+     instead of running flat to the edge. */
+  .fyc-page .fyc-ed-folio {
+    position: relative;
+    border-bottom-color: transparent;
+  }
+  .fyc-page .fyc-ed-folio::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.02) 100%);
+    pointer-events: none;
+  }
+  .fyc-page .fyc-ed-folio::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 56px;
+    height: 2px;
+    background: #e60000;
+    z-index: 1;
+    pointer-events: none;
+  }
+  /* A section whose tab strip closes the heading keeps the bar on the strip
+     side: no rule there, so the bar sits on nothing and is dropped. */
+  .fyc-page .fyc-awards-section.has-strip .fyc-ed-folio::before,
+  .fyc-page .fyc-awards-section.has-strip .fyc-ed-folio::after {
+    display: none;
+  }
+  .fyc-page .fyc-ed-folio__title {
+    font-size: clamp(1.35rem, 1.9vw, 1.8rem);
+    letter-spacing: 0.07em;
+    text-shadow: 0 0 28px rgba(230, 0, 0, 0.18);
+  }
+  /* Stage light: each dark section is lit faintly from above, so the page
+     reads as a sequence of sets rather than one flat black sheet. */
+  .fyc-page .fyc-ed-section--black,
+  .fyc-page .fyc-ed-section--obsidian {
+    background-image: radial-gradient(70% 420px at 50% 0%, rgba(230, 0, 0, 0.045), transparent 70%);
+    background-repeat: no-repeat;
+  }
+
+  /* The reveal (script above). Only sections still below the fold at load
+     are marked, so nothing a reader can already see ever blinks. */
+  .fyc-page.fyc-reveal [data-fyc-reveal] > * {
+    transition: opacity 0.8s cubic-bezier(0.22, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.22, 0.7, 0.2, 1);
+  }
+  .fyc-page.fyc-reveal [data-fyc-reveal]:not(.is-revealed) > * {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  .fyc-page.fyc-reveal [data-fyc-reveal]:not(.is-revealed) > *:nth-child(2) {
+    transform: translateY(40px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fyc-page.fyc-reveal [data-fyc-reveal] > * {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none;
+    }
+  }
 </style>
 
 <style>
@@ -1091,6 +1195,33 @@ const description = fitDescription(
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='fycGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23fycGrain)'/%3E%3C/svg%3E");
     opacity: 0.065;
     mix-blend-mode: overlay;
+    /* Projector grain: the noise steps a few pixels at film rate. */
+    animation: fyc-grain 0.9s steps(6) infinite;
+  }
+  @keyframes fyc-grain {
+    0% { background-position: 0 0; }
+    17% { background-position: -38px 22px; }
+    33% { background-position: 24px -41px; }
+    50% { background-position: -17px -9px; }
+    67% { background-position: 45px 31px; }
+    83% { background-position: -29px 48px; }
+    100% { background-position: 0 0; }
+  }
+  /* A slow push in on the studio wall, the way a title sequence drifts. The
+     plane keeps its perspective; only the picture inside it moves. */
+  .fyc-hero-wall .fyc-wall__marks img {
+    transform-origin: 70% 50%;
+    animation: fyc-push 38s ease-in-out infinite alternate;
+  }
+  @keyframes fyc-push {
+    from { transform: scale(1) translate3d(0, 0, 0); }
+    to { transform: scale(1.06) translate3d(-1.2%, -0.6%, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fyc-hero-grain,
+    .fyc-hero-wall .fyc-wall__marks img {
+      animation: none;
+    }
   }
   .event-hero-overlay {
     position: relative;

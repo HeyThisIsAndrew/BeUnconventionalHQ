@@ -459,15 +459,47 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     border-top: 0;
     padding-top: 0;
   }
+  /* Still ONE line (FYC-052), set as a slate: an HQ-red marker on the left
+     and the line in the edition's display face, so an empty category reads
+     as "awaiting", not as a missing component. */
   .fyc-awards-empty {
     margin: 0;
-    padding: 0.85rem 0;
+    padding: 1rem 0 1rem 1.1rem;
     border-top: 1px solid var(--fyc-rule);
     border-bottom: 1px solid var(--fyc-rule);
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.88rem;
+    box-shadow: inset 2px 0 0 #e60000;
+    background: linear-gradient(90deg, rgba(230, 0, 0, 0.06), transparent 55%);
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-size: clamp(0.92rem, 1.1vw, 1.05rem);
+    letter-spacing: 0.03em;
     line-height: 1.55;
     color: var(--color-text-editorial, #d8d5ce);
+  }
+  .fyc-awards-section.has-strip .fyc-awards-empty {
+    border-bottom: 1px solid var(--fyc-rule);
+  }
+  /* The slate names its category, and "Best Supporting Actress" wraps one
+     line more than "Best Actor" on a phone. Reserve the longest name's lines
+     so stepping between empty categories never moves the page. */
+  @media (max-width: 599px) {
+    .fyc-awards-empty {
+      --slate-pad: calc(2rem + 2px);
+      --slate-lines: 3;
+      min-height: calc(var(--slate-pad) + var(--slate-lines) * 1.55em);
+    }
+    .fyc-awards-section.has-strip .fyc-awards-empty {
+      --slate-pad: calc(1rem + 1px);
+    }
+  }
+  @media (max-width: 399px) {
+    .fyc-awards-empty {
+      --slate-lines: 4;
+    }
+  }
+  @media (max-width: 359px) {
+    .fyc-awards-empty {
+      --slate-lines: 5;
+    }
   }
   .fyc-awards-empty[hidden],
   .fyc-awards-layout[hidden] {
@@ -507,13 +539,13 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     flex-direction: column;
     align-items: stretch;
     gap: 0.55rem;
-    min-height: calc(var(--fyc-meta-h, 1.4rem) + 2.32 * clamp(1.35rem, 1.9vw, 2rem) + 1.4rem + 4.56rem + 3 * 44px + 4 * 0.55rem);
+    min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.48 * clamp(1.35rem, 1.9vw, 2rem) + 1.4rem + 4.56rem + 3 * 44px + 4 * 0.55rem);
   }
   .fyc-awards-reader__copy [hidden] {
     display: none;
   }
   .fyc-awards-reader__title {
-    --lines: 2;
+    --lines: 3;
     margin: 0;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 700;
@@ -575,12 +607,18 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     letter-spacing: 0.16em;
     color: var(--fyc-label);
   }
+  /* Two lines, not one: on a phone a single line cut every coverage title
+     to a few words ("Hexed: How Walt Disney Anima..."). Two fit the row's
+     reserved 44px. */
   .fyc-awards-coverage__title {
     flex: 1 1 auto;
     min-width: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.35;
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.86rem;
     transition: color 0.2s ease;
@@ -624,6 +662,13 @@ const firstTab = tabs.find((t) => t.id === firstCat);
   .fyc-awards-section.is-single .fyc-awards-reader__copy {
     min-height: 0;
   }
+  /* Beside its still, a single entry's copy sits on the still's centre line,
+     not at its top with the lower half of the column left empty. */
+  @media (min-width: 900px) {
+    .fyc-awards-section.is-single .fyc-awards-reader {
+      align-items: center;
+    }
+  }
   @media (max-width: 899px) {
     /* minmax(0, ...): a bare 1fr is minmax(auto, 1fr), and the no-wrap
        coverage titles then size the column past a phone's width. */
@@ -646,7 +691,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
       font-size: clamp(1.25rem, 5.2vw, 1.7rem);
     }
     .fyc-awards-reader__copy {
-      min-height: calc(var(--fyc-meta-h, 1.4rem) + 2.32 * clamp(1.25rem, 5.2vw, 1.7rem) + 1.4rem + 4.56rem + 3 * 44px + 4 * 0.55rem);
+      min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.48 * clamp(1.25rem, 5.2vw, 1.7rem) + 1.4rem + 4.56rem + 3 * 44px + 4 * 0.55rem);
     }
     .fyc-awards-coverage__type {
       min-width: 6rem;
