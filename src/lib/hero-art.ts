@@ -8,13 +8,17 @@ import { HERO_ART_WIDTHS, HERO_STRIP_WIDTH } from './homepage-feed.ts';
 
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
-/** `{ id, width }` for an allowed request, or null. Never an open proxy. */
-export function parseHeroArtParams(id: unknown, file: unknown): { id: string; width: number } | null {
+/**
+ * `{ id, width, version }` for an allowed request, or null. Never an open
+ * proxy. `<w>.webp` or `<w>-<hex>.webp`, the hex being the thumbnail's
+ * version as YouTube writes it (src/lib/thumbnail-version.ts), '' when absent.
+ */
+export function parseHeroArtParams(id: unknown, file: unknown): { id: string; width: number; version: string } | null {
   if (typeof id !== 'string' || !VIDEO_ID.test(id)) return null;
-  const m = typeof file === 'string' ? /^(\d{3,4})\.webp$/.exec(file) : null;
+  const m = typeof file === 'string' ? /^(\d{3,4})(?:-([0-9a-f]{1,10}))?\.webp$/.exec(file) : null;
   const width = m ? Number(m[1]) : NaN;
   if (!(HERO_ART_WIDTHS as readonly number[]).includes(width)) return null;
-  return { id, width };
+  return { id, width, version: m?.[2] ?? '' };
 }
 
 /**
@@ -23,9 +27,10 @@ export function parseHeroArtParams(id: unknown, file: unknown): { id: string; wi
  * cold one. The strip rung is the exception: q=50, because it is only ever
  * shown blurred (HERO_STRIP_WIDTH in ./homepage-feed.ts).
  */
-export function heroArtUpstream(id: string, width: number): string {
+export function heroArtUpstream(id: string, width: number, version = ''): string {
   const quality = width === HERO_STRIP_WIDTH ? 50 : 85;
-  return `https://wsrv.nl/?url=i.ytimg.com%2Fvi%2F${id}%2Fmaxresdefault.jpg&w=${width}&output=webp&q=${quality}&we`;
+  const v = /^[0-9a-f]{1,10}$/.test(version) ? `%3Fv%3D${version}` : '';
+  return `https://wsrv.nl/?url=i.ytimg.com%2Fvi%2F${id}%2Fmaxresdefault.jpg${v}&w=${width}&output=webp&q=${quality}&we`;
 }
 
 /**
@@ -33,8 +38,9 @@ export function heroArtUpstream(id: string, width: number): string {
  * original. Heavier (1280px), but the right shape: failing outright would put
  * the panel on the recovery's 4:3 hqdefault, letterbox bars and all.
  */
-export function heroArtFallback(id: string): string {
-  return `https://i.ytimg.com/vi_webp/${id}/maxresdefault.webp`;
+export function heroArtFallback(id: string, version = ''): string {
+  const v = /^[0-9a-f]{1,10}$/.test(version) ? `?v=${version}` : '';
+  return `https://i.ytimg.com/vi_webp/${id}/maxresdefault.webp${v}`;
 }
 
 /**

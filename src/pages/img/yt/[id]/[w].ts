@@ -35,7 +35,7 @@ export const GET: APIRoute = async ({ params, cache }) => {
      120x90 "no thumbnail" placeholder. */
   let body: Uint8Array<ArrayBuffer> | null = null;
   let resized = false;
-  for (const url of [heroArtUpstream(parsed.id, parsed.width), heroArtFallback(parsed.id)]) {
+  for (const url of [heroArtUpstream(parsed.id, parsed.width, parsed.version), heroArtFallback(parsed.id, parsed.version)]) {
     try {
       const upstream = await fetch(url, { headers: { Accept: 'image/webp,image/*' } });
       if (!upstream.ok) continue;

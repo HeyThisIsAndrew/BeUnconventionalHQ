@@ -491,6 +491,18 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   Vite middleware (`localCmsMiddleware` in `astro.config.mjs`) at
   `/api/local-cms/videos` (GET reads the file, POST overwrites it). Never present
   in the production build — `configureServer` doesn't run for `astro build`.
+- **YouTube thumbnails are versioned, so caches can keep them a year.**
+  YouTube serves a re-uploaded thumbnail at the SAME URL, and wsrv.nl tells
+  browsers to keep it for a year, so a changed thumbnail never reached a
+  reader who had seen the old one. The YouTube sync HEADs each thumbnail and
+  stores i.ytimg.com's ETag (its upload time) as `thumbnailVersion`;
+  `mapSanityVideo()` appends it as `?v=<hex>`, and the homepage hero route
+  carries it in its path (`/img/yt/<id>/<w>-<hex>.webp`). **Hex, never
+  decimal:** `v` is YouTube's own parameter and a decimal value is a 404.
+  The newsletter images and Instagram cards key on the URL, so the same
+  sync run rebuilds them. A failed HEAD keeps the stored version. Do not
+  "fix" a stale thumbnail by shortening a cache lifetime.
+  `src/lib/thumbnail-version.ts`, `scripts/thumbnail-version.test.mjs`.
 - **Video IDs:** always `parseVideoId()` from `src/lib/platforms/youtube.ts` —
   never inline regex or URL parsing.
 - **Live status:** `/api/live-status.json` (on-demand edge route,
