@@ -554,6 +554,12 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   and through a Kit form, which is what sends Kit's confirmation email;
   existing readers only ever get their `hq_topics` field updated
   (`saveKitTopics()` in `src/lib/newsletter-prefs.ts`).
+- **A channel original never goes to social** (owner's rule, 2026-12). A
+  video tagged "channel vlog" or "channel update" on YouTube is the HQ's own
+  vlog, not coverage: `/dispatch.json` marks it `noSocial` and the Worker
+  skips it on every platform (`src/lib/channel-original.ts`,
+  `scripts/channel-original.test.mjs`). Never widen the marker to "BE
+  Unconventional HQ" or "behind the scenes": coverage carries both.
 - **One story, one post per platform**: social state is a Durable Object, not
   KV, and an in-flight post that never answered is reported, never retried.
 - Worker `compatibility_date` must stay on or before 2026-09-04 while

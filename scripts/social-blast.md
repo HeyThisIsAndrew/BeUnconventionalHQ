@@ -248,6 +248,16 @@ datacenter IPs, the binding does not cross it.
   official partner of both. Only top-level Substack Notes are posted, never
   articles: Substack stays the place you write.
 - Use AI-written copy, scrapers or unofficial endpoints.
+- Post a channel original (owner's rule, 2026-12). A video tagged
+  **"channel vlog"** or **"channel update"** on YouTube (any case or
+  spacing) is the channel talking about itself: vlogs, side quests, BTS of
+  the HQ. `/dispatch.json` marks it `noSocial: true`
+  (`src/lib/channel-original.ts`) and the Worker records it as skipped in the
+  report, on every platform, before any copy is written. A repost cannot
+  override it. It still goes in the newsletter. "BE Unconventional HQ" and
+  "behind the scenes" are NOT markers: coverage videos carry them too.
+  Tag it before publishing: the cron runs every 15 minutes and the tag only
+  counts once the YouTube sync and the deploy after it have run.
 
 ## Not built yet
 
