@@ -123,7 +123,7 @@ export function setFycWatchLink(link: HTMLAnchorElement | null, youtubeId: strin
 
 export interface FycMetaPayload {
   parts: string[];
-  mark: { src: string; alt: string; mono: boolean } | null;
+  mark: { src: string; alt: string; mono: boolean; scale?: number } | null;
 }
 
 /**
@@ -139,6 +139,7 @@ export function renderFycMeta(el: HTMLElement | null, meta: FycMetaPayload | nul
     img.src = meta.mark.src;
     img.alt = meta.mark.alt;
     img.decoding = 'async';
+    img.style.setProperty('--mark-scale', String(meta.mark.scale ?? 1));
     el.appendChild(img);
   }
   const text = document.createElement('span');

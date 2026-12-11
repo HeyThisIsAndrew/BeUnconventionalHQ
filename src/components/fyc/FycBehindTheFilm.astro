@@ -27,7 +27,7 @@
  *    HARD RULE 3 is about the stage, which is its sibling.
  */
 import type { FycItem } from '../../lib/fyc.ts';
-import { fycMeta, fycPreviewText } from '../../lib/fyc.ts';
+import { fycMeta, fycPreviewText, fycStudioKey } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import FycMeta from './FycMeta.astro';
@@ -60,7 +60,7 @@ const entries = [
     imgSrcset: leadArt?.srcset || '',
     href: item.href,
     external: Boolean(item.external),
-    companyKey: item.company?.key ?? 'other-independent',
+    companyKey: fycStudioKey(item),
   };
 });
 const first = entries[0] ?? null;
@@ -480,6 +480,13 @@ const first = entries[0] ?? null;
   }
   .fyc-behind-card.is-active {
     border-bottom-color: var(--color-accent, #cc0000);
+  }
+  /* While the progress bar runs it is the active card's ONE underline: the
+     red border under it read as a second, offset bar. Reduced motion (no
+     bar) keeps the red border. */
+  .fyc-behind-card:has(> .fyc-rot-progress:not([hidden])) {
+    border-bottom-width: 0;
+    padding-bottom: calc(0.65rem + 2px);
   }
   .fyc-behind-card:focus-visible {
     outline: 2px solid var(--color-accent, #cc0000);

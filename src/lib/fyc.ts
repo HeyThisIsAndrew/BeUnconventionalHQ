@@ -12,10 +12,9 @@
  * `picks`. Shorts get in only by `picks`: the hub is for prestige, not
  * volume. Nothing is inferred from a title, a date or a description.
  *
- * When a season has zero tagged/picked items yet and `mockCoverage` is
- * defined in config, `resolveMockCoverage()` provides clearly badged MOCK
- * cards for layout and filtering preview without ever treating them as real
- * published coverage.
+ * `tagAliases` are the owner's other spellings of the season tag, matched
+ * the same exact way. The page shows live coverage only (2026-12-11, the
+ * owner's call): there is no mock content.
  *
  * ─── COMPANY BADGES NEVER GUESS ──────────────────────────────────────────
  * A company badge needs the item's own tags (or, for a video, its hub
@@ -34,29 +33,45 @@ import { editorialPreview } from './editorial-text.ts';
 import { clipPreview } from './homepage-feed.ts';
 import { buildLedger, formatMilestoneDates, milestone, type AwardsSchedule, type Ledger } from './awards-schedule.ts';
 import type { AwardCategory, AwardEntry } from './awards.ts';
+import { fycLogoScale } from './fyc-logo.ts';
 
-export interface FycMockEntry {
-  id: string;
-  companyKey: string | null;
-  outletLabel: string;
-  brandLogo?: string;
+/**
+ * One title in a season's dataset (2026-12-11): a film for the Oscars, a show
+ * for the Emmys. The Film Collection is the UNION of these and every title
+ * the season's coverage names, deduplicated by `key`, so a title is listed
+ * whether its HQ coverage is a year old, a single piece, or none at all (then
+ * it is listed with no coverage links; nothing is made up for it). Owner-
+ * authored: never add one the owner has not named.
+ */
+export interface FycTitle {
+  key: string;
+  title: string;
+  kind?: 'film' | 'show';
+  /** A company key from `companies`; null or absent files under fycStudioKey(). */
+  studioKey?: string | null;
+  /** A studio outside the 12 companies, by name (and logo, if one ships). */
   brandName?: string;
-  filmKey?: string;
-  filmTitle?: string;
-  format: string;
-  articleSlug?: string;
-  youtubeId?: string;
-  titleOverride?: string;
-  dateOverride?: string;
-  title?: string;
-  deck?: string;
-  dateLabel?: string;
+  brandLogo?: string;
+  /** Award category ids the title is associated with, for the archive filter. */
+  categories?: string[];
+  image?: string;
 }
 
 export interface FycSeason {
   slug: string;
   title: string;
   tag: string;
+  /**
+   * Other spellings of the season's tag the OWNER has used on his own
+   * coverage ("FYC 2026", "Oscars 99"). Matched exactly, like `tag`, never by
+   * substring, and each must name the season's year, so an alias can never
+   * claim another season's coverage.
+   */
+  tagAliases?: string[];
+  /** The season's title dataset; see FycTitle. */
+  titles?: FycTitle[];
+  /** 'film' (default) or 'show': the noun the page counts titles in. */
+  titleKind?: 'film' | 'show';
   startDate: string | null;
   endDate: string | null;
   endLabel?: string;
@@ -71,7 +86,6 @@ export interface FycSeason {
   intro?: string;
   note?: string;
   picks?: string[];
-  mockCoverage?: FycMockEntry[];
   /** "2026–2027 Season": the awards season, never a date range. */
   seasonLabel?: string;
   /** "The Road to the Oscars". */
@@ -274,11 +288,6 @@ function isoToYmd(value: unknown): string {
   return Number.isFinite(time) ? toYMD(new Date(time)) : '';
 }
 
-function hasTag(tags: unknown[], wanted: string): boolean {
-  const target = compactTag(wanted);
-  return Boolean(target) && (tags ?? []).some((t) => compactTag(t) === target);
-}
-
 function cleanDeck(text: unknown): string {
   if (typeof text !== 'string') return '';
   return text.replace(/[—–]/g, ' - ').replace(/\s+/g, ' ').trim();
@@ -471,12 +480,19 @@ export function isMockEnabled(override?: Record<string, unknown>): boolean {
   return false;
 }
 
+/** The season's tag and its aliases, compacted (hub-coverage's compactTag). */
+export function seasonTagSet(season: Pick<FycSeason, 'tag' | 'tagAliases'>): Set<string> {
+  return new Set([season.tag, ...(season.tagAliases ?? [])].map(compactTag).filter(Boolean));
+}
+
 export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): FycItem[] {
   const allowMock = input.allowMock ?? isMockEnabled();
   const picks = new Set((season.picks ?? []).map((p) => String(p).trim()).filter(Boolean));
   const companyByKey = new Map<string, FycCompany>((input.companies ?? []).map((c) => [c.key, c]));
   const items: FycItem[] = [];
   const seen = new Set<string>();
+  const seasonTags = seasonTagSet(season);
+  const hasSeasonTag = (tags: unknown[]) => (tags ?? []).some((t) => seasonTags.has(compactTag(t)));
 
   for (const a of input.articles ?? []) {
     const isMock = Boolean(a?.isMock || a?.editorial?.isMock);
@@ -485,7 +501,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const tags = [...(a?.tags ?? [])];
     const explicitSeason = compactTag(a?.fycSeason || a?.editorial?.fycSeason || '');
     const seasonMatch = Boolean(explicitSeason) && (explicitSeason === compactTag(season.slug) || explicitSeason === compactTag(season.tag));
-    if (!seasonMatch && !hasTag(tags, season.tag) && !ids.some((id) => picks.has(id))) continue;
+    if (!seasonMatch && !hasSeasonTag(tags) && !ids.some((id) => picks.has(id))) continue;
     if (!a?.title || !a?.link) continue;
     const id = `article:${a.slug || a.guid}`;
     if (seen.has(id)) continue;
@@ -540,7 +556,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const explicitSeason = compactTag(v?.fycSeason || v?.editorial?.fycSeason || '');
     const seasonMatch = Boolean(explicitSeason) && (explicitSeason === compactTag(season.slug) || explicitSeason === compactTag(season.tag));
     const picked = Boolean(yt) && (picks.has(yt) || picks.has(`youtube-${yt}`));
-    if (!picked && !seasonMatch && (short || !hasTag(tags, season.tag))) continue;
+    if (!picked && !seasonMatch && (short || !hasSeasonTag(tags))) continue;
     if (!v?.title || !v?.link) continue;
     const id = `video:${yt || v.link}`;
     if (seen.has(id)) continue;
@@ -583,154 +599,6 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     });
   }
   return items;
-}
-
-/**
- * Hydrates config-driven `mockCoverage` entries against real articles when
- * `articleSlug` is supplied, keeping every item clearly marked `isMock: true`.
- */
-export function resolveMockCoverage(
-  season: FycSeason,
-  input: Pick<CoverageInput, 'articles' | 'companies'> & { videos?: any[]; allowMock?: boolean },
-): FycItem[] {
-  if ((input.allowMock ?? isMockEnabled()) === false) return [];
-  const entries = season.mockCoverage ?? [];
-  if (!entries.length) return [];
-
-  const bySlug = new Map<string, any>();
-  for (const a of input.articles ?? []) {
-    if (a?.slug) bySlug.set(String(a.slug), a);
-  }
-  const byVideo = new Map<string, any>();
-  for (const v of input.videos ?? []) {
-    if (v?.youtubeId) byVideo.set(String(v.youtubeId), v);
-  }
-  const companyByKey = new Map<string, FycCompany>(
-    (input.companies ?? []).map((c) => [c.key, c]),
-  );
-
-  const out: FycItem[] = [];
-  for (const entry of entries) {
-    const company = entry.companyKey ? (companyByKey.get(entry.companyKey) ?? null) : null;
-    const video = entry.youtubeId ? byVideo.get(entry.youtubeId) : null;
-    const extraBrand = company
-      ? null
-      : entry.brandLogo
-        ? { brandLogo: entry.brandLogo, brandName: entry.brandName || entry.outletLabel }
-        : extraDistributorBrand(video?.youtubeTags ?? [], entry.outletLabel);
-    const resolvedBrandLogo = company?.logo || extraBrand?.brandLogo || undefined;
-    const resolvedBrandName = company?.label || extraBrand?.brandName || undefined;
-    if (video) {
-      const ymd = entry.dateOverride || isoToYmd(video.publishedAt);
-      const thumb =
-        typeof video.thumbnailUrl === 'string'
-          ? video.thumbnailUrl
-          : typeof video.thumbnail === 'string'
-            ? video.thumbnail
-            : typeof video.image === 'string'
-              ? video.image
-              : undefined;
-      const typeLabel = (entry.format || video.coverageType || 'VIDEO').toUpperCase();
-      const film = inferFilmInfo(entry.titleOverride || video.title, video.youtubeTags ?? [], entry.filmKey, entry.filmTitle);
-      const durSec = typeof video.durationSeconds === 'number' ? video.durationSeconds : undefined;
-      const durLabel = formatDuration(durSec);
-      const rawDescParas = typeof video.description === 'string'
-        ? video.description
-            .split(/\n\n+/)
-            .map((p: string) => cleanDeck(p))
-            .filter((p: string) => p.length >= 45 && !/^Chapters|Production Notes|The BE Unconventional|Disclaimer:/i.test(p))
-        : [];
-      const deck = cleanDeck(entry.deck || rawDescParas[0] || editorialPreview(video));
-      out.push({
-        id: entry.id || `mock:video:${video.youtubeId}`,
-        title: entry.titleOverride || video.title,
-        href: video.link || `https://www.youtube.com/watch?v=${encodeURIComponent(video.youtubeId)}`,
-        external: true,
-        kind: 'video',
-        youtubeId: String(video.youtubeId),
-        typeLabel,
-        ymd,
-        dateLabel: formatYmd(ymd),
-        company,
-        outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
-        ...(resolvedBrandLogo ? { brandLogo: resolvedBrandLogo } : {}),
-        ...(resolvedBrandName ? { brandName: resolvedBrandName } : {}),
-        ...film,
-        image: thumb,
-        deck,
-        ...(rawDescParas.length ? { paragraphs: rawDescParas.slice(0, 2) } : {}),
-        ...(durSec ? { durationSeconds: durSec } : {}),
-        ...(durLabel ? { durationLabel: durLabel } : {}),
-        tags: cleanDisplayTags(video.youtubeTags ?? [], [resolvedBrandName || 'HQ Video', film.filmTitle, typeLabel]),
-        author: 'Andrew Baxter',
-        isBehindTheFilm: isBehindItem(typeLabel, entry.titleOverride || video.title, video.youtubeTags ?? []),
-        priority: 0,
-        isMock: true,
-        isPlaceholder: false,
-      });
-      continue;
-    }
-
-    const article = entry.articleSlug ? bySlug.get(entry.articleSlug) : null;
-    if (article) {
-      const ymd = entry.dateOverride || isoToYmd(article.isoDate);
-      const articleExtraBrand =
-        resolvedBrandLogo
-          ? { brandLogo: resolvedBrandLogo, brandName: resolvedBrandName }
-          : extraDistributorBrand(article.tags ?? [], entry.outletLabel);
-      const typeLabel = (entry.format || article.contentType || 'ARTICLE').toUpperCase();
-      const film = inferFilmInfo(entry.titleOverride || article.title, article.tags ?? [], entry.filmKey, entry.filmTitle);
-      const bodyImages = extractArticleImages(article.bodyHtml);
-      const paragraphs = extractArticleParagraphs(article.bodyHtml, 2);
-      const finalBrand = articleExtraBrand?.brandName || resolvedBrandName || company?.label;
-      out.push({
-        id: entry.id || `mock:${article.slug}`,
-        title: entry.titleOverride || article.title,
-        href: article.link,
-        external: Boolean(article.isExternal),
-        kind: 'article',
-        typeLabel,
-        ymd,
-        dateLabel: formatYmd(ymd),
-        company,
-        outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
-        ...(articleExtraBrand?.brandLogo ? { brandLogo: articleExtraBrand.brandLogo } : {}),
-        ...(articleExtraBrand?.brandName ? { brandName: articleExtraBrand.brandName } : {}),
-        ...film,
-        image: typeof article.image === 'string' ? article.image : undefined,
-        ...(bodyImages.length ? { bodyImages } : {}),
-        deck: cleanDeck(entry.deck || editorialPreview(article) || paragraphs[0] || ''),
-        ...(paragraphs.length ? { paragraphs } : {}),
-        tags: cleanDisplayTags(article.tags ?? [], [finalBrand || 'HQ Coverage', film.filmTitle, typeLabel]),
-        author: typeof article.author === 'string' && article.author.trim() ? article.author.trim() : 'Andrew Baxter',
-        isBehindTheFilm: isBehindItem(typeLabel, entry.titleOverride || article.title, article.tags ?? []),
-        priority: OWN_KINDS.has(String(entry.format || article.contentType || '').toUpperCase()) ? 0 : 1,
-        isMock: true,
-        isPlaceholder: false,
-      });
-      continue;
-    }
-
-    out.push({
-      id: entry.id,
-      title: entry.title || `${entry.outletLabel} FYC Coverage [Mock]`,
-      href: `/fyc/${season.slug}#fyc-coverage`,
-      external: false,
-      kind: 'article',
-      typeLabel: (entry.format || 'REVIEW').toUpperCase(),
-      ymd: '',
-      dateLabel: entry.dateLabel || 'MOCK PREVIEW',
-      company,
-      outletLabel: entry.outletLabel || company?.label || 'HQ COVERAGE',
-      ...(resolvedBrandLogo ? { brandLogo: resolvedBrandLogo } : {}),
-      ...(resolvedBrandName ? { brandName: resolvedBrandName } : {}),
-      deck: cleanDeck(entry.deck || ''),
-      priority: 1,
-      isMock: true,
-      isPlaceholder: true,
-    });
-  }
-  return out.sort(byNewest);
 }
 
 export const byNewest = (a: FycItem, b: FycItem) =>
@@ -802,8 +670,13 @@ export interface FycFilmDossier {
   brandLogo?: string;
   brandName?: string;
   image?: string;
+  /** Every piece of HQ coverage on the title, newest first. May be empty. */
   items: FycItem[];
   newestYmd: string;
+  articleCount: number;
+  videoCount: number;
+  /** Award category ids from the season's `titles` entry. */
+  categories: string[];
 }
 
 export interface FycEditorialEdition {
@@ -818,7 +691,10 @@ export interface FycEditorialEdition {
     leadStill: string;
     dispatches: Array<{ item: FycItem; still: string }>;
   };
+  /** EVERY title in the season, A to Z by title. Never reordered. */
   filmCollection: FycFilmDossier[];
+  /** Which title the Film Collection's flagship opens on. */
+  filmLeadIndex: number;
   seasonArchive: FycItem[];
 }
 
@@ -831,6 +707,7 @@ export interface FycEditorialEdition {
 export function buildEditorialEdition(
   items: FycItem[],
   season?: FycSeason,
+  companies: FycCompany[] = [],
 ): FycEditorialEdition {
   const ordered = sortNewestFirst(items);
 
@@ -891,41 +768,16 @@ export function buildEditorialEdition(
         : item.image || item.bodyImages?.[0] || '',
     }));
 
-  // V. The Film Collection (consolidated per film, multi-piece dossiers first)
-  const dossierMap = new Map<string, FycFilmDossier>();
-  for (const item of ordered) {
-    const filmKey = item.filmKey || item.id;
-    const filmTitle = item.filmTitle || item.title;
-    let entry = dossierMap.get(filmKey);
-    if (!entry) {
-      entry = {
-        filmKey,
-        filmTitle,
-        company: item.company,
-        companyKey: item.company?.key ?? 'other-independent',
-        outletLabel: item.brandName || item.company?.label || item.outletLabel,
-        brandLogo: item.brandLogo || item.company?.logo || undefined,
-        brandName: item.brandName || item.company?.label || undefined,
-        items: [],
-        newestYmd: item.ymd,
-      };
-      dossierMap.set(filmKey, entry);
-    }
-    entry.items.push(item);
-    if (item.ymd > entry.newestYmd) entry.newestYmd = item.ymd;
-  }
-  const filmCollectionRanked = [...dossierMap.values()]
-    .map((d) => {
-      const article = d.items.find((i) => i.kind === 'article');
-      const imgs = article?.bodyImages ?? [];
-      let pickedStill = article?.image || d.items[0]?.image || '';
-      if (d.filmKey === 'hexed' && imgs[3]) pickedStill = imgs[3];
-      else if (d.filmKey === 'resident-evil' && imgs[2]) pickedStill = imgs[2];
-      else if (d.filmKey === 'the-last-house' && imgs[1]) pickedStill = imgs[1];
-      return { ...d, image: pickedStill };
-    })
-    .sort((a, b) => b.items.length - a.items.length || b.newestYmd.localeCompare(a.newestYmd));
-  const filmCollection = otherFilmFirst(filmCollectionRanked, (d) => d.filmKey);
+  // V. The Film Collection: the COMPLETE title set (2026-12-11). Every title
+  // the season's dataset names, plus every title its coverage names, one
+  // dossier per title however old or thin its coverage. No recency, count or
+  // date cutoff exists here or anywhere downstream of it.
+  const filmCollection = buildFilmCollection(ordered, season, companies);
+  const leadPick = otherFilmFirst(
+    [...filmCollection].filter((d) => d.items.length > 0).sort((a, b) => b.items.length - a.items.length || b.newestYmd.localeCompare(a.newestYmd)),
+    (d) => d.filmKey,
+  )[0];
+  const filmLeadIndex = Math.max(0, leadPick ? filmCollection.indexOf(leadPick) : 0);
 
   return {
     coverStory,
@@ -940,8 +792,149 @@ export function buildEditorialEdition(
       dispatches: behindDispatches,
     },
     filmCollection,
+    filmLeadIndex,
     seasonArchive: ordered,
   };
+}
+
+const titleSortKey = (t: string) => t.toLowerCase().replace(/^(the|a|an)\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** A to Z by title, ignoring a leading article; the key breaks ties. */
+export const byTitle = (a: Pick<FycFilmDossier, 'filmTitle' | 'filmKey'>, b: Pick<FycFilmDossier, 'filmTitle' | 'filmKey'>) =>
+  titleSortKey(a.filmTitle).localeCompare(titleSortKey(b.filmTitle)) || a.filmKey.localeCompare(b.filmKey);
+
+/**
+ * One dossier per title: the season's `titles` dataset UNIONED with every
+ * title the coverage names, deduplicated by key (and by normalised title, so
+ * a dataset entry and the coverage that names it always merge). All of a
+ * title's coverage is aggregated under it. A dataset title with no coverage
+ * is kept, with no items. Ordered A to Z, a stable base order the page's
+ * rotation never changes.
+ */
+export function buildFilmCollection(
+  items: FycItem[],
+  season?: Pick<FycSeason, 'titles'>,
+  companies: FycCompany[] = [],
+): FycFilmDossier[] {
+  const ordered = sortNewestFirst(items);
+  const map = new Map<string, FycFilmDossier>();
+  const keyByTitle = new Map<string, string>();
+  const companyByKey = new Map(companies.map((c) => [c.key, c]));
+  const blank = (filmKey: string, filmTitle: string): FycFilmDossier => ({
+    filmKey,
+    filmTitle,
+    company: null,
+    companyKey: FYC_NO_STUDIO_KEY,
+    outletLabel: 'OTHER STUDIOS',
+    items: [],
+    newestYmd: '',
+    articleCount: 0,
+    videoCount: 0,
+    categories: [],
+  });
+  for (const t of season?.titles ?? []) {
+    if (!t?.key || !t?.title) continue;
+    const d = blank(t.key, t.title);
+    const company = t.studioKey ? companyByKey.get(t.studioKey) ?? null : null;
+    if (company) {
+      d.company = company;
+      d.companyKey = company.key;
+      d.outletLabel = company.label;
+      d.brandName = company.label;
+      if (company.logo) d.brandLogo = company.logo;
+    } else if (t.brandName) {
+      d.companyKey = fycStudioKey({ brandName: t.brandName });
+      d.outletLabel = t.brandName;
+      d.brandName = t.brandName;
+      if (t.brandLogo) d.brandLogo = t.brandLogo;
+    }
+    if (t.image) d.image = t.image;
+    d.categories = [...(t.categories ?? [])];
+    map.set(t.key, d);
+    keyByTitle.set(titleSortKey(t.title), t.key);
+  }
+  for (const item of ordered) {
+    const rawKey = item.filmKey || item.id;
+    const title = item.filmTitle || item.title;
+    const key = map.has(rawKey) ? rawKey : keyByTitle.get(titleSortKey(title)) ?? rawKey;
+    let d = map.get(key);
+    if (!d) {
+      d = blank(key, title);
+      map.set(key, d);
+      keyByTitle.set(titleSortKey(title), key);
+    }
+    /* The studio comes from the dataset when it names one, else from the
+       newest piece that carries one. */
+    if (!d.company && !d.brandName && (item.company || item.brandName)) {
+      d.company = item.company;
+      d.companyKey = fycStudioKey(item);
+      d.outletLabel = item.brandName || item.company?.label || item.outletLabel;
+      d.brandName = item.brandName || item.company?.label || undefined;
+      d.brandLogo = item.brandLogo || item.company?.logo || undefined;
+    }
+    d.items.push(item);
+    if (item.kind === 'video') d.videoCount++;
+    else d.articleCount++;
+    if (item.ymd > d.newestYmd) d.newestYmd = item.ymd;
+  }
+  return [...map.values()]
+    .map((d) => {
+      if (d.image) return d;
+      const article = d.items.find((i) => i.kind === 'article');
+      const imgs = article?.bodyImages ?? [];
+      let still = article?.image || d.items[0]?.image || '';
+      if (d.filmKey === 'hexed' && imgs[3]) still = imgs[3];
+      else if (d.filmKey === 'resident-evil' && imgs[2]) still = imgs[2];
+      else if (d.filmKey === 'the-last-house' && imgs[1]) still = imgs[1];
+      return still ? { ...d, image: still } : d;
+    })
+    .sort(byTitle);
+}
+
+/* ── Coverage taxonomy (2026-12-11) ──────────────────────────────────────
+   Two separate axes, never mixed in one label:
+     FORMAT          Article | Video          (what it is: item.kind)
+     COVERAGE TYPE   Review | Q&A | News | Analysis | Interview | ...
+   The stored label mixed them ("VIDEO REVIEW", "VIDEO", "Q&A"), so the
+   archive's Type filter had a VIDEO option that matched only the one piece
+   labelled plain "VIDEO", and returned nothing for the video reviews and Q&As.
+   A stored label that names only a format ("VIDEO", "ARTICLE", "SHORT") has
+   NO coverage type: none is guessed from the title. */
+const FORMAT_WORDS = /\b(video|article|short|vlog)\b/gi;
+
+export type FycFormat = 'article' | 'video';
+
+export function fycFormat(item: Pick<FycItem, 'kind'>): FycFormat {
+  return item.kind === 'video' ? 'video' : 'article';
+}
+
+export function fycFormatLabel(item: Pick<FycItem, 'kind'>): string {
+  return fycFormat(item) === 'video' ? 'Video' : 'Article';
+}
+
+/** "Review", "Q&A", "News", ... or '' when the label only names a format. */
+export function fycCoverageType(item: Pick<FycItem, 'typeLabel'>): string {
+  const rest = String(item.typeLabel || '').replace(FORMAT_WORDS, ' ').replace(/\s+/g, ' ').trim();
+  return rest ? fycDisplayLabel(rest) : '';
+}
+
+/** The filter value of a coverage type ("q-a" for Q&A). */
+export function fycCoverageTypeKey(item: Pick<FycItem, 'typeLabel'>): string {
+  return fycCoverageType(item).toLowerCase().replace(/&/g, '-').replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/** "Video · Review", "Article · Analysis", or just "Video". */
+export function fycKindLabel(item: Pick<FycItem, 'kind' | 'typeLabel'>): string {
+  return [fycFormatLabel(item), fycCoverageType(item)].filter(Boolean).join(' · ');
+}
+
+/** "3 pieces: 1 article, 2 videos", or '' for none. */
+export function fycCoverageSummary(d: Pick<FycFilmDossier, 'articleCount' | 'videoCount'>): string {
+  const total = d.articleCount + d.videoCount;
+  if (!total) return '';
+  const part = (n: number, w: string) => (n ? `${n} ${w}${n === 1 ? '' : 's'}` : '');
+  const parts = [part(d.articleCount, 'article'), part(d.videoCount, 'video')].filter(Boolean);
+  return `${total} ${total === 1 ? 'piece' : 'pieces'}: ${parts.join(', ')}`;
 }
 
 /**
@@ -954,6 +947,24 @@ export interface FycStudioMark {
   src: string;
   alt: string;
   mono: boolean;
+  /** Optical size multiplier (src/lib/fyc-logo.ts). */
+  scale: number;
+}
+
+/** Key for a piece with no studio at all (no outlet, no named distributor). */
+export const FYC_NO_STUDIO_KEY = 'other-independent';
+
+/**
+ * The studio a piece filters under, everywhere on the page (brands row,
+ * archive Studio select, every section's `data-fyc-company`). One of the 12
+ * outlets when it has one; otherwise its named distributor, slugged
+ * ("ketchup-entertainment"), so Coyote vs. Acme files under Ketchup
+ * Entertainment and not under a vague "Other / Independent".
+ */
+export function fycStudioKey(item: { company?: { key: string } | null; brandName?: string } | null | undefined): string {
+  if (item?.company?.key) return item.company.key;
+  const slug = (item?.brandName ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return slug || FYC_NO_STUDIO_KEY;
 }
 
 export function fycStudioMark(item: Pick<FycItem, 'brandLogo' | 'brandName' | 'company' | 'outletLabel'> | null | undefined): FycStudioMark | null {
@@ -964,6 +975,7 @@ export function fycStudioMark(item: Pick<FycItem, 'brandLogo' | 'brandName' | 'c
     src,
     alt: item.brandName || item.company?.label || item.outletLabel || '',
     mono: !src.toLowerCase().endsWith('.svg'),
+    scale: fycLogoScale(src),
   };
 }
 
@@ -992,7 +1004,7 @@ export function fycMeta(
     const studio = item.brandName || item.company?.label || item.outletLabel;
     if (studio) parts.push(studio);
   }
-  parts.push(item.typeLabel === 'ARTICLE' ? 'Article' : item.typeLabel);
+  parts.push(fycKindLabel(item));
   const date = item.ymd ? formatShortYmd(item.ymd) : item.dateLabel;
   const tail = item.kind === 'video' && opts.withDuration !== false && item.durationLabel ? item.durationLabel : date;
   if (tail) parts.push(tail);
@@ -1081,13 +1093,14 @@ export function fycFilmSummary(
 }
 
 /**
- * Sentence case for a stored UPPERCASE label ("VIDEO REVIEW" -> "Video
- * review") that keeps the industry's acronyms whole (FYC-064). The archive's
- * Type filter used charAt(0) + toLowerCase(), which printed "Q&a". Display
- * only: the stored label, which is also the filter's value, is untouched.
+ * Title Case for a stored UPPERCASE label ("VIDEO REVIEW" -> "Video Review")
+ * that keeps the industry's acronyms whole (FYC-064). The owner's rule
+ * (2026-12-11): every word of a category, type or filter label is
+ * capitalised. Display only: the stored label is untouched.
  */
-export const FYC_ACRONYMS = ['Q&A', 'FYC', 'HQ', 'VFX', 'DGA', 'WGA', 'PGA', 'SAG-AFTRA', 'SAG', 'BAFTA', 'AMPAS', 'TV', 'AMA'] as const;
+export const FYC_ACRONYMS = ['Q&A', 'FYC', 'HQ', 'VFX', 'DGA', 'WGA', 'PGA', 'SAG-AFTRA', 'SAG', 'BAFTA', 'AMPAS', 'TV', 'TV+', 'AMA', 'MGM', 'MUBI', 'NEON', 'A24'] as const;
 const ACRONYM_SET = new Set<string>(FYC_ACRONYMS);
+const MINOR_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'of', 'on', 'or', 'the', 'to', 'vs', 'vs.']);
 
 export function fycDisplayLabel(label: string): string {
   const words = label.trim().split(/\s+/).filter(Boolean);
@@ -1096,7 +1109,8 @@ export function fycDisplayLabel(label: string): string {
       const up = w.toUpperCase();
       if (ACRONYM_SET.has(up)) return up;
       const lower = w.toLowerCase();
-      return i === 0 ? lower.charAt(0).toUpperCase() + lower.slice(1) : lower;
+      if (i > 0 && i < words.length - 1 && MINOR_WORDS.has(lower)) return lower;
+      return lower.replace(/(^|[-/+])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase());
     })
     .join(' ');
 }

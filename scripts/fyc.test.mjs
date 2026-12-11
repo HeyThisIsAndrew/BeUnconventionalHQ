@@ -4,7 +4,7 @@
  *   - coverage is the season's EXACT tag or the owner's picks, nothing else;
  *   - a company badge needs exactly one company in the item's own metadata;
  *   - the 12 studio/streamer outlets appear in the locked order with self-hosted SVGs;
- *   - mock coverage resolves cleanly with every mock item marked `isMock: true`.
+ *   - the hub runs on live coverage only (tag, aliases, the owner's picks).
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -15,11 +15,16 @@ import {
   seasonInfo,
   seasonState, activeSeason, endedSeasons, datedSeasons, formatYmd, formatShortYmd,
   formatDuration, extractArticleParagraphs, buildEditorialEdition,
-  companyFor, collectSeasonCoverage, resolveMockCoverage, countByCompany,
+  companyFor, collectSeasonCoverage, countByCompany,
   groupByCompany, companiesWithCoverage, fycRedirectTarget, isMockEnabled,
   fycMeta, fycStudioMark, fycPreviewText, FYC_PREVIEW_CAPS,
-  fycFilmSummary, clipWords, fycDisplayLabel,
+  fycFilmSummary, clipWords, fycDisplayLabel, fycStudioKey, fycKindLabel, fycFormat,
+  fycCoverageType, fycCoverageTypeKey, fycCoverageSummary,
 } from '../src/lib/fyc.ts';
+import * as fycLib from '../src/lib/fyc.ts';
+import { FYC_LOGO_ASPECT, FYC_LOGO_SCALE, fycLogoScale } from '../src/lib/fyc-logo.ts';
+import { nomineeGroups } from '../src/lib/awards.ts';
+const resolveMockCoverage = fycLib.resolveMockCoverage;
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CONFIG = JSON.parse(readFileSync(join(ROOT, 'src/data/fyc.json'), 'utf8'));
@@ -194,58 +199,53 @@ test('with nothing tagged there are no real items and no company chips', () => {
   assert.deepEqual(companiesWithCoverage(groups), []);
 });
 
-test('mock coverage populates 9 real HQ pieces (5 articles + 4 videos) with real artwork and keeps unrepresented outlets at zero count when allowMock is enabled', () => {
-  const feedArticles = (Array.isArray(ARTICLES) ? ARTICLES : []).map((a) => ({
+/* The page's own inputs, shaped as getArticleFeedItems / getVideosUnified
+   shape them. Live data only: the hub carries no mock coverage. */
+const liveInputs = () => ({
+  articles: (Array.isArray(ARTICLES) ? ARTICLES : []).map((a) => ({
     ...a,
     link: a.hasBody && a.slug ? `/intel/${a.slug}` : a.link,
     isExternal: !(a.hasBody && a.slug),
-  }));
-  const longFormVideos = (Array.isArray(VIDEOS) ? VIDEOS : [])
+  })),
+  videos: (Array.isArray(VIDEOS) ? VIDEOS : [])
     .filter((v) => !v.isShort && !v.isLive)
     .map((v) => ({
       ...v,
       link: v.youtubeId ? `https://www.youtube.com/watch?v=${v.youtubeId}` : v.link,
       thumbnailUrl: v.thumbnailUrl || v.thumbnail,
-    }));
-  assert.deepEqual(
-    resolveMockCoverage(OSCARS, { articles: feedArticles, videos: longFormVideos, companies: COMPANIES, allowMock: false }),
-    [],
-    'mock coverage stays hidden in production when allowMock is false',
-  );
-  const mockItems = resolveMockCoverage(OSCARS, { articles: feedArticles, videos: longFormVideos, companies: COMPANIES, allowMock: true });
-  assert.equal(mockItems.length, 9);
-  assert.equal(mockItems.filter((i) => i.kind === 'article').length, 5);
-  assert.equal(mockItems.filter((i) => i.kind === 'video' && i.youtubeId).length, 4);
-  assert.ok(mockItems.every((i) => i.isMock === true && !i.isPlaceholder), 'every preview item resolves to a real published piece');
-  assert.ok(mockItems.every((i) => typeof i.image === 'string' && i.image.length > 0), 'every card carries real film art or video thumbnail');
-  assert.ok(existsSync(join(ROOT, 'public/logos/fyc/ketchup-entertainment.png')), 'Ketchup Entertainment logo asset must exist locally');
-  assert.ok(
-    mockItems.every((i) => typeof i.brandLogo === 'string' && i.brandLogo.length > 0 && existsSync(join(ROOT, 'public', i.brandLogo))),
-    'every card resolves an existing self-hosted brand logo for its bottom-right pill',
-  );
-  assert.deepEqual(
-    mockItems.map((i) => [i.outletLabel, i.typeLabel, i.kind]),
-    [
-      ['KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT', 'REVIEW', 'article'],
-      ['WALT DISNEY STUDIOS', 'VIDEO REVIEW', 'video'],
-      ['WALT DISNEY STUDIOS', 'REVIEW', 'article'],
-      ['WALT DISNEY STUDIOS', 'Q&A', 'video'],
-      ['WARNER BROS PICTURES', 'NEWS', 'article'],
-      ['SONY PICTURES', 'VIDEO', 'video'],
-      ['KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT', 'VIDEO REVIEW', 'video'],
-      ['SONY PICTURES', 'REVIEW', 'article'],
-      ['NETFLIX', 'REVIEW', 'article'],
-    ],
-  );
-  const counts = countByCompany(mockItems, COMPANIES);
-  assert.equal(counts.get('disney'), 3);
-  assert.equal(counts.get('sony'), 2);
-  assert.equal(counts.get('warner-bros'), 1);
-  assert.equal(counts.get('netflix'), 1);
-  assert.equal(counts.get('mubi'), 0, 'MUBI stays at 0 count to verify empty-state & 25% tile');
+    })),
+  companies: COMPANIES,
 });
 
-test('fyc magazine edition groups 9 items across all 6 distinct editorial components cleanly', () => {
+test('live coverage: the season tag, its aliases and the owner\'s picks resolve 8 real pieces, no mock', () => {
+  assert.equal(OSCARS.mockCoverage, undefined, 'the hub runs on live coverage only');
+  assert.equal(typeof resolveMockCoverage, 'undefined');
+  assert.deepEqual(OSCARS.tagAliases, ['FYC 2026', 'Oscars 99']);
+  const items = collectSeasonCoverage(OSCARS, { ...liveInputs(), allowMock: true });
+  assert.equal(items.length, 8);
+  assert.ok(items.every((i) => !i.isMock && !i.isPlaceholder));
+  assert.equal(items.filter((i) => i.kind === 'article').length, 4);
+  assert.equal(items.filter((i) => i.kind === 'video' && i.youtubeId).length, 4);
+  const films = new Set(items.map((i) => i.filmKey));
+  assert.deepEqual([...films].sort(), ['coyote-vs-acme', 'dune-part-three', 'hexed', 'the-invite']);
+  for (const gone of ['resident-evil', 'the-last-house']) assert.ok(!films.has(gone), `${gone} is not under consideration`);
+  assert.ok(existsSync(join(ROOT, 'public/logos/fyc/ketchup-entertainment.png')));
+  assert.ok(items.every((i) => !i.brandLogo || existsSync(join(ROOT, 'public', i.brandLogo))), 'every logo is self-hosted');
+  const counts = countByCompany(items, COMPANIES);
+  assert.equal(counts.get('disney'), 3);
+  assert.equal(counts.get('warner-bros'), 2);
+  assert.equal(counts.get('a24'), 1);
+  assert.equal(counts.get('mubi'), 0);
+  /* Coyote vs. Acme files under its own studio, never a vague bucket. */
+  const coyote = items.filter((i) => i.filmKey === 'coyote-vs-acme');
+  assert.equal(coyote.length, 2);
+  assert.ok(coyote.every((i) => fycStudioKey(i) === 'ketchup-entertainment' && i.brandName === 'Ketchup Entertainment'));
+  /* Q&A and Review are the editors' labels on the two Hexed videos. */
+  const hexedVideos = items.filter((i) => i.filmKey === 'hexed' && i.kind === 'video').map((i) => fycKindLabel(i)).sort();
+  assert.deepEqual(hexedVideos, ['Video · Q&A', 'Video · Review']);
+});
+
+test('the edition on live data: Hexed covers, every title is in the Film Collection A to Z, the archive holds everything', () => {
   assert.equal(formatDuration(359), '05:59');
   assert.equal(formatDuration(1494), '24:54');
   assert.equal(formatDuration(0), '');
@@ -253,42 +253,92 @@ test('fyc magazine edition groups 9 items across all 6 distinct editorial compon
     extractArticleParagraphs('<p>Short</p><p>First real editorial paragraph &mdash; crisp and complete.</p><p>Second real paragraph.</p>', 2),
     ['First real editorial paragraph - crisp and complete.'],
   );
-
-  const feedArticles = (Array.isArray(ARTICLES) ? ARTICLES : []).map((a) => ({
-    ...a,
-    link: a.hasBody && a.slug ? `/intel/${a.slug}` : a.link,
-    isExternal: !(a.hasBody && a.slug),
-  }));
-  const longFormVideos = (Array.isArray(VIDEOS) ? VIDEOS : [])
-    .filter((v) => !v.isShort && !v.isLive)
-    .map((v) => ({
-      ...v,
-      link: v.youtubeId ? `https://www.youtube.com/watch?v=${v.youtubeId}` : v.link,
-      thumbnailUrl: v.thumbnailUrl || v.thumbnail,
-    }));
-
-  const items = resolveMockCoverage(OSCARS, { articles: feedArticles, videos: longFormVideos, companies: COMPANIES, allowMock: true });
-  const edition = buildEditorialEdition(items, OSCARS);
-
-  assert.equal(edition.coverStory?.id, 'mock-disney-hexed');
-  assert.equal(edition.coverCompanions.length, 2);
-  assert.ok(edition.coverStill.length > 0 && edition.coverPullExcerpt.length > 40);
-  assert.equal(edition.editorialDesk.length, 5);
-  assert.ok(edition.editorialDesk.every((a) => Array.isArray(a.paragraphs) && a.paragraphs.length === 2));
-  assert.equal(edition.screeningRoom.length, 4);
-  assert.ok(edition.screeningRoom.every((v) => Boolean(v.youtubeId) && Boolean(v.durationLabel)));
-  /* FYC-018: Hexed is the Cover Story and leads nothing else by default. */
+  const items = collectSeasonCoverage(OSCARS, { ...liveInputs(), allowMock: false });
+  const edition = buildEditorialEdition(items, OSCARS, COMPANIES);
+  assert.equal(edition.coverStory?.id, 'article:hexed-how-walt-disney-animation-studios');
   assert.equal(edition.coverStory?.filmKey, 'hexed');
-  assert.notEqual(edition.screeningRoom[0].filmKey, 'hexed', 'Screening Room must not open on the cover film');
   assert.notEqual(edition.behindTheFilm.lead?.filmKey, 'hexed', 'Behind the Film must not lead with the cover film');
-  assert.notEqual(edition.filmCollection[0].filmKey, 'hexed', 'Film Collection flagship must not be the cover film');
-  assert.ok(edition.screeningRoom.some((v) => v.filmKey === 'hexed'), 'reordering never drops the cover film');
-  assert.equal(edition.behindTheFilm.dispatches.length, 2, 'every other Behind piece goes to the carousel');
-  assert.ok(edition.behindTheFilm.dispatches.some(({ item }) => item.id === 'mock-disney-hexed-qa'));
-  assert.equal(edition.filmCollection.length, 5);
-  const hexedDossier = edition.filmCollection.find((d) => d.filmKey === 'hexed');
-  assert.equal(hexedDossier?.items.length, 3);
-  assert.equal(edition.seasonArchive.length, 9);
+  /* Every title, A to Z (a leading "The" ignored), each once. */
+  assert.deepEqual(edition.filmCollection.map((d) => d.filmTitle), ['Coyote vs. Acme', 'Dune: Part Three', 'Hexed', 'The Invite']);
+  assert.notEqual(edition.filmCollection[edition.filmLeadIndex].filmKey, 'hexed', 'the flagship is not the cover film');
+  const hexed = edition.filmCollection.find((d) => d.filmKey === 'hexed');
+  assert.equal(hexed?.items.length, 3);
+  assert.equal(hexed?.articleCount, 1);
+  assert.equal(hexed?.videoCount, 2);
+  assert.equal(fycCoverageSummary(hexed), '3 pieces: 1 article, 2 videos');
+  assert.equal(edition.filmCollection.reduce((n, d) => n + d.items.length, 0), items.length, 'no piece lost or doubled');
+  assert.equal(edition.seasonArchive.length, 8);
+});
+
+test('the title list: dataset titles with no coverage still appear, a title is never doubled', () => {
+  const piece = (id, filmKey, filmTitle, extra = {}) => ({
+    id, title: id, href: `/x/${id}`, external: false, kind: 'article', typeLabel: 'REVIEW',
+    ymd: '2026-12-08', dateLabel: '', company: null, outletLabel: 'HQ', filmKey, filmTitle, priority: 0, ...extra,
+  });
+  const season = { ...OSCARS, coverStoryId: undefined, titles: [{ key: 'zeta', title: 'Zeta', studioKey: 'neon' }, { key: 'an-alpha', title: 'An Alpha' }] };
+  const edition = buildEditorialEdition([
+    piece('a', 'beta', 'Beta'),
+    piece('b', 'beta-alt-key', 'Beta'),
+    piece('c', 'zeta', 'Zeta'),
+  ], season, COMPANIES);
+  assert.deepEqual(edition.filmCollection.map((d) => d.filmTitle), ['An Alpha', 'Beta', 'Zeta']);
+  assert.equal(edition.filmCollection.find((d) => d.filmTitle === 'Beta').items.length, 2, 'deduped by title');
+  assert.equal(edition.filmCollection.find((d) => d.filmTitle === 'An Alpha').items.length, 0);
+  assert.equal(edition.filmCollection.find((d) => d.filmTitle === 'Zeta').companyKey, 'neon');
+});
+
+test('taxonomy: format and coverage type are separate, the Video filter catches video reviews and Q&As', () => {
+  const v = (typeLabel) => ({ kind: 'video', youtubeId: 'x', typeLabel });
+  const a = (typeLabel) => ({ kind: 'article', typeLabel });
+  assert.equal(fycFormat(v('VIDEO REVIEW')), 'video');
+  assert.equal(fycFormat(a('REVIEW')), 'article');
+  assert.equal(fycCoverageType(v('VIDEO REVIEW')), 'Review');
+  assert.equal(fycCoverageType(v('Q&A')), 'Q&A');
+  assert.equal(fycCoverageTypeKey(v('Q&A')), 'q-a');
+  assert.equal(fycKindLabel(v('VIDEO REVIEW')), 'Video · Review');
+  assert.equal(fycKindLabel(a('NEWS')), 'Article · News');
+  assert.equal(fycKindLabel(v('VIDEO')), 'Video');
+  assert.equal(fycCoverageSummary({ items: [1], articleCount: 1, videoCount: 0 }), '1 piece: 1 article');
+});
+
+test('studio logos: the aspect table matches the files, and the optical scale stays in its clamp', () => {
+  for (const [src, aspect] of Object.entries(FYC_LOGO_ASPECT)) {
+    const file = join(ROOT, 'public', src);
+    assert.ok(existsSync(file), `${src} exists`);
+    let w, h;
+    if (src.endsWith('.svg')) {
+      const svg = readFileSync(file, 'utf8');
+      const vb = svg.match(/viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/);
+      assert.ok(vb, `${src} has a viewBox`);
+      [w, h] = [Number(vb[1]), Number(vb[2])];
+    } else {
+      const buf = readFileSync(file);
+      assert.equal(buf.toString('ascii', 1, 4), 'PNG', `${src} is a PNG`);
+      [w, h] = [buf.readUInt32BE(16), buf.readUInt32BE(20)];
+    }
+    assert.ok(Math.abs(w / h - aspect) < 0.02, `${src}: table ${aspect}, file ${(w / h).toFixed(3)}`);
+    const k = fycLogoScale(src);
+    assert.ok(k >= FYC_LOGO_SCALE.min && k <= FYC_LOGO_SCALE.max, `${src} scale ${k}`);
+  }
+  assert.equal(fycLogoScale('/logos/fyc/unknown.svg'), 1);
+});
+
+test('Major Categories: nominees only, HQ prediction rank first, unranked A to Z, related coverage only where it exists', () => {
+  const cat = (id) => ({ id, label: id, group: 'major' });
+  const e = (id, status, extra = {}) => ({ id, categoryId: 'picture', filmKey: id, filmTitle: id, status, coverageItems: [], ...extra });
+  const items = [{ id: 'p1', filmKey: 'beta' }, { id: 'p2', filmKey: 'zz' }];
+  const groups = nomineeGroups([
+    { category: cat('picture'), entries: [
+      e('delta', 'nominated'), e('beta', 'nominated', { predictionRank: 2 }), e('spot', 'hq-spotlight'),
+      e('alpha', 'winner', { predictionRank: 1 }), e('carol', 'nominated'),
+    ] },
+    { category: cat('directing'), entries: [e('only-spot', 'hq-spotlight')] },
+    { category: cat('editing'), entries: [e('lone', 'nominated')] },
+  ], items);
+  assert.deepEqual(groups.map((g) => g.category.id), ['picture', 'editing'], 'a category with no official nominee is not shown');
+  assert.deepEqual(groups[0].entries.map((x) => x.id), ['alpha', 'beta', 'carol', 'delta']);
+  assert.deepEqual(groups[0].related.map((i) => i.id), ['p1']);
+  assert.deepEqual(groups[1].related, [], 'no coverage, nothing related');
 });
 
 test('FYC-018: with only the cover film to show, it still leads (no empty sections)', () => {
@@ -310,14 +360,14 @@ test('FYC-024: the metadata line is STUDIO | TYPE | DATE (article) or DURATION (
   };
   const withLogo = fycMeta(base);
   assert.equal(withLogo.mark?.src, disney.logo);
-  assert.deepEqual(withLogo.parts, ['VIDEO REVIEW', '07:50'], 'the logo is the studio slot: the name is not repeated');
+  assert.deepEqual(withLogo.parts, ['VIDEO · REVIEW', '07:50'], 'the logo is the studio slot: the name is not repeated');
   const noLogo = fycMeta({ ...base, company: null, outletLabel: 'Sony Pictures' });
   assert.equal(noLogo.mark, null);
-  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'VIDEO REVIEW', '07:50']);
+  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'VIDEO · REVIEW', '07:50']);
   const article = fycMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01', company: null, outletLabel: 'Disney', durationLabel: undefined });
-  assert.deepEqual(article.parts, ['DISNEY', 'REVIEW', 'DEC 1, 2026']);
+  assert.deepEqual(article.parts, ['DISNEY', 'ARTICLE · REVIEW', 'DEC 1, 2026']);
   const noDuration = fycMeta({ ...base, durationLabel: undefined });
-  assert.deepEqual(noDuration.parts, ['VIDEO REVIEW', 'DEC 7, 2026'], 'a video with no duration falls back to its date');
+  assert.deepEqual(noDuration.parts, ['VIDEO · REVIEW', 'DEC 7, 2026'], 'a video with no duration falls back to its date');
   assert.ok(!fycMeta(base).parts.some((p) => /^BY /.test(p)), 'no byline in a preview');
   const ketchup = fycStudioMark({ company: null, brandLogo: '/logos/fyc/ketchup-entertainment.png', brandName: 'Ketchup Entertainment', outletLabel: '' });
   assert.equal(ketchup?.mono, true, 'the PNG mark is drawn white with a filter');
@@ -414,7 +464,11 @@ test('fyc magazine hub renders its editorial components on dark HQ palette with 
   assert.ok(!/FILTER BY STUDIO/i.test(pageSrc), 'Filter header label must be removed');
   assert.ok(!/fyc-filter-bar__showing/i.test(pageSrc), 'SHOWING readout must be removed');
   assert.ok(/data-fyc-empty-text/.test(pageSrc) && /`No \$\{label\} FYC coverage published yet\.`/.test(pageSrc), 'Empty notice must preserve space after No');
-  assert.ok(/data-fyc-chip="other-independent"/.test(componentSrcs[4]), 'Other / Independent bucket toggle must exist');
+  /* The owner removed the "Other / Independent" toggle and its Coming Soon box (2026-12-11). */
+  assert.ok(!/data-fyc-chip="other-independent"|Other \/ Independent|Coming soon/i.test(componentSrcs[4]), 'no Other / Independent toggle or Coming Soon box');
+  for (const k of ['film', 'cat', 'studio', 'type']) assert.ok(componentSrcs[4].includes(`data-archive-filter="${k}"`), `archive has the ${k} filter`);
+  assert.ok(componentSrcs[4].includes('All {noun}s') && /All Categories/.test(componentSrcs[4]) && /All Studios/.test(componentSrcs[4]) && /All Types/.test(componentSrcs[4]), 'Title Case filter defaults');
+  assert.ok(/data-archive-clear/.test(componentSrcs[4]) && /data-archive-count/.test(componentSrcs[4]), 'result count and Clear Filters');
   assert.ok(/cinzel-700-latin\.woff2/.test(pageSrc) && /--font-fyc-display/.test(pageSrc), 'Temporary Cinzel display face must be wired via --font-fyc-display');
 
   /* FYC-002/003: no folio numerals, no counts or instructions dressed as copy. */
@@ -427,8 +481,10 @@ test('fyc magazine hub renders its editorial components on dark HQ palette with 
     assert.ok(!/data-action="open-video"/.test(src), 'no lightbox on /fyc');
   }
   assert.ok(/fycMeta\(/.test(componentSrcs.slice(0, 4).join('\n')), 'sections build their metadata through fycMeta()');
-  /* FYC-017: preview MERGES real tagged coverage with mock coverage. */
-  assert.ok(/\.\.\.realItems,\s*\.\.\.mockItems\.filter/.test(pageSrc), 'real and mock coverage must merge, not replace each other');
+  /* Live data only (owner, 2026-12-11): the page renders exactly the season's
+     real coverage, on the preview as in production. */
+  assert.ok(/collectSeasonCoverage\(season, \{[\s\S]*?allowMock: false/.test(pageSrc), 'the page never asks for mock coverage');
+  assert.ok(!/resolveMockCoverage|mockItems/.test(pageSrc), 'no mock merge');
   assert.ok(!/isMockFeed/.test(pageSrc));
 
   const allSources = [pageSrc, ...componentSrcs];
@@ -482,8 +538,14 @@ test('canonical brand SVGs and --font-cinema-wide token meet locked system rules
   }
 });
 
-test('the shipped config holds no picks: nothing is pre-selected for the owner', () => {
-  assert.deepEqual(OSCARS.picks, []);
+/* The owner's direction (2026-12-11): live data, with Resident Evil and The
+   Last House out. The picks are exactly the pieces he named, nothing added. */
+test('the shipped picks are the owner\'s live selection and nothing else', () => {
+  assert.deepEqual([...OSCARS.picks].sort(), [
+    'coyote-vs-acme-looking-back-was-it', 'dune-part-three-the-architecture', 'geyEkOlupA0',
+    'hKdEutqFLT0', 'hexed-how-walt-disney-animation-studios', 'oY2cOYPjzmw',
+  ]);
+  assert.ok(!OSCARS.picks.some((p) => /resident-evil|last-house/i.test(p)));
 });
 
 test('homepage FYC lives inside the HomeSpotlightBar carousel with no separate strip', () => {
@@ -558,11 +620,14 @@ test('FYC-062: a film\'s line is the owner\'s synopsis, else an article standfir
   assert.ok(!/'pieces?'|\bpieces?'\s*\)/.test(src) && !/d\.items\.length\}\s*\$\{/.test(src), 'FYC-061: no piece counts in the film meta');
 });
 
-test('FYC-064: display labels sentence-case a stored label and keep acronyms whole', () => {
+test('FYC-064: display labels are Title Case and keep acronyms whole', () => {
   assert.equal(fycDisplayLabel('Q&A'), 'Q&A');
-  assert.equal(fycDisplayLabel('VIDEO REVIEW'), 'Video review');
-  assert.equal(fycDisplayLabel('FYC SCREENING'), 'FYC screening');
-  assert.equal(fycDisplayLabel('SAG-AFTRA PANEL'), 'SAG-AFTRA panel');
+  assert.equal(fycDisplayLabel('VIDEO REVIEW'), 'Video Review');
+  assert.equal(fycDisplayLabel('all films'), 'All Films');
+  assert.equal(fycDisplayLabel('ALL CATEGORIES'), 'All Categories');
+  assert.equal(fycDisplayLabel('THE ROAD TO THE OSCARS'), 'The Road to the Oscars');
+  assert.equal(fycDisplayLabel('FYC SCREENING'), 'FYC Screening');
+  assert.equal(fycDisplayLabel('SAG-AFTRA PANEL'), 'SAG-AFTRA Panel');
   assert.equal(fycDisplayLabel('hq vfx dga wga'), 'HQ VFX DGA WGA');
   const archive = readFileSync(join(ROOT, 'src/components/fyc/FycSeasonArchive.astro'), 'utf8');
   assert.ok(!/charAt\(0\)/.test(archive), 'the archive filter labels go through fycDisplayLabel');

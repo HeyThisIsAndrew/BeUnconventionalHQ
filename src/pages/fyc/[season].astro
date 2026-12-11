@@ -40,12 +40,12 @@ import '../../styles/modules/auto-progress.css';
 import fycConfig from '../../data/fyc.json';
 import {
   datedSeasons, seasonState, formatShortYmd, collectSeasonCoverage,
-  resolveMockCoverage, sortNewestFirst, countByCompany, isMockEnabled,
+  sortNewestFirst, countByCompany, isMockEnabled,
   buildEditorialEdition, seasonInfo,
   type FycSeason, type FycCompany,
   FYC_FIELD,
 } from '../../lib/fyc.ts';
-import { resolveAwards, categoriesByItem, type AwardEntry } from '../../lib/awards.ts';
+import { resolveAwards, categoriesByItem, nomineeGroups, type AwardEntry } from '../../lib/awards.ts';
 import { getArticleFeedItems } from '../../lib/articles.ts';
 import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
 import { SOCIAL_ICONS } from '../../data/icons.js';
@@ -77,31 +77,21 @@ const articles = getArticleFeedItems();
 const longFormVideos = (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive);
 const shorts = await getShortsUnified();
 
-const realItems = collectSeasonCoverage(season, {
+/*
+  LIVE COVERAGE ONLY (2026-12-11, the owner's call): the page shows the
+  season's tagged coverage (its `tag` and `tagAliases`) and the owner's
+  `picks`. The preview-only mock coverage that used to be merged in is gone,
+  so the preview and production show the same pieces.
+*/
+const displayItems = sortNewestFirst(collectSeasonCoverage(season, {
   articles,
   videos: longFormVideos,
   shorts,
   companies,
-  allowMock: showMock,
-});
+  allowMock: false,
+}));
 
-/*
-  FYC-017: real tagged coverage and preview mock coverage are MERGED, never
-  either/or. The old rule showed mock items only while zero real items
-  existed, so the first real tagged piece (a Wicked: For Good review, say)
-  would have wiped the other eight from the preview. Production never sees
-  mock items (isMockEnabled). Duplicates collapse on the piece's own link.
-*/
-const mockItems = showMock
-  ? resolveMockCoverage(season, { articles, videos: longFormVideos, companies, allowMock: showMock })
-  : [];
-const seenLinks = new Set(realItems.map((i) => i.href));
-const displayItems = sortNewestFirst([
-  ...realItems,
-  ...mockItems.filter((i) => !seenLinks.has(i.href)),
-]);
-
-const edition = buildEditorialEdition(displayItems, season);
+const edition = buildEditorialEdition(displayItems, season, companies);
 
 /*
   FYC-042 to FYC-044: the awards sections show only what the owner associated
@@ -130,12 +120,29 @@ for (const e of awards.all) {
   if (e.summary && !filmSynopses[e.filmKey]) filmSynopses[e.filmKey] = e.summary;
 }
 const hasRace = Boolean(pictureGroup && pictureGroup.entries.length > 0);
-const awardsEmptyNote = info.nominationsWhen !== 'TBD' ? `Academy nominations: ${info.nominationsWhen}.` : '';
-const itemCategories = Object.fromEntries(categoriesByItem(awards.all));
+/* Major Categories render ONLY once the season has official nominees
+   (nominated / winner, each with a source). Before that the section is not
+   in the page at all: no heading, tabs or empty panel. Never by date. */
+const nominees = nomineeGroups(awards.major, displayItems);
+/* Category for the archive filter: the awards entries that cite a piece, the
+   entries on its title, and the title's own `categories` in the season's
+   dataset. Never guessed from a tag. */
+const byItem = categoriesByItem(awards.all);
+const catsByFilm = new Map<string, Set<string>>();
+const addFilmCat = (film: string, cat: string) => {
+  if (!catsByFilm.has(film)) catsByFilm.set(film, new Set());
+  catsByFilm.get(film)!.add(cat);
+};
+for (const e of awards.all) addFilmCat(e.filmKey, e.categoryId);
+for (const d of edition.filmCollection) for (const c of d.categories) addFilmCat(d.filmKey, c);
+const itemCategories: Record<string, string[]> = {};
+for (const i of displayItems) {
+  const set = new Set([...(byItem.get(i.id) ?? []), ...(catsByFilm.get(i.filmKey || '') ?? [])]);
+  if (set.size) itemCategories[i.id] = [...set];
+}
 const categoryOptions = (season.categories ?? []).map((c) => ({ id: c.id, label: c.label }));
+const titleNoun = season.titleKind === 'show' ? 'show' : 'film';
 const companyCounts = countByCompany(displayItems, companies);
-const independentCount = displayItems.filter((i) => !i.company).length;
-const comingSoonOutlets = companies.filter((c) => (companyCounts.get(c.key) ?? 0) === 0);
 
 const headline = season.title.toUpperCase();
 const { awardName, credentialYear, heroSubline, heroDeck, ledger } = info;
@@ -333,17 +340,18 @@ const description = fitDescription(
           />
         )}
 
-        <FycAwardsDesk
-          sectionId="major-categories"
-          sectionKey="awards-major"
-          heading="The Major Categories"
-          groups={awards.major}
-          showTabs
-          bestPrefix
-          pictureHref={hasRace ? '#best-picture-race' : undefined}
-          emptyNote={awardsEmptyNote}
-          surface="obsidian"
-        />
+        {nominees.length > 0 && (
+          <FycAwardsDesk
+            sectionId="major-categories"
+            sectionKey="awards-major"
+            heading="The Major Categories"
+            groups={nominees}
+            showTabs
+            bestPrefix
+            nomineeMode
+            surface="obsidian"
+          />
+        )}
 
         {awards.spotlight.length > 0 && (
           <FycAwardsDesk
@@ -362,14 +370,20 @@ const description = fitDescription(
           dispatches={edition.behindTheFilm.dispatches}
         />
 
-        <FycFilmCollection dossiers={edition.filmCollection} synopses={filmSynopses} />
+        <FycFilmCollection
+          dossiers={edition.filmCollection}
+          leadIndex={edition.filmLeadIndex}
+          synopses={filmSynopses}
+          titleNoun={titleNoun}
+        />
 
         <FycSeasonArchive
           items={edition.seasonArchive}
-          independentCount={independentCount}
-          comingSoonOutlets={comingSoonOutlets}
+          titles={edition.filmCollection.map((d) => ({ key: d.filmKey, title: d.filmTitle }))}
+          companies={companies}
           categoriesByItem={itemCategories}
           categoryOptions={categoryOptions}
+          titleNoun={titleNoun}
         />
       </div>
     </section>
@@ -444,15 +458,31 @@ const description = fitDescription(
       return visible;
     };
 
-    const apply = (key: string | null, label: string) => {
+    /* The ONE studio state on the page. The brands row and the archive's
+       Studio select both drive it (the archive asks with fyc:studio-request)
+       and every section hears the result as fyc:filter-change, so the two
+       controls can never disagree. `anchor` keeps the control the reader
+       used on the same spot of the screen while sections above it grow or
+       shrink (a measured scrollBy: Safari has no scroll anchoring). */
+    const labelFor = (key: string | null) => {
+      if (key === null) return '';
+      const chip = chips.find((c) => c.dataset.fycChip === key)?.dataset.fycLabel;
+      if (chip) return chip;
+      /* A studio outside the brands row (Ketchup Entertainment) is named by
+         the archive's own Studio option. */
+      const opt = [...root.querySelectorAll<HTMLOptionElement>('[data-archive-filter="studio"] option')].find((o) => o.value === key);
+      return opt?.dataset.label ?? key;
+    };
+    const apply = (key: string | null, label: string, anchorEl: HTMLElement | null = null) => {
+      const before = anchorEl?.getBoundingClientRect().top ?? 0;
       activeKey = key;
       for (const chip of chips) {
         chip.setAttribute('aria-pressed', String(key !== null && chip.dataset.fycChip === key));
       }
 
-      // Count matching items using the full archive list as ground truth
-      const visibleArchive = filterGroup(archiveRows, key);
-      const visibleCount = visibleArchive.length;
+      /* Ground truth: the season's pieces for this studio (the archive's own
+         film/category/type filters are its business, not the page's). */
+      const visibleCount = archiveRows.filter((r) => key === null || r.dataset.fycCompany === key).length;
 
       if (editionBody) {
         editionBody.hidden = visibleCount === 0;
@@ -510,8 +540,13 @@ const description = fitDescription(
         const showActiveClear = key !== null && visibleCount > 0;
         activeClearRow.hidden = !showActiveClear;
         if (showActiveClear) {
-          activeTextEl.textContent = `Showing ${visibleCount} ${visibleCount === 1 ? 'item' : 'items'} for ${label}.`;
+          activeTextEl.textContent = `Showing ${visibleCount} ${visibleCount === 1 ? 'piece' : 'pieces'} from ${label}.`;
         }
+      }
+
+      if (anchorEl && !anchorEl.closest('[hidden]')) {
+        const delta = anchorEl.getBoundingClientRect().top - before;
+        if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
       }
     };
 
@@ -520,9 +555,9 @@ const description = fitDescription(
         const key = chip.dataset.fycChip ?? null;
         const label = chip.dataset.fycLabel ?? '';
         if (activeKey === key) {
-          apply(null, '');
+          apply(null, '', chip);
         } else {
-          apply(key, label);
+          apply(key, label, chip);
         }
       });
     }
@@ -530,6 +565,14 @@ const description = fitDescription(
     for (const resetBtn of resetBtns) {
       resetBtn.addEventListener('click', () => apply(null, ''));
     }
+
+    const onStudioRequest = (ev: Event) => {
+      const { key, anchor } = (ev as CustomEvent<{ key: string | null; anchor?: string }>).detail ?? { key: null };
+      const anchorEl = anchor === 'archive' ? root.querySelector<HTMLElement>('[data-archive-filters]') : null;
+      apply(key ?? null, labelFor(key ?? null), anchorEl);
+    };
+    document.addEventListener('fyc:studio-request', onStudioRequest);
+    document.addEventListener('astro:before-swap', () => document.removeEventListener('fyc:studio-request', onStudioRequest), { once: true });
 
     /* Scrollability fade fallback for browsers without CSS scroll-driven
        animations, for every strip on the page (the studio carousel and the
@@ -761,21 +804,22 @@ const description = fitDescription(
     align-items: center;
     min-width: 0;
   }
+  /* Studio marks at one OPTICAL size (src/lib/fyc-logo.ts): each mark's
+     height is the slot's base times its own --mark-scale (by area, so a 6:1
+     wordmark and a stacked torch read alike), and the negative margin pays
+     the scale back, so every mark takes exactly the base height in the line
+     and sits centred on it. No overlap, no crop (contain), no fixed width. */
   .fyc-page .fyc-meta__mark {
+    --mark-base: 16px;
     display: block;
-    height: 16px;
+    flex: none;
+    height: calc(var(--mark-base) * var(--mark-scale, 1));
     width: auto;
-    max-width: 92px;
+    max-width: calc(var(--mark-base) * 6);
+    margin-block: calc(var(--mark-base) * (1 - var(--mark-scale, 1)) / 2);
     object-fit: contain;
     object-position: left center;
     opacity: 0.92;
-  }
-  /* FYC-067: Sony's mark is a stacked torch-and-wordmark, nearly square, so
-     at the row's 16px it was an unreadable smudge. The studio strip already
-     sizes it up for the same reason (fyc-strip.css, 34px against 20px). */
-  .fyc-page .fyc-meta__mark[src$='/sony.svg'] {
-    height: 26px;
-    margin-block: -5px;
   }
   .fyc-page .fyc-logo--mono {
     filter: brightness(0) invert(1);
@@ -894,14 +938,28 @@ const description = fitDescription(
     text-transform: uppercase;
     color: var(--fyc-label);
   }
+  /* SCROLL TRAP (root cause, 2026-12-11). This list used to carry
+     `overscroll-behavior: contain`. With `overflow-y: auto` that makes it a
+     scroll container that never hands a scroll on to the page, and it does
+     so even when it has NOTHING to scroll: measured, a touch drag or wheel
+     that started on the Cover Story rail or the Film Collection's entry list
+     moved the page 0px, while the same gesture 20px away moved it 260px.
+     Now the list chains to the page (default overscroll), and below 960px it
+     is not a scroll container at all: it is laid out at its full height. */
   .fyc-page .fyc-pick-list {
     display: flex;
     flex-direction: column;
     min-height: 0;
     overflow-y: auto;
-    overscroll-behavior: contain;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  }
+  @media (max-width: 959px) {
+    .fyc-page .fyc-pick-list {
+      overflow: visible;
+      max-height: none;
+      contain: none;
+    }
   }
   .fyc-page .fyc-pick {
     position: relative;
@@ -974,12 +1032,7 @@ const description = fitDescription(
     gap: 0.25rem 0.5rem;
   }
   .fyc-page .fyc-pick__meta .fyc-meta__mark {
-    height: 12px;
-    max-width: 72px;
-  }
-  .fyc-page .fyc-pick__meta .fyc-meta__mark[src$='/sony.svg'] {
-    height: 20px;
-    margin-block: -4px;
+    --mark-base: 12px;
   }
   .fyc-page .fyc-pick.is-active .fyc-pick__meta.fyc-meta {
     color: var(--color-accent-text, #ef4444);
@@ -999,12 +1052,19 @@ const description = fitDescription(
       color: var(--color-accent-text, #ef4444);
     }
   }
-  /* The section's one progress bar, moved into the active item. */
+  /* The section's one progress bar, moved into the active item. It IS that
+     item's bottom edge: while it shows, the host's own bottom border is
+     dropped (and paid back as padding, so nothing moves). Laid over or beside
+     a border it read as two lines, a stepped red-on-grey edge (2026-12-11). */
   .fyc-page .fyc-rot-progress {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -1px;
+    bottom: 0;
+  }
+  .fyc-page .fyc-pick:has(> .fyc-rot-progress:not([hidden])) {
+    border-bottom-width: 0;
+    padding-bottom: calc(0.55rem + 1px);
   }
   .fyc-page .fyc-rot-controls {
     position: relative;

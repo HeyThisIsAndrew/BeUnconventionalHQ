@@ -1,12 +1,12 @@
 {
   "_readme": "LOCAL LAYOUT FIXTURE for QA screenshots and interaction tests only. Loaded only when PUBLIC_FYC_AWARDS_FIXTURE=true (never set in CI, the branch preview or production). Every name here is fake and every status is a placeholder: nothing in this file is a claim about any film or person.",
   "awards": [
-    { "id": "fixture-bp-1", "categoryId": "picture", "filmKey": "hexed", "filmTitle": "Hexed", "studioKey": "disney", "director": "Fixture Director A", "status": "hq-spotlight", "approved": false, "coverage": ["mock-disney-hexed", "mock-disney-hexed-video", "mock-disney-hexed-qa"] },
-    { "id": "fixture-bp-2", "categoryId": "picture", "filmKey": "dune-part-three", "filmTitle": "Dune: Part Three", "studioKey": "warner-bros", "status": "hq-spotlight", "approved": false, "coverage": ["mock-warner-dune"] },
-    { "id": "fixture-bp-3", "categoryId": "picture", "filmKey": "the-last-house", "filmTitle": "The Last House", "studioKey": "netflix", "status": "hq-spotlight", "approved": false, "coverage": ["mock-netflix-last-house"] },
-    { "id": "fixture-dir-1", "categoryId": "directing", "filmKey": "dune-part-three", "filmTitle": "Dune: Part Three", "person": "Fixture Person A", "status": "hq-spotlight", "approved": false, "coverage": ["mock-warner-dune"] },
-    { "id": "fixture-actor-1", "categoryId": "lead-actor", "filmKey": "resident-evil", "filmTitle": "Resident Evil", "person": "Fixture Person B", "role": "Fixture Role", "status": "hq-spotlight", "approved": false, "coverage": ["mock-sony-resident-evil", "mock-sony-resident-evil-video"] },
-    { "id": "fixture-actor-2", "categoryId": "lead-actor", "filmKey": "coyote-vs-acme", "filmTitle": "Coyote vs. Acme", "person": "Fixture Person C", "status": "hq-spotlight", "approved": false, "coverage": ["mock-ketchup-coyote", "mock-ketchup-coyote-video"] },
-    { "id": "fixture-vfx-1", "categoryId": "visual-effects", "filmKey": "dune-part-three", "filmTitle": "Dune: Part Three", "status": "hq-spotlight", "approved": false, "coverage": ["mock-warner-dune"] }
+    { "id": "fixture-bp-1", "categoryId": "picture", "filmKey": "hexed", "filmTitle": "Hexed", "studioKey": "disney", "director": "Fixture Director A", "status": "hq-spotlight", "approved": false, "coverage": ["hexed-how-walt-disney-animation-studios", "oY2cOYPjzmw", "hKdEutqFLT0"] },
+    { "id": "fixture-bp-2", "categoryId": "picture", "filmKey": "dune-part-three", "filmTitle": "Dune: Part Three", "studioKey": "warner-bros", "status": "hq-spotlight", "approved": false, "coverage": ["dune-part-three-the-architecture", "TLklfm3gDp4"] },
+    { "id": "fixture-bp-3", "categoryId": "picture", "filmKey": "coyote-vs-acme", "filmTitle": "Coyote vs. Acme", "status": "hq-spotlight", "approved": false, "coverage": ["coyote-vs-acme-looking-back-was-it", "geyEkOlupA0"] },
+    { "id": "fixture-dir-1", "categoryId": "directing", "filmKey": "dune-part-three", "filmTitle": "Dune: Part Three", "person": "Fixture Person A", "status": "hq-spotlight", "approved": false, "coverage": ["dune-part-three-the-architecture", "TLklfm3gDp4"] },
+    { "id": "fixture-actor-1", "categoryId": "lead-actor", "filmKey": "the-invite", "filmTitle": "The Invite", "person": "Fixture Person B", "role": "Fixture Role", "status": "hq-spotlight", "approved": false, "coverage": ["the-invite-the-couples-movie-we-need"], "studioKey": "a24" },
+    { "id": "fixture-actor-2", "categoryId": "lead-actor", "filmKey": "coyote-vs-acme", "filmTitle": "Coyote vs. Acme", "person": "Fixture Person C", "status": "hq-spotlight", "approved": false, "coverage": ["coyote-vs-acme-looking-back-was-it", "geyEkOlupA0"] },
+    { "id": "fixture-vfx-1", "categoryId": "visual-effects", "filmKey": "dune-part-three", "filmTitle": "Dune: Part Three", "status": "hq-spotlight", "approved": false, "coverage": ["dune-part-three-the-architecture", "TLklfm3gDp4"] }
   ]
 }

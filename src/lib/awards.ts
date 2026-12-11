@@ -79,6 +79,13 @@ export interface AwardEntry {
   /** For editorial-contender: the owner's own piece making the case. */
   analysis?: string;
   sources?: AwardSource[];
+  /**
+   * The HQ's prediction for an official nominee: 1 is the HQ's pick to win.
+   * Only the owner sets it; an unranked nominee simply has none.
+   */
+  predictionRank?: number;
+  /** Optional words for the rank ("Will win", "Could win"); owner-written. */
+  predictionLabel?: string;
   /** The owner's own words; never generated. */
   summary?: string;
   note?: string;
@@ -190,6 +197,60 @@ export function resolveAwards<T extends AwardCoverageItem>(
       return (ia < 0 ? 1e3 : ia) - (ib < 0 ? 1e3 : ib) || categories.indexOf(a.category) - categories.indexOf(b.category);
     });
   return { major, spotlight, all };
+}
+
+/** Statuses that mean the Academy has announced the nominee. */
+export const NOMINEE_STATUSES: ReadonlySet<AwardStatus> = new Set<AwardStatus>(['nominated', 'winner']);
+
+/**
+ * Nominee order inside a category (2026-12-11): by the HQ's prediction rank,
+ * 1 first; then every unranked nominee in a stable A to Z order by the
+ * honoured name (the person, else the title). Never by status or coverage.
+ */
+export function byPrediction<T extends Pick<AwardEntry, 'predictionRank' | 'person' | 'filmTitle' | 'id'>>(a: T, b: T): number {
+  const ra = typeof a.predictionRank === 'number' && Number.isFinite(a.predictionRank) ? a.predictionRank : null;
+  const rb = typeof b.predictionRank === 'number' && Number.isFinite(b.predictionRank) ? b.predictionRank : null;
+  if (ra !== null && rb !== null && ra !== rb) return ra - rb;
+  if ((ra === null) !== (rb === null)) return ra === null ? 1 : -1;
+  const na = (a.person || a.filmTitle || '').toLowerCase();
+  const nb = (b.person || b.filmTitle || '').toLowerCase();
+  return na.localeCompare(nb) || a.id.localeCompare(b.id);
+}
+
+export interface NomineeGroup<T extends AwardCoverageItem = AwardCoverageItem> extends AwardGroup<T> {
+  /** HQ coverage linked to the category: its entries' own coverage, then
+   *  every other piece on a nominated title. Empty means show nothing. */
+  related: T[];
+}
+
+/**
+ * The Major Categories once nominations are set. A category is listed only
+ * with at least one OFFICIAL nominee (status nominated or winner, which
+ * entryProblems already requires a source link for); inside it, only those
+ * nominees, in byPrediction order. Empty when nominations are not in: the
+ * section is then not rendered at all, whatever the date.
+ */
+export function nomineeGroups<T extends AwardCoverageItem>(
+  major: AwardGroup<T>[],
+  items: T[],
+): NomineeGroup<T>[] {
+  const out: NomineeGroup<T>[] = [];
+  for (const g of major) {
+    const entries = g.entries.filter((e) => NOMINEE_STATUSES.has(e.status)).sort(byPrediction);
+    if (!entries.length) continue;
+    const related: T[] = [];
+    const seen = new Set<string>();
+    const add = (i: T) => {
+      if (seen.has(i.id)) return;
+      seen.add(i.id);
+      related.push(i);
+    };
+    for (const e of entries) e.coverageItems.forEach(add);
+    const films = new Set(entries.map((e) => e.filmKey));
+    for (const i of items) if (i.filmKey && films.has(i.filmKey)) add(i);
+    out.push({ category: g.category, entries, related });
+  }
+  return out;
 }
 
 /** Item id → the category ids it is associated with (for the archive filter). */

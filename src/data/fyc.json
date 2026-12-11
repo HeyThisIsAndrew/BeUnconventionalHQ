@@ -1,10 +1,13 @@
 {
-  "_readme": "FYC (For Your Consideration) season hub. Runbook: scripts/fyc.md. A season shows on the site only between its startDate and endDate (YYYY-MM-DD, both days included, Los Angeles time). Coverage is any article or long-form video carrying the season's exact `tag` (on Substack or YouTube), plus anything listed in `picks` (an article slug, or a YouTube id, which is also how a Short gets in). Company badges come only from `companies`: an item gets one when its own tags name exactly one company. Dates of null mean TBD and the season is not rendered anywhere. When no real coverage is tagged yet, `mockCoverage` renders clearly badged MOCK layout placeholders.",
+  "_readme": "FYC (For Your Consideration) season hub. Runbook: scripts/fyc.md. A season shows on the site only between its startDate and endDate (YYYY-MM-DD, both days included, Los Angeles time). Coverage is any article or long-form video carrying the season's exact `tag` (on Substack or YouTube), plus anything listed in `picks` (an article slug, or a YouTube id, which is also how a Short gets in). Company badges come only from `companies`: an item gets one when its own tags name exactly one company. Dates of null mean TBD and the season is not rendered anywhere. `tagAliases` are other spellings of the season tag the owner uses on his own coverage, matched exactly like `tag`. `titles` is the season's title dataset (owner-authored): the Film Collection lists every title in it plus every title its coverage names, whatever the coverage's age. The page shows live coverage only: there is no mock content.",
   "seasons": [
     {
       "slug": "oscars-2026",
       "title": "FYC Oscars 2027",
       "tag": "FYC Oscars 2026",
+      "tagAliases": ["FYC 2026", "Oscars 99"],
+      "titleKind": "film",
+      "titles": [],
       "startDate": "2026-12-07",
       "endDate": "2027-03-14",
       "endLabel": "the 99th Academy Awards",
@@ -15,7 +18,7 @@
       "credentialBadge": "OSCARS 2027",
       "seasonLabel": "2026–2027 Season",
       "eyebrow": "The Road to the Oscars",
-      "coverStoryId": "mock-disney-hexed",
+      "coverStoryId": "article:hexed-how-walt-disney-animation-studios",
       "heroDeck": "Independent coverage of the films, performances and filmmakers shaping the 2026–2027 awards season. Reviews, analysis, interviews, screenings and the road to the 99th Academy Awards.",
       "eventHref": "/events/oscars-2027",
       "intro": "Independent coverage of the films, performances and filmmakers shaping the 2026–2027 awards season. Reviews, analysis, interviews, screenings and the road to the 99th Academy Awards.",
@@ -91,7 +94,7 @@
           "status": "hq-spotlight",
           "approved": false,
           "proposedBy": "build agent, 2026-12-10",
-          "coverage": ["mock-disney-hexed", "mock-disney-hexed-video", "mock-disney-hexed-qa"],
+          "coverage": ["hexed-how-walt-disney-animation-studios", "oY2cOYPjzmw", "hKdEutqFLT0"],
           "note": "HQ reviewed Hexed in writing and on video and filed a filmmaker Q&A. Proposed as an HQ Spotlight only: no campaign, shortlist or nomination is claimed. Needs your approval, and confirmation that Hexed is a 2026 release entered in Animated Feature."
         }
       ],
@@ -105,99 +108,14 @@
         "exclude": [],
         "featuredCategories": []
       },
-      "picks": [],
-      "mockCoverage": [
-        {
-          "id": "mock-disney-hexed",
-          "companyKey": "disney",
-          "outletLabel": "WALT DISNEY STUDIOS",
-          "filmKey": "hexed",
-          "filmTitle": "Hexed",
-          "format": "REVIEW",
-          "articleSlug": "hexed-how-walt-disney-animation-studios",
-          "titleOverride": "Hexed: How Walt Disney Animation Studios Broke Its Own Mold",
-          "dateOverride": "2026-12-01"
-        },
-        {
-          "id": "mock-warner-dune",
-          "companyKey": "warner-bros",
-          "outletLabel": "WARNER BROS PICTURES",
-          "filmKey": "dune-part-three",
-          "filmTitle": "Dune: Part Three",
-          "format": "NEWS",
-          "articleSlug": "dune-part-three-the-architecture",
-          "titleOverride": "Dune: Part Three, The Architecture of Viral Theater Marketing",
-          "dateOverride": "2026-11-02"
-        },
-        {
-          "id": "mock-ketchup-coyote",
-          "companyKey": null,
-          "outletLabel": "KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT",
-          "brandLogo": "/logos/fyc/ketchup-entertainment.png",
-          "brandName": "Ketchup Entertainment",
-          "filmKey": "coyote-vs-acme",
-          "filmTitle": "Coyote vs. Acme",
-          "format": "REVIEW",
-          "articleSlug": "coyote-vs-acme-looking-back-was-it",
-          "titleOverride": "Coyote vs. Acme, Looking Back Was It Worth The Drama?",
-          "dateOverride": "2026-12-03"
-        },
-        {
-          "id": "mock-netflix-last-house",
-          "companyKey": "netflix",
-          "outletLabel": "NETFLIX",
-          "filmKey": "the-last-house",
-          "filmTitle": "The Last House",
-          "format": "REVIEW",
-          "articleSlug": "the-viral-billboard-worked-why-netflixs"
-        },
-        {
-          "id": "mock-sony-resident-evil",
-          "companyKey": "sony",
-          "outletLabel": "SONY PICTURES",
-          "filmKey": "resident-evil",
-          "filmTitle": "Resident Evil",
-          "format": "REVIEW",
-          "articleSlug": "how-resident-evil-makes-being-in"
-        },
-        {
-          "id": "mock-disney-hexed-video",
-          "companyKey": "disney",
-          "outletLabel": "WALT DISNEY STUDIOS",
-          "filmKey": "hexed",
-          "filmTitle": "Hexed",
-          "format": "VIDEO REVIEW",
-          "youtubeId": "oY2cOYPjzmw"
-        },
-        {
-          "id": "mock-disney-hexed-qa",
-          "companyKey": "disney",
-          "outletLabel": "WALT DISNEY STUDIOS",
-          "filmKey": "hexed",
-          "filmTitle": "Hexed",
-          "format": "Q&A",
-          "youtubeId": "hKdEutqFLT0"
-        },
-        {
-          "id": "mock-sony-resident-evil-video",
-          "companyKey": "sony",
-          "outletLabel": "SONY PICTURES",
-          "filmKey": "resident-evil",
-          "filmTitle": "Resident Evil",
-          "format": "VIDEO",
-          "youtubeId": "ckRQzrWBYVs"
-        },
-        {
-          "id": "mock-ketchup-coyote-video",
-          "companyKey": null,
-          "outletLabel": "KETCHUP ENTERTAINMENT · OTHER / INDEPENDENT",
-          "brandLogo": "/logos/fyc/ketchup-entertainment.png",
-          "brandName": "Ketchup Entertainment",
-          "filmKey": "coyote-vs-acme",
-          "filmTitle": "Coyote vs. Acme",
-          "format": "VIDEO REVIEW",
-          "youtubeId": "geyEkOlupA0"
-        }
+      "_picksReadme": "Owner's picks (2026-12-11): the Hexed, Dune: Part Three and Coyote vs. Acme pieces that are not tagged with the season tag. Resident Evil and The Last House are deliberately NOT here: the owner says neither is up for consideration.",
+      "picks": [
+        "hexed-how-walt-disney-animation-studios",
+        "oY2cOYPjzmw",
+        "hKdEutqFLT0",
+        "dune-part-three-the-architecture",
+        "coyote-vs-acme-looking-back-was-it",
+        "geyEkOlupA0"
       ]
     },
     {

@@ -4,7 +4,7 @@
  * publicists and studios. It reuses the site's existing contact architecture
  * and nothing else: the one real press inbox (press@beunconventionalhq.com,
  * the same address /ethics, /collaborations, /events and the article rail
- * use), its `press-desk-link` treatment, and ONE button to the press kit
+ * use), framed as an unmistakable email link, and ONE button to the press kit
  * (FYC-065: it replaced three links to the media kit, collaborations and the
  * ethics policy, which all still exist). The button is the site's shared
  * <Button /> (`.cta-button-primary`), pointed where /collaborations' own
@@ -32,7 +32,16 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
       </p>
     </div>
     <div class="fyc-press__actions">
-      <a class="press-desk-link fyc-press__mail" href={mailto}>{INBOX}</a>
+      <a class="fyc-press__mail" href={mailto} aria-label={`Email the press desk at ${INBOX}`}>
+        <svg class="fyc-press__mail-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+          <rect x="3" y="5" width="18" height="14" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <path d="M3.5 6l8.5 7 8.5-7" fill="none" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+        <span class="fyc-press__mail-text">
+          <span class="fyc-press__mail-label">Email the Press Desk</span>
+          <span class="fyc-press__mail-address">{INBOX}</span>
+        </span>
+      </a>
       <Button href="/collaborations/press-kit" class="fyc-press__kit" target="_blank" rel="noopener">View Press Kit</Button>
     </div>
   </div>
@@ -67,42 +76,79 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
     line-height: 1.6;
     color: var(--color-text-editorial, #d8d5ce);
   }
+  /* 2026-12-11 (owner's call): both actions span the column, one width, so
+     the press kit button reads as a real button and not a stub, and the
+     inbox is a framed, iconed EMAIL link rather than a line of caps that
+     looked like a label. */
   .fyc-press__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+    width: 100%;
+  }
+  .fyc-press__mail {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-height: 56px;
+    padding: 0.7rem 1rem;
+    background: #0a0a0a;
+    border: 1px solid #3a3a3a;
+    border-radius: 0;
+    color: #ffffff;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .fyc-press__mail-icon {
+    flex: none;
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-press__mail-text {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.7rem;
+    gap: 0.15rem;
+    min-width: 0;
   }
-  /* The site's press-desk link (src/pages/events/index.astro): white caps,
-     a red underline that draws in on hover. */
-  .press-desk-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-    font-family: var(--font-display, 'Syne Variable', sans-serif);
-    font-size: 0.75rem;
+  .fyc-press__mail-label {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.64rem;
     font-weight: 700;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--color-white, #fff);
-    text-decoration: none;
-    background-image: linear-gradient(var(--color-accent, #cc0000), var(--color-accent, #cc0000));
-    background-repeat: no-repeat;
-    background-position: 0 100%;
-    background-size: 0% 2px;
-    transition: color 0.3s ease, background-size 0.3s ease;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .fyc-press__mail-address {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #ffffff;
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent, #cc0000);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
     overflow-wrap: anywhere;
   }
-  .press-desk-link:hover,
-  .press-desk-link:focus-visible {
-    color: var(--color-accent-text, #ef4444);
-    background-size: 100% 2px;
+  .fyc-press__mail:hover,
+  .fyc-press__mail:focus-visible {
+    border-color: var(--color-accent, #cc0000);
+    background: #141414;
   }
-  /* The shared button, sized to the band: its 3rem side padding is the
-     site's hero size, too wide beside one line of copy. */
+  .fyc-press__mail:hover .fyc-press__mail-address,
+  .fyc-press__mail:focus-visible .fyc-press__mail-address {
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-press__mail:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
   .fyc-press__actions :global(.fyc-press__kit) {
-    padding: 0.85rem 1.75rem;
-    min-height: 44px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.85rem 1.5rem;
+    min-height: 52px;
   }
   @media (max-width: 767px) {
     .fyc-press__inner {

@@ -20,8 +20,8 @@
  * place in the Film Collection (`fyc:collection-play`).
  */
 import type { FycItem } from '../../lib/fyc.ts';
-import { fycStudioMark, fycPreviewText } from '../../lib/fyc.ts';
-import type { AwardGroup } from '../../lib/awards.ts';
+import { fycStudioMark, fycPreviewText, fycKindLabel, fycStudioKey } from '../../lib/fyc.ts';
+import type { AwardGroup, NomineeGroup } from '../../lib/awards.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import FycMeta from './FycMeta.astro';
 import FycRotatorControls from './FycRotatorControls.astro';
@@ -30,8 +30,15 @@ interface Props {
   sectionId: string;
   sectionKey: string;
   heading: string;
-  groups: AwardGroup<FycItem>[];
+  groups: Array<AwardGroup<FycItem> | NomineeGroup<FycItem>>;
   showTabs?: boolean;
+  /**
+   * The Major Categories once nominations are set (2026-12-11): official
+   * nominees only, in prediction order (awards.ts nomineeGroups), each
+   * nominee's HQ prediction shown only when the owner gave one, and a
+   * Related HQ Coverage list per category shown only when it has pieces.
+   */
+  nomineeMode?: boolean;
   /** Where the Best Picture tab jumps to, when the Race is on the page. */
   pictureHref?: string;
   /** One line under an empty category, from the schedule. */
@@ -51,7 +58,24 @@ const {
   emptyNote = '',
   surface = 'surface',
   bestPrefix = false,
+  nomineeMode = false,
 } = Astro.props;
+const coverageLink = (i: FycItem) => ({
+  id: i.id,
+  title: i.title,
+  type: fycKindLabel(i).toUpperCase(),
+  href: i.href,
+  external: Boolean(i.external),
+  video: i.kind === 'video' && Boolean(i.youtubeId),
+});
+/* Category id -> its related HQ coverage (nominee mode only; empty = none). */
+const relatedByCat: Record<string, ReturnType<typeof coverageLink>[]> = {};
+if (nomineeMode) {
+  for (const g of groups) {
+    const rel = 'related' in g ? g.related : [];
+    if (rel.length) relatedByCat[g.category.id] = rel.map(coverageLink);
+  }
+}
 const READER_SIZES = '(max-width: 899px) 100vw, 820px';
 const THUMB_SIZES = '112px';
 const uid = sectionKey.replace(/[^a-z0-9-]/gi, '');
@@ -67,11 +91,14 @@ const entries = groups.flatMap((g) =>
     /* FYC-067: the category is already on screen as the selected tile (or
        the Race's own heading), so it is not repeated in the meta row. */
     const showCat = !showTabs && sectionKey !== 'awards-picture';
-    const parts = [...(mark || !studio ? [] : [studio]), status, ...(showCat ? [g.category.label] : [])].map((p) => p.toUpperCase());
+    const prediction = nomineeMode && typeof e.predictionRank === 'number'
+      ? e.predictionLabel?.trim() || `HQ Prediction #${e.predictionRank}`
+      : '';
+    const parts = [...(mark || !studio ? [] : [studio]), status, ...(prediction ? [prediction] : []), ...(showCat ? [g.category.label] : [])].map((p) => p.toUpperCase());
     const person = g.category.personFirst ? e.person || '' : '';
     return {
       cat: g.category.id,
-      companyKey: lead?.company?.key ?? 'other-independent',
+      companyKey: fycStudioKey(lead),
       proposed: e.proposed,
       meta: { parts, mark },
       title: person || e.filmTitle,
@@ -84,14 +111,8 @@ const entries = groups.flatMap((g) =>
       imgSrc: art?.src || '',
       imgSrcset: art?.srcset || '',
       alt: e.filmTitle,
-      coverage: e.coverageItems.slice(0, 3).map((i) => ({
-        id: i.id,
-        title: i.title,
-        type: (i.typeLabel === 'ARTICLE' ? 'Article' : i.typeLabel).toUpperCase(),
-        href: i.href,
-        external: Boolean(i.external),
-        video: i.kind === 'video' && Boolean(i.youtubeId),
-      })),
+      /* Nominee mode lists coverage once, per category (Related HQ Coverage). */
+      coverage: nomineeMode ? [] : e.coverageItems.slice(0, 3).map(coverageLink),
     };
   }),
 ).map((e, index) => ({ ...e, index }));
@@ -113,7 +134,8 @@ const firstTab = tabs.find((t) => t.id === firstCat);
 ---
 {tabs.length > 0 && (
   <section
-    class:list={['fyc-ed-section', `fyc-ed-section--${surface}`, 'fyc-awards-section', { 'has-strip': showTabs, 'is-compact': entries.length === 0, 'is-single': entries.length === 1 }]}
+    class:list={['fyc-ed-section', `fyc-ed-section--${surface}`, 'fyc-awards-section', { 'has-strip': showTabs, 'is-compact': entries.length === 0, 'is-single': entries.length === 1, 'is-nominees': nomineeMode }]}
+    style={nomineeMode ? `--reserve-sub:${entries.some((e) => e.sub) ? '1.4rem' : '0px'};--reserve-preview:${entries.some((e) => e.preview) ? '4.56rem' : '0px'}` : undefined}
     id={sectionId}
     data-fyc-section={sectionKey}
     data-fyc-awards
@@ -233,10 +255,33 @@ const firstTab = tabs.find((t) => t.id === firstCat);
             </div>
           </div>
         )}
+
+        {nomineeMode && Object.keys(relatedByCat).length > 0 && (
+          <aside class="fyc-awards-related" data-awards-related aria-label="Related HQ coverage" hidden={!relatedByCat[firstCat]}>
+            <p class="fyc-awards-related__label">Related HQ Coverage</p>
+            <ul class="fyc-awards-related__list" data-awards-related-list>
+              {(relatedByCat[firstCat] ?? []).map((c) => (
+                <li>
+                  {c.video ? (
+                    <button type="button" class="fyc-awards-coverage__link" data-awards-play={c.id}>
+                      <span class="fyc-awards-coverage__type">{c.type}</span>
+                      <span class="fyc-awards-coverage__title">{c.title}</span>
+                    </button>
+                  ) : (
+                    <a class="fyc-awards-coverage__link" href={c.href} {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+                      <span class="fyc-awards-coverage__type">{c.type}</span>
+                      <span class="fyc-awards-coverage__title">{c.title}</span>
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </aside>
+        )}
       </div>
     </div>
 
-    <script type="application/json" data-awards-data set:html={JSON.stringify({ entries, emptyNote })} />
+    <script type="application/json" data-awards-data set:html={JSON.stringify({ entries, emptyNote, related: relatedByCat })} />
   </section>
 )}
 
@@ -287,13 +332,16 @@ const firstTab = tabs.find((t) => t.id === firstCat);
   function initAwardsDesk(section: HTMLElement) {
     if (section.dataset.awardsInit === '1') return;
     section.dataset.awardsInit = '1';
-    let data: { entries: Entry[]; emptyNote: string };
+    let data: { entries: Entry[]; emptyNote: string; related?: Record<string, Coverage[]> };
     try {
       data = JSON.parse(section.querySelector('script[data-awards-data]')?.textContent || '');
     } catch {
       return;
     }
     const { entries, emptyNote } = data;
+    const related = data.related ?? {};
+    const relatedEl = section.querySelector<HTMLElement>('[data-awards-related]');
+    const relatedList = section.querySelector<HTMLElement>('[data-awards-related-list]');
     const q = <T extends HTMLElement>(sel: string) => section.querySelector<T>(sel);
     const tabs = [...section.querySelectorAll<HTMLButtonElement>('[data-award-tab]')];
     const picks = [...section.querySelectorAll<HTMLButtonElement>('[data-award-item]')];
@@ -356,6 +404,13 @@ const firstTab = tabs.find((t) => t.id === firstCat);
           : `No HQ coverage filed under ${label} yet.${emptyNote ? ` ${emptyNote}` : ''}`;
       }
       if (vis.length && !vis.includes(current)) activate(vis[0]);
+      /* Related coverage follows the category (and the studio filter); the
+         block is hidden whenever the category has none. */
+      if (relatedEl && relatedList) {
+        const rel = related[cat] ?? [];
+        relatedList.replaceChildren(...rel.map(coverageNode));
+        relatedEl.hidden = rel.length === 0;
+      }
       rotator?.refresh();
     };
 
@@ -662,6 +717,13 @@ const firstTab = tabs.find((t) => t.id === firstCat);
   .fyc-awards-section.is-single .fyc-awards-reader__copy {
     min-height: 0;
   }
+  /* Nominees carry no per-entry coverage rows (the category's Related HQ
+     Coverage holds it), so their reserve stops at the 3-line preview, and
+     the sub line and preview are reserved only if some nominee in this
+     section has one (--reserve-sub / --reserve-preview, set in markup). */
+  .fyc-awards-section.is-nominees:not(.is-single) .fyc-awards-reader__copy {
+    min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.48 * clamp(1.35rem, 1.9vw, 2rem) + var(--reserve-sub, 1.4rem) + var(--reserve-preview, 4.56rem) + 3 * 0.55rem);
+  }
   /* Beside its still, a single entry's copy sits on the still's centre line,
      not at its top with the lower half of the column left empty. */
   @media (min-width: 900px) {
@@ -685,7 +747,8 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     .fyc-awards-index {
       contain: none;
       min-height: 0;
-      max-height: 18.5rem;
+      max-height: none;
+      overflow: visible;
     }
     .fyc-awards-reader__title {
       font-size: clamp(1.25rem, 5.2vw, 1.7rem);
@@ -693,8 +756,37 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     .fyc-awards-reader__copy {
       min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.48 * clamp(1.25rem, 5.2vw, 1.7rem) + 1.4rem + 4.56rem + 3 * 44px + 4 * 0.55rem);
     }
+    .fyc-awards-section.is-nominees:not(.is-single) .fyc-awards-reader__copy {
+      min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.48 * clamp(1.25rem, 5.2vw, 1.7rem) + var(--reserve-sub, 1.4rem) + var(--reserve-preview, 4.56rem) + 3 * 0.55rem);
+    }
     .fyc-awards-coverage__type {
       min-width: 6rem;
     }
+  }
+  /* Nominee mode: the category's related HQ coverage, under the spread. */
+  .fyc-awards-related {
+    margin-top: clamp(1rem, 2vw, 1.5rem);
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--fyc-rule);
+  }
+  .fyc-awards-related[hidden] {
+    display: none;
+  }
+  .fyc-awards-related__label {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fyc-label);
+  }
+  .fyc-awards-related__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 0 1.5rem;
   }
 </style>

@@ -25,6 +25,7 @@ const Tag = tag;
       src={meta.mark.src}
       alt={meta.mark.alt}
       class:list={['fyc-meta__mark', { 'fyc-logo--mono': meta.mark.mono }]}
+      style={`--mark-scale: ${meta.mark.scale ?? 1}`}
       loading="lazy"
       decoding="async"
     />

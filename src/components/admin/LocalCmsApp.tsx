@@ -3036,6 +3036,7 @@ function ArticleForm({
             <option value="INTERVIEW">Interview</option>
             <option value="ANALYSIS">Analysis</option>
             <option value="NEWS">News</option>
+            <option value="Q&amp;A">Q&amp;A</option>
           </select>
         </Field>
       </div>

@@ -19,9 +19,9 @@ Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Open editorial decisions a
 No private FYC screening dates, screenings, venues, RSVP links or eligibility
 claims. FYC events are not open to the public. Only the HQ's own published
 coverage appears, plus a direct bridge to the public awards ceremony page
-(`/events/oscars-2027`). When no real coverage is tagged yet, preview builds
-surface the 5 real HQ contender articles from `mockCoverage` plus a slim
-`COMING SOON` strip listing the remaining zero-coverage outlets.
+(`/events/oscars-2027`). **Live data only** (owner, 2026-12-11): there is
+no `mockCoverage` and no Coming Soon strip, on the preview or in production.
+An empty season renders the empty notice, nothing invented.
 
 ## Putting real coverage on the hub
 
@@ -34,9 +34,20 @@ Either of these, per piece:
    an article slug (`hexed-how-walt-disney-animation-studios`) or a YouTube id
    (`hKdEutqFLT0`). This is also the only way a Short gets in.
 
-Once at least one real tagged or picked item exists, `/fyc/<season>` renders
-the real coverage in priority order (owner's reviews and interviews first, then
-newest) instead of `mockCoverage`.
+A season can also list `tagAliases` (for Oscars 2027: `FYC 2026`,
+`Oscars 99`), other exact tags the owner already uses for the same season;
+they compare the same way as the main tag.
+
+The current `picks` are the owner's live selection of 2026-12-11 (Hexed,
+Dune: Part Three, Coyote vs. Acme; Resident Evil and The Last House are not
+under consideration). Never add one without him.
+
+A piece's coverage TYPE is its stored label (Review, Q&A, News, Analysis),
+separate from its FORMAT (Article or Video). A video's type comes from
+`editorial.fycFormat` in `videos.json` (the Local CMS "FYC Format" select,
+Q&A included); a video with none is plain "Video". So the archive's
+Videos filter catches video reviews and Q&As, and Review catches both
+formats.
 
 ## Company logos and filtering
 
@@ -175,8 +186,7 @@ When the dates are known, set `startDate` and `endDate`, and write its
   reader's category never changes by itself. The category tiles are text
   in the wordmark style; the Major Categories read "Best ..." (`bestPrefix`,
   display only). Arrow keys, Home and End move between categories.
-- **No counts on any tile** (FYC-060), the Other / Independent toggle
-  included.
+- **No counts on any tile** (FYC-060).
 - **Film Collection meta** (FYC-061) is the studio (its logo, else its name)
   and ONE date: the newest HQ piece's publish date, the date every HQ card
   shows. No piece counts. The line under a film (FYC-062) is
@@ -184,15 +194,15 @@ When the dates are known, set `startDate` and `endDate`, and write its
   film, else the newest article's standfirst, else a video's; never a
   sentence made from counts. 25 to 45 words, clamped to 4 lines (3 stacked).
   No copy, no line: list the film in `scripts/fyc-editorial-review.md`.
-- **Display labels** go through `fycDisplayLabel()` (FYC-064), sentence case
-  that keeps Q&A, FYC, HQ, VFX, DGA, WGA, PGA, SAG-AFTRA, BAFTA whole. The
+- **Display labels** go through `fycDisplayLabel()` (FYC-064), **Title Case**
+  (owner, 2026-12-11: "All Films", "Video Review"; minor words stay lower
+  mid-label) that keeps Q&A, FYC, HQ, VFX, DGA, WGA, PGA, SAG-AFTRA, BAFTA,
+  TV+, MGM, MUBI, NEON, A24 whole. The
   stored value, which is also the filter value, is untouched.
 - **The awards meta row** drops the category where the category is already on
   screen (the selected tile, or the Race's own heading).
-- **The archive row** reads FORMAT (and a video's running time); the old
-  "ARTICLE | REVIEW" lead was the internal kind. Its three filters are one
-  grid: one a row with a fixed label column on phones, one equal row from
-  640px.
+- **The archive** (superseded 2026-12-11, see "Titles, archive and
+  nominees" below).
 - **The bottom band is centred** at every width (FYC-066), one date a line on
   a phone.
 
@@ -225,12 +235,62 @@ When the dates are known, set `startDate` and `endDate`, and write its
   film (`coverStoryId`) on the Cover Story and moves a different film to the
   front of Inside Awards Season and the Film Collection when
   one exists. Order is otherwise unchanged, so nothing is dropped.
-- **Preview coverage (FYC-017).** Real season-tagged coverage and preview
-  mock coverage are MERGED. As of 2026-12-09 there is no published Wicked:
-  For Good piece anywhere (`articles.json`, `videos.json` on this branch and
-  `main`, and the live Substack feed), which is why Universal is empty. Tag a
-  published piece `FYC Oscars 2026` (or add it to `picks`) and the next sync
-  puts it under Universal; nothing is hardcoded.
+- **Live coverage only.** The preview renders exactly what production would.
+  An outlet with no tagged or picked piece is simply empty; tag a published
+  piece `FYC Oscars 2026` (or add it to `picks`) and the next sync puts it
+  under its studio. Nothing is hardcoded.
+
+## Titles, archive and nominees (2026-12-11)
+
+- **Every title, no date cutoff.** `buildFilmCollection()` is the season's
+  `titles` (optional dataset rows: key, title, kind, studioKey, brandName,
+  brandLogo, categories, image) UNIONED with every title its coverage names,
+  deduped by key or by normalised title, A to Z ignoring a leading
+  The/A/An. A dataset title with no coverage still appears. `titleKind`
+  ("film" or "show") names them ("4 Films"; Emmys reuse it as "Shows").
+  The featured title is marked "Now Showing" in its cell instead of being
+  dropped from the grid.
+- **Film Collection hierarchy:** title (2 lines), studio (logo or name),
+  "Latest Coverage <date>", "N pieces: x articles, y videos", the summary,
+  then the piece links (type + title + "Runtime" or "Published" date). Rows
+  align with CSS subgrid; nothing scrolls inside a card.
+- **Studio logos are sized optically** (`src/lib/fyc-logo.ts`): each mark's
+  height is `--mark-base x sqrt(3.2 / aspect)`, clamped 0.75 to 1.7, so a
+  tall Sony and a wide Disney read the same size. Add a logo, add its aspect
+  there (the test checks the table against the files).
+- **Season Archive: four filters** (Film or Show, Category, Studio, Type),
+  equal columns on desktop, 2x2 under 1024px, 48px tall, each option with a
+  faceted count, zero options disabled. "Showing X of N Pieces", Clear
+  Filters (also inside the empty state) resets all four AND the brands row.
+- **One studio state.** The archive's Studio select and the brands row are
+  the same filter: the select asks the page (`fyc:studio-request`), the page
+  answers every section (`fyc:filter-change`). A studio that the other three
+  filters cannot match clears them and says so. Studios outside the 12
+  (Ketchup Entertainment) are their own option via `fycStudioKey()`, never a
+  vague "Other / Independent". Filtering keeps the control under the
+  reader's finger (a measured `scrollBy`; Safari has no scroll anchoring).
+- **Major Categories render only with official nominees** (`nominated` or
+  `winner`, each with a source; `nomineeGroups()` in `src/lib/awards.ts`).
+  Before that the section is not in the page. Inside a category: nominees
+  only, HQ prediction first (`predictionRank`, 1 = the HQ's pick; optional
+  `predictionLabel`), then unranked A to Z. Coverage is listed ONCE per
+  category under "Related HQ Coverage" (the entries' own coverage plus every
+  piece on a nominated title), and the block is absent when there is none.
+  Checked with nominee entries added to the local fixture
+  (`PUBLIC_FYC_AWARDS_FIXTURE=true`) and removed afterwards.
+- **Scroll trap, root cause (2026-12-11).** Mobile readers could not scroll
+  the page with a finger on the Cover Story side list, the awards index or
+  the Film Collection's piece list. Each was `overflow-y: auto` with
+  `overscroll-behavior: contain` (the dossier list also `contain: size`):
+  a scroll container that refuses to chain to the page even when it has
+  nothing to scroll, so the gesture died there (measured: 0px moved).
+  Below 960px those lists are now plain flow (`overflow: visible`, no max
+  height, no containment) and `overscroll-behavior` is gone everywhere; the
+  Film Collection never scrolls internally. Never put `overscroll-behavior:
+  contain` on a list that is not a modal.
+- **One progress bar per auto-advance area.** The bar sits on the active
+  card's bottom edge and that card drops its own bottom border while the bar
+  shows, so there is never a bar over a grey line.
 
 ## Cinematic layer (2026-12-11)
 

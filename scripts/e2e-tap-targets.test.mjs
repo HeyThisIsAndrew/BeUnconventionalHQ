@@ -108,7 +108,7 @@ const CHECKS = [
   { name: '/fyc Cover Story companion video plays in the cover frame', route: '/fyc/oscars-2026', target: '[data-cover-video]', at: [0.3, 0.5], expect: ['play'], noModal: true },
   { name: '/fyc Inside Awards Season video card plays on the stage', route: '/fyc/oscars-2026', target: '[data-behind-video]', at: [0.5, 0.3], expect: ['play'], noModal: true },
   { name: '/fyc Film Collection dossier moves onto the flagship', route: '/fyc/oscars-2026', target: '.fyc-dossier-cell:not(.is-featured):not([hidden]) .fyc-dossier-cell__head', at: [0.3, 0.5], expect: ['state'] },
-  { name: '/fyc archive video row plays in the Film Collection', route: '/fyc/oscars-2026', target: '.fyc-archive-row[data-archive-play]', at: [0.4, 0.5], expect: ['play'], noModal: true },
+  { name: '/fyc archive video row plays in the Film Collection', route: '/fyc/oscars-2026', target: '.fyc-archive-row__link[data-archive-play]', at: [0.4, 0.5], expect: ['play'], noModal: true },
   { name: '/events hero art opens the event', route: '/events', target: '.event-hero--index', at: [0.75, 0.4], expect: ['nav'] },
   { name: 'event page stage pane runs its control', route: EVENT, setup: pickRailCard, target: '.hub-stage-item.active .hub-stage-item-still', at: [0.5, 0.35], expect: ['nav', 'play'] },
   { name: 'hub page stage pane runs its control', route: HUB, setup: pickRailCard, target: '.hub-stage-item.active .hub-stage-item-still', at: [0.5, 0.35], expect: ['nav', 'play'] },

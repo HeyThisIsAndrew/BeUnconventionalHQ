@@ -15,7 +15,7 @@
  * plays. HARD RULE 3: nothing from .fyc-cover-section down to the stage clips.
  */
 import type { FycItem } from '../../lib/fyc.ts';
-import { fycMeta, fycPreviewText, FYC_PREVIEW_CAPS } from '../../lib/fyc.ts';
+import { fycMeta, fycPreviewText, FYC_PREVIEW_CAPS, fycStudioKey } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import FycMeta from './FycMeta.astro';
@@ -53,7 +53,7 @@ const pieces = [item, ...companions].map((p, idx) => {
     href: p.href,
     external: Boolean(p.external),
     ctaLabel: idx === 0 ? 'Read the Cover Essay' : `Read the ${p.typeLabel === 'ARTICLE' ? 'Article' : titleCase(p.typeLabel)}`,
-    companyKey: p.company?.key ?? 'other-independent',
+    companyKey: fycStudioKey(p),
   };
 });
 const lead = pieces[0];
@@ -62,7 +62,7 @@ const lead = pieces[0];
   class="fyc-ed-section fyc-ed-section--black fyc-cover-section"
   id="cover-story"
   data-fyc-section="cover"
-  data-fyc-company={item.company?.key ?? 'other-independent'}
+  data-fyc-company={fycStudioKey(item)}
   aria-labelledby="fyc-folio-cover"
 >
   <div class="container-page fyc-ed-wrap">
@@ -447,7 +447,7 @@ const lead = pieces[0];
     .fyc-cover-companion__list {
       contain: none;
       min-height: 0;
-      max-height: 18.5rem;
+      max-height: none;
     }
   }
 </style>
