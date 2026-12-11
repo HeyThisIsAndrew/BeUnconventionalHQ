@@ -94,6 +94,16 @@ function liveEventTiles(): NonNullable<HeroPanel['liveEvents']> {
   }
 }
 
+/*
+  One-off exceptions to "LATEST is always the newest story", the owner's call
+  per story. Blue Eye Samurai (2026-12-10) goes straight to the TV tile, which
+  had held an October video. Newer TV stories still replace it, so an entry
+  here is harmless once superseded and can be deleted.
+*/
+const SKIP_LATEST: ReadonlySet<string> = new Set([
+  'article:228746986', // blue-eye-samurai-season-2-trailer
+]);
+
 const cache = new Map<string, Promise<HomepageFeed>>();
 
 export function getHomepageFeed(reservedKeys: ReadonlySet<string> = new Set()): Promise<HomepageFeed> {
@@ -120,7 +130,7 @@ export function getHomepageFeed(reservedKeys: ReadonlySet<string> = new Set()): 
     }
     /* No `featured` world here: the Featured section uses its own CMS setting (src/data/homepage-featured.ts), reserved before the
        hero by the page. */
-    const feed = buildHomepageFeed(articles, videos, { reservedKeys: reserved });
+    const feed = buildHomepageFeed(articles, videos, { reservedKeys: reserved, skipLatest: SKIP_LATEST });
     /* The hero's art (the page's LCP image) comes from our own origin; see
        firstPartyHeroSrcset(). Copies, so no other section's story changes. */
     /* The Events tile ALONE carries live-event candidates. Its `story` stays

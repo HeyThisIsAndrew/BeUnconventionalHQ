@@ -14,6 +14,11 @@
     "width": 1200,
     "height": 675
   },
+  "https://cdn.sanity.io/images/38nhxsib/production/bc9bb7a3d26d193fad4bdf231bc773ebe602330a-2560x1440.jpg?w=1600": {
+    "src": "/dispatch/images/2faa57b362941827.jpg",
+    "width": 1200,
+    "height": 675
+  },
   "https://i.ytimg.com/vi/4rTMi6E5nrc/maxresdefault.jpg": {
     "src": "/dispatch/images/0b40731550989b2f.jpg",
     "width": 1200,
@@ -41,6 +46,11 @@
   },
   "https://i.ytimg.com/vi/HcEZxrM3GU4/maxresdefault.jpg": {
     "src": "/dispatch/images/1ef5318764d3a4eb.jpg",
+    "width": 1200,
+    "height": 675
+  },
+  "https://i.ytimg.com/vi/KYrCx3vYPsY/maxresdefault.jpg": {
+    "src": "/dispatch/images/85738269e64cb856.jpg",
     "width": 1200,
     "height": 675
   },
@@ -179,6 +189,11 @@
     "width": 1200,
     "height": 675
   },
+  "https://substackcdn.com/image/fetch/$s_!Mmed!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F66394c54-ddc3-4cbb-bcea-fc52232e49a8_1920x1080.jpeg": {
+    "src": "/dispatch/images/aa3f2d1972c0438a.jpg",
+    "width": 1200,
+    "height": 675
+  },
   "https://substackcdn.com/image/fetch/$s_!QSrM!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F52357222-197f-40d1-a7ad-6ed93917d40f_3840x2160.jpeg": {
     "src": "/dispatch/images/402805c5409d711d.jpg",
     "width": 1200,
@@ -201,6 +216,11 @@
   },
   "https://substackcdn.com/image/fetch/$s_!VSz6!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F389f0784-1e97-47d6-a332-11ed715fb37e_2048x759.jpeg": {
     "src": "/dispatch/images/9c374d12e3ca72af.jpg",
+    "width": 1200,
+    "height": 675
+  },
+  "https://substackcdn.com/image/fetch/$s_!W6XX!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2Fc00a9976-5b72-47d3-a4f4-0878ef1ee093_3840x2160.png": {
+    "src": "/dispatch/images/f3353a6250bd8f07.jpg",
     "width": 1200,
     "height": 675
   },

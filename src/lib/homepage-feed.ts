@@ -491,6 +491,9 @@ export function buildHomepageFeed(
     /** Featured chooses its four stories first. Reserve their video/link
         keys from the hero; latest-content shelves remain independent. */
     reservedKeys?: ReadonlySet<string>;
+    /** Story ids LATEST passes over, so each goes to its own category tile.
+        Not a pin: a newer story in that category still replaces it. */
+    skipLatest?: ReadonlySet<string>;
   } = {},
 ): HomepageFeed {
   const intelOrbit = opts.intelOrbit ?? 3;
@@ -537,15 +540,27 @@ export function buildHomepageFeed(
      pushed Hexed into LATEST, the reverse of what a reader expects). The
      story it displaces then drops into its own category tile. A pinned
      (`featured`) story is left for the tile it is pinned to. */
-  const latest = claim(all.find((s) => free(s) && withArt(s) && !s.featured));
+  const latest = claim(all.find((s) =>
+    free(s) && withArt(s) && !s.featured && !opts.skipLatest?.has(s.id)));
   /* Events CLAIMS first, so event coverage that is also Film, TV or Games
      goes to Events and its other tile takes its next newest story. The
      panels still render in the fixed order. */
+  /* ...unless that next story is event coverage too. Then the newest one
+     keeps its own tile and Events takes the older. Otherwise, on the day of
+     The Game Awards, the new predictions article sat in Events, hidden under
+     the live event's card, while Games fell back to the October ticket story
+     wearing the same key art as that card (Andrew, 2026-12-10). */
+  const staysHome = (s: HomeStory): boolean => {
+    if (!s.category || s.category === 'Events') return false;
+    const own = all.filter(inCat(s.category));
+    const lead = own.find((o) => o.featured) ?? own[0];
+    return lead === s && Boolean(own.find((o) => o !== s)?.isEvent);
+  };
   const picked = new Map<HomeCategory, HomeStory>();
   for (const cat of ['Events', ...HOME_CATEGORIES.filter((c) => c !== 'Events')] as HomeCategory[]) {
     const story = claim(
       all.find((s) => s.featured && inCat(cat)(s)) ??
-      all.find(inCat(cat))
+      all.find((s) => inCat(cat)(s) && !(cat === 'Events' && staysHome(s)))
     );
     if (story) picked.set(cat, story);
   }
