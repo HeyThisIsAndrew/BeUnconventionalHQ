@@ -20,7 +20,7 @@
  * place in the Film Collection (`fyc:collection-play`).
  */
 import type { FycItem } from '../../lib/fyc.ts';
-import { fycStudioMark, fycPreviewText, fycKindLabel, fycStudioKey } from '../../lib/fyc.ts';
+import { fycStudioMark, fycPreviewText, fycTypeLabel, fycStudioKey } from '../../lib/fyc.ts';
 import type { AwardGroup, NomineeGroup } from '../../lib/awards.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import FycMeta from './FycMeta.astro';
@@ -63,7 +63,7 @@ const {
 const coverageLink = (i: FycItem) => ({
   id: i.id,
   title: i.title,
-  type: fycKindLabel(i).toUpperCase(),
+  type: fycTypeLabel(i),
   href: i.href,
   external: Boolean(i.external),
   video: i.kind === 'video' && Boolean(i.youtubeId),

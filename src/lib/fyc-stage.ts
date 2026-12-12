@@ -124,6 +124,7 @@ export function setFycWatchLink(link: HTMLAnchorElement | null, youtubeId: strin
 export interface FycMetaPayload {
   parts: string[];
   mark: { src: string; alt: string; mono: boolean; scale?: number } | null;
+  sr?: string[];
 }
 
 /**
@@ -132,7 +133,23 @@ export interface FycMetaPayload {
  */
 export function renderFycMeta(el: HTMLElement | null, meta: FycMetaPayload | null | undefined): void {
   if (!el || !meta) return;
-  el.replaceChildren();
+  // The same structure FycMeta.astro renders: each fact, the logo included,
+  // with its own leading separator; the line-start one is hidden by the
+  // clipped wrapper.
+  const part = (...children: Node[]) => {
+    const span = document.createElement('span');
+    span.className = 'fyc-meta__part';
+    const sep = document.createElement('span');
+    sep.className = 'fyc-meta__sep';
+    sep.setAttribute('aria-hidden', 'true');
+    sep.textContent = '|';
+    span.append(sep, ...children);
+    return span;
+  };
+  const text = document.createElement('span');
+  text.className = 'fyc-meta__text';
+  const parts = document.createElement('span');
+  parts.className = 'fyc-meta__parts';
   if (meta.mark) {
     const img = document.createElement('img');
     img.className = meta.mark.mono ? 'fyc-meta__mark fyc-logo--mono' : 'fyc-meta__mark';
@@ -140,26 +157,24 @@ export function renderFycMeta(el: HTMLElement | null, meta: FycMetaPayload | nul
     img.alt = meta.mark.alt;
     img.decoding = 'async';
     img.style.setProperty('--mark-scale', String(meta.mark.scale ?? 1));
-    el.appendChild(img);
+    const p = part(img);
+    p.classList.add('fyc-meta__part--mark');
+    parts.appendChild(p);
   }
-  // The same structure FycMeta.astro renders: each fact with its own
-  // leading separator, the line-start one hidden by the clipped wrapper.
-  const text = document.createElement('span');
-  text.className = 'fyc-meta__text';
-  const parts = document.createElement('span');
-  parts.className = 'fyc-meta__parts';
-  meta.parts.forEach((part) => {
-    const span = document.createElement('span');
-    span.className = 'fyc-meta__part';
-    const sep = document.createElement('span');
-    sep.className = 'fyc-meta__sep';
-    sep.setAttribute('aria-hidden', 'true');
-    sep.textContent = '|';
-    span.append(sep, part);
-    parts.appendChild(span);
+  meta.parts.forEach((t, i) => {
+    const children: Node[] = [];
+    const sr = meta.sr?.[i];
+    if (sr) {
+      const s = document.createElement('span');
+      s.className = 'sr-only';
+      s.textContent = sr;
+      children.push(s);
+    }
+    children.push(document.createTextNode(t));
+    parts.appendChild(part(...children));
   });
   text.appendChild(parts);
-  el.appendChild(text);
+  el.replaceChildren(text);
 }
 
 /** Swap an <img>'s source, srcset and alt in one place. */

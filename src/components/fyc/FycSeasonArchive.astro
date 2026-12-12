@@ -26,7 +26,7 @@
  *  - A video row plays in place in the Film Collection (`fyc:collection-play`).
  */
 import type { FycCompany, FycItem } from '../../lib/fyc.ts';
-import { formatYmd, fycKindLabel, fycFormat, fycCoverageType, fycCoverageTypeKey, fycDisplayLabel, fycStudioKey, FYC_NO_STUDIO_KEY } from '../../lib/fyc.ts';
+import { formatYmd, fycTypeLabel, fycFormat, fycCoverageType, fycCoverageTypeKey, fycDisplayLabel, fycStudioKey, FYC_NO_STUDIO_KEY } from '../../lib/fyc.ts';
 
 interface Props {
   items: FycItem[];
@@ -49,12 +49,14 @@ const rows = items.map((item) => {
   const film = item.filmTitle || '';
   /* The film is named only where the headline does not already name it. */
   const showFilm = Boolean(film) && !norm(item.title).includes(norm(film));
-  const detail = isVideo && item.durationLabel ? `Runtime ${item.durationLabel}` : '';
+  /* The runtime alone: the date has its own column, and a bare 05:59 after a
+     video type reads as its length, as it does on every site card. */
+  const detail = isVideo && item.durationLabel ? item.durationLabel : '';
   return {
     item,
     isVideo,
     date: item.ymd ? formatYmd(item.ymd) : item.dateLabel,
-    kind: fycKindLabel(item),
+    kind: fycTypeLabel(item),
     detail,
     studio,
     film: showFilm ? film : '',
@@ -87,8 +89,6 @@ for (const r of rows) {
   if (r.ctype && label) typeMap.set(r.ctype, label);
 }
 const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
-const total = rows.length;
-const pieces = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
 ---
 {items.length > 0 && (
   <section
@@ -142,7 +142,7 @@ const pieces = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
       </div>
 
       <div class="fyc-archive-status">
-        <p class="fyc-archive-count" data-archive-count aria-live="polite">Showing {pieces(total)}</p>
+        <p class="fyc-archive-count" data-archive-count aria-live="polite">Showing All Coverage</p>
         <button type="button" class="fyc-archive-clear" data-archive-clear disabled>Clear Filters</button>
       </div>
 
@@ -168,7 +168,11 @@ const pieces = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
               <span class="fyc-archive-row__main">
                 <span class="fyc-archive-row__title">{r.item.title}</span>
                 <span class="fyc-archive-row__meta">
-                  <span class="fyc-archive-row__icon" aria-hidden="true">{r.isVideo ? '\u25B6\uFE0E' : '\u2192'}</span>
+                  <span class="fyc-archive-row__icon" aria-hidden="true">{r.isVideo ? (
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                  )}</span>
                   <span class="fyc-archive-row__facts">
                     <span class="fyc-archive-row__part fyc-archive-row__kind">{r.kind}</span>
                     {r.detail && <span class="fyc-archive-row__part">{r.detail}</span>}
@@ -264,8 +268,9 @@ const pieces = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
       for (const c of clears) c.disabled = !active;
       if (countEl) {
         const total = rows.length;
-        const word = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
-        countEl.textContent = (active ? `Showing ${shown} of ${word(total)}` : `Showing ${word(total)}`) + (note ? `. ${note}` : '');
+        /* No "Pieces" (the owner's review, 2026-12-12): the unfiltered list
+           says so in words, a filtered one says how much of it shows. */
+        countEl.textContent = (active ? `Showing ${shown} of ${total}` : 'Showing All Coverage') + (note ? `. ${note}` : '');
       }
       if (none) none.hidden = shown > 0;
     };
@@ -554,7 +559,8 @@ const pieces = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
     font-weight: 700;
   }
   .fyc-archive-row__icon {
-    display: inline-block;
+    display: inline-flex;
+    align-self: center;
     flex: none;
     width: 0.85rem;
     margin-right: 0.3rem;
@@ -578,7 +584,7 @@ const pieces = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
     white-space: nowrap;
   }
   .fyc-archive-row__part::before {
-    content: '·';
+    content: '|';
     display: inline-block;
     width: var(--sep-w);
     text-align: center;

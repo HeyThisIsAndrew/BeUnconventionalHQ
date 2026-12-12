@@ -122,7 +122,7 @@ const first = entries[0] ?? null;
           <p class="fyc-behind-lead__deck fyc-clamp" data-behind-deck hidden={!first.deck}>{first.deck}</p>
           <button type="button" class="fyc-ed-cta" data-behind-play-cta hidden={!first.isVideo}>
             <span>Play Video</span>
-            <span aria-hidden="true">{'\u25B6\uFE0E'}</span>
+            <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
           </button>
           <a
             href={first.href}
@@ -132,7 +132,7 @@ const first = entries[0] ?? null;
             {...(first.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           >
             <span>Read the Dispatch</span>
-            <span aria-hidden="true">→</span>
+            <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg></span>
           </a>
         </div>
       </div>
@@ -150,7 +150,7 @@ const first = entries[0] ?? null;
             <FycRotatorControls label="Inside Awards Season" />
           </div>
 
-          <ul class="fyc-behind-track" data-behind-track data-count={Math.min(entries.length, 4)} tabindex="0" aria-label="Inside Awards Season pieces">
+          <ul class="fyc-behind-track" data-behind-track data-count={Math.min(entries.length, 4)} tabindex="0" aria-label="Inside Awards Season coverage">
             {entries.map((e) => (
               <li class="fyc-behind-slide" data-fyc-behind-item data-fyc-company={e.companyKey} aria-roledescription="slide">
                 <button
@@ -171,7 +171,7 @@ const first = entries[0] ?? null;
                         decoding="async"
                       />
                     )}
-                    {e.isVideo && <span class="fyc-behind-card__play" aria-hidden="true">{'\u25B6\uFE0E'}</span>}
+                    {e.isVideo && <span class="fyc-behind-card__play" aria-hidden="true"><svg viewBox="0 0 24 24" width="9" height="9" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>}
                   </span>
                   <FycMeta meta={e.meta} class="fyc-behind-card__meta" tag="span" />
                   <span class="fyc-behind-card__title fyc-clamp">{e.title}</span>
@@ -510,19 +510,17 @@ const first = entries[0] ?? null;
     position: absolute;
     left: 0.5rem;
     bottom: 0.5rem;
-    padding: 0.2rem 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.45rem;
     background: rgba(153, 0, 0, 0.88);
     font-size: 0.65rem;
     color: #ffffff;
   }
-  .fyc-behind-card__meta.fyc-meta {
-    font-size: 0.62rem;
-    letter-spacing: 0.14em;
-    color: var(--color-text-muted, #94908a);
-  }
-  .fyc-behind-card.is-active .fyc-behind-card__meta.fyc-meta {
-    color: var(--color-accent-text, #ef4444);
-  }
+  /* The card's meta line is FycMeta's markup, styled by the page's global
+     .fyc-meta rules. A scoped rule here never matched it (Astro scopes to
+     markup this file renders), so the two that were here were removed rather
+     than turned on: the cards look exactly as they did. */
   .fyc-behind-card__title {
     --lines: 2;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);

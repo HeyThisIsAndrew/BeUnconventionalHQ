@@ -1,69 +1,65 @@
 ---
 /**
  * The Film Collection (#0A0A0A): a flagship stage over a ruled grid of every
- * title in the season (rebuilt 2026-12-11).
+ * title in the season.
  *
- *  - COMPLETE: one dossier per title from buildFilmCollection() (the season's
- *    `titles` dataset plus every title its coverage names), with no date,
- *    recency or count cutoff. The folio counts them ("4 Films").
+ *  - ONE RENDER PATH. Every film's flagship body (its studio and date line,
+ *    title, description and coverage rows) is rendered HERE, on the server,
+ *    as a panel; the carousel, a pick from the grid and the studio filter
+ *    only show one panel and hide the rest. The script changes the artwork
+ *    and which panel shows, nothing else. It used to rebuild the coverage
+ *    rows with document.createElement on every advance, and Astro scopes a
+ *    component's CSS to the markup the server renders, so on every film
+ *    after the first the rows were bare, centred buttons with the type, date
+ *    and title run together (the owner's iPhone reports, 2026-12-12; the
+ *    first film, server-rendered, always looked right, which is why it
+ *    survived three passes). scripts/fyc.test.mjs fails if a script here
+ *    builds markup again.
+ *  - ONE HIERARCHY on every film: artwork, the studio logo (else its name)
+ *    and the date of the newest coverage, the title, the owner's own
+ *    film-level description, then the coverage rows (FycCoverageRow). No
+ *    counts anywhere ("4 Films", "3 pieces: 1 article, 2 videos") and no
+ *    "Latest Coverage" prefix: the owner's call, 2026-12-12.
+ *  - DESCRIPTIONS are film-level copy the owner wrote (fycFilmSummary), never
+ *    a coverage piece's excerpt; a film without one shows none and is listed
+ *    in scripts/fyc-editorial-review.md. ARTWORK is the film's own `image`,
+ *    else its newest article's cover (fycFilmArtwork), never a body image
+ *    picked by position or a video thumbnail.
  *  - STABLE ORDER: A to Z. Rotation only changes which title is on the
- *    flagship; the grid never reorders or hides a cell for it. The featured
- *    title's cell stays where it is, marked NOW SHOWING.
- *  - ONE HIERARCHY on every card: title, studio (its logo at an optically
- *    normalised size, src/lib/fyc-logo.ts, else its name), latest coverage
- *    date, coverage summary. Each coverage link keeps its format and type,
- *    its title (two lines before it truncates) and its date or runtime
- *    together in one block, labelled.
- *  - NO NESTED SCROLLING. The old entry lists were `overflow-y: auto` +
- *    `overscroll-behavior: contain`, which swallowed every swipe that
- *    started on them (the reported scroll trap). A card now lists at most
- *    ROWS pieces and links to the rest in the Season Archive. The flagship
- *    reserves the rows of the title with the most pieces, so an auto-advance
- *    never changes the page height.
+ *    flagship; the grid never reorders or hides a cell for it.
+ *  - NO NESTED SCROLLING. A card lists at most ROWS pieces and links to the
+ *    rest in the Season Archive.
  *  - The flagship is a STAGE (src/lib/fyc-stage.ts): a video plays in place
  *    (a still facade until pressed; the frame exists only after Play). It
  *    rotates on the shared clock (src/lib/fyc-rotator.ts) with exactly one
  *    progress bar along its foot, which replaces its bottom border.
  * HARD RULE 3: nothing from the section down to the flagship stage clips.
  */
-import type { FycFilmDossier, FycItem } from '../../lib/fyc.ts';
-/** U+25B6 plus the text variation selector: iOS draws a bare ▶ as a colour emoji. */
-const PLAY_GLYPH = '\u25B6\uFE0E';
-import { fycStudioMark, fycFilmSummary, fycCoverageSummary, fycKindLabel, formatYmd, formatShortYmd, fycDisplayLabel } from '../../lib/fyc.ts';
+import type { FycFilmDossier } from '../../lib/fyc.ts';
+import { fycFilmMeta, fycCoverageMeta, fycFilmSummary } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import FycRotatorControls from './FycRotatorControls.astro';
+import FycMeta from './FycMeta.astro';
+import FycCoverageRow from './FycCoverageRow.astro';
 
 interface Props {
   dossiers: FycFilmDossier[];
   leadIndex?: number;
-  /** filmKey -> the owner's own synopsis (a visible awards entry's `summary`). */
+  /** filmKey -> the owner's own synopsis (an awards entry's `summary`). */
   synopses?: Record<string, string>;
   titleNoun?: 'film' | 'show';
 }
-
-/** One phrase on one line: its spaces become non-breaking. */
-const keepTogether = (text: string) => text.replace(/ /g, '\u00a0');
-/** "2 Pieces: 1 Article, 1 Video" wraps only after its ":" and ",". */
-const keepPhrases = (text: string) => text.split(/(?<=[:,]) /).map(keepTogether).join(' ');
 
 const { dossiers, leadIndex = 0, synopses = {}, titleNoun = 'film' } = Astro.props;
 const FLAGSHIP_SIZES = '(max-width: 959px) 100vw, 620px';
 const CELL_SIZES = '(max-width: 959px) 120px, 160px';
 /** The most pieces a card lists; the rest are one tap away in the Archive. */
 const ROWS = 3;
-const nounPlural = titleNoun === 'show' ? 'Shows' : 'Films';
-const countLabel = (n: number) => `${n} ${n === 1 ? nounPlural.slice(0, -1) : nounPlural}`;
-
-const entryDetail = (item: FycItem): string => {
-  if (item.kind === 'video' && item.durationLabel) return `Runtime ${item.durationLabel}`;
-  return item.ymd ? `Published ${formatShortYmd(item.ymd)}` : '';
-};
+const sectionTitle = titleNoun === 'show' ? 'The Series Collection' : 'The Film Collection';
 
 const films = dossiers.map((d, idx) => {
   const art = d.image ? getCardImageSources(d.image) : null;
-  const mark = fycStudioMark({ brandLogo: d.brandLogo, brandName: d.brandName, company: d.company, outletLabel: d.outletLabel });
-  const studio = fycDisplayLabel(d.brandName || d.company?.label || d.outletLabel || 'Other Studios');
   const entries = d.items.map((item) => {
     const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
     return {
@@ -71,8 +67,7 @@ const films = dossiers.map((d, idx) => {
       isVideo,
       youtubeId: isVideo ? (item.youtubeId as string) : '',
       title: item.title,
-      kind: fycKindLabel(item),
-      detail: entryDetail(item),
+      meta: fycCoverageMeta(item),
       href: item.href,
       external: Boolean(item.external),
     };
@@ -82,41 +77,39 @@ const films = dossiers.map((d, idx) => {
     filmKey: d.filmKey,
     filmTitle: d.filmTitle,
     companyKey: d.companyKey,
-    mark,
-    studio,
-    /* Non-breaking spaces inside each phrase, so a narrow cell wraps
-       between "Latest Coverage" and its date, or between "2 Pieces:",
-       "1 Article," and "1 Video", never inside one (the phone review,
-       2026-12-12). The swap script sets these same strings. */
-    latest: d.newestYmd ? `Latest Coverage ${keepTogether(formatYmd(d.newestYmd))}` : '',
-    coverage: keepPhrases(fycCoverageSummary(d) || 'No HQ Coverage Yet'),
+    meta: fycFilmMeta(d),
     summary: fycFilmSummary(d, synopses[d.filmKey] ?? '').text,
     imgSrc: art?.src || '',
     imgSrcset: art?.srcset || '',
     entries,
-    more: Math.max(0, entries.length - ROWS),
+    hasMore: entries.length > ROWS,
   };
 });
 const lead = Math.min(Math.max(0, leadIndex), Math.max(0, films.length - 1));
 const flagship = films[lead] ?? null;
-const anySummary = films.some((f) => f.summary);
-/* The flagship reserves the rows of the title with the most pieces (capped). */
-const reservedRows = Math.min(ROWS, Math.max(1, ...films.map((f) => f.entries.length)));
-const anyMore = films.some((f) => f.more > 0);
+/* The script needs only what it swaps (the artwork) and what it plays. */
+const clientData = {
+  lead,
+  films: films.map((f) => ({
+    filmKey: f.filmKey,
+    filmTitle: f.filmTitle,
+    imgSrc: f.imgSrc,
+    imgSrcset: f.imgSrcset,
+    entries: f.entries.map((e) => ({ id: e.id, isVideo: e.isVideo, youtubeId: e.youtubeId, title: e.title })),
+  })),
+};
 ---
 {flagship && (
   <section
     class="fyc-ed-section fyc-ed-section--black fyc-collection-section"
     id="film-collection"
     data-fyc-section="collection"
-    data-title-noun={nounPlural}
     aria-labelledby="fyc-folio-collection"
   >
-    <div class="container-page fyc-ed-wrap fyc-collection-wrap" style={`--fyc-rows: ${reservedRows}`}>
+    <div class="container-page fyc-ed-wrap fyc-collection-wrap">
       <div class="fyc-ed-folio">
-        <h2 class="fyc-ed-folio__title" id="fyc-folio-collection">The Film Collection</h2>
-        <p class="fyc-collection-count" data-collection-count aria-live="polite">{countLabel(films.length)}</p>
-        {films.length > 1 && <FycRotatorControls label="Film Collection" />}
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-collection">{sectionTitle}</h2>
+        {films.length > 1 && <FycRotatorControls label={sectionTitle.replace(/^The /, '')} />}
       </div>
 
       <article class="fyc-dossier-flagship" data-collection-flagship aria-live="polite">
@@ -148,54 +141,34 @@ const anyMore = films.some((f) => f.more > 0);
             ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
           </div>
         </div>
-        <div class="fyc-dossier-flagship__body fyc-swap" data-collection-body>
-          <h3 class="fyc-dossier-film-title fyc-clamp" data-collection-title>{flagship.filmTitle}</h3>
-          <div class="fyc-film-facts">
-            <span class="fyc-film-studio" data-collection-studio>
-              {flagship.mark ? (
-                <img
-                  src={flagship.mark.src}
-                  alt={flagship.studio}
-                  class:list={['fyc-meta__mark', { 'fyc-logo--mono': flagship.mark.mono }]}
-                  style={`--mark-scale: ${flagship.mark.scale}`}
-                  loading="lazy"
-                  decoding="async"
-                />
-              ) : (
-                <span class="fyc-film-studio__name">{flagship.studio}</span>
-              )}
-            </span>
-            <span class="fyc-film-fact" data-collection-latest>{flagship.latest}</span>
-            <span class="fyc-film-fact" data-collection-coverage>{flagship.coverage}</span>
-          </div>
-          {anySummary && (
-            <p class="fyc-dossier-summary" data-collection-summary hidden={!flagship.summary || undefined}>{flagship.summary}</p>
-          )}
-          <ul class="fyc-dossier-entries fyc-dossier-entries--flagship" data-collection-entries>
-            {flagship.entries.slice(0, ROWS).map((e, i) => (
-              <li class="fyc-dossier-entry-item">
-                {e.isVideo ? (
-                  <button type="button" class="fyc-dossier-entry" data-collection-play={i}>
-                    <span class="fyc-dossier-entry__kind"><span class="fyc-dossier-entry__icon" aria-hidden="true">{PLAY_GLYPH}</span>{e.kind}{e.detail && <span class="fyc-dossier-entry__detail"><span class="fyc-dossier-entry__dot"> · </span>{e.detail}</span>}</span>
-                    <span class="fyc-dossier-entry__title">{e.title}</span>
-                  </button>
-                ) : (
-                  <a href={e.href} class="fyc-dossier-entry" {...(e.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                    <span class="fyc-dossier-entry__kind"><span class="fyc-dossier-entry__icon" aria-hidden="true">→</span>{e.kind}{e.detail && <span class="fyc-dossier-entry__detail"><span class="fyc-dossier-entry__dot"> · </span>{e.detail}</span>}</span>
-                    <span class="fyc-dossier-entry__title">{e.title}</span>
-                  </a>
+        <div class="fyc-dossier-flagship__body" data-collection-body>
+          {films.map((film) => (
+            <div class:list={['fyc-film-panel fyc-swap', { 'is-current': film.index === lead }]} data-collection-panel={film.index} data-film={film.filmKey}>
+              <FycMeta meta={film.meta} class="fyc-film-panel__meta" />
+              <h3 class="fyc-dossier-film-title fyc-clamp">{film.filmTitle}</h3>
+              {film.summary && <p class="fyc-dossier-summary">{film.summary}</p>}
+              <ul class="fyc-cov-list fyc-film-panel__coverage" aria-label={`HQ coverage of ${film.filmTitle}`}>
+                {film.entries.slice(0, ROWS).map((e, i) => (
+                  <FycCoverageRow
+                    title={e.title}
+                    meta={e.meta}
+                    isVideo={e.isVideo}
+                    href={e.href}
+                    external={e.external}
+                    data={e.isVideo ? { 'collection-play': `${film.index}:${i}` } : {}}
+                  />
+                ))}
+                {film.entries.length === 0 && (
+                  <li class="fyc-cov-list__none">No HQ coverage on this title yet.</li>
                 )}
-              </li>
-            ))}
-            {flagship.entries.length === 0 && (
-              <li class="fyc-dossier-entries__none">No HQ coverage on this title yet.</li>
-            )}
-          </ul>
-          {anyMore && (
-            <button type="button" class="fyc-dossier-more" data-collection-more hidden={!flagship.more || undefined}>
-              All {flagship.entries.length} Pieces in the Season Archive
-            </button>
-          )}
+              </ul>
+              {film.hasMore && (
+                <button type="button" class="fyc-dossier-more" data-dossier-more={film.filmKey}>
+                  More in the Season Archive
+                </button>
+              )}
+            </div>
+          ))}
         </div>
         <span class="fyc-dossier-progress-slot" data-collection-progress aria-hidden="true"></span>
       </article>
@@ -231,47 +204,27 @@ const anyMore = films.some((f) => f.more > 0);
                 </span>
                 <span class="fyc-dossier-cell__meta">
                   <span class="fyc-dossier-cell__now" aria-hidden="true">Now Showing</span>
+                  <FycMeta meta={film.meta} class="fyc-dossier-cell__line" tag="span" />
                   <span class="fyc-dossier-cell__title">{film.filmTitle}</span>
-                  <span class="fyc-film-studio">
-                    {film.mark ? (
-                      <img
-                        src={film.mark.src}
-                        alt={film.studio}
-                        class:list={['fyc-meta__mark', { 'fyc-logo--mono': film.mark.mono }]}
-                        style={`--mark-scale: ${film.mark.scale}`}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <span class="fyc-film-studio__name">{film.studio}</span>
-                    )}
-                  </span>
-                  {film.latest && <span class="fyc-film-fact">{film.latest}</span>}
-                  <span class="fyc-film-fact">{film.coverage}</span>
                 </span>
               </button>
 
               {film.entries.length > 0 && (
-                <ul class="fyc-dossier-entries">
+                <ul class="fyc-cov-list fyc-dossier-cell__coverage" aria-label={`HQ coverage of ${film.filmTitle}`}>
                   {film.entries.slice(0, ROWS).map((e, i) => (
-                    <li class="fyc-dossier-entry-item">
-                      {e.isVideo ? (
-                        <button type="button" class="fyc-dossier-entry" data-dossier-play={`${film.index}:${i}`}>
-                          <span class="fyc-dossier-entry__kind"><span class="fyc-dossier-entry__icon" aria-hidden="true">{PLAY_GLYPH}</span>{e.kind}{e.detail && <span class="fyc-dossier-entry__detail"><span class="fyc-dossier-entry__dot"> · </span>{e.detail}</span>}</span>
-                          <span class="fyc-dossier-entry__title">{e.title}</span>
-                        </button>
-                      ) : (
-                        <a href={e.href} class="fyc-dossier-entry" {...(e.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
-                          <span class="fyc-dossier-entry__kind"><span class="fyc-dossier-entry__icon" aria-hidden="true">→</span>{e.kind}{e.detail && <span class="fyc-dossier-entry__detail"><span class="fyc-dossier-entry__dot"> · </span>{e.detail}</span>}</span>
-                          <span class="fyc-dossier-entry__title">{e.title}</span>
-                        </a>
-                      )}
-                    </li>
+                    <FycCoverageRow
+                      title={e.title}
+                      meta={e.meta}
+                      isVideo={e.isVideo}
+                      href={e.href}
+                      external={e.external}
+                      data={e.isVideo ? { 'dossier-play': `${film.index}:${i}` } : {}}
+                    />
                   ))}
-                  {film.more > 0 && (
-                    <li class="fyc-dossier-entry-item">
+                  {film.hasMore && (
+                    <li class="fyc-cov-row">
                       <button type="button" class="fyc-dossier-more" data-dossier-more={film.filmKey}>
-                        All {film.entries.length} Pieces in the Season Archive
+                        More in the Season Archive
                       </button>
                     </li>
                   )}
@@ -283,7 +236,7 @@ const anyMore = films.some((f) => f.more > 0);
       )}
     </div>
 
-    <script type="application/json" data-collection-data set:html={JSON.stringify({ films, lead, rows: ROWS })} />
+    <script type="application/json" data-collection-data set:html={JSON.stringify(clientData)} />
   </section>
 )}
 
@@ -296,81 +249,19 @@ const anyMore = films.some((f) => f.more > 0);
     isVideo: boolean;
     youtubeId: string;
     title: string;
-    kind: string;
-    detail: string;
-    href: string;
-    external: boolean;
   }
   interface Film {
-    index: number;
     filmKey: string;
     filmTitle: string;
-    companyKey: string;
-    mark: { src: string; alt: string; mono: boolean; scale: number } | null;
-    studio: string;
-    latest: string;
-    coverage: string;
-    summary: string;
     imgSrc: string;
     imgSrcset: string;
     entries: FilmEntry[];
-    more: number;
   }
 
-  function entryNode(e: FilmEntry, i: number): HTMLLIElement {
-    const li = document.createElement('li');
-    li.className = 'fyc-dossier-entry-item';
-    const node = document.createElement(e.isVideo ? 'button' : 'a') as HTMLButtonElement | HTMLAnchorElement;
-    node.className = 'fyc-dossier-entry';
-    if (node instanceof HTMLButtonElement) {
-      node.type = 'button';
-      node.dataset.collectionPlay = String(i);
-    } else {
-      node.href = e.href;
-      if (e.external) {
-        node.target = '_blank';
-        node.rel = 'noopener noreferrer';
-      }
-    }
-    const kind = document.createElement('span');
-    kind.className = 'fyc-dossier-entry__kind';
-    const icon = document.createElement('span');
-    icon.className = 'fyc-dossier-entry__icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = e.isVideo ? '\u25B6\uFE0E' : '\u2192';
-    kind.append(icon, e.kind);
-    if (e.detail) {
-      const detail = document.createElement('span');
-      detail.className = 'fyc-dossier-entry__detail';
-      const dot = document.createElement('span');
-      dot.className = 'fyc-dossier-entry__dot';
-      dot.textContent = ' \u00B7 ';
-      detail.append(dot, e.detail);
-      kind.append(detail);
-    }
-    const t = document.createElement('span');
-    t.className = 'fyc-dossier-entry__title';
-    t.textContent = e.title;
-    node.append(kind, t);
-    li.append(node);
-    return li;
-  }
-
-  function studioNode(f: Film): HTMLElement {
-    if (f.mark) {
-      const img = document.createElement('img');
-      img.className = f.mark.mono ? 'fyc-meta__mark fyc-logo--mono' : 'fyc-meta__mark';
-      img.src = f.mark.src;
-      img.alt = f.studio;
-      img.decoding = 'async';
-      img.style.setProperty('--mark-scale', String(f.mark.scale));
-      return img;
-    }
-    const span = document.createElement('span');
-    span.className = 'fyc-film-studio__name';
-    span.textContent = f.studio;
-    return span;
-  }
+  /* Browsers with native scroll anchoring keep the reader's place when the
+     flagship above them changes height. iPhone Safari has none, so there the
+     script does it (see feature()). */
+  const nativeAnchoring = () => typeof CSS !== 'undefined' && Boolean(CSS.supports?.('overflow-anchor', 'auto'));
 
   function initFycFilmCollection() {
     const section = document.querySelector<HTMLElement>('[data-fyc-section="collection"]');
@@ -379,12 +270,10 @@ const anyMore = films.some((f) => f.more > 0);
 
     let films: Film[] = [];
     let lead = 0;
-    let rows = 3;
     try {
       const data = JSON.parse(section.querySelector('script[data-collection-data]')?.textContent || '{}');
       films = data.films ?? [];
       lead = data.lead ?? 0;
-      rows = data.rows ?? 3;
     } catch {
       return;
     }
@@ -392,7 +281,6 @@ const anyMore = films.some((f) => f.more > 0);
     const stageEl = q<HTMLElement>('[data-collection-stage]');
     if (!stageEl) return;
     const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const noun = section.dataset.titleNoun || 'Films';
 
     let featured = lead;
     let rotator: FycRotator | null = null;
@@ -401,17 +289,9 @@ const anyMore = films.some((f) => f.more > 0);
       onChange: (p) => rotator?.setPlaying(p),
     });
     const flagshipEl = q<HTMLElement>('[data-collection-flagship]');
-    const bodyEl = q<HTMLElement>('[data-collection-body]');
     const img = q<HTMLImageElement>('[data-collection-img]');
     const watch = q<HTMLAnchorElement>('[data-collection-watch]');
-    const titleEl = q<HTMLElement>('[data-collection-title]');
-    const studioEl = q<HTMLElement>('[data-collection-studio]');
-    const latestEl = q<HTMLElement>('[data-collection-latest]');
-    const coverageEl = q<HTMLElement>('[data-collection-coverage]');
-    const summaryEl = q<HTMLElement>('[data-collection-summary]');
-    const entriesEl = q<HTMLElement>('[data-collection-entries]');
-    const moreEl = q<HTMLButtonElement>('[data-collection-more]');
-    const countEl = q<HTMLElement>('[data-collection-count]');
+    const panels = [...section.querySelectorAll<HTMLElement>('[data-collection-panel]')];
     const progressSlot = q<HTMLElement>('[data-collection-progress]');
     const cells = [...section.querySelectorAll<HTMLElement>('[data-dossier-index]')];
     const heads = cells
@@ -421,35 +301,23 @@ const anyMore = films.some((f) => f.more > 0);
 
     const feature = (index: number) => {
       const f = films[index];
-      if (!f) return;
+      const panel = panels.find((p) => Number(p.dataset.collectionPanel) === index);
+      if (!f || !panel) return;
       featured = index;
       stage.stop();
-      swapFade([img, bodyEl], () => {
+      const before = flagshipEl?.getBoundingClientRect();
+      swapFade([img, panel], () => {
         swapImage(img, f.imgSrc, f.imgSrcset, f.filmTitle);
         setFycWatchLink(watch, '');
-        if (titleEl) titleEl.textContent = f.filmTitle;
-        studioEl?.replaceChildren(studioNode(f));
-        if (latestEl) latestEl.textContent = f.latest;
-        if (coverageEl) coverageEl.textContent = f.coverage;
-        if (summaryEl) {
-          summaryEl.textContent = f.summary;
-          summaryEl.hidden = !f.summary;
-        }
-        if (entriesEl) {
-          const nodes: HTMLLIElement[] = f.entries.slice(0, rows).map(entryNode);
-          if (!nodes.length) {
-            const none = document.createElement('li');
-            none.className = 'fyc-dossier-entries__none';
-            none.textContent = 'No HQ coverage on this title yet.';
-            nodes.push(none);
-          }
-          entriesEl.replaceChildren(...nodes);
-        }
-        if (moreEl) {
-          moreEl.hidden = !f.more;
-          moreEl.textContent = `All ${f.entries.length} Pieces in the Season Archive`;
-        }
+        for (const p of panels) p.classList.toggle('is-current', p === panel);
       });
+      /* On a phone the card is as tall as the film it shows. When it changes
+         height while its top is above the screen, what the reader is looking
+         at would jump; keep it still where the browser does not. */
+      if (before && before.top < 0 && flagshipEl && !nativeAnchoring()) {
+        const delta = flagshipEl.getBoundingClientRect().height - before.height;
+        if (delta) window.scrollBy(0, delta);
+      }
       for (const c of cells) {
         const on = Number(c.dataset.dossierIndex) === index;
         c.classList.toggle('is-featured', on);
@@ -460,8 +328,8 @@ const anyMore = films.some((f) => f.more > 0);
       rotator?.place();
     };
 
-    const playEntry = (i: number) => {
-      const e = films[featured]?.entries[i];
+    const playEntry = (d: number, i: number) => {
+      const e = films[d]?.entries[i];
       if (!e?.isVideo) return;
       setFycWatchLink(watch, e.youtubeId);
       stage.play(e.youtubeId, e.title);
@@ -470,7 +338,7 @@ const anyMore = films.some((f) => f.more > 0);
     const bringFlagship = () =>
       flagshipEl?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
 
-    /* "All N pieces": the Season Archive filtered to the title. */
+    /* "More in the Season Archive": the archive filtered to the title. */
     const openInArchive = (filmKey: string) => {
       const archive = document.querySelector<HTMLElement>('[data-fyc-section="archive"]');
       archive?.dispatchEvent(new CustomEvent('fyc:archive-film', { detail: { film: filmKey } }));
@@ -478,7 +346,7 @@ const anyMore = films.some((f) => f.more > 0);
 
     section.addEventListener('click', (ev) => {
       const target = ev.target as HTMLElement;
-      const more = target.closest<HTMLElement>('[data-dossier-more], [data-collection-more]');
+      const more = target.closest<HTMLElement>('[data-dossier-more]');
       const sel = target.closest<HTMLElement>('[data-dossier-select]');
       const cellPlay = target.closest<HTMLElement>('[data-dossier-play]');
       const flagPlay = target.closest<HTMLElement>('[data-collection-play]');
@@ -489,15 +357,13 @@ const anyMore = films.some((f) => f.more > 0);
         rotator?.manual(idx);
         feature(idx);
         bringFlagship();
-      } else if (cellPlay) {
-        const [d, i] = (cellPlay.dataset.dossierPlay || '').split(':').map(Number);
+      } else if (cellPlay || flagPlay) {
+        const key = cellPlay?.dataset.dossierPlay ?? flagPlay?.dataset.collectionPlay ?? '';
+        const [d, i] = key.split(':').map(Number);
         rotator?.manual(d);
-        feature(d);
-        playEntry(i);
-        bringFlagship();
-      } else if (flagPlay) {
-        rotator?.manual(featured);
-        playEntry(Number(flagPlay.dataset.collectionPlay));
+        if (featured !== d) feature(d);
+        playEntry(d, i);
+        if (cellPlay) bringFlagship();
       }
     });
 
@@ -510,21 +376,15 @@ const anyMore = films.some((f) => f.more > 0);
       const i = films[d].entries.findIndex((e) => e.id === id);
       rotator?.manual(d);
       if (featured !== d) feature(d);
-      playEntry(i);
+      playEntry(d, i);
       if (scroll) flagshipEl?.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
     });
 
     /* The studio filter hides cells (the page sets `hidden`): keep a
-       matching title on the flagship and say how many are showing. The
-       grid's order never changes. */
+       matching title on the flagship. The grid's order never changes. */
     section.addEventListener('fyc:filter-change', (ev) => {
       const key = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
       const shown = cells.filter((c) => !c.hidden).map((c) => Number(c.dataset.dossierIndex));
-      if (countEl) {
-        countEl.textContent = key === null || shown.length === films.length
-          ? `${films.length} ${films.length === 1 ? noun.slice(0, -1) : noun}`
-          : `${shown.length} of ${films.length} ${noun}`;
-      }
       if (shown.length && !shown.includes(featured)) feature(shown[0]);
       else if (key === null && !rotator?.clock.isHeld('stopped')) feature(lead);
       rotator?.external(featured);
@@ -550,18 +410,6 @@ const anyMore = films.some((f) => f.more > 0);
 </script>
 
 <style>
-  .fyc-collection-count {
-    margin: 0 auto 0 1rem;
-    align-self: center;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.78);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
   .fyc-dossier-flagship {
     position: relative;
     display: grid;
@@ -610,10 +458,35 @@ const anyMore = films.some((f) => f.more > 0);
   .fyc-dossier-stage-bar:not(:has(> :not([hidden]))) {
     display: none;
   }
+  /* Every film's body is server-rendered as a panel; one is shown. On a
+     wide screen the panels share ONE grid cell, so the body is always as
+     tall as the tallest film and an advance never moves the page; the
+     panels not shown keep their space but are invisible (and out of the
+     tab order and the accessibility tree). On a phone a hidden panel takes
+     no space: the card is the height of the film it shows. */
   .fyc-dossier-flagship__body {
+    min-width: 0;
+    display: grid;
+  }
+  .fyc-film-panel {
+    grid-area: 1 / 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
+    gap: 0.75rem;
+  }
+  /* A class, not the `hidden` attribute: Tailwind's base layer hides
+     [hidden] with !important, which would take a panel out of the shared
+     cell on desktop. visibility: hidden also keeps it out of the tab order
+     and the accessibility tree. */
+  .fyc-film-panel:not(.is-current) {
+    display: none;
+  }
+  @media (min-width: 960px) {
+    .fyc-film-panel:not(.is-current) {
+      display: flex;
+      visibility: hidden;
+    }
   }
   /* The progress bar runs along the flagship's foot (fyc-rotator.ts moves
      the section's one bar into this slot). */
@@ -624,9 +497,6 @@ const anyMore = films.some((f) => f.more > 0);
     bottom: 0;
     height: 0;
   }
-  .fyc-dossier-progress-slot .fyc-rot-progress {
-    bottom: 0;
-  }
   /* ONE line: while the bar runs it IS the flagship's bottom edge. The grey
      border under it read as a second, stepped bar. */
   .fyc-dossier-flagship:has(.fyc-dossier-progress-slot > .fyc-rot-progress:not([hidden])) {
@@ -635,8 +505,7 @@ const anyMore = films.some((f) => f.more > 0);
   }
   .fyc-dossier-film-title {
     --lines: 2;
-    margin: 0 0 0.6rem;
-    min-height: calc(2em * 1.08);
+    margin: 0;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 700;
     font-style: normal;
@@ -645,165 +514,26 @@ const anyMore = films.some((f) => f.more > 0);
     letter-spacing: 0.06em;
     color: #ffffff;
   }
-
-  /* One metadata hierarchy for every card: studio, latest coverage, the
-     coverage summary. Larger and brighter than the old 0.64rem grey. */
-  .fyc-film-facts {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    margin-bottom: 0.85rem;
-  }
-  .fyc-film-studio {
-    display: flex;
-    align-items: center;
-    min-height: 28px;
-  }
-  .fyc-film-studio :global(.fyc-meta__mark) {
-    --mark-base: 18px;
-  }
-  .fyc-film-studio :global(.fyc-film-studio__name) {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.78rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #ffffff;
-  }
-  .fyc-film-fact {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.74rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    line-height: 1.4;
-    color: rgba(255, 255, 255, 0.78);
-    font-variant-numeric: tabular-nums;
-  }
-  .fyc-film-fact:empty {
-    display: none;
-  }
   .fyc-dossier-summary {
-    margin: 0 0 0.85rem;
+    margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.92rem;
     line-height: 1.58;
     color: var(--color-text-editorial, #d8d5ce);
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
     overflow: hidden;
-    min-height: calc(3em * 1.58);
   }
-  /* A title with no copy keeps the reserved lines blank, so swapping to it
-     moves nothing below. */
-  .fyc-dossier-summary[hidden] {
-    display: -webkit-box;
-    visibility: hidden;
+  /* The coverage rows follow the description with a little more air than
+     the lines above them: the film's own block, then what the HQ filed. */
+  .fyc-film-panel__coverage {
+    margin-top: 0.35rem;
   }
-
-  /* Coverage links. The script REBUILDS the flagship's rows on every
-     advance, and Astro scopes a component's CSS to the markup the server
-     renders, so these rules reach the rows through :global() under the
-     server-rendered list. Scoped, they styled only the first film: every
-     later one rendered as bare, centred buttons with the kind and the
-     title run together (reported from an iPhone, 2026-12-12).
-
-     Format and type with the labelled date or runtime, then
-     the title (two lines before it truncates). One block, one tap target,
-     no token parked at the far right. */
-  .fyc-collection-wrap {
-    --fyc-entry-h: calc(0.55rem * 2 + 0.7rem * 1.4 + 0.3rem + 2 * 0.92rem * 1.34 + 1px);
-  }
-  .fyc-dossier-entries {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--fyc-rule);
-  }
-  /* The flagship reserves its rows, so an advance never changes its height. */
-  .fyc-dossier-entries--flagship {
-    min-height: calc(var(--fyc-rows, 3) * var(--fyc-entry-h));
-  }
-  .fyc-dossier-entries :global(.fyc-dossier-entry-item) {
-    margin: 0;
-  }
-  .fyc-dossier-entries :global(.fyc-dossier-entry) {
-    appearance: none;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 0.3rem;
-    width: 100%;
-    height: var(--fyc-entry-h);
-    padding: 0.55rem 0;
-    background: none;
-    border: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.11);
-    border-radius: 0;
-    text-align: left;
-    text-decoration: none;
-    color: #ffffff;
-    font: inherit;
-    cursor: pointer;
-  }
-  .fyc-dossier-entries :global(.fyc-dossier-entry__kind) {
-    display: block;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    line-height: 1.4;
-    text-transform: uppercase;
-    color: var(--color-accent-text, #ef4444);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .fyc-dossier-entries :global(.fyc-dossier-entry__icon) {
-    display: inline-block;
-    width: 0.8rem;
-    margin-right: 0.3rem;
-    text-align: center;
-  }
-  .fyc-dossier-entries :global(.fyc-dossier-entry__detail) {
-    color: rgba(255, 255, 255, 0.8);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .fyc-dossier-entries :global(.fyc-dossier-entry__title) {
-    min-width: 0;
-    padding-left: 1.1rem;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
-    font-weight: 400;
-    font-size: 0.92rem;
-    line-height: 1.34;
-    letter-spacing: 0.03em;
-    color: #ffffff;
-    transition: color 0.2s ease;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .fyc-dossier-entries :global(.fyc-dossier-entry:hover .fyc-dossier-entry__title),
-    .fyc-dossier-entries :global(.fyc-dossier-entry:focus-visible .fyc-dossier-entry__title) {
-      color: var(--color-accent-text, #ef4444);
-    }
-  }
-  .fyc-dossier-entries :global(.fyc-dossier-entry:focus-visible),
-  .fyc-dossier-more:focus-visible {
-    outline: 2px solid var(--color-accent, #cc0000);
-    outline-offset: 2px;
-  }
-  .fyc-dossier-entries :global(.fyc-dossier-entries__none) {
-    padding: 0.85rem 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.86rem;
-    color: rgba(255, 255, 255, 0.72);
+  .fyc-film-panel .fyc-dossier-more {
+    align-self: flex-start;
+    margin-top: -0.35rem;
   }
   .fyc-dossier-more {
     appearance: none;
@@ -821,14 +551,10 @@ const anyMore = films.some((f) => f.more > 0);
     text-transform: uppercase;
     cursor: pointer;
   }
-  .fyc-dossier-more[hidden] {
-    display: inline-flex;
-    visibility: hidden;
-  }
 
   /* The grid: every title, A to Z, two columns. Each cell is a SUBGRID of its
-     row (head, then pieces), so in a row the titles, studio marks, dates and
-     first coverage links sit on the same lines. */
+     row (head, then coverage), so in a row the titles, studio lines and first
+     coverage rows sit on the same lines. */
   .fyc-dossier-grid {
     list-style: none;
     margin: 0;
@@ -944,6 +670,10 @@ const anyMore = films.some((f) => f.more > 0);
       padding: 1rem;
       gap: 1rem;
     }
+    .fyc-dossier-summary {
+      -webkit-line-clamp: 5;
+      line-clamp: 5;
+    }
     .fyc-dossier-cell {
       display: flex;
       flex-direction: column;
@@ -957,23 +687,6 @@ const anyMore = films.some((f) => f.more > 0);
     }
     .fyc-dossier-cell__title {
       font-size: 1.1rem;
-    }
-    /* The type and its date or runtime may need two lines on a phone; every
-       row reserves both, so the flagship still never changes height. */
-    .fyc-collection-wrap {
-      --fyc-entry-h: calc(0.55rem * 2 + 2 * 0.7rem * 1.4 + 0.3rem + 2 * 0.92rem * 1.34 + 1px);
-    }
-    /* Two fixed lines on a phone: the type, then its date or runtime under
-       it, aligned past the icon. Left to wrap, the date broke wherever the
-       type ended ("PUBLISHED DEC 3," with "2026" alone below it). */
-    .fyc-dossier-entries :global(.fyc-dossier-entry__detail) {
-      display: block;
-      padding-left: 1.1rem;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .fyc-dossier-entries :global(.fyc-dossier-entry__dot) {
-      display: none;
     }
   }
 </style>

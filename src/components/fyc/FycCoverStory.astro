@@ -124,11 +124,11 @@ const lead = pieces[0];
               {...(lead.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             >
               <span data-cover-cta-label>{lead.ctaLabel}</span>
-              <span aria-hidden="true">→</span>
+              <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg></span>
             </a>
             <button type="button" class="fyc-ed-cta fyc-cover-play-cta" data-cover-play-cta hidden={!lead.isVideo}>
               <span>Play Video</span>
-              <span aria-hidden="true">{'\u25B6\uFE0E'}</span>
+              <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
             </button>
           </div>
         </div>
@@ -152,7 +152,7 @@ const lead = pieces[0];
                   {p.thumbSrc && (
                     <span class="fyc-pick__thumb" aria-hidden="true">
                       <img src={p.thumbSrc} srcset={p.thumbSrcset || undefined} sizes={p.thumbSrcset ? THUMB_SIZES : undefined} alt="" loading="lazy" decoding="async" />
-                      {p.isVideo && <span class="fyc-pick__play">{'\u25B6\uFE0E'}</span>}
+                      {p.isVideo && <span class="fyc-pick__play" aria-hidden="true"><svg viewBox="0 0 24 24" width="9" height="9" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>}
                     </span>
                   )}
                   <span class="fyc-pick__body">

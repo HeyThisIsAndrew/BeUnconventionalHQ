@@ -1,0 +1,57 @@
+---
+/**
+ * One piece of HQ coverage in a list: the site's play or arrow icon, then the
+ * metadata line (TYPE | RUNTIME for a video, TYPE | DATE for an article, via
+ * FycMeta), then the published headline on its own line. Every coverage row
+ * in the Film Collection renders through this one component, the flagship's
+ * and each grid cell's alike, and ONLY on the server: the collection shows
+ * a different film by toggling server-rendered panels, never by building
+ * rows in a script. Script-built rows were the cause of the owner's iPhone
+ * reports (2026-12-12): Astro scopes component CSS to server markup, so rows
+ * the carousel rebuilt rendered as bare, centred buttons with the type, date
+ * and title run together. Styles are global (`.fyc-page .fyc-cov*` in the
+ * page) for the same reason.
+ *
+ * A video is a <button> (it plays in the section's inline stage, never a
+ * modal); an article is a link to its page. Nothing interactive is nested.
+ */
+import FycMeta from './FycMeta.astro';
+import type { FycMeta as FycMetaData } from '../../lib/fyc.ts';
+
+interface Props {
+  title: string;
+  meta: FycMetaData;
+  isVideo: boolean;
+  href?: string;
+  external?: boolean;
+  /** data-* attributes the section's click handler reads (a video's play key). */
+  data?: Record<string, string>;
+}
+
+const { title, meta, isVideo, href = '', external = false, data = {} } = Astro.props;
+const dataAttrs = Object.fromEntries(Object.entries(data).map(([k, v]) => [`data-${k}`, v]));
+---
+<li class="fyc-cov-row">
+  {isVideo ? (
+    <button type="button" class="fyc-cov" {...dataAttrs}>
+      <span class="fyc-cov__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg>
+      </span>
+      <span class="fyc-cov__content">
+        <span class="sr-only">Play video: </span>
+        <FycMeta meta={meta} class="fyc-cov__meta" tag="span" />
+        <span class="fyc-cov__title">{title}</span>
+      </span>
+    </button>
+  ) : (
+    <a class="fyc-cov" href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...dataAttrs}>
+      <span class="fyc-cov__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+      </span>
+      <span class="fyc-cov__content">
+        <FycMeta meta={meta} class="fyc-cov__meta" tag="span" />
+        <span class="fyc-cov__title">{title}</span>
+      </span>
+    </a>
+  )}
+</li>

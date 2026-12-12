@@ -18,8 +18,8 @@ import {
   companyFor, collectSeasonCoverage, countByCompany,
   groupByCompany, companiesWithCoverage, fycRedirectTarget, isMockEnabled,
   fycMeta, fycStudioMark, fycPreviewText, FYC_PREVIEW_CAPS,
-  fycFilmSummary, clipWords, fycDisplayLabel, fycStudioKey, fycKindLabel, fycFormat,
-  fycCoverageType, fycCoverageTypeKey, fycCoverageSummary,
+  fycFilmSummary, clipWords, fycDisplayLabel, fycStudioKey, fycTypeLabel, fycFormat,
+  fycCoverageType, fycCoverageTypeKey, fycFilmMeta, fycCoverageMeta, fycFilmArtwork,
 } from '../src/lib/fyc.ts';
 import * as fycLib from '../src/lib/fyc.ts';
 import { FYC_LOGO_ASPECT, FYC_LOGO_SCALE, fycLogoScale } from '../src/lib/fyc-logo.ts';
@@ -241,8 +241,8 @@ test('live coverage: the season tag, its aliases and the owner\'s picks resolve 
   assert.equal(coyote.length, 2);
   assert.ok(coyote.every((i) => fycStudioKey(i) === 'ketchup-entertainment' && i.brandName === 'Ketchup Entertainment'));
   /* Q&A and Review are the editors' labels on the two Hexed videos. */
-  const hexedVideos = items.filter((i) => i.filmKey === 'hexed' && i.kind === 'video').map((i) => fycKindLabel(i)).sort();
-  assert.deepEqual(hexedVideos, ['Video · Q&A', 'Video · Review']);
+  const hexedVideos = items.filter((i) => i.filmKey === 'hexed' && i.kind === 'video').map((i) => fycTypeLabel(i)).sort();
+  assert.deepEqual(hexedVideos, ['Q&A', 'VIDEO REVIEW']);
 });
 
 test('the edition on live data: Hexed covers, every title is in the Film Collection A to Z, the archive holds everything', () => {
@@ -265,7 +265,16 @@ test('the edition on live data: Hexed covers, every title is in the Film Collect
   assert.equal(hexed?.items.length, 3);
   assert.equal(hexed?.articleCount, 1);
   assert.equal(hexed?.videoCount, 2);
-  assert.equal(fycCoverageSummary(hexed), '3 pieces: 1 article, 2 videos');
+  /* The owner's review (2026-12-12): Hexed's picture is its own promo art
+     (the article cover), never the red-carpet portrait a hardcoded body-image
+     index used to pick, and no film carries a line until the owner writes one. */
+  assert.match(hexed?.image ?? '', /81a2cce6/, 'Hexed shows its article cover');
+  assert.equal(hexed?.imageSource, 'article');
+  for (const d of edition.filmCollection) {
+    assert.equal(fycFilmSummary(d).text, '', `${d.filmTitle}: no film-level copy yet, so no line (flagged in fyc-editorial-review.md)`);
+    const m = fycFilmMeta(d);
+    assert.ok(m.parts.every((p) => !/piece|coverage|latest/i.test(p)), `${d.filmTitle}: no counts or prefixes in its line`);
+  }
   assert.equal(edition.filmCollection.reduce((n, d) => n + d.items.length, 0), items.length, 'no piece lost or doubled');
   assert.equal(edition.seasonArchive.length, 8);
 });
@@ -295,10 +304,14 @@ test('taxonomy: format and coverage type are separate, the Video filter catches 
   assert.equal(fycCoverageType(v('VIDEO REVIEW')), 'Review');
   assert.equal(fycCoverageType(v('Q&A')), 'Q&A');
   assert.equal(fycCoverageTypeKey(v('Q&A')), 'q-a');
-  assert.equal(fycKindLabel(v('VIDEO REVIEW')), 'Video · Review');
-  assert.equal(fycKindLabel(a('NEWS')), 'Article · News');
-  assert.equal(fycKindLabel(v('VIDEO')), 'Video');
-  assert.equal(fycCoverageSummary({ items: [1], articleCount: 1, videoCount: 0 }), '1 piece: 1 article');
+  /* Display: the stored label, as ContentCard prints it; never "Video · Review". */
+  assert.equal(fycTypeLabel(v('VIDEO REVIEW')), 'VIDEO REVIEW');
+  assert.equal(fycTypeLabel(a('News')), 'NEWS');
+  assert.equal(fycTypeLabel(v('Q&A')), 'Q&A');
+  assert.equal(fycTypeLabel(v('REVIEW')), 'VIDEO REVIEW', 'a video review is told apart from a written one');
+  assert.equal(fycTypeLabel(a('REVIEW')), 'REVIEW');
+  assert.equal(fycTypeLabel(v('')), 'VIDEO');
+  assert.equal(fycTypeLabel(a('')), 'ARTICLE');
 });
 
 test('studio logos: the aspect table matches the files, and the optical scale stays in its clamp', () => {
@@ -360,14 +373,14 @@ test('FYC-024: the metadata line is STUDIO | TYPE | DATE (article) or DURATION (
   };
   const withLogo = fycMeta(base);
   assert.equal(withLogo.mark?.src, disney.logo);
-  assert.deepEqual(withLogo.parts, ['VIDEO · REVIEW', '07:50'], 'the logo is the studio slot: the name is not repeated');
+  assert.deepEqual(withLogo.parts, ['VIDEO REVIEW', '07:50'], 'the logo is the studio slot: the name is not repeated');
   const noLogo = fycMeta({ ...base, company: null, outletLabel: 'Sony Pictures' });
   assert.equal(noLogo.mark, null);
-  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'VIDEO · REVIEW', '07:50']);
+  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'VIDEO REVIEW', '07:50']);
   const article = fycMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01', company: null, outletLabel: 'Disney', durationLabel: undefined });
-  assert.deepEqual(article.parts, ['DISNEY', 'ARTICLE · REVIEW', 'DEC 1, 2026']);
+  assert.deepEqual(article.parts, ['DISNEY', 'REVIEW', 'DEC 1, 2026']);
   const noDuration = fycMeta({ ...base, durationLabel: undefined });
-  assert.deepEqual(noDuration.parts, ['VIDEO · REVIEW', 'DEC 7, 2026'], 'a video with no duration falls back to its date');
+  assert.deepEqual(noDuration.parts, ['VIDEO REVIEW', 'DEC 7, 2026'], 'a video with no duration falls back to its date');
   assert.ok(!fycMeta(base).parts.some((p) => /^BY /.test(p)), 'no byline in a preview');
   const ketchup = fycStudioMark({ company: null, brandLogo: '/logos/fyc/ketchup-entertainment.png', brandName: 'Ketchup Entertainment', outletLabel: '' });
   assert.equal(ketchup?.mono, true, 'the PNG mark is drawn white with a filter');
@@ -601,15 +614,14 @@ test('FYC artwork: one studio wall across the hub hero, homepage slide and /feat
   }
 });
 
-test('FYC-062: a film\'s line is the owner\'s synopsis, else an article standfirst, else a video\'s; never made from counts', () => {
+test('FYC-062: a film\'s line is film-level copy the owner wrote, never a coverage excerpt', () => {
   const words = (n, end = '') => Array.from({ length: n }, (_, i) => `w${i}`).join(' ') + end;
   const art = { kind: 'article', ymd: '2026-11-01', title: 'A', deck: 'An article standfirst that runs long enough to describe the film.' };
   const vid = { kind: 'video', ymd: '2026-12-01', title: 'V', deck: 'A newer video standfirst that also runs long enough to count here.' };
-  assert.deepEqual(fycFilmSummary({ filmTitle: 'F', items: [art, vid] }, 'The owner wrote this.'), { text: 'The owner wrote this.', source: 'synopsis' });
-  assert.equal(fycFilmSummary({ filmTitle: 'F', items: [vid, art] }).source, 'article', 'an article standfirst beats a newer video');
-  assert.equal(fycFilmSummary({ filmTitle: 'F', items: [vid] }).source, 'video');
-  const thin = { kind: 'article', ymd: '2026-11-01', title: 'Hexed Review', deck: 'Hexed Review' };
-  assert.deepEqual(fycFilmSummary({ filmTitle: 'Hexed', items: [thin] }), { text: '', source: '' }, 'a title is not a description: omit and flag');
+  assert.deepEqual(fycFilmSummary({ synopsis: 'The owner wrote this.', items: [art, vid] }, 'An awards summary.'), { text: 'The owner wrote this.', source: 'title' }, 'the titles synopsis leads');
+  assert.deepEqual(fycFilmSummary({ items: [art, vid] }, 'An awards summary.'), { text: 'An awards summary.', source: 'awards' });
+  assert.deepEqual(fycFilmSummary({ items: [art, vid] }), { text: '', source: '' }, 'an article or video excerpt never stands in for the film');
+  assert.deepEqual(fycFilmSummary({ synopsis: '   ', items: [art] }), { text: '', source: '' });
   // 25 to 45 words: a sentence end inside the window wins, else an ellipsis.
   assert.equal(clipWords(words(40)), words(40));
   const sentence = `${words(29)}. ${words(30)}`;
@@ -621,6 +633,55 @@ test('FYC-062: a film\'s line is the owner\'s synopsis, else an article standfir
   const src = readFileSync(join(ROOT, 'src/components/fyc/FycFilmCollection.astro'), 'utf8');
   assert.ok(!/coverage spanning|written critique|video presentation/i.test(src), 'no generated "HQ coverage spanning..." line');
   assert.ok(!/'pieces?'|\bpieces?'\s*\)/.test(src) && !/d\.items\.length\}\s*\$\{/.test(src), 'FYC-061: no piece counts in the film meta');
+  assert.ok(!/\.deck\b|paragraphs/.test(src), 'the Film Collection never reads a coverage excerpt');
+});
+
+test('Film Collection metadata: [LOGO] | DATE for a film, TYPE | RUNTIME or TYPE | DATE for a row, no counts', () => {
+  const logo = { brandLogo: '/logos/fyc/disney.svg', brandName: 'Disney', company: null, outletLabel: 'HQ' };
+  const m = fycFilmMeta({ ...logo, newestYmd: '2026-12-01' });
+  assert.ok(m.mark, 'the studio logo is the first part');
+  assert.deepEqual(m.parts, ['DEC 1, 2026']);
+  assert.deepEqual(m.sr, ['Latest coverage '], 'the date\'s meaning is for screen readers only');
+  const named = fycFilmMeta({ brandLogo: '', brandName: 'Mubi Films', company: null, outletLabel: '', newestYmd: '2026-11-02' });
+  if (!named.mark) assert.deepEqual(named.parts, ['MUBI FILMS', 'NOV 2, 2026']);
+  const undated = fycFilmMeta({ ...logo, newestYmd: '' });
+  assert.deepEqual(undated.parts, [], 'no date leaves the logo alone, never an empty part');
+
+  const base = { id: 'x', title: 'T', href: '/x', external: false, priority: 0, company: null, outletLabel: 'HQ', filmKey: 'f', filmTitle: 'F', dateLabel: '' };
+  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'VIDEO REVIEW', durationLabel: '05:59', ymd: '2026-12-01' }).parts, ['VIDEO REVIEW', '05:59']);
+  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'Q&A', durationLabel: '24:54', ymd: '2026-12-01' }).parts, ['Q&A', '24:54']);
+  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01' }).parts, ['REVIEW', 'DEC 1, 2026']);
+  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'article', typeLabel: 'NEWS', ymd: '2026-11-02' }).parts, ['NEWS', 'NOV 2, 2026']);
+  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'VIDEO', durationLabel: '', ymd: '2026-11-02' }).parts, ['VIDEO', 'NOV 2, 2026'], 'no runtime falls back to the date');
+  for (const meta of [m, fycCoverageMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01' })]) {
+    assert.ok(meta.parts.every((p) => !/article|published|runtime|piece|latest/i.test(p)), 'no Article/Published/Runtime/Piece words on screen');
+  }
+});
+
+test('Film Collection artwork: the newest article cover, never a body image or a video thumbnail', () => {
+  assert.equal(fycFilmArtwork([
+    { kind: 'video', image: 'https://i.ytimg.com/vi/x/hq.jpg', ymd: '2026-12-09' },
+    { kind: 'article', image: 'https://s3/old.jpg', ymd: '2026-10-01' },
+    { kind: 'article', image: 'https://s3/new.jpg', ymd: '2026-12-01' },
+  ]), 'https://s3/new.jpg');
+  assert.equal(fycFilmArtwork([{ kind: 'video', image: 'https://i.ytimg.com/vi/x/hq.jpg', ymd: '2026-12-09' }]), '', 'a video thumbnail is never film art');
+  const lib = readFileSync(join(ROOT, 'src/lib/fyc.ts'), 'utf8');
+  assert.ok(!/bodyImages\s*\[\s*\d/.test(lib), 'no film picks a body image by position');
+});
+
+test('Film Collection: one render path, every film server-rendered, the script builds no markup', () => {
+  const src = readFileSync(join(ROOT, 'src/components/fyc/FycFilmCollection.astro'), 'utf8');
+  const script = src.slice(src.indexOf('<script'), src.lastIndexOf('</script>'));
+  assert.ok(script.length > 100, 'the script is present');
+  for (const banned of ['createElement', 'innerHTML', 'insertAdjacentHTML', 'outerHTML', 'cloneNode']) {
+    assert.ok(!script.includes(banned), `the Film Collection script must not build markup (${banned}); every film's panel is server-rendered`);
+  }
+  assert.match(src, /data-collection-panel/, 'each film has its own server-rendered panel');
+  assert.match(src, /<FycCoverageRow/, 'rows come from the one shared component');
+  const row = readFileSync(join(ROOT, 'src/components/fyc/FycCoverageRow.astro'), 'utf8');
+  assert.match(row, /<button[^>]*class="fyc-cov"/, 'a video row is a button');
+  assert.match(row, /<a[^>]*class="fyc-cov"/, 'an article row is a link');
+  assert.ok(!/[\u25B6\u2192\u279C\u27A1]/.test(row + src), 'no glyph icons: the site SVGs only');
 });
 
 test('FYC-064: display labels are Title Case and keep acronyms whole', () => {
@@ -756,13 +817,40 @@ test('classes built by a client script are never styled by a bare scoped rule', 
       checked++;
     }
   }
-  assert.ok(checked >= 10, `checked ${checked} script-built classes`);
+  assert.ok(checked >= 1, `checked ${checked} script-built classes`);
 });
 
-test('the play glyph asks for text presentation (iOS draws a bare U+25B6 as an emoji)', () => {
+test('every scoped class is one this component renders (a child component\'s markup is never styled by a scoped rule)', () => {
+  // Astro scopes a rule to markup THIS component renders. A rule naming a
+  // class that only a child (FycMeta, FycCoverageRow) or a script renders
+  // matches nothing, which is how the Film Collection rows lost their layout
+  // on iPhone after an advance (2026-12-12). Style those globally instead.
+  const dir = join(ROOT, 'src/components/fyc');
+  let checked = 0;
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.astro'))) {
+    const src = readFileSync(join(dir, f), 'utf8');
+    const styles = [...src.matchAll(/<style(?![^>]*is:global)[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    const outside = src.replace(/<style[^>]*>[\s\S]*?<\/style>/g, '');
+    const selectors = [...styles.matchAll(/([^{}@;]+)\{/g)].map((m) => m[1])
+      .filter((sel) => !/^\s*(from|to|\d+%)/.test(sel))
+      .map((sel) => sel.replace(/:global\((?:[^()]|\([^()]*\))*\)/g, '').replace(/:has\((?:[^()]|\([^()]*\))*\)/g, ''));
+    const classes = new Set(selectors.flatMap((sel) => [...sel.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1])));
+    for (const cls of classes) {
+      const literal = new RegExp(`(^|[^\\w-])${cls.replace(/[-]/g, '\\-')}(?![\\w-])`).test(outside);
+      // A BEM modifier built in a template literal (`fyc-cred--${tier}`).
+      const built = /--/.test(cls) && outside.includes(`${cls.replace(/--[\w-]+$/, '--')}\${`);
+      assert.ok(literal || built, `${f}: .${cls} is styled by a scoped rule but never rendered by ${f}`);
+      checked++;
+    }
+  }
+  assert.ok(checked > 50, `checked ${checked} scoped classes`);
+});
+
+test('FYC icons are the site SVGs, never text glyphs (iOS draws a bare U+25B6 as an emoji)', () => {
   const dir = join(ROOT, 'src/components/fyc');
   for (const f of readdirSync(dir).filter((x) => x.endsWith('.astro'))) {
     const src = readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    assert.doesNotMatch(src, /▶(?!︎)/, `${f} has a bare ▶`);
+    assert.doesNotMatch(src, /[\u25B6\u25BA\u2192\u279C\u27A1]|\\u25B6/, `${f} has a glyph icon`);
   }
 });

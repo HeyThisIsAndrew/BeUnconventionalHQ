@@ -187,13 +187,18 @@ When the dates are known, set `startDate` and `endDate`, and write its
   in the wordmark style; the Major Categories read "Best ..." (`bestPrefix`,
   display only). Arrow keys, Home and End move between categories.
 - **No counts on any tile** (FYC-060).
-- **Film Collection meta** (FYC-061) is the studio (its logo, else its name)
-  and ONE date: the newest HQ piece's publish date, the date every HQ card
-  shows. No piece counts. The line under a film (FYC-062) is
-  `fycFilmSummary()`: the owner's `summary` on a visible awards entry for the
-  film, else the newest article's standfirst, else a video's; never a
-  sentence made from counts. 25 to 45 words, clamped to 4 lines (3 stacked).
-  No copy, no line: list the film in `scripts/fyc-editorial-review.md`.
+- **Film Collection meta** (owner's review, 2026-12-12) is `fycFilmMeta()`:
+  the studio logo (else its name), a pipe, and the newest HQ piece's date:
+  "[LOGO] | DEC 1, 2026". No "Latest Coverage", no counts of films or
+  pieces; the date's meaning is a screen-reader-only word. The line under a
+  film is `fycFilmSummary()`: a `synopsis` on the film's `titles` entry,
+  else the owner's `summary` on an approved awards entry, else NOTHING.
+  Never an article standfirst or a video description: those describe the
+  piece, which is how a popcorn-bucket news story ended up under Dune. A
+  film with no line is listed in `scripts/fyc-editorial-review.md`. 25 to
+  45 words, clamped. A film's picture is its `titles` `image`, else the
+  newest article's COVER (`fycFilmArtwork()`), never a body image by
+  position (that put a red-carpet portrait on Hexed) or a video thumbnail.
 - **Display labels** go through `fycDisplayLabel()` (FYC-064), **Title Case**
   (owner, 2026-12-11: "All Films", "Video Review"; minor words stay lower
   mid-label) that keeps Q&A, FYC, HQ, VFX, DGA, WGA, PGA, SAG-AFTRA, BAFTA,
@@ -247,13 +252,36 @@ When the dates are known, set `startDate` and `endDate`, and write its
   brandLogo, categories, image) UNIONED with every title its coverage names,
   deduped by key or by normalised title, A to Z ignoring a leading
   The/A/An. A dataset title with no coverage still appears. `titleKind`
-  ("film" or "show") names them ("4 Films"; Emmys reuse it as "Shows").
-  The featured title is marked "Now Showing" in its cell instead of being
+  ("film" or "show") names the section ("The Film Collection" or "The
+  Series Collection"); there is no count. The featured title is marked "Now Showing" in its cell instead of being
   dropped from the grid.
-- **Film Collection hierarchy:** title (2 lines), studio (logo or name),
-  "Latest Coverage <date>", "N pieces: x articles, y videos", the summary,
-  then the piece links (type + title + "Runtime" or "Published" date). Rows
-  align with CSS subgrid; nothing scrolls inside a card.
+- **Film Collection: one render path.** Every film's flagship body is
+  rendered on the SERVER as a `.fyc-film-panel`; the script only moves
+  `is-current` and swaps the one artwork `<img>`. It builds no markup
+  (`scripts/fyc.test.mjs` fails on `createElement`/`innerHTML` there). It
+  used to rebuild the rows on each advance, and Astro's scoped CSS does not
+  match script-built nodes, so every film after the first auto-advance
+  rendered with browser defaults: centred 16px rows, the meta run into the
+  headline (the owner's iPhone, 2026-12-12). Not the `hidden` attribute
+  either: Tailwind's base layer hides `[hidden]` with `!important`, which
+  would pull a panel out of the shared desktop cell. Desktop stacks every
+  panel in one grid cell (equal height, nothing moves on an advance); a
+  phone shows only the current one (natural height), and iPhone Safari,
+  which has no scroll anchoring, gets a measured `scrollBy`.
+- **Coverage rows are ONE component**, `FycCoverageRow.astro`, used by the
+  flagship and the grid cells, styled globally in `[season].astro`
+  (`.fyc-cov`): the site's SVG icon, a meta line "VIDEO REVIEW | 05:59" or
+  "NEWS | NOV 2, 2026" (`fycCoverageMeta()`), then the headline on its own
+  line. A video is a `<button>`, an article an `<a>`. No "Article",
+  "Published" or "Runtime" on screen. `fycTypeLabel()` prints a video's
+  editorial type as "VIDEO REVIEW" so it is told from a written review; Q&A
+  stays "Q&A". `scripts/e2e-fyc-film-collection.test.mjs` measures it at
+  320 to 1920px after load, auto-advance, manual choice, filter and play.
+- **Scoped CSS only styles markup the file renders.** A rule in a parent
+  naming a class FycMeta or FycCoverageRow renders matches nothing;
+  `scripts/fyc.test.mjs` fails on one (it found two dead Behind the Film
+  rules, removed so nothing on screen changed). Use the page's global
+  `.fyc-page` rules.
 - **Studio logos are sized optically** (`src/lib/fyc-logo.ts`): each mark's
   height is `--mark-base x sqrt(3.2 / aspect)`, clamped 0.75 to 1.7, so a
   tall Sony and a wide Disney read the same size. Add a logo, add its aspect

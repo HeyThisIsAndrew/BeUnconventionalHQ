@@ -55,7 +55,11 @@ export interface FycTitle {
   brandLogo?: string;
   /** Award category ids the title is associated with, for the archive filter. */
   categories?: string[];
+  /** The film's key art, set by the owner. Beats any coverage image. */
   image?: string;
+  /** The owner's own film-level description (one short paragraph). The Film
+   *  Collection shows it under the title; nothing is ever generated. */
+  synopsis?: string;
 }
 
 export interface FycSeason {
@@ -722,6 +726,11 @@ export interface FycFilmDossier {
   brandLogo?: string;
   brandName?: string;
   image?: string;
+  /** Where `image` came from: the title's own entry, or its newest article's
+   *  cover (that article's lead art). '' when it has none (flag for review). */
+  imageSource?: 'title' | 'article' | '';
+  /** The owner's film-level description from the season's `titles` entry. */
+  synopsis?: string;
   /** Every piece of HQ coverage on the title, newest first. May be empty. */
   items: FycItem[];
   newestYmd: string;
@@ -900,7 +909,11 @@ export function buildFilmCollection(
       d.brandName = t.brandName;
       if (t.brandLogo) d.brandLogo = t.brandLogo;
     }
-    if (t.image) d.image = t.image;
+    if (t.image) {
+      d.image = t.image;
+      d.imageSource = 'title';
+    }
+    if (t.synopsis?.trim()) d.synopsis = t.synopsis.trim();
     d.categories = [...(t.categories ?? [])];
     map.set(t.key, d);
     keyByTitle.set(titleSortKey(t.title), t.key);
@@ -932,15 +945,28 @@ export function buildFilmCollection(
   return [...map.values()]
     .map((d) => {
       if (d.image) return d;
-      const article = d.items.find((i) => i.kind === 'article');
-      const imgs = article?.bodyImages ?? [];
-      let still = article?.image || d.items[0]?.image || '';
-      if (d.filmKey === 'hexed' && imgs[3]) still = imgs[3];
-      else if (d.filmKey === 'resident-evil' && imgs[2]) still = imgs[2];
-      else if (d.filmKey === 'the-last-house' && imgs[1]) still = imgs[1];
-      return still ? { ...d, image: still } : d;
+      const image = fycFilmArtwork(d.items);
+      return image ? { ...d, image, imageSource: 'article' as const } : { ...d, imageSource: '' as const };
     })
     .sort(byTitle);
+}
+
+/**
+ * The picture a film is shown with when its `titles` entry sets none: the
+ * COVER of its newest article, the image the editor chose to lead that piece
+ * (for every current title it is the film's own key art or poster).
+ *
+ * Never a body image picked by position, and never a video thumbnail. Both
+ * were tried: a hardcoded "fourth body image" put a red-carpet portrait of a
+ * cast member on Hexed (the owner's iPhone review, 2026-12-12), and video
+ * thumbnails are the channel's own covers, often a photo of the presenter
+ * (the same lesson as the hub backdrops in CLAUDE.md). A film with no article
+ * cover shows no picture and is listed for the owner instead
+ * (scripts/fyc-editorial-review.md).
+ */
+export function fycFilmArtwork(items: Pick<FycItem, 'kind' | 'image' | 'ymd'>[]): string {
+  const newest = [...items].sort((a, b) => (b.ymd || '').localeCompare(a.ymd || ''));
+  return newest.find((i) => i.kind === 'article' && i.image)?.image ?? '';
 }
 
 /* ── Coverage taxonomy (2026-12-11) ──────────────────────────────────────
@@ -975,18 +1001,25 @@ export function fycCoverageTypeKey(item: Pick<FycItem, 'typeLabel'>): string {
   return fycCoverageType(item).toLowerCase().replace(/&/g, '-').replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '');
 }
 
-/** "Video · Review", "Article · Analysis", or just "Video". */
-export function fycKindLabel(item: Pick<FycItem, 'kind' | 'typeLabel'>): string {
-  return [fycFormatLabel(item), fycCoverageType(item)].filter(Boolean).join(' · ');
-}
-
-/** "3 pieces: 1 article, 2 videos", or '' for none. */
-export function fycCoverageSummary(d: Pick<FycFilmDossier, 'articleCount' | 'videoCount'>): string {
-  const total = d.articleCount + d.videoCount;
-  if (!total) return '';
-  const part = (n: number, w: string) => (n ? `${n} ${w}${n === 1 ? '' : 's'}` : '');
-  const parts = [part(d.articleCount, 'article'), part(d.videoCount, 'video')].filter(Boolean);
-  return `${total} ${total === 1 ? 'piece' : 'pieces'}: ${parts.join(', ')}`;
+/**
+ * The coverage type as the site's cards print it (ContentCard's type slot,
+ * the Intel kicker): the piece's own stored label, "REVIEW" or "NEWS" for an
+ * article, "VIDEO REVIEW", "Q&A" or plain "VIDEO" for a video. Never a
+ * format and a type joined with a dot ("VIDEO · REVIEW"), which put a second
+ * separator inside a pipe-separated line. A piece with no label falls back to
+ * its format. Display only; the archive filters keep their own two axes.
+ */
+export function fycTypeLabel(item: Pick<FycItem, 'kind' | 'typeLabel'>): string {
+  const stored = String(item.typeLabel || '').replace(/\s+/g, ' ').trim().toUpperCase();
+  if (fycFormat(item) !== 'video') return stored || 'ARTICLE';
+  if (!stored) return 'VIDEO';
+  /* A video stores the same editorial type an article does ("REVIEW"), and a
+     reader must tell a video review from a written one at a glance, so it is
+     printed "VIDEO REVIEW" (the owner's brief, 2026-12-12). A label that
+     already names the form (Q&A, SHORT, VLOG, INTERVIEW, or VIDEO itself) is
+     printed as stored. */
+  if (/\b(VIDEO|SHORT|VLOG)\b|Q&A|INTERVIEW/.test(stored)) return stored;
+  return `VIDEO ${stored}`;
 }
 
 /**
@@ -1044,6 +1077,53 @@ export function fycStudioMark(item: Pick<FycItem, 'brandLogo' | 'brandName' | 'c
 export interface FycMeta {
   parts: string[];
   mark: FycStudioMark | null;
+  /** Optional screen-reader words read before each part ("Latest coverage"),
+   *  in place of a visible prefix. Aligned with `parts`. */
+  sr?: string[];
+}
+
+/**
+ * A film's own line in the Film Collection: its studio (the logo, else the
+ * name) and the date of its newest HQ coverage, nothing else. No "Latest
+ * Coverage" prefix and no counts (the owner's review, 2026-12-12): the date's
+ * meaning is given to screen readers only. A film with no dated coverage
+ * shows the studio alone, and never an empty part.
+ */
+export function fycFilmMeta(d: Pick<FycFilmDossier, 'brandLogo' | 'brandName' | 'company' | 'outletLabel' | 'newestYmd'>): FycMeta {
+  const mark = fycStudioMark(d);
+  const parts: string[] = [];
+  const sr: string[] = [];
+  if (!mark) {
+    const studio = d.brandName || d.company?.label || d.outletLabel;
+    if (studio) {
+      parts.push(studio.toUpperCase());
+      sr.push('');
+    }
+  }
+  if (d.newestYmd) {
+    parts.push(formatShortYmd(d.newestYmd).toUpperCase());
+    sr.push('Latest coverage ');
+  }
+  return { parts, mark, sr };
+}
+
+/**
+ * One coverage row's line: TYPE | RUNTIME for a video, TYPE | DATE for an
+ * article ("VIDEO REVIEW | 05:59", "NEWS | NOV 2, 2026"). The film's studio is
+ * already on the film's own line, so it is not repeated here. A video with no
+ * known runtime falls back to its date; a missing date leaves the type alone.
+ */
+export function fycCoverageMeta(item: FycItem): FycMeta {
+  const parts = [fycTypeLabel(item)];
+  const sr = [''];
+  if (item.kind === 'video' && item.durationLabel) {
+    parts.push(item.durationLabel);
+    sr.push('Runtime ');
+  } else if (item.ymd) {
+    parts.push(formatShortYmd(item.ymd).toUpperCase());
+    sr.push('Published ');
+  }
+  return { parts, mark: null, sr };
 }
 
 export function fycMeta(
@@ -1056,7 +1136,7 @@ export function fycMeta(
     const studio = item.brandName || item.company?.label || item.outletLabel;
     if (studio) parts.push(studio);
   }
-  parts.push(fycKindLabel(item));
+  parts.push(fycTypeLabel(item));
   const date = item.ymd ? formatShortYmd(item.ymd) : item.dateLabel;
   const tail = item.kind === 'video' && opts.withDuration !== false && item.durationLabel ? item.durationLabel : date;
   if (tail) parts.push(tail);
@@ -1091,22 +1171,19 @@ export function fycPreviewText(
 }
 
 /**
- * The line under a film in the Film Collection (FYC-062). It replaced a
- * sentence the page MADE from counts ("HQ coverage spanning one written
- * critique and one video presentation"), which read as machine output.
- * Nothing here is written by the site. Source priority:
- *   1. `synopsis`: the owner's own `summary` on a visible awards entry for
- *      the film (awards.ts: "the owner's own words; never generated");
- *   2. the newest ARTICLE's standfirst (`deck`, its Substack subtitle or
- *      excerpt), since that is copy an editor wrote to sell the piece;
- *   3. the newest VIDEO's standfirst (its curated deck, else the cleaned
- *      first line of its description).
- * A standfirst under 8 words, or one that only repeats a title, is not a
- * description and is skipped. The result is cut to at most 45 words, at a
- * sentence end when one falls between 25 and 45 words, else at a word with
- * an ellipsis; the stored text is never modified. When nothing qualifies the
- * film shows NO line and `source` is '' so the build can flag it for the
- * editor (scripts/fyc-editorial-review.md).
+ * The line under a film in the Film Collection. It must describe the FILM,
+ * so it comes only from film-level copy the owner wrote:
+ *   1. `synopsis` on the film's entry in the season's `titles` dataset;
+ *   2. the owner's own `summary` on an awards entry for the film (passed in;
+ *      awards.ts: "the owner's own words; never generated").
+ * Nothing else. It used to fall back to the newest article's standfirst,
+ * which put a news piece about AMC's Dune popcorn buckets under Dune: Part
+ * Three and an opinion line ("This may be my favorite Disney movie...")
+ * under Hexed (the owner's review, 2026-12-12). A coverage piece's excerpt
+ * describes that piece, not the film. With no film-level copy the film shows
+ * NO line, `source` is '', and the film is listed for the owner in
+ * scripts/fyc-editorial-review.md. The owner's words are never cut mid-way
+ * except at the 45-word cap (clipWords); the stored text is never modified.
  */
 export const FYC_FILM_SUMMARY_WORDS = { min: 25, max: 45 } as const;
 
@@ -1122,25 +1199,11 @@ export function clipWords(text: string, max: number = FYC_FILM_SUMMARY_WORDS.max
 }
 
 export function fycFilmSummary(
-  d: Pick<FycFilmDossier, 'items' | 'filmTitle'>,
-  synopsis = '',
-): { text: string; source: 'synopsis' | 'article' | 'video' | '' } {
-  if (synopsis.trim()) return { text: clipWords(synopsis), source: 'synopsis' };
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const usable = (item: FycItem): string => {
-    const deck = (item.deck || '').replace(/^[\s•·*\-–]+/, '').replace(/\s+/g, ' ').trim();
-    if (deck.split(' ').length < 8) return '';
-    if (norm(deck) === norm(item.title) || norm(deck) === norm(d.filmTitle)) return '';
-    return deck;
-  };
-  const newest = [...d.items].sort((a, b) => (b.ymd || '').localeCompare(a.ymd || ''));
-  for (const kind of ['article', 'video'] as const) {
-    for (const item of newest) {
-      if (item.kind !== kind) continue;
-      const text = usable(item);
-      if (text) return { text: clipWords(text), source: kind };
-    }
-  }
+  d: Pick<FycFilmDossier, 'synopsis'>,
+  awardsSummary = '',
+): { text: string; source: 'title' | 'awards' | '' } {
+  if (d.synopsis?.trim()) return { text: clipWords(d.synopsis), source: 'title' };
+  if (awardsSummary.trim()) return { text: clipWords(awardsSummary), source: 'awards' };
   return { text: '', source: '' };
 }
 

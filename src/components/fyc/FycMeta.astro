@@ -1,7 +1,7 @@
 ---
 /**
  * The FYC metadata line (FYC-024): STUDIO | TYPE | DATE for an article,
- * STUDIO | TYPE | DURATION for a video, in ContentCard's slot treatment
+ * STUDIO | TYPE | DURATION for a video, or a film's own STUDIO | DATE, in ContentCard's slot treatment
  * (uppercase Inter, aria-hidden non-breaking pipe separators). The studio is
  * its LOGO when it has one and its NAME only when it does not, never both.
  * renderFycMeta() in src/lib/fyc-stage.ts is its client twin; keep them alike.
@@ -20,25 +20,30 @@ const { meta, id, class: className, tag = 'p' } = Astro.props;
 const Tag = tag;
 ---
 <Tag class:list={['fyc-meta', className]} id={id}>
-  {meta.mark && (
-    <img
-      src={meta.mark.src}
-      alt={meta.mark.alt}
-      class:list={['fyc-meta__mark', { 'fyc-logo--mono': meta.mark.mono }]}
-      style={`--mark-scale: ${meta.mark.scale ?? 1}`}
-      loading="lazy"
-      decoding="async"
-    />
-  )}
-  {/* Every fact carries its OWN leading separator and never breaks inside
-      itself, so a narrow line wraps only between facts. The separator that
-      lands at the start of a line (always the first one) sits in a gutter
-      the clipped wrapper hides: no line ever starts or ends on a stray
-      "|" (the phone review, 2026-12-12). */}
+  {/* Every fact, the studio logo included, carries its OWN leading separator
+      and never breaks inside itself, so a narrow line wraps only between
+      facts: "[LOGO] | DEC 1, 2026", never "2026" alone on a line. The
+      separator that lands at the start of a line (always the first one)
+      sits in a gutter the clipped wrapper hides, so no line ever starts or
+      ends on a stray "|" (the phone reviews, 2026-12-12). `sr` words are
+      read to screen readers in place of a visible prefix. */}
   <span class="fyc-meta__text">
     <span class="fyc-meta__parts">
-      {meta.parts.map((part) => (
-        <span class="fyc-meta__part"><span class="fyc-meta__sep" aria-hidden="true">|</span>{part}</span>
+      {meta.mark && (
+        <span class="fyc-meta__part fyc-meta__part--mark">
+          <span class="fyc-meta__sep" aria-hidden="true">|</span>
+          <img
+            src={meta.mark.src}
+            alt={meta.mark.alt}
+            class:list={['fyc-meta__mark', { 'fyc-logo--mono': meta.mark.mono }]}
+            style={`--mark-scale: ${meta.mark.scale ?? 1}`}
+            loading="lazy"
+            decoding="async"
+          />
+        </span>
+      )}
+      {meta.parts.map((part, i) => (
+        <span class="fyc-meta__part"><span class="fyc-meta__sep" aria-hidden="true">|</span>{meta.sr?.[i] && <span class="sr-only">{meta.sr[i]}</span>}{part}</span>
       ))}
     </span>
   </span>
