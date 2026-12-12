@@ -1577,7 +1577,15 @@ const description = fitDescription(
         radial-gradient(190px 118px at 100% 136px, #000 0%, #000 56%, transparent 100%),
         linear-gradient(to bottom, transparent calc(100% - 214px), rgba(0, 0, 0, 0.4) calc(100% - 176px), #000 calc(100% - 132px));
     }
-    .fyc-feed-hero .event-hero-overlay { padding-bottom: 7.5rem; }
+    /* The hero card sits INSIDE the lower band, the wall showing around it
+       (owner, 2026-12-12), so the band starts above the card, not under the
+       buttons, and the hero's foot pads only the band's margin below it. */
+    .fyc-hero-wall {
+      --fyc-fade:
+        radial-gradient(190px 118px at 100% 136px, #000 0%, #000 56%, transparent 100%),
+        linear-gradient(to bottom, transparent calc(100% - (100vw - 2.5rem) * 9 / 16 - 150px), rgba(0, 0, 0, 0.4) calc(100% - (100vw - 2.5rem) * 9 / 16 - 110px), #000 calc(100% - (100vw - 2.5rem) * 9 / 16 - 70px));
+    }
+    .fyc-feed-hero .event-hero-overlay { padding-bottom: 2.75rem; }
     .fyc-feed-hero .fyc-hero-yt-btn,
     .fyc-feed-hero .hero-meta-tag:not(.hero-meta-tag--brand) { background: #101011; }
   }
@@ -1665,7 +1673,7 @@ const description = fitDescription(
     .fyc-hero-card {
       justify-self: stretch;
       max-width: none;
-      margin-top: 0.5rem;
+      margin-top: 1.5rem;
     }
   }
   .fyc-hero-stage {
@@ -1704,30 +1712,42 @@ const description = fitDescription(
   .fyc-hero-card__frame {
     position: relative;
   }
-  /* Phone and tablet: the copy sits under the art, which stays whole. */
+  /* The copy sits INSIDE the art, over its foot, at every width, as on
+     /feed's hero tile (owner, 2026-12-12: under the art it pushed the hero
+     down). Taps pass through to the art (play, or the article) everywhere
+     but its own button. */
   .fyc-hero-card__copy {
+    position: absolute;
+    left: clamp(0.9rem, 2vw, 1.4rem);
+    right: clamp(0.9rem, 2vw, 1.4rem);
+    bottom: clamp(0.8rem, 1.8vw, 1.2rem);
+    z-index: 4;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 0.5rem;
-    padding-top: 0.85rem;
+    pointer-events: none;
   }
-  /* Wide screens: over the foot of the art, letting a tap through to the art
-     (play, or the article) everywhere but its own button. */
-  @media (min-width: 960px) {
-    .fyc-hero-card__copy {
-      position: absolute;
-      left: clamp(0.9rem, 2vw, 1.4rem);
-      right: clamp(0.9rem, 2vw, 1.4rem);
-      bottom: clamp(0.8rem, 1.8vw, 1.2rem);
-      z-index: 4;
-      padding-top: 0;
-      pointer-events: none;
-    }
-  }
-  @media (max-width: 959px) {
+  @media (max-width: 767px) {
+    /* On a 343px still the copy covers most of the picture, so the shade
+       under it is near solid: pale art with its own lettering (The Invite)
+       otherwise reads through the headline. */
     .fyc-hero-stage__scrim {
-      display: none;
+      background: linear-gradient(to top,
+        rgba(5, 5, 5, 0.97) 0%, rgba(5, 5, 5, 0.93) 34%, rgba(5, 5, 5, 0.82) 52%,
+        rgba(5, 5, 5, 0.5) 68%, rgba(5, 5, 5, 0.16) 82%, transparent 94%);
+    }
+    .fyc-hero-card__copy {
+      gap: 0.35rem;
+    }
+    .fyc-hero-card .fyc-hero-card__title {
+      min-height: 0;
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+    }
+    .fyc-hero-card .fyc-hero-card__action {
+      min-height: 30px;
+      padding: 0 0.95rem;
     }
   }
   .fyc-hero-card__title {
@@ -1787,13 +1807,9 @@ const description = fitDescription(
   .fyc-hero-card__none[hidden] {
     display: none;
   }
-  .fyc-hero-stage.is-playing .fyc-hero-stage__scrim {
+  .fyc-hero-stage.is-playing .fyc-hero-stage__scrim,
+  .fyc-hero-stage.is-playing + .fyc-hero-card__copy {
     visibility: hidden;
-  }
-  @media (min-width: 960px) {
-    .fyc-hero-stage.is-playing + .fyc-hero-card__copy {
-      visibility: hidden;
-    }
   }
 
   /* The picked studio's logo over the FYC/26 mark's own box (the mark is

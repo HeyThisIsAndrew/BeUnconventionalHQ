@@ -434,8 +434,11 @@ the repo; the source SVG is in `~/Desktop/FYC-Hero-Artwork/`; v1 is kept in
   moves). A studio with no coverage yet keeps the season's newest piece under
   the line "No <studio> coverage yet", never someone else's piece passed
   off as theirs. On a phone the studio row sits below the card, so a pick
-  that leaves the card off screen glides it up under the nav. The copy sits over the art's foot
-  from 960px up and under the art below that.
+  that leaves the card off screen glides it up under the nav. The copy sits over the art's foot at
+  every width, as on /feed's hero tile. On a phone the card sits INSIDE the
+  lower studio-wall band (the band starts above it and shows around it), so
+  the hero does not grow for it; the shade under the copy is near solid
+  there because pale art with its own lettering reads through otherwise.
 - **A video prints its category alone** everywhere on the page (REVIEW,
   REACTION, Q&A), never "VIDEO REVIEW" (`fycTypeLabel()`): the play mark and
   runtime already say it is a video. Bare VIDEO only when it has no category.
@@ -452,3 +455,13 @@ the repo; the source SVG is in `~/Desktop/FYC-Hero-Artwork/`; v1 is kept in
   one plane in perspective with its horizon across the middle of the hero, so
   the band by the nav rises and the band behind the buttons falls. A flat
   slant that made them agree was tried and rejected by the owner.
+
+## Hero tiles: the type tag sits top left (2026-12-12, owner, site-wide)
+
+`.hub-stage-item-kind` (VIDEO / ARTICLE on /feed, category pages, hub and
+event stages) is a metadata plate in the TOP LEFT corner of the tile, not a
+red word above the headline, where it landed on the thumbnail's own
+lettering. Same rule in all four files that carry it: FeedSpotlightHero,
+/featured/[slug], EventFeatured, EventAnnouncement. The copy block spans the
+tile with `pointer-events: none` (its links and buttons take taps back), so a
+tap on the art still reaches the pane's own handler (stage-item-tap.ts).
