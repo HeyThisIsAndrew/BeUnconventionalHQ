@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -726,4 +726,43 @@ test('FYC badge: rendered on every surface that lists a piece', () => {
   assert.match(mark, /variant === 'page' && href/, 'only the page variant links');
   assert.match(read('src/pages/intel/[slug].astro'), /<FycMark variant="page" href=\{fycSeason\.href\}/);
   assert.match(read('src/styles/global.css'), /fyc-mark\.css/, 'the badge style is global (scripts build it too)');
+});
+
+// Astro scopes a component's <style> to the markup the SERVER renders. A node
+// a client script builds carries no scope attribute, so a plain scoped rule
+// never reaches it: the Film Collection's coverage rows rendered as bare,
+// centred buttons on every film after the first (iPhone report, 2026-12-12).
+// Every class a script assigns must be styled through :global() (or in a
+// global stylesheet), never by a bare scoped selector.
+test('classes built by a client script are never styled by a bare scoped rule', () => {
+  const dir = join(ROOT, 'src/components/fyc');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.astro'));
+  let checked = 0;
+  for (const f of files) {
+    const src = readFileSync(join(dir, f), 'utf8');
+    const scripts = [...src.matchAll(/<script(?![^>]*type="application\/json")[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
+    const built = new Set();
+    for (const m of scripts.matchAll(/className\s*=\s*([^;]+);/g)) {
+      for (const c of m[1].matchAll(/'([^']+)'/g)) c[1].split(/\s+/).forEach((x) => x && built.add(x));
+    }
+    const styles = [...src.matchAll(/<style(?![^>]*is:global)[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    // Selector text only, with every :global(...) taken out.
+    const selectors = [...styles.matchAll(/([^{}]+)\{/g)].map((m) => m[1].replace(/:global\([^)]*\)/g, ''));
+    for (const cls of built) {
+      const re = new RegExp(`\\.${cls.replace(/[-_]/g, (c) => `\\${c}`)}(?![\\w-])`);
+      const bare = selectors.find((s) => re.test(s));
+      assert.equal(bare, undefined, `${f}: .${cls} is built by a script but styled by a scoped rule: ${bare && bare.trim()}`);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 10, `checked ${checked} script-built classes`);
+});
+
+test('the play glyph asks for text presentation (iOS draws a bare U+25B6 as an emoji)', () => {
+  const dir = join(ROOT, 'src/components/fyc');
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.astro'))) {
+    const src = readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    assert.doesNotMatch(src, /▶(?!︎)/, `${f} has a bare ▶`);
+  }
 });

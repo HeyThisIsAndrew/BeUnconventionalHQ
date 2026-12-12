@@ -168,7 +168,7 @@ const pieces = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
               <span class="fyc-archive-row__main">
                 <span class="fyc-archive-row__title">{r.item.title}</span>
                 <span class="fyc-archive-row__meta">
-                  <span class="fyc-archive-row__icon" aria-hidden="true">{r.isVideo ? '▶' : '→'}</span>
+                  <span class="fyc-archive-row__icon" aria-hidden="true">{r.isVideo ? '\u25B6\uFE0E' : '\u2192'}</span>
                   <span class="fyc-archive-row__facts">
                     <span class="fyc-archive-row__part fyc-archive-row__kind">{r.kind}</span>
                     {r.detail && <span class="fyc-archive-row__part">{r.detail}</span>}

@@ -128,7 +128,7 @@ const lead = pieces[0];
             </a>
             <button type="button" class="fyc-ed-cta fyc-cover-play-cta" data-cover-play-cta hidden={!lead.isVideo}>
               <span>Play Video</span>
-              <span aria-hidden="true">▶</span>
+              <span aria-hidden="true">{'\u25B6\uFE0E'}</span>
             </button>
           </div>
         </div>
@@ -152,7 +152,7 @@ const lead = pieces[0];
                   {p.thumbSrc && (
                     <span class="fyc-pick__thumb" aria-hidden="true">
                       <img src={p.thumbSrc} srcset={p.thumbSrcset || undefined} sizes={p.thumbSrcset ? THUMB_SIZES : undefined} alt="" loading="lazy" decoding="async" />
-                      {p.isVideo && <span class="fyc-pick__play">▶</span>}
+                      {p.isVideo && <span class="fyc-pick__play">{'\u25B6\uFE0E'}</span>}
                     </span>
                   )}
                   <span class="fyc-pick__body">
