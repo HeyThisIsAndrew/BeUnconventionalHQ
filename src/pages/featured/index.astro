@@ -65,11 +65,11 @@ const brands: Brand[] = [...fycRow, ...getFeaturedBrandsLocal()];
 */
 const categoryLabels: Record<string, string> = {
   ...HUB_CATEGORY_LABELS,
-  /* The FYC row's accessible name is "For Your Consideration" (screen
-     readers and the outline); what it SHOWS is "FYC" on one line (FYC-019),
-     see the title markup below. The full words wrapped to three lines on a
-     phone at the rows' wide tracking. */
-  ...(fycSeason ? { fyc: 'For Your Consideration' } : {}),
+  /* The FYC row reads "Awards Season" (the owner's call, 2026-12-12): it
+     was "FYC" (FYC-019), and before that "For Your Consideration", which
+     wrapped to three lines on a phone at the rows' wide tracking. The words
+     shown are the accessible name too, so there is no sr-only copy. */
+  ...(fycSeason ? { fyc: 'Awards Season' } : {}),
 };
 
 const groupedBrands = brands.reduce((acc: Record<string, Brand[]>, brand: Brand) => {
@@ -550,10 +550,7 @@ ${activeFonts
 
                   <span class="accordion-title" data-demo-font={DEMO_FONTS[index % DEMO_FONTS.length].id}>
                     {category === 'fyc' ? (
-                      <Fragment>
-                        <span class="accordion-title-short" aria-hidden="true">FYC</span>
-                        <span class="sr-only">{categoryLabels.fyc}</span>
-                      </Fragment>
+                      <span class="accordion-title-short">{categoryLabels.fyc}</span>
                     ) : (categoryLabels[category] || category)}
                     {IS_DEV && (
                       <span class="accordion-title-demo-label">

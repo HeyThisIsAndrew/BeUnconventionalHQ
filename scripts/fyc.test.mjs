@@ -427,10 +427,13 @@ test('FYC-022 to FYC-034: the refinement pass holds in the source', () => {
   assert.ok(/#9b0000/i.test(progress) && /height: 3px/.test(progress), 'progress is the homepage spec: 3px, blood red, no gold');
 });
 
-test('FYC-019/020: /featured shows "FYC" on one line over the studio wall, and keeps the full name for assistive tech', () => {
+test('FYC-019/020: /featured labels the row "Awards Season" on one line over the studio wall', () => {
   const featured = readFileSync(join(ROOT, 'src/pages/featured/index.astro'), 'utf8');
-  assert.ok(/aria-hidden="true">FYC<\/span>/.test(featured), 'the visible label is FYC');
-  assert.ok(/<span class="sr-only">\{categoryLabels\.fyc\}<\/span>/.test(featured) && /fyc: 'For Your Consideration'/.test(featured), 'the accessible name is For Your Consideration');
+  /* The owner's call (2026-12-12): "Awards Season", not "FYC". The visible
+     words are the accessible name, so nothing is hidden or duplicated. */
+  assert.ok(/fyc: 'Awards Season'/.test(featured), 'the row label is Awards Season');
+  assert.ok(/<span class="accordion-title-short">\{categoryLabels\.fyc\}<\/span>/.test(featured), 'shown as the title, not aria-hidden');
+  assert.ok(!/aria-hidden="true">FYC<\/span>/.test(featured), 'no visible "FYC" label left');
   const rule = featured.match(/\.accordion-section\[data-category='fyc'\] \.accordion-header-bg \{[\s\S]*?\}/)?.[0] ?? '';
   assert.ok(/fyc-home-\d+\.webp/.test(rule), 'the heading bar carries the clean studio wall');
   assert.ok(/rgba\(0, 0, 0, 0\.9\d\)/.test(rule) && /rgba\(155, 0, 0/.test(rule), 'black-to-red grade');
