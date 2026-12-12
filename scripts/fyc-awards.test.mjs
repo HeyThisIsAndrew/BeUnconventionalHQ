@@ -84,8 +84,13 @@ t('refs match an item id, an article slug or a YouTube id, never a substring', (
   assert.ok(!refMatches('hex', item('article:hexed')));
 });
 
-t('the shipped data approves nothing, and the review list explains every proposal', () => {
-  assert.ok(season.awards.every((a) => a.approved === false), 'approval is the owner\'s');
+t('only the owner approves: every approved entry carries the date he approved it', () => {
+  /* Approval is the owner's alone. The Hexed HQ Spotlight was approved by him
+     on 2026-12-12; an approved entry without approvedOn means someone else
+     set it. */
+  for (const a of season.awards.filter((x) => x.approved)) {
+    assert.match(String(a.approvedOn ?? ''), /^\d{4}-\d{2}-\d{2}$/, `${a.id}: approved without approvedOn`);
+  }
   const review = awardsReview(season);
   assert.equal(review.length, season.awards.length);
   for (const row of review) assert.ok(row.note.length > 20, `${row.id} carries a note for the owner`);

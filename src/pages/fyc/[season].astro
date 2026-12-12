@@ -1242,9 +1242,10 @@ const description = fitDescription(
   }
 
   /* ── Cinematic layer (2026-12-11) ──
-     The slate: every section heading carries a short HQ-red bar on its rule,
-     like a clapperboard's top stripe, and the rule fades out to the right
-     instead of running flat to the edge. */
+     Each section heading sits on a hairline that fades out to the right
+     instead of running flat to the edge. It carried a short HQ-red bar at the
+     left end too, removed (owner, 2026-12-12): on a phone it read as a
+     progress bar stuck at ten percent. */
   .fyc-page .fyc-ed-folio {
     position: relative;
     border-bottom-color: transparent;
@@ -1259,20 +1260,7 @@ const description = fitDescription(
     background: linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.02) 100%);
     pointer-events: none;
   }
-  .fyc-page .fyc-ed-folio::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -1px;
-    width: 56px;
-    height: 2px;
-    background: #e60000;
-    z-index: 1;
-    pointer-events: none;
-  }
-  /* A section whose tab strip closes the heading keeps the bar on the strip
-     side: no rule there, so the bar sits on nothing and is dropped. */
-  .fyc-page .fyc-awards-section.has-strip .fyc-ed-folio::before,
+  /* A section whose tab strip closes the heading has no rule under it. */
   .fyc-page .fyc-awards-section.has-strip .fyc-ed-folio::after {
     display: none;
   }

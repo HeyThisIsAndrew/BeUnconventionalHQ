@@ -412,6 +412,7 @@ test('every /fyc section that plays carries the stage escape link and note', () 
     'src/components/fyc/FycCoverStory.astro',
     'src/components/fyc/FycBehindTheFilm.astro',
     'src/components/fyc/FycFilmCollection.astro',
+    'src/components/fyc/FycAwardsDesk.astro',
   ]) {
     const SRC = code(read(rel));
     assert.match(SRC, /class="fyc-stage-watch[^"]*"/, `${rel}: no Watch on YouTube link on its stage`);

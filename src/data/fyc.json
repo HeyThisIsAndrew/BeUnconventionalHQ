@@ -92,10 +92,11 @@
           "filmTitle": "Hexed",
           "studioKey": "disney",
           "status": "hq-spotlight",
-          "approved": false,
+          "approved": true,
+          "approvedOn": "2026-12-12",
           "proposedBy": "build agent, 2026-12-10",
           "coverage": ["hexed-how-walt-disney-animation-studios", "oY2cOYPjzmw", "hKdEutqFLT0"],
-          "note": "HQ reviewed Hexed in writing and on video and filed a filmmaker Q&A. Proposed as an HQ Spotlight only: no campaign, shortlist or nomination is claimed. Needs your approval, and confirmation that Hexed is a 2026 release entered in Animated Feature."
+          "note": "HQ reviewed Hexed in writing and on video and filed a filmmaker Q&A. An HQ Spotlight only: no campaign, shortlist or nomination is claimed. Approved by the owner on 2026-12-12."
         }
       ],
       "newsletter": {

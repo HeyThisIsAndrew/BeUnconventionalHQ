@@ -17,7 +17,10 @@
  * motion, off screen). A status is only what the entry says (awards.ts), and
  * a PROPOSED badge marks an association the owner has not approved yet (it
  * appears only on the branch preview). A video in the coverage list plays in
- * place in the Film Collection (`fyc:collection-play`).
+ * place, on this section's own still (a STAGE, src/lib/fyc-stage.ts). It used
+ * to play in the Film Collection and scroll the page down to it, which the
+ * owner hit on his phone (2026-12-12): a tap in one section moved him three
+ * sections away.
  */
 import type { FycItem } from '../../lib/fyc.ts';
 import { fycStudioMark, fycPreviewText, fycTypeLabel, fycStudioKey } from '../../lib/fyc.ts';
@@ -25,6 +28,7 @@ import type { AwardGroup, NomineeGroup } from '../../lib/awards.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import FycMeta from './FycMeta.astro';
 import FycRotatorControls from './FycRotatorControls.astro';
+import { SOCIAL_ICONS } from '../../data/icons.js';
 
 interface Props {
   sectionId: string;
@@ -67,6 +71,7 @@ const coverageLink = (i: FycItem) => ({
   href: i.href,
   external: Boolean(i.external),
   video: i.kind === 'video' && Boolean(i.youtubeId),
+  youtubeId: i.kind === 'video' ? i.youtubeId ?? '' : '',
 });
 /* Category id -> its related HQ coverage (nominee mode only; empty = none). */
 const relatedByCat: Record<string, ReturnType<typeof coverageLink>[]> = {};
@@ -129,6 +134,10 @@ const tabs = groups.map((g) => ({
 }));
 const firstCat = (tabs.find((t) => t.count > 0 && !t.jump) ?? tabs.find((t) => !t.jump) ?? tabs[0])?.id ?? '';
 const first = entries.find((e) => e.cat === firstCat) ?? null;
+/* The Watch on YouTube row is reserved only where a video can play, so
+   pressing one never pushes the copy down. */
+const hasVideo = entries.some((e) => e.coverage.some((c) => c.video))
+  || Object.values(relatedByCat).some((list) => list.some((c) => c.video));
 const emptyLine = (label: string) => `No HQ coverage filed under ${label} yet.${emptyNote ? ` ${emptyNote}` : ''}`;
 const firstTab = tabs.find((t) => t.id === firstCat);
 ---
@@ -185,7 +194,8 @@ const firstTab = tabs.find((t) => t.id === firstCat);
         {entries.length > 0 && (
           <div class="fyc-awards-layout" data-awards-layout hidden={!first}>
             <article class="fyc-awards-reader" data-awards-reader aria-live="polite">
-              <div class="fyc-awards-reader__img-wrap">
+              <div class="fyc-awards-reader__visual">
+              <div class="fyc-awards-reader__img-wrap fyc-stage" data-awards-stage>
                 <img
                   class="fyc-swap"
                   data-awards-img
@@ -198,6 +208,22 @@ const firstTab = tabs.find((t) => t.id === firstCat);
                   hidden={!first?.imgSrc}
                 />
               </div>
+              {hasVideo && (
+                <div class="fyc-awards-stage-bar" data-awards-bar>
+                  <p class="fyc-stage-note" data-awards-note hidden>
+                    YouTube will not play this video in an embedded player. Watch it on YouTube instead.
+                  </p>
+                  <a
+                    class="fyc-stage-watch"
+                    data-awards-watch
+                    href="https://www.youtube.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    hidden
+                  ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
+                </div>
+              )}
+              </div>
               <div class="fyc-awards-reader__copy fyc-swap" data-awards-copy>
                 {first && <FycMeta meta={first.meta} class="fyc-awards-meta" />}
                 <h3 class="fyc-awards-reader__title fyc-clamp" data-awards-title>{first?.title}</h3>
@@ -207,7 +233,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
                   {first?.coverage.map((c) => (
                     <li>
                       {c.video ? (
-                        <button type="button" class="fyc-awards-coverage__link" data-awards-play={c.id}>
+                        <button type="button" class="fyc-awards-coverage__link" data-awards-play={c.youtubeId}>
                           <span class="fyc-awards-coverage__type">{c.type}</span>
                           <span class="fyc-awards-coverage__title">{c.title}</span>
                         </button>
@@ -263,7 +289,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
               {(relatedByCat[firstCat] ?? []).map((c) => (
                 <li>
                   {c.video ? (
-                    <button type="button" class="fyc-awards-coverage__link" data-awards-play={c.id}>
+                    <button type="button" class="fyc-awards-coverage__link" data-awards-play={c.youtubeId}>
                       <span class="fyc-awards-coverage__type">{c.type}</span>
                       <span class="fyc-awards-coverage__title">{c.title}</span>
                     </button>
@@ -286,10 +312,10 @@ const firstTab = tabs.find((t) => t.id === firstCat);
 )}
 
 <script>
-  import { renderFycMeta, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { createFycStage, renderFycMeta, setFycWatchLink, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
   import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
 
-  interface Coverage { id: string; title: string; type: string; href: string; external: boolean; video: boolean }
+  interface Coverage { id: string; title: string; type: string; href: string; external: boolean; video: boolean; youtubeId: string }
   interface Entry {
     index: number;
     cat: string;
@@ -310,7 +336,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     node.className = 'fyc-awards-coverage__link';
     if (node instanceof HTMLButtonElement) {
       node.type = 'button';
-      node.dataset.awardsPlay = c.id;
+      node.dataset.awardsPlay = c.youtubeId;
     } else if (node instanceof HTMLAnchorElement) {
       node.href = c.href;
       if (c.external) {
@@ -361,11 +387,27 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     let current = Math.max(0, picks.findIndex((p) => p.classList.contains('is-active')));
     let rotator: FycRotator | null = null;
 
+    /* The still is a stage: a coverage video plays on it, in this section. */
+    const stageEl = q<HTMLElement>('[data-awards-stage]');
+    const watch = q<HTMLAnchorElement>('[data-awards-watch]');
+    const bar = q<HTMLElement>('[data-awards-bar]');
+    const stage = stageEl
+      ? createFycStage(stageEl, {
+          note: q<HTMLElement>('[data-awards-note]'),
+          onChange: (playing) => {
+            rotator?.setPlaying(playing);
+            bar?.classList.toggle('is-on', playing);
+            if (!playing && watch) watch.hidden = true;
+          },
+        })
+      : null;
+
     const visible = () => picks.filter((p) => !p.hidden).map((p) => Number(p.dataset.awardItem));
 
     const activate = (index: number) => {
       const e = entries[index];
       if (!e) return;
+      if (index !== current) stage?.stop();
       current = index;
       for (const p of picks) {
         const on = Number(p.dataset.awardItem) === index;
@@ -464,13 +506,28 @@ const firstTab = tabs.find((t) => t.id === firstCat);
       });
     }
 
-    /* A video in the coverage list plays in place in the Film Collection. */
+    /* A video in the coverage list plays in place, on this section's still
+       (owner, 2026-12-12: "I don't like that it jumps down"; it used to play
+       in the Film Collection and scroll three sections away). The page stays
+       still while at least half of the still is on screen; on a phone, where
+       the still sits above the list and is often off screen, it moves up
+       only as far as the still, never out of this section. */
     section.addEventListener('click', (ev) => {
       const btn = (ev.target as HTMLElement).closest<HTMLElement>('[data-awards-play]');
-      if (!btn) return;
+      const id = btn?.dataset.awardsPlay ?? '';
+      if (!btn || !id || !stage) return;
       rotator?.manual(current);
-      const target = document.querySelector<HTMLElement>('[data-fyc-section="collection"]');
-      target?.dispatchEvent(new CustomEvent('fyc:collection-play', { detail: { id: btn.dataset.awardsPlay, scroll: true } }));
+      const title = btn.querySelector('.fyc-awards-coverage__title')?.textContent?.trim() || 'HQ coverage';
+      stage.play(id, title);
+      setFycWatchLink(watch, id);
+      if (stageEl) {
+        const r = stageEl.getBoundingClientRect();
+        const shown = Math.max(0, Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0));
+        if (shown < r.height / 2) {
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          stageEl.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+        }
+      }
     });
 
     section.addEventListener('fyc:filter-change', (ev) => {
@@ -571,6 +628,23 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     flex-direction: column;
     gap: 0.9rem;
     min-width: 0;
+  }
+  .fyc-awards-reader__visual {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .fyc-awards-stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    min-height: 44px;
+    visibility: hidden;
+  }
+  .fyc-awards-stage-bar.is-on {
+    visibility: visible;
   }
   .fyc-awards-reader__img-wrap {
     border: 1px solid rgba(255, 255, 255, 0.14);

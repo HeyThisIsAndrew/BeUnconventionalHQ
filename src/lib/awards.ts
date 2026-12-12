@@ -90,6 +90,8 @@ export interface AwardEntry {
   summary?: string;
   note?: string;
   proposedBy?: string;
+  /** The date the OWNER approved the entry (YYYY-MM-DD). Required with approved. */
+  approvedOn?: string;
 }
 
 /** The slice of an FYC item this file needs (src/lib/fyc.ts FycItem). */

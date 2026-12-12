@@ -118,10 +118,12 @@ entry: `categoryId`, `filmTitle`, `person` (required where personFirst),
 
 Never inferred: a review is not a contender, a tag is not a category, and a
 status only moves up when a source says so. **Only `approved: true` entries
-render.** Unapproved ones are the review list (`awardsReview()`); the one
-shipped is a PROPOSAL (Hexed for Animated Feature, as HQ Spotlight). With no
-approved entries, Best Picture Race and Category Spotlights are not rendered
-and Major Categories is one compact line pointing at nominations day.
+render.** Unapproved ones are the review list (`awardsReview()`). The owner
+approved the first one on 2026-12-12 (Hexed for Animated Feature, as HQ
+Spotlight); an approved entry carries `approvedOn`, and the test fails on one
+without it. With no approved entries, Best Picture Race and Category
+Spotlights are not rendered and Major Categories is one compact line
+pointing at nominations day.
 `categoriesVerified` is true (2026-12-10, Rule One of the 99th rules: 24
 categories, Casting included, Stunt Design from the 100th).
 
@@ -324,6 +326,12 @@ When the dates are known, set `startDate` and `endDate`, and write its
   height, no containment) and `overscroll-behavior` is gone everywhere; the
   Film Collection never scrolls internally. Never put `overscroll-behavior:
   contain` on a list that is not a modal.
+- **A video plays in the section it was tapped in, where that section has a
+  picture.** The awards desks (Best Picture Race, Major Categories, Category
+  Spotlights) play coverage on their own still, with their own Watch on
+  YouTube row (2026-12-12). They used to hand the video to the Film
+  Collection and scroll there. The Season Archive is a text list with no
+  picture, so it still plays in the Film Collection.
 - **One progress bar per auto-advance area.** The bar sits on the active
   card's bottom edge and that card drops its own bottom border while the bar
   shows, so there is never a bar over a grey line.
@@ -373,9 +381,10 @@ page needs to have a FYC badge."
   under `prefers-reduced-motion`, or without IntersectionObserver nothing is
   marked, so nothing is ever hidden. The reveal ends at `transform: none`, so
   no stage iframe gets a transformed or clipping ancestor (hard rule 3).
-- **Slate markers**: each section title carries a short red bar and a
-  hairline (`.fyc-ed-folio::before/::after`); the dark sections get a soft
-  stage-light glow. Both are CSS only, no assets.
+- **Section rules**: each section title sits on a hairline that fades to the
+  right (`.fyc-ed-folio::after`); the dark sections get a soft stage-light
+  glow. Both are CSS only. There is NO red bar on the rule any more (owner,
+  2026-12-12): on a phone it read as a progress bar stuck at ten percent.
 - **Hero motion**: film grain steps and the studio wall drifts (a slow Ken
   Burns push). Both stop under reduced motion.
 - **Heights stay reserved**: Cover, Inside Awards and the awards reader keep
