@@ -317,6 +317,8 @@ page needs to have a FYC badge."
     `#intel-feature-fyc` from the rail item's `data-fyc`);
   - the /feed hero's metadata row, for its first video and for any promoted
     card carrying `data-fyc`;
+  - the homepage hero accordion, as the first chip of the open panel's
+    metadata row (sized to the chips, so the row's one-line clip holds);
   - hub and event stage panes;
   - the article's own page, as a link to the season hub.
 - **Inter, not Syne.** At chip size Syne's wide C closes up and the badge

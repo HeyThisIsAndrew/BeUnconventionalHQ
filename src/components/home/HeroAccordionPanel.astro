@@ -13,6 +13,8 @@ import ChalkIcon from './ChalkIcon.astro';
 import { HERO_SIZES, HERO_CLOSED_SIZES, newUntil } from '../../lib/homepage-feed';
 import type { HeroPanel } from '../../lib/homepage-feed';
 import { SOCIAL_ICONS } from '../../data/icons.js';
+import FycMark from '../fyc/FycMark.astro';
+import { isOnFycHub } from '../../lib/fyc-badge';
 
 interface Props {
   panel: HeroPanel;
@@ -28,6 +30,9 @@ const { panel, open, art, deferred = false } = Astro.props;
 const { story } = panel;
 const panelId = `hero-panel-${panel.key}`;
 const isVideo = story.type === 'video';
+/* On the active awards season's hub: the FYC badge leads the chips
+   (src/lib/fyc-badge.ts; false outside a season). */
+const isFyc = await isOnFycHub({ videoId: story.videoId, link: story.url });
 ---
 
 <article
@@ -118,6 +123,7 @@ const isVideo = story.type === 'video';
         A story with no brand falls back to its category, and that
         chip alone is aria-hidden: the trigger above names it. */}
     <p class="acc-chips">
+      {isFyc && <FycMark variant="inline" />}
       {story.brand ? (
         <span class="acc-chip acc-chip--brand">{story.brand}</span>
       ) : (

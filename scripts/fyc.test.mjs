@@ -710,6 +710,7 @@ test('FYC badge: rendered on every surface that lists a piece', () => {
     'src/components/IntelMagazine.astro',
     'src/components/ArticleSupportRail.astro',
     'src/components/FeedSpotlightHero.astro',
+    'src/components/home/HeroAccordionPanel.astro',
     'src/components/EventFeatured.astro',
     'src/components/EventAnnouncement.astro',
     'src/pages/featured/[slug].astro',

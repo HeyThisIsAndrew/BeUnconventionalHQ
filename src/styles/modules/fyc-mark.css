@@ -71,3 +71,14 @@ a.fyc-mark--page:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
+
+/* The homepage hero accordion's metadata row: the first chip, at the
+   chips' own size and height (home.css .acc-chip), so the row's one-line
+   clip still holds. */
+.home-v4 .acc-chips .fyc-mark {
+  margin: 0;
+  padding: var(--chip-py) 0.7rem;
+  border: 1px solid #e60000;
+  font-size: var(--chip-fs);
+  line-height: 1.2;
+}
