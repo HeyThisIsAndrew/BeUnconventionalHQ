@@ -292,6 +292,36 @@ When the dates are known, set `startDate` and `endDate`, and write its
   card's bottom edge and that card drops its own bottom border while the bar
   shows, so there is never a bar over a grey line.
 
+## The FYC badge on a piece (2026-12-11)
+
+The owner's call: "during award season, content that is visible on the FYC
+page needs to have a FYC badge."
+
+- **Who gets one is the hub's own rule, not a second one.**
+  `src/lib/fyc-badge.ts` takes the ACTIVE season (`activeSeason()`, by date
+  at build time), runs it through `collectSeasonCoverage()` with the same
+  live inputs `/fyc/[season]` uses, and keys the result
+  (`fycCoverageKeys()` / `isFycCoverage()` in `src/lib/fyc.ts`). A tag or
+  pick that puts a piece on the hub badges it everywhere in the same build.
+- **It ends by itself.** Outside a season there are no keys, so the first
+  build after `endDate` drops every badge. Nothing to clean up in data.
+- **Cards match on any shape of the same piece:** YouTube id, article slug
+  or guid, or link (`/intel/<slug>`, absolute or relative). A YouTube link is
+  never matched by href, because its id is the query string.
+- **Where it shows** (one component, `src/components/fyc/FycMark.astro`, one
+  global style, `src/styles/modules/fyc-mark.css`):
+  - every `ContentCard`, top left of the art (the format chip is bottom
+    left), as a span, never a link inside the card link;
+  - Suggested Reading and More From Intel on article pages;
+  - the Intel spread's rails and its centre feature (the swap script toggles
+    `#intel-feature-fyc` from the rail item's `data-fyc`);
+  - the /feed hero's metadata row, for its first video and for any promoted
+    card carrying `data-fyc`;
+  - hub and event stage panes;
+  - the article's own page, as a link to the season hub.
+- **Inter, not Syne.** At chip size Syne's wide C closes up and the badge
+  read "FYO".
+
 ## Cinematic layer (2026-12-11)
 
 - **Section reveal is opt-in by script.** `bindFycReveal()` in

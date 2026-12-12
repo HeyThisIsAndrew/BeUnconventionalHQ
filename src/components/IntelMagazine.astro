@@ -54,6 +54,9 @@ import { getDisplayTags } from '../lib/tags';
 import { getCardImageSources } from '../lib/card-images.js';
 import type { ArticleRecord } from '../lib/articles';
 import { INTEL_FEATURE_SIZES } from '../lib/intel-sizes';
+import FycMark from './fyc/FycMark.astro';
+import { getFycBadgeSeason } from '../lib/fyc-badge';
+import { isFycCoverage } from '../lib/fyc.ts';
 
 
 type MagazineArticle = ArticleRecord & { link: string; isExternal: boolean };
@@ -92,6 +95,12 @@ const ledeOf = (a: MagazineArticle) =>
   exactly that reason.
 */
 const feature: MagazineArticle | undefined = articles[0];
+/* The FYC badge in the centre (fyc-badge.ts). The slot renders only when
+   some article in the spread is on the active season's hub, and the swap
+   script shows or hides it from the picked rail item's `data-fyc`. */
+const fycKeys = (await getFycBadgeSeason())?.keys;
+const spreadHasFyc = articles.some((a) => isFycCoverage(fycKeys, a));
+const featureIsFyc = Boolean(feature) && isFycCoverage(fycKeys, feature);
 /*
   ─── THE FEATURE IMAGE IS THE LCP ELEMENT, SO IT MUST BE A RENDITION ────────
 
@@ -252,6 +261,7 @@ const activeSlug = feature?.slug ?? '';
 
           <div class="intel-feature-copy">
             <span class="intel-feature-meta">
+              {spreadHasFyc && <span id="intel-feature-fyc" hidden={!featureIsFyc}><FycMark variant="inline" /></span>}
               <span id="intel-feature-category">{(() => {
                 const finalTags = getDisplayTags(feature);
                 return finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
@@ -389,6 +399,8 @@ const activeSlug = feature?.slug ?? '';
       }
 
       if (category) category.textContent = data.tags ?? '';
+      const fyc = document.getElementById('intel-feature-fyc');
+      if (fyc) fyc.hidden = data.fyc !== '1';
       if (date) date.textContent = data.date ?? '';
 
       /*

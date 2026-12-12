@@ -1,0 +1,33 @@
+---
+/**
+ * The FYC badge on a piece the active season's hub shows (2026-12-11, the
+ * owner's call). Styles: src/styles/modules/fyc-mark.css. Who gets one:
+ * src/lib/fyc-badge.ts. Callers decide membership and render this only for
+ * a member, so the component itself is unconditional and cheap.
+ *
+ *   overlay  on a card's artwork (the card is the link, so this is a span)
+ *   inline   in a metadata line
+ *   page     on the piece's own page, linking to the season hub
+ *
+ * The visible "FYC" stays in the accessible name (Label in Name) and the
+ * sr-only words spell it out.
+ */
+interface Props {
+  variant?: 'overlay' | 'inline' | 'page';
+  /** Only for `page`: the season hub. */
+  href?: string;
+  class?: string;
+}
+
+const { variant = 'inline', href, class: className = '' } = Astro.props;
+const classes = ['fyc-mark', `fyc-mark--${variant}`, className];
+---
+{variant === 'page' && href ? (
+  <a class:list={classes} href={href} data-fyc-mark>
+    FYC<span class="sr-only">: For Your Consideration. See the awards season hub</span>
+  </a>
+) : (
+  <span class:list={classes} data-fyc-mark>
+    FYC<span class="sr-only"> (For Your Consideration)</span>
+  </span>
+)}

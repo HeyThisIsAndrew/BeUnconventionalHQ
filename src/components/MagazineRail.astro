@@ -33,6 +33,9 @@ import { getDisplayTags } from '../lib/tags';
 import { articlePreview } from '../lib/articles';
 import { getCardImageSources } from '../lib/card-images.js';
 import type { ArticleRecord } from '../lib/articles';
+import FycMark from './fyc/FycMark.astro';
+import { getFycBadgeSeason } from '../lib/fyc-badge';
+import { isFycCoverage } from '../lib/fyc.ts';
 
 /*
   `data-image` below is the RAW article url and is only a "does this article
@@ -63,6 +66,9 @@ interface Props {
 }
 
 const { side, articles, activeSlug = '', compact = false } = Astro.props;
+/* FYC badge on a piece the active season's hub shows (fyc-badge.ts); the
+   centre feature reads `data-fyc` to show it on a swap. */
+const fycKeys = (await getFycBadgeSeason())?.keys;
 ---
 
 <div class:list={['intel-rail', `intel-rail-${side}`]}>
@@ -70,6 +76,7 @@ const { side, articles, activeSlug = '', compact = false } = Astro.props;
     articles.map((article) => {
       const finalTags = getDisplayTags(article);
       const tagsString = finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
+      const isFyc = isFycCoverage(fycKeys, article);
       
       return (
       <a
@@ -86,6 +93,7 @@ const { side, articles, activeSlug = '', compact = false } = Astro.props;
         data-date={article.date}
         data-href={article.link}
         data-external={article.isExternal ? 'true' : 'false'}
+        data-fyc={isFyc ? '1' : undefined}
       >
         <div class="intel-rail-thumb">
           {/* The compact spread is the homepage's, below the fold: its thumbs
@@ -95,7 +103,7 @@ const { side, articles, activeSlug = '', compact = false } = Astro.props;
 
         <div class="intel-rail-copy">
           <span class="intel-rail-meta">
-            {tagsString}{article.date}
+            {isFyc && <FycMark variant="inline" />}{tagsString}{article.date}
           </span>
           <h3 class="intel-rail-title">{article.title}</h3>
         </div>

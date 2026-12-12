@@ -655,3 +655,71 @@ test('FYC-059/065/066: the category selector is the studio strip, press is one b
   assert.ok(/\.fyc-bridge::before \{[^}]*opacity: 0\.1;/s.test(page), 'the banner sits at 10% opacity');
   assert.ok(/<a href=\{eventHref\} class="fyc-bridge__btn">View the Oscars Event Page<\/a>/.test(page), 'button text and link unchanged');
 });
+
+/* ─── THE FYC BADGE (2026-12-11, the owner's call) ─────────────────────────
+   "During award season, content that is visible on the FYC page needs to
+   have a FYC badge." The badge's membership is the hub's own coverage, keyed,
+   and src/lib/fyc-badge.ts asks only during an active season. */
+test('FYC badge: every piece the hub shows matches in every card shape, nothing else does', () => {
+  const items = collectSeasonCoverage(OSCARS, { ...liveInputs(), allowMock: false });
+  const keys = fycLib.fycCoverageKeys(items);
+  const isFyc = (item) => fycLib.isFycCoverage(keys, item);
+
+  // The 8 hub pieces, in the shapes cards across the site hand over.
+  for (const slug of ['the-invite-the-couples-movie-we-need', 'coyote-vs-acme-looking-back-was-it', 'hexed-how-walt-disney-animation-studios', 'dune-part-three-the-architecture']) {
+    assert.ok(isFyc({ slug }), `article record ${slug}`);
+    assert.ok(isFyc({ link: `/intel/${slug}` }), `feed item link ${slug}`);
+    assert.ok(isFyc({ link: `https://beunconventionalhq.com/intel/${slug}/` }), `absolute link ${slug}`);
+  }
+  for (const id of ['TLklfm3gDp4', 'oY2cOYPjzmw', 'hKdEutqFLT0', 'geyEkOlupA0']) {
+    assert.ok(isFyc({ youtubeId: id }), `video record ${id}`);
+    assert.ok(isFyc({ link: `https://www.youtube.com/watch?v=${id}` }), `video link ${id}`);
+    assert.ok(isFyc({ videoId: id }), `videoId ${id}`);
+  }
+  // Exactly the hub's pieces: every other article and video in the store is unbadged.
+  const live = liveInputs();
+  const badgedArticles = live.articles.filter(isFyc).map((a) => a.slug).sort();
+  const badgedVideos = live.videos.filter(isFyc).map((v) => v.youtubeId).sort();
+  assert.deepEqual(badgedArticles, items.filter((i) => i.kind === 'article').map((i) => i.id.slice('article:'.length)).sort());
+  assert.deepEqual(badgedVideos, items.filter((i) => i.kind === 'video').map((i) => i.youtubeId).sort());
+  assert.equal(badgedArticles.length + badgedVideos.length, 8);
+
+  // No keys (outside a season) means no badge, whatever the item.
+  assert.equal(fycLib.isFycCoverage(null, { slug: 'hexed-how-walt-disney-animation-studios' }), false);
+  assert.equal(fycLib.isFycCoverage(new Set(), { youtubeId: 'oY2cOYPjzmw' }), false);
+  // A different site's path with the same slug is not ours.
+  assert.equal(isFyc({ link: 'https://example.com/intel/hexed-how-walt-disney-animation-studios' }), false);
+});
+
+test('FYC badge: only during the season, decided by date like the hub', () => {
+  assert.equal(activeSeason(CONFIG.seasons, '2026-12-06')?.slug ?? null, null, 'the day before the season: no badges');
+  assert.equal(activeSeason(CONFIG.seasons, '2026-12-07')?.slug, 'oscars-2026');
+  assert.equal(activeSeason(CONFIG.seasons, '2027-03-14')?.slug, 'oscars-2026', 'Oscars night still badges');
+  assert.equal(activeSeason(CONFIG.seasons, '2027-03-15')?.slug ?? null, null, 'the day after: badges gone on the next build');
+  const src = readFileSync(join(ROOT, 'src/lib/fyc-badge.ts'), 'utf8');
+  assert.match(src, /activeSeason\(/, 'the badge asks for the ACTIVE season');
+  assert.match(src, /collectSeasonCoverage\(/, 'membership is the hub\'s own rule');
+  assert.match(src, /allowMock: false/, 'the same live inputs as the hub page');
+});
+
+test('FYC badge: rendered on every surface that lists a piece', () => {
+  const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+  for (const p of [
+    'src/components/ContentCard.astro',
+    'src/components/MagazineRail.astro',
+    'src/components/IntelMagazine.astro',
+    'src/components/ArticleSupportRail.astro',
+    'src/components/FeedSpotlightHero.astro',
+    'src/components/EventFeatured.astro',
+    'src/components/EventAnnouncement.astro',
+    'src/pages/featured/[slug].astro',
+    'src/pages/intel/[slug].astro',
+  ]) {
+    assert.match(read(p), /<FycMark\b/, `${p} renders the FYC badge`);
+  }
+  // On a card the badge is a span: the card is already the link (axe nested-interactive).
+  const mark = read('src/components/fyc/FycMark.astro');
+  assert.match(mark, /variant === 'page' && href/, 'only the page variant links');
+  assert.match(read('src/pages/intel/[slug].astro'), /<FycMark variant="page" href=\{fycSeason\.href\}/);
+  assert.match(read('src/styles/global.css'), /fyc-mark\.css/, 'the badge style is global (scripts build it too)');
+});

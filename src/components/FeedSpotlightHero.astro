@@ -11,6 +11,8 @@ import logoImage from '../assets/logo-mark.webp';
 import { getImage } from 'astro:assets';
 import { site } from '../data/site.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
+import FycMark from './fyc/FycMark.astro';
+import { isOnFycHub } from '../lib/fyc-badge';
 
 interface Props {
   /**
@@ -255,6 +257,9 @@ const heroMetaChips: Array<{ label: string; slot: 'brand' | 'type' | 'extra' | '
 ];
 /* The kind is the FALLBACK, and only when the item resolved nothing at all. */
 if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kind' });
+/* The FYC badge leads the row when the hub of the active awards season shows
+   this video (fyc-badge.ts). A promoted card carries `data-fyc` instead. */
+const heroIsFyc = await isOnFycHub(latestVideo);
 ---
 
 <section
@@ -304,6 +309,7 @@ if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kin
             FeedGrid rewrites the row wholesale rather than trying to keep a
             fixed set of spans in step with it. */}
         <div class="hero-eyebrow" id="hero-meta-tags">
+          {heroIsFyc && <FycMark variant="inline" />}
           {heroMetaChips.map((chip) => (
             <span
               class={`hero-meta-tag${chip.slot === 'brand' ? ' hero-meta-tag--brand' : ''}`}
@@ -2616,6 +2622,19 @@ if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kin
         .filter((entry): entry is [string, string] => Boolean(entry[1]));
       if (heroMetaRow) {
         heroMetaRow.textContent = '';
+        /* The FYC badge, built with fyc-mark.css's global class, exactly as
+           FycMark.astro renders it, for a card on the awards season's hub. */
+        if (card.getAttribute('data-fyc') === '1') {
+          const mark = document.createElement('span');
+          mark.className = 'fyc-mark fyc-mark--inline';
+          mark.setAttribute('data-fyc-mark', '');
+          mark.append('FYC');
+          const sr = document.createElement('span');
+          sr.className = 'sr-only';
+          sr.textContent = ' (For Your Consideration)';
+          mark.appendChild(sr);
+          heroMetaRow.appendChild(mark);
+        }
         const chips: Array<[string, string]> = cardSlots.length > 0 ? cardSlots : [['kind', kind]];
         for (const [slot, label] of chips) {
           const chip = document.createElement('span');

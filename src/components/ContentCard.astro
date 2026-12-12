@@ -14,6 +14,8 @@ import { CATEGORY_TAG_ALIASES, categoryTagAliases } from '../data/constants.js';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor } from '../lib/local-content';
 import { resolveEntity } from '../lib/entity-resolver';
 import logoImage from '../assets/logo-mark.webp';
+import FycMark from './fyc/FycMark.astro';
+import { isOnFycHub } from '../lib/fyc-badge';
 import { getImage } from 'astro:assets';
 
 export interface Props {
@@ -113,6 +115,9 @@ const tagSlots = getDisplayTagSlots(item);
 const finalTags = getDisplayTags(item);
 
 const isVideo = item.contentType === 'video' || item.type === 'video';
+/* On the active awards season's hub, so it carries the FYC badge
+   (src/lib/fyc-badge.ts; false outside a season). */
+const isFyc = await isOnFycHub(item);
 const videoId = isVideo ? parseVideoId(item.link || '') : null;
 const isPlayable = isVideo && !!videoId;
 
@@ -315,6 +320,8 @@ const baseProps = {
   'data-image': cardImage,
   'data-title': item.title,
   'data-preview': excerpt,
+  /* The /feed hero shows the FYC badge for a promoted card that has one. */
+  'data-fyc': isFyc ? '1' : undefined,
   'data-brand': brandData,
   'data-hero-logo': heroLogoOverride || undefined,
   'data-hero-brand-label': heroLabelOverride || undefined,
@@ -517,6 +524,7 @@ if (isVideo && item.youtubeId) {
     thumbnails use, and reads as deliberate.
   */}
   <div class="content-card-media">
+    {isFyc && <FycMark variant="overlay" />}
     {isCinematic && (
       /* The format, stated once, on the artwork. It replaces the CTA row the
          tile no longer has, and sits over the image because that is the only

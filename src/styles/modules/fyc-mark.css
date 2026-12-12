@@ -1,0 +1,73 @@
+/*
+  ─── THE FYC MARK ON A PIECE (2026-12-11, the owner's call) ─────────────────
+
+  "During award season, content that is visible on the FYC page needs to
+  have a FYC badge." Every surface that lists a piece prints this one class,
+  rendered by src/components/fyc/FycMark.astro or, where a script repaints a
+  hero from a card (the Intel spread, the /feed hero), built by that script
+  with the same class. Global, not scoped, for exactly that reason.
+
+  Who gets it is decided once, at build time, by src/lib/fyc-badge.ts (the
+  active season's own hub coverage). Outside a season nothing renders.
+
+  The red is the hub's own FYC red (.fyc-cred-red): white on #e60000 is
+  4.8:1. Sharp edges like every other chip on the site.
+*/
+.fyc-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0.28em 0.55em 0.24em;
+  background: #e60000;
+  color: #ffffff;
+  border-radius: 0;
+  /* Inter, like the VIDEO / ARTICLE chip, not the hub's Syne: at chip size
+     Syne's wide C closes up and the badge read "FYO". */
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+/* On a card's artwork: top left, opposite corner to the VIDEO / ARTICLE
+   format chip (bottom left) and clear of the centred play button. Never a
+   link here: the whole card already is one (axe nested-interactive). */
+.fyc-mark--overlay {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Hidden once a card's video plays in place, like the format chip. */
+.is-playing-inline .fyc-mark--overlay {
+  opacity: 0;
+}
+
+/* In a metadata line (related lists, Intel rails, hub stage panes, heroes):
+   sits before the labels it introduces. */
+.fyc-mark--inline {
+  margin-right: 0.6em;
+  vertical-align: 0.1em;
+}
+
+/* On the piece's own page: a real link to the season hub. */
+a.fyc-mark--page {
+  font-size: 0.7rem;
+  padding: 0.4em 0.7em 0.36em;
+  transition: background-color 0.2s ease;
+}
+a.fyc-mark--page:hover,
+a.fyc-mark--page:focus-visible {
+  background: #b80000;
+}
+a.fyc-mark--page:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}

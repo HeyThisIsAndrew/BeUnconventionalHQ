@@ -58,6 +58,9 @@ import { getDisplayTags } from '../../lib/tags';
 import { buildToc } from '../../lib/article-toc';
 import { stripArticleOutro } from '../../lib/article-outro';
 import ArticleOutro from '../../components/ArticleOutro.astro';
+import FycMark from '../../components/fyc/FycMark.astro';
+import { getFycBadgeSeason } from '../../lib/fyc-badge';
+import { isFycCoverage } from '../../lib/fyc.ts';
 import { stripCoverImageFromBody } from '../../lib/article-media';
 import { localArticleImage, localiseBodyImages } from '../../lib/article-images.ts';
 import { parseImageDimensions, labelImageLinks } from '../../lib/article-images-transform.ts';
@@ -205,6 +208,11 @@ const { entries: tocEntries, html: bodyHtml } = buildToc(bodyWithLocalImages);
 
 const nextArticle = getNextArticle(article.slug);
 const related = getRelatedArticles(article.slug, article.category, 4);
+/* The FYC badge (src/lib/fyc-badge.ts): on this page when the active awards
+   season's hub shows this article, linking back to that hub, and on any
+   related piece the hub shows. Null outside a season, so nothing renders. */
+const fycSeason = await getFycBadgeSeason();
+const articleIsFyc = isFycCoverage(fycSeason?.keys, article);
 
 /*
   ─── THE HUB THIS PIECE BELONGS TO ─────────────────────────────────────────
@@ -476,6 +484,7 @@ const breadcrumbSchema = {
               know both, and the content type is what selects the schema above.
             */}
             <div class="article-eyebrow">
+              {articleIsFyc && fycSeason && <FycMark variant="page" href={fycSeason.href} />}
               {getDisplayTags(article).length > 0 && (
                 <span class="article-tag article-tag-category">
                   {getDisplayTags(article).join(' | ')}
@@ -578,8 +587,9 @@ const breadcrumbSchema = {
                 {related.map((item) => (
                   <li>
                     <a href={`${ARTICLE_SECTION.path}/${item.slug}`} class="article-related-item">
-                      {getDisplayTags(item).length > 0 && (
+                      {(getDisplayTags(item).length > 0 || isFycCoverage(fycSeason?.keys, item)) && (
                         <span class="article-related-meta">
+                          {isFycCoverage(fycSeason?.keys, item) && <FycMark variant="inline" />}
                           {getDisplayTags(item).join(' | ')}
                         </span>
                       )}

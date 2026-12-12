@@ -341,6 +341,11 @@ const locationLabel = formatLocation(event.location);
 const taglineText = (typeof event.tagline === 'string' && event.tagline.trim())
   ? event.tagline.trim()
   : null;
+import FycMark from './fyc/FycMark.astro';
+import { getFycBadgeSeason } from '../lib/fyc-badge';
+import { isFycCoverage } from '../lib/fyc.ts';
+/* FYC badge on a stage pane the active season's hub shows (fyc-badge.ts). */
+const fycKeys = (await getFycBadgeSeason())?.keys;
 ---
 
 <Layout
@@ -752,7 +757,7 @@ const taglineText = (typeof event.tagline === 'string' && event.tagline.trim())
                   {still && <img src={heroItemArt[i].src || still} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? STAGE_PANE_SIZES : undefined} alt="" class="hub-stage-item-still" loading="lazy" />}
                   <span class="hub-stage-item-scrim"></span>
                   <div class="hub-stage-item-copy">
-                    <span class="hub-stage-item-kind">{isVideo ? 'Video' : 'Article'}</span>
+                    <span class="hub-stage-item-kind">{isFycCoverage(fycKeys, item) && <FycMark variant="inline" />}{isVideo ? 'Video' : 'Article'}</span>
                     <p class="hub-stage-item-title">{item.title}</p>
                     {isVideo && vid ? (
                       /*

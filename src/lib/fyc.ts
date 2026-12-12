@@ -34,6 +34,7 @@ import { clipPreview } from './homepage-feed.ts';
 import { buildLedger, formatMilestoneDates, milestone, type AwardsSchedule, type Ledger } from './awards-schedule.ts';
 import type { AwardCategory, AwardEntry } from './awards.ts';
 import { fycLogoScale } from './fyc-logo.ts';
+import { parseVideoId } from './platforms/youtube.ts';
 
 /**
  * One title in a season's dataset (2026-12-11): a film for the Oscars, a show
@@ -599,6 +600,57 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     });
   }
   return items;
+}
+
+/*
+ * ─── THE FYC BADGE (2026-12-11, the owner's call) ───────────────────────
+ * "During award season, content that is visible on the FYC page needs to
+ * have a FYC badge." Membership is NOT a second rule: it is the hub's own
+ * collectSeasonCoverage() output turned into keys, so a piece is badged on a
+ * card exactly when the hub shows it, and a tag or pick added for the hub
+ * badges it everywhere in the same build. Outside an active season there is
+ * no key set at all (src/lib/fyc-badge.ts), so the badge cannot outlive it.
+ *
+ * Cards across the site carry three shapes of the same piece (an article
+ * record, a feed item with a resolved `link`, a video with or without a
+ * `youtubeId`), so a card is matched on any of: its YouTube id, its article
+ * slug or guid, or its link.
+ */
+function normalizeHref(href: unknown): string {
+  const s = typeof href === 'string' ? href.trim() : '';
+  if (!s) return '';
+  return s.replace(/^https?:\/\/(www\.)?beunconventionalhq\.com/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
+}
+
+export function fycCoverageKeys(items: Pick<FycItem, 'id' | 'href' | 'kind' | 'youtubeId'>[]): Set<string> {
+  const keys = new Set<string>();
+  for (const item of items ?? []) {
+    if (item.kind === 'video') {
+      // Videos key on their id only: a YouTube link's identity IS its query
+      // string, which normalizeHref() drops.
+      const yt = item.youtubeId || parseVideoId(item.href);
+      if (yt) keys.add(`video:${yt}`);
+      continue;
+    }
+    if (item.id?.startsWith('article:')) keys.add(item.id);
+    const href = normalizeHref(item.href);
+    if (href) keys.add(`href:${href}`);
+  }
+  return keys;
+}
+
+export function isFycCoverage(keys: Set<string> | null | undefined, item: any): boolean {
+  if (!keys || keys.size === 0 || !item) return false;
+  const link = typeof item.link === 'string' ? item.link : typeof item.href === 'string' ? item.href : '';
+  const yt = item.youtubeId || item.videoId || parseVideoId(link);
+  if (yt && keys.has(`video:${yt}`)) return true;
+  for (const id of [item.slug, item.guid]) {
+    if (id && keys.has(`article:${id}`)) return true;
+  }
+  // A YouTube link never matches by href (its id is the query string).
+  if (parseVideoId(link)) return false;
+  const href = normalizeHref(link);
+  return Boolean(href) && keys.has(`href:${href}`);
 }
 
 export const byNewest = (a: FycItem, b: FycItem) =>
