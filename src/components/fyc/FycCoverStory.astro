@@ -72,7 +72,7 @@ const lead = pieces[0];
 
     <div class="fyc-cover-grid">
       <div class="fyc-cover-visual">
-        <div class="fyc-stage fyc-cover-stage" data-cover-stage>
+        <div class="fyc-stage fyc-cover-stage" data-cover-stage data-play-hover>
           <img
             src={lead.imgSrc || undefined}
             srcset={lead.imgSrcset || undefined}
@@ -87,13 +87,13 @@ const lead = pieces[0];
           />
           <button
             type="button"
-            class="fyc-stage-play"
+            class="fyc-stage-play play-button-wrapper"
             data-cover-play
             aria-label={`Play video: ${lead.title}`}
             hidden={!lead.isVideo}
           >
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>
-          </button>
+              <span class="cinematic-play-button" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
+            </button>
         </div>
         <div class="fyc-cover-stage-bar">
           <p class="fyc-stage-note" data-cover-note hidden>
@@ -144,6 +144,7 @@ const lead = pieces[0];
                 <button
                   type="button"
                   class:list={['fyc-pick', { 'is-active': p.index === 0 }]}
+                  data-play-hover={p.isVideo ? '' : undefined}
                   data-cover-item={p.index}
                   data-cover-video={p.isVideo ? '' : undefined}
                   data-fyc-company={p.companyKey}
@@ -152,7 +153,7 @@ const lead = pieces[0];
                   {p.thumbSrc && (
                     <span class="fyc-pick__thumb" aria-hidden="true">
                       <img src={p.thumbSrc} srcset={p.thumbSrcset || undefined} sizes={p.thumbSrcset ? THUMB_SIZES : undefined} alt="" loading="lazy" decoding="async" />
-                      {p.isVideo && <span class="fyc-pick__play" aria-hidden="true"><svg viewBox="0 0 24 24" width="9" height="9" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>}
+                      {p.isVideo && <span class="play-button-wrapper fyc-thumb-play"><span class="cinematic-play-button"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span></span>}
                     </span>
                   )}
                   <span class="fyc-pick__body">

@@ -35,6 +35,7 @@ import { buildLedger, formatMilestoneDates, milestone, type AwardsSchedule, type
 import type { AwardCategory, AwardEntry } from './awards.ts';
 import { fycLogoScale } from './fyc-logo.ts';
 import { parseVideoId } from './platforms/youtube.ts';
+import { getDisplayTagSlots } from './tags.ts';
 
 /**
  * One title in a season's dataset (2026-12-11): a film for the Oscars, a show
@@ -573,7 +574,12 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const extraBrand = company ? null : extraDistributorBrand(tags);
     const brandLogo = company?.logo || extraBrand?.brandLogo || undefined;
     const brandName = company?.label || extraBrand?.brandName || undefined;
-    const typeLabel = coverage ? coverage : short ? 'SHORT' : 'VIDEO';
+    /* A video with no FYC format of its own takes the category the site's
+       cards already give it (getDisplayTagSlots, e.g. REACTION), never a bare
+       "VIDEO": the play mark and runtime already say it is a video (the
+       owner, 2026-12-12). VIDEO stays only as the floor when there is none. */
+    const siteType = short ? '' : String(getDisplayTagSlots(v).type || '').trim().toUpperCase();
+    const typeLabel = coverage ? coverage : short ? 'SHORT' : siteType || 'VIDEO';
     const film = inferFilmInfo(v.title, tags);
     const durSec = typeof v.durationSeconds === 'number' ? v.durationSeconds : undefined;
     const durLabel = formatDuration(durSec);

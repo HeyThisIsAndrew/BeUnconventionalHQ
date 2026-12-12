@@ -24,9 +24,13 @@
  *  - Filtering keeps the filter bar where it is on screen (a measured
  *    scrollBy, since Safari has no scroll anchoring) and never moves focus.
  *  - A video row plays in place in the Film Collection (`fyc:collection-play`).
+ *  - A row leads with the studio's BADGE (its logo; its name only when it has
+ *    none), and the date sits in the facts line where the studio's name
+ *    was. The kind is the category (REVIEW, REACTION), never the bare word
+ *    "VIDEO": the play mark and the runtime say that (owner, 2026-12-12).
  */
 import type { FycCompany, FycItem } from '../../lib/fyc.ts';
-import { formatYmd, fycTypeLabel, fycFormat, fycCoverageType, fycCoverageTypeKey, fycDisplayLabel, fycStudioKey, FYC_NO_STUDIO_KEY } from '../../lib/fyc.ts';
+import { formatYmd, fycTypeLabel, fycFormat, fycCoverageType, fycCoverageTypeKey, fycDisplayLabel, fycStudioKey, fycStudioMark, FYC_NO_STUDIO_KEY } from '../../lib/fyc.ts';
 
 interface Props {
   items: FycItem[];
@@ -52,11 +56,18 @@ const rows = items.map((item) => {
   /* The runtime alone: the date has its own column, and a bare 05:59 after a
      video type reads as its length, as it does on every site card. */
   const detail = isVideo && item.durationLabel ? item.durationLabel : '';
+  /* The kind names the CATEGORY. A video says so with its play mark and
+     runtime, so it drops the "VIDEO" word: "REVIEW | 05:59", never
+     "VIDEO REVIEW | 05:59", and a piece with no category beyond "video"
+     shows no kind at all (the owner, 2026-12-12). */
+  const typed = fycTypeLabel(item);
+  const kind = isVideo ? typed.replace(/^VIDEO\s+/, '').replace(/^VIDEO$/, '') : typed;
   return {
     item,
     isVideo,
+    mark: fycStudioMark(item),
     date: item.ymd ? formatYmd(item.ymd) : item.dateLabel,
-    kind: fycTypeLabel(item),
+    kind,
     detail,
     studio,
     film: showFilm ? film : '',
@@ -164,7 +175,24 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
           };
           const body = (
             <Fragment>
-              <span class="fyc-archive-row__date">{r.date}</span>
+              {/* The studio leads the row as its badge (its logo, the same
+                  mark the studio carousel uses), and the date moves into the
+                  facts line where the studio's name used to be (the owner,
+                  2026-12-12). A studio with no logo is named in words. */}
+              <span class="fyc-archive-row__studio-mark">
+                {r.mark ? (
+                  <img
+                    class:list={['fyc-meta__mark', 'fyc-archive-row__logo', { 'fyc-logo--mono': r.mark.mono }]}
+                    src={r.mark.src}
+                    alt={r.mark.alt}
+                    style={`--mark-scale: ${r.mark.scale ?? 1}`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : r.studio ? (
+                  <span class="fyc-archive-row__studio-name">{r.studio}</span>
+                ) : null}
+              </span>
               <span class="fyc-archive-row__main">
                 <span class="fyc-archive-row__title">{r.item.title}</span>
                 <span class="fyc-archive-row__meta">
@@ -174,9 +202,9 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
                     <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
                   )}</span>
                   <span class="fyc-archive-row__facts">
-                    <span class="fyc-archive-row__part fyc-archive-row__kind">{r.kind}</span>
+                    {r.kind && <span class="fyc-archive-row__part fyc-archive-row__kind">{r.kind}</span>}
                     {r.detail && <span class="fyc-archive-row__part">{r.detail}</span>}
-                    {r.studio && <span class="fyc-archive-row__part fyc-archive-row__studio">{r.studio}</span>}
+                    {r.date && <span class="fyc-archive-row__part fyc-archive-row__date">{r.date}</span>}
                     {r.film && <span class="fyc-archive-row__part">{r.film}</span>}
                   </span>
                 </span>
@@ -512,14 +540,27 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     outline: 2px solid var(--color-accent, #cc0000);
     outline-offset: -2px;
   }
-  .fyc-archive-row__date {
+  /* The studio badge column (the date's old place). The logo is the meta
+     line's own mark (.fyc-meta__mark, global), a size up. */
+  .fyc-archive-row__studio-mark {
+    display: flex;
+    align-items: center;
+    min-height: 20px;
+    align-self: center;
+  }
+  .fyc-archive-row__studio-mark :global(.fyc-archive-row__logo) {
+    --mark-base: 18px;
+  }
+  .fyc-archive-row__studio-name {
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.74rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
     color: rgba(255, 255, 255, 0.78);
+  }
+  .fyc-archive-row__date {
+    font-variant-numeric: tabular-nums;
   }
   .fyc-archive-row__main {
     min-width: 0;

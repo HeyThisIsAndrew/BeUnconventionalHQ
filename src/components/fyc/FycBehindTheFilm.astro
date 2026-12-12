@@ -79,7 +79,7 @@ const first = entries[0] ?? null;
 
       <div class="fyc-behind-lead">
         <div class="fyc-behind-lead__visual">
-          <div class="fyc-stage fyc-behind-stage" data-behind-stage>
+          <div class="fyc-stage fyc-behind-stage" data-behind-stage data-play-hover>
             <img
               src={first.imgSrc || undefined}
               srcset={first.imgSrcset || undefined}
@@ -93,12 +93,12 @@ const first = entries[0] ?? null;
             />
             <button
               type="button"
-              class="fyc-stage-play"
+              class="fyc-stage-play play-button-wrapper"
               data-behind-play
               aria-label={`Play video: ${first.title}`}
               hidden={!first.isVideo}
             >
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" /></svg>
+              <span class="cinematic-play-button" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
             </button>
           </div>
           <div class="fyc-behind-stage-bar">
@@ -158,6 +158,7 @@ const first = entries[0] ?? null;
                   class:list={['fyc-behind-card', { 'is-active': e.index === 0 }]}
                   data-behind-card={e.index}
                   data-behind-video={e.isVideo ? '' : undefined}
+                  data-play-hover={e.isVideo ? '' : undefined}
                   aria-pressed={e.index === 0 ? 'true' : 'false'}
                 >
                   <span class="fyc-behind-card__photo">
@@ -171,7 +172,7 @@ const first = entries[0] ?? null;
                         decoding="async"
                       />
                     )}
-                    {e.isVideo && <span class="fyc-behind-card__play" aria-hidden="true"><svg viewBox="0 0 24 24" width="9" height="9" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>}
+                    {e.isVideo && <span class="play-button-wrapper fyc-thumb-play"><span class="cinematic-play-button"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span></span>}
                   </span>
                   <FycMeta meta={e.meta} class="fyc-behind-card__meta" tag="span" />
                   <span class="fyc-behind-card__title fyc-clamp">{e.title}</span>
@@ -505,17 +506,6 @@ const first = entries[0] ?? null;
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-  .fyc-behind-card__play {
-    position: absolute;
-    left: 0.5rem;
-    bottom: 0.5rem;
-    display: inline-flex;
-    align-items: center;
-    padding: 0.3rem 0.45rem;
-    background: rgba(153, 0, 0, 0.88);
-    font-size: 0.65rem;
-    color: #ffffff;
   }
   /* The card's meta line is FycMeta's markup, styled by the page's global
      .fyc-meta rules. A scoped rule here never matched it (Astro scopes to

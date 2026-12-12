@@ -7,7 +7,7 @@ a full-bleed rotating slide inside the homepage `HomeSpotlightBar` carousel).
 | Where | What |
 |---|---|
 | `/fyc` | Forwards to the running season, or to `/fyc/archive` outside one. |
-| `/fyc/oscars-2026` | The 2026–2027 awards-season hub (the slug and its tag `FYC Oscars 2026` are kept for stable URLs; the eligibility year is 2026). Dark palette, HQ red the only accent, upright `Cinzel` via `--font-fyc-display`. Hero: `OSCARS 2027`, `2026–2027 SEASON`, eyebrow THE ROAD TO THE OSCARS, the owner's deck, CTAs, and a live ledger (CURRENT STAGE, NEXT MILESTONE, OSCAR NIGHT) read from the season's schedule. Then, in order: studio carousel, Cover Story (`FycCoverStory.astro`), Best Picture Race and Major Categories and Category Spotlights (all `FycAwardsDesk.astro`, each only when it has something honest to show), Inside Awards Season (`FycBehindTheFilm.astro`, anchor `#behind-the-film` kept), Film Collection (`FycFilmCollection.astro`), Season Archive (`FycSeasonArchive.astro`, with film, category and type filters), Press & Publicity (`FycPressDesk.astro`), then the closing bridge to `/events/oscars-2027`. |
+| `/fyc/oscars-2026` | The 2026–2027 awards-season hub (the slug and its tag `FYC Oscars 2026` are kept for stable URLs; the eligibility year is 2026). Dark palette, HQ red the only accent, upright `Cinzel` via `--font-fyc-display`. Hero: `OSCARS 2027`, `2026–2027 SEASON`, eyebrow THE ROAD TO THE OSCARS, the owner's deck, CTAs, and a live ledger (CURRENT STAGE, NEXT MILESTONE, OSCAR NIGHT) read from the season's schedule. Then, in order: studio carousel, Cover Story (`FycCoverStory.astro`), Best Picture Race and Major Categories (both `FycAwardsDesk.astro`, each only when it has something honest to show; Category Spotlights was removed on 2026-12-12, owner's call, and its approved entries stay in `fyc.json`), Inside Awards Season (`FycBehindTheFilm.astro`, anchor `#behind-the-film` kept), Film Collection (`FycFilmCollection.astro`), Season Archive (`FycSeasonArchive.astro`, with film, category and type filters), Press & Publicity (`FycPressDesk.astro`), then the closing bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
 | `/featured` | While a season runs, the top `Awards Season` row (labelled `FYC` until 2026-12-12, the owner renamed it) opens on a full-width 16:9 `Hexed` key-art card with Concept 3 `FYC/26` centerpiece and links to `/fyc/<season>`. |
 | Homepage carousel | While a season runs, `FYC/26` rotates inside `HomeSpotlightBar` alongside Lanterns and the other featured tiles using the exact same full-bleed `keyart` slide treatment (`Hexed` background, inline Concept 3 `FYC/26` monogram, and outlined `See the coverage` button). No separate FYC bar or strip. |
@@ -423,3 +423,28 @@ the repo; the source SVG is in `~/Desktop/FYC-Hero-Artwork/`; v1 is kept in
 `archive-v1-98c08cfb/`):
 
     node ~/Documents/UpSkill_Projects/fyc-hero-concepts/final/bake-fyc.mjs
+
+## Hero card, archive rows, play marks (2026-12-12, owner's brief)
+
+- **The hero carries a card** (`[data-hero-card]` in `src/pages/fyc/[season].astro`):
+  the season's newest piece on a 16:9 stage with the FYC badge, the meta
+  line, the headline and Play (video, plays in place through `fyc-stage.ts`)
+  or Read. Picking a studio in the brands row swaps it to that studio's newest
+  piece and lays the studio's logo over the FYC/26 mark's own box (so nothing
+  moves). A studio with no coverage yet keeps the season's newest piece under
+  the line "No <studio> FYC coverage yet. The season's latest:", never
+  someone else's piece passed off as theirs. The copy sits over the art's foot
+  from 960px up and under the art below that.
+- **Season Archive rows** lead with the studio's logo (its name when there is
+  none); the date takes the studio name's old place in the facts line; a
+  video row prints its category (REACTION, REVIEW, Q&A) without the word
+  VIDEO, since the duration already says it is one. The category comes from
+  the site's own `getDisplayTagSlots().type`.
+- **Every play mark on the page is the site's** (`.play-button-wrapper` +
+  `.cinematic-play-button`, global-base.css, hover glow from
+  `[data-play-hover]`): the stages and the video thumbnails alike. No square
+  badges.
+- **The mobile studio wall keeps its two bands leaning opposite ways.** It is
+  one plane in perspective with its horizon across the middle of the hero, so
+  the band by the nav rises and the band behind the buttons falls. A flat
+  slant that made them agree was tried and rejected by the owner.

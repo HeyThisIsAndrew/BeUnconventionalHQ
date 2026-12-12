@@ -12,7 +12,7 @@
  *
  * The edition, in order (FYC-040; no section numbering on the page):
  *   hero + ledger, studio carousel, The Cover Story, The Best Picture Race,
- *   The Major Categories, Category Spotlights, Inside Awards Season, The Film
+ *   The Major Categories, Inside Awards Season, The Film
  *   Collection, The Season Archive, then Press & Publicity.
  * The awards sections are ONE component (FycAwardsDesk, the old Editorial
  * Desk repurposed) over the awards model (src/lib/awards.ts); Inside Awards
@@ -34,6 +34,9 @@ import FycPressDesk from '../../components/fyc/FycPressDesk.astro';
 import FycBehindTheFilm from '../../components/fyc/FycBehindTheFilm.astro';
 import FycFilmCollection from '../../components/fyc/FycFilmCollection.astro';
 import FycSeasonArchive from '../../components/fyc/FycSeasonArchive.astro';
+import FycMeta from '../../components/fyc/FycMeta.astro';
+import FycMark from '../../components/fyc/FycMark.astro';
+import { getCardImageSources } from '../../lib/card-images.ts';
 import '../../styles/modules/fyc-wall.css';
 import '../../styles/modules/fyc-strip.css';
 import '../../styles/modules/auto-progress.css';
@@ -41,8 +44,8 @@ import fycConfig from '../../data/fyc.json';
 import {
   datedSeasons, seasonState, formatShortYmd, collectSeasonCoverage,
   sortNewestFirst, countByCompany, isMockEnabled,
-  buildEditorialEdition, seasonInfo,
-  type FycSeason, type FycCompany,
+  buildEditorialEdition, seasonInfo, fycMeta, fycStudioKey,
+  type FycSeason, type FycCompany, type FycItem,
   FYC_FIELD,
 } from '../../lib/fyc.ts';
 import { resolveAwards, categoriesByItem, nomineeGroups, type AwardEntry } from '../../lib/awards.ts';
@@ -144,6 +147,41 @@ const categoryOptions = (season.categories ?? []).map((c) => ({ id: c.id, label:
 const titleNoun = season.titleKind === 'show' ? 'show' : 'film';
 const companyCounts = countByCompany(displayItems, companies);
 
+/*
+  THE HERO CARD (owner, 2026-12-12): the hero shows the season's LATEST piece
+  the way /feed's hero does (its art, its meta, Play or Read), and when a
+  studio is picked in the brands row it shows THAT studio's latest piece,
+  with the studio's logo where the FYC/26 mark sits, so the hero says whose
+  coverage is on screen. Every piece is server-picked here (newest first, the
+  same studio key the filter uses); the script only swaps between them.
+*/
+const HERO_CARD_SIZES = '(max-width: 959px) 100vw, 640px';
+const heroPiece = (p: FycItem) => {
+  const art = p.image ? getCardImageSources(p.image) : null;
+  const isVideo = p.kind === 'video' && Boolean(p.youtubeId);
+  return {
+    isVideo,
+    youtubeId: isVideo ? String(p.youtubeId) : '',
+    title: p.title,
+    meta: fycMeta(p),
+    imgSrc: art?.src || '',
+    imgSrcset: art?.srcset || '',
+    href: p.href,
+    external: Boolean(p.external),
+  };
+};
+const heroDefault = displayItems[0] ? heroPiece(displayItems[0]) : null;
+const heroByStudio: Record<string, ReturnType<typeof heroPiece>> = {};
+for (const it of displayItems) {
+  const key = fycStudioKey(it);
+  if (!heroByStudio[key]) heroByStudio[key] = heroPiece(it);
+}
+const heroStudios = Object.fromEntries(
+  companies.map((c) => [c.key, { logo: c.logo || '', label: c.label }]),
+);
+const heroWatchHref = (piece: ReturnType<typeof heroPiece> | null) =>
+  piece?.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(piece.youtubeId)}` : site.socials.youtube;
+
 const headline = season.title.toUpperCase();
 const { awardName, credentialYear, heroSubline, heroDeck, ledger } = info;
 const seasonPill = (info.seasonLabel || '').toUpperCase();
@@ -204,10 +242,18 @@ const description = fitDescription(
             </div>
 
             <div class="hero-identity">
-              <h1 id="fyc-hero-title" class="fyc-hero-h1">
-                <span class="sr-only">{headline}</span>
-                <FycMonogram align="left" size="hero" subline={heroSubline} />
-              </h1>
+              <div class="fyc-hero-mark-slot" data-hero-mark-slot>
+                <h1 id="fyc-hero-title" class="fyc-hero-h1">
+                  <span class="sr-only">{headline}</span>
+                  <FycMonogram align="left" size="hero" subline={heroSubline} />
+                </h1>
+                {/* The picked studio's logo, laid over the FYC/26 mark's own box
+                    (never beside it), so swapping it moves nothing. */}
+                <p class="fyc-hero-studio" data-hero-studio aria-live="polite" hidden>
+                  <span class="sr-only">Now showing coverage from </span>
+                  <img class="fyc-hero-studio__logo" data-hero-studio-logo alt="" decoding="async" />
+                </p>
+              </div>
 
               {info.eyebrow && <p class="fyc-season-note">{info.eyebrow}</p>}
               <p class="hero-tagline fyc-hero-deck">{heroDeck}</p>
@@ -237,9 +283,14 @@ const description = fitDescription(
                   </svg>
                 </a>
 
+                {/* Names the video on the hero card when the card holds one
+                    (the stage's way out, hard rule 11), the channel when it
+                    holds an article. Rendered always. */}
                 <a
                   class="hero-action-btn fyc-hero-yt-btn"
-                  href={site.socials.youtube}
+                  data-hero-watch
+                  data-channel={site.socials.youtube}
+                  href={heroWatchHref(heroDefault)}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -249,6 +300,68 @@ const description = fitDescription(
               </div>
             </div>
           </div>
+
+          {heroDefault && (
+            <div class="fyc-hero-card" data-hero-card>
+              {/* The copy is the stage's SIBLING: laid over the art's foot on
+                  a wide screen, under the art on a phone, where over a 343px
+                  still it covered the picture. Nothing here clips (rule 3). */}
+              <div class="fyc-hero-card__frame">
+              <div class="fyc-stage fyc-hero-stage" data-hero-stage data-play-hover>
+                <img
+                  class="fyc-hero-stage__img fyc-swap"
+                  data-hero-img
+                  src={heroDefault.imgSrc || undefined}
+                  srcset={heroDefault.imgSrcset || undefined}
+                  sizes={heroDefault.imgSrcset ? HERO_CARD_SIZES : undefined}
+                  alt=""
+                  loading="eager"
+                  decoding="async"
+                  hidden={!heroDefault.imgSrc}
+                />
+                <span class="fyc-hero-stage__scrim" aria-hidden="true"></span>
+                {/* An article's art opens the article, as a card's does: a
+                    duplicate overlay link, out of the tab order. */}
+                <a
+                  class="fyc-hero-stage__link"
+                  data-hero-art-link
+                  href={heroDefault.href}
+                  aria-hidden="true"
+                  tabindex="-1"
+                  hidden={heroDefault.isVideo}
+                  {...(heroDefault.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                ></a>
+                <FycMark variant="overlay" />
+                <button
+                  type="button"
+                  class="fyc-stage-play play-button-wrapper"
+                  data-hero-play
+                  aria-label={`Play video: ${heroDefault.title}`}
+                  hidden={!heroDefault.isVideo}
+                >
+                  <span class="cinematic-play-button" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
+                </button>
+              </div>
+                <div class="fyc-hero-card__copy fyc-swap" data-hero-copy aria-live="polite">
+                  <p class="fyc-hero-card__none" data-hero-none hidden></p>
+                  <FycMeta meta={heroDefault.meta} id="fyc-hero-card-meta" />
+                  <p class="fyc-hero-card__title" data-hero-title>{heroDefault.title}</p>
+                  <button type="button" class="fyc-hero-card__action" data-hero-play-cta hidden={!heroDefault.isVideo}>Play</button>
+                  <a
+                    class="fyc-hero-card__action"
+                    data-hero-read
+                    href={heroDefault.href}
+                    hidden={heroDefault.isVideo}
+                    {...(heroDefault.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  >Read</a>
+                </div>
+              </div>
+              <p class="fyc-stage-note" data-hero-note hidden>
+                YouTube will not play this video in an embedded player. Watch it on YouTube instead.
+              </p>
+              <script type="application/json" data-hero-data set:html={JSON.stringify({ all: heroDefault, studios: heroByStudio, logos: heroStudios })} />
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -353,16 +466,9 @@ const description = fitDescription(
           />
         )}
 
-        {awards.spotlight.length > 0 && (
-          <FycAwardsDesk
-            sectionId="category-spotlights"
-            sectionKey="awards-spotlight"
-            heading="Category Spotlights"
-            groups={awards.spotlight}
-            showTabs={awards.spotlight.length > 1}
-            surface="black"
-          />
-        )}
+        {/* Category Spotlights was removed (owner, 2026-12-12): the hero card
+            now carries the latest piece per studio, and the page had too many
+            sections. The data and its approval gate stay in fyc.json. */}
 
         <FycBehindTheFilm
           lead={edition.behindTheFilm.lead}
@@ -423,6 +529,117 @@ const description = fitDescription(
 
 <script>
   import { buildLedger, type AwardsSchedule } from '../../lib/awards-schedule';
+  import { createFycStage, renderFycMeta, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+
+  interface HeroPiece {
+    isVideo: boolean;
+    youtubeId: string;
+    title: string;
+    meta: FycMetaPayload;
+    imgSrc: string;
+    imgSrcset: string;
+    href: string;
+    external: boolean;
+  }
+
+  /* The hero card: the season's latest piece, or the picked studio's
+     (fyc:filter-change from the page's one studio state). It plays in place
+     on its own stage; picking another studio stops it. Nothing here builds
+     markup: the card is server-rendered and only its contents change. */
+  function bindFycHero() {
+    const card = document.querySelector<HTMLElement>('[data-hero-card]');
+    if (!card || card.dataset.heroInit === '1') return;
+    card.dataset.heroInit = '1';
+    let data: { all: HeroPiece; studios: Record<string, HeroPiece>; logos: Record<string, { logo: string; label: string }> };
+    try {
+      data = JSON.parse(card.querySelector('script[data-hero-data]')?.textContent || '');
+    } catch {
+      return;
+    }
+    const q = <T extends Element>(sel: string) => card.querySelector<T>(sel);
+    const stageEl = q<HTMLElement>('[data-hero-stage]');
+    if (!stageEl) return;
+    const img = q<HTMLImageElement>('[data-hero-img]');
+    const copy = q<HTMLElement>('[data-hero-copy]');
+    const metaEl = copy?.querySelector<HTMLElement>('.fyc-meta') ?? null;
+    const titleEl = q<HTMLElement>('[data-hero-title]');
+    const noneEl = q<HTMLElement>('[data-hero-none]');
+    const playBtn = q<HTMLButtonElement>('[data-hero-play]');
+    const playCta = q<HTMLButtonElement>('[data-hero-play-cta]');
+    const read = q<HTMLAnchorElement>('[data-hero-read]');
+    const artLink = q<HTMLAnchorElement>('[data-hero-art-link]');
+    const watch = document.querySelector<HTMLAnchorElement>('[data-hero-watch]');
+    const slot = document.querySelector<HTMLElement>('[data-hero-mark-slot]');
+    const studioEl = document.querySelector<HTMLElement>('[data-hero-studio]');
+    const studioLogo = document.querySelector<HTMLImageElement>('[data-hero-studio-logo]');
+    const stage = createFycStage(stageEl, { note: q<HTMLElement>('[data-hero-note]') });
+    let current: HeroPiece = data.all;
+
+    const setLink = (a: HTMLAnchorElement | null, piece: HeroPiece) => {
+      if (!a) return;
+      a.href = piece.href;
+      if (piece.external) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      } else {
+        a.removeAttribute('target');
+        a.removeAttribute('rel');
+      }
+    };
+    const show = (piece: HeroPiece) => {
+      if (piece.href === current.href) return;
+      stage.stop();
+      current = piece;
+      swapFade([img, copy], () => {
+        swapImage(img, piece.imgSrc, piece.imgSrcset, '');
+        renderFycMeta(metaEl, piece.meta);
+        if (titleEl) titleEl.textContent = piece.title;
+        if (playBtn) {
+          playBtn.hidden = !piece.isVideo;
+          playBtn.setAttribute('aria-label', `Play video: ${piece.title}`);
+        }
+        if (playCta) playCta.hidden = !piece.isVideo;
+        if (read) read.hidden = piece.isVideo;
+        setLink(read, piece);
+        if (artLink) artLink.hidden = piece.isVideo;
+        setLink(artLink, piece);
+      });
+      if (watch) {
+        watch.href = piece.youtubeId
+          ? `https://www.youtube.com/watch?v=${encodeURIComponent(piece.youtubeId)}`
+          : watch.dataset.channel || watch.href;
+      }
+    };
+    const play = () => {
+      if (current.isVideo && current.youtubeId) stage.play(current.youtubeId, current.title);
+    };
+    playBtn?.addEventListener('click', play);
+    playCta?.addEventListener('click', play);
+
+    card.addEventListener('fyc:filter-change', (ev) => {
+      const key = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
+      const piece = key ? data.studios[key] : undefined;
+      show(piece ?? data.all);
+      /* The picked studio's logo takes the FYC/26 mark's place. A studio with
+         no coverage yet says so on the card, which keeps the season's latest
+         piece under that line: never someone else's piece passed off as
+         theirs. */
+      const logo = key ? data.logos[key] : undefined;
+      if (noneEl) {
+        const none = Boolean(key && !piece);
+        noneEl.hidden = !none;
+        noneEl.textContent = none ? `No ${logo?.label || 'studio'} FYC coverage yet. The season's latest:` : '';
+      }
+      const on = Boolean(logo?.logo);
+      if (studioEl && studioLogo && on && logo) {
+        studioLogo.src = logo.logo;
+        studioLogo.alt = logo.label;
+      }
+      if (studioEl) studioEl.hidden = !on;
+      slot?.classList.toggle('is-studio', on);
+    });
+  }
+  document.addEventListener('astro:page-load', bindFycHero);
 
   function bindFycPage() {
     const root = document.querySelector<HTMLElement>('[data-fyc-filter]');
@@ -487,6 +704,9 @@ const description = fitDescription(
       if (editionBody) {
         editionBody.hidden = visibleCount === 0;
       }
+
+      document.querySelector<HTMLElement>('[data-hero-card]')
+        ?.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
 
       if (coverSection) {
         coverSection.hidden = key !== null && coverSection.dataset.fycCompany !== key;
@@ -870,37 +1090,35 @@ const description = fitDescription(
     background: #000000;
     color-scheme: dark;
   }
+  /* The play mark is the SITE's play button (global-base.css:
+     .play-button-wrapper + .cinematic-play-button, the plain triangle every
+     card and the article player use), never a box of our own (the owner,
+     2026-12-12). It covers the whole still, so a tap anywhere on the art
+     plays, as on a card. */
   .fyc-page .fyc-stage-play {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
+    inset: 0;
     z-index: 2;
-    width: 60px;
-    height: 60px;
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(153, 0, 0, 0.88);
-    border: 1px solid var(--color-accent, #cc0000);
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
     border-radius: 0;
-    color: #ffffff;
+    color: inherit;
+    font: inherit;
     cursor: pointer;
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    pointer-events: auto;
   }
   .fyc-page .fyc-stage-play[hidden],
   .fyc-page .fyc-stage.is-playing .fyc-stage-play {
     display: none;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .fyc-page .fyc-stage-play:hover {
-      background: var(--color-accent, #cc0000);
-      border-color: #ffffff;
-    }
-  }
   .fyc-page .fyc-stage-play:focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: 2px;
+    outline: 2px solid var(--color-accent-text, #ef4444);
+    outline-offset: -4px;
   }
   .fyc-page .fyc-stage-watch {
     display: inline-flex;
@@ -1037,18 +1255,12 @@ const description = fitDescription(
     height: 100%;
     object-fit: cover;
   }
-  .fyc-page .fyc-pick__play {
-    position: absolute;
-    left: 4px;
-    bottom: 4px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    font-size: 0.5rem;
-    background: rgba(153, 0, 0, 0.9);
-    color: #ffffff;
+  /* A video thumbnail carries the site's play mark (global-base.css),
+     never a badge of its own; it only shrinks to the thumbnail. */
+  .fyc-page .fyc-thumb-play .cinematic-play-button svg {
+    width: 24px;
+    height: 24px;
+    opacity: 0.6;
   }
   .fyc-page .fyc-pick__body {
     display: flex;
@@ -1406,6 +1618,195 @@ const description = fitDescription(
   }
   .hero-grid-container > * {
     min-width: 0;
+  }
+
+  /* ── The hero card (owner, 2026-12-12): /feed's stage pane, here. The
+     latest piece (or the picked studio's) on a 16:9 stage: its art, the FYC
+     badge, the meta line and headline, and Play or Read. The box never
+     changes size, so a studio switch moves nothing. HARD RULE 3: nothing from
+     the card down clips; the stage holds the iframe. ── */
+  @media (min-width: 960px) {
+    .hero-grid-container {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: clamp(2rem, 4vw, 4.5rem);
+    }
+  }
+  /* The card takes the right half, where the wall's lockup used to sit. */
+  .fyc-hero-wall .fyc-wall__lockup {
+    display: none;
+  }
+  .fyc-hero-card {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    justify-self: end;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  @media (max-width: 959px) {
+    .fyc-hero-card {
+      justify-self: stretch;
+      max-width: none;
+      margin-top: 0.5rem;
+    }
+  }
+  .fyc-hero-stage {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .fyc-hero-stage__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+  .fyc-hero-stage__img[hidden],
+  .fyc-hero-stage__link[hidden],
+  .fyc-hero-card__action[hidden] {
+    display: none;
+  }
+  .fyc-hero-stage__scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to top,
+      rgba(5, 5, 5, 0.96) 0%, rgba(5, 5, 5, 0.9) 20%, rgba(5, 5, 5, 0.76) 38%,
+      rgba(5, 5, 5, 0.46) 55%, rgba(5, 5, 5, 0.16) 72%, transparent 88%);
+  }
+  .fyc-hero-stage__link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .fyc-hero-card__frame {
+    position: relative;
+  }
+  /* Phone and tablet: the copy sits under the art, which stays whole. */
+  .fyc-hero-card__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding-top: 0.85rem;
+  }
+  /* Wide screens: over the foot of the art, letting a tap through to the art
+     (play, or the article) everywhere but its own button. */
+  @media (min-width: 960px) {
+    .fyc-hero-card__copy {
+      position: absolute;
+      left: clamp(0.9rem, 2vw, 1.4rem);
+      right: clamp(0.9rem, 2vw, 1.4rem);
+      bottom: clamp(0.8rem, 1.8vw, 1.2rem);
+      z-index: 4;
+      padding-top: 0;
+      pointer-events: none;
+    }
+  }
+  @media (max-width: 959px) {
+    .fyc-hero-stage__scrim {
+      display: none;
+    }
+  }
+  .fyc-hero-card__title {
+    margin: 0;
+    font-family: var(--font-story, var(--font-display, sans-serif));
+    font-weight: var(--font-story-weight, 700);
+    letter-spacing: var(--font-story-tracking, normal);
+    font-size: clamp(1rem, 1.5vw, 1.3rem);
+    line-height: 1.3;
+    min-height: 2.6em;
+    color: #ffffff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .fyc-hero-card__action {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 1.15rem;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.25);
+    color: rgba(255, 255, 255, 0.94);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
+  }
+  .fyc-hero-card__action:hover,
+  .fyc-hero-card__action:focus-visible {
+    border-color: rgba(230, 0, 0, 0.95);
+    background: rgba(230, 0, 0, 0.16);
+  }
+  .fyc-hero-card__action:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+  .fyc-hero-card__none {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.78);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  }
+  .fyc-hero-card__none[hidden] {
+    display: none;
+  }
+  .fyc-hero-stage.is-playing .fyc-hero-stage__scrim {
+    visibility: hidden;
+  }
+  @media (min-width: 960px) {
+    .fyc-hero-stage.is-playing + .fyc-hero-card__copy {
+      visibility: hidden;
+    }
+  }
+
+  /* The picked studio's logo over the FYC/26 mark's own box (the mark is
+     hidden, its subline stays), so the swap never moves the hero. */
+  .fyc-hero-mark-slot {
+    position: relative;
+    max-width: 100%;
+  }
+  .fyc-hero-studio {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    height: calc(clamp(210px, 24vw, 310px) * 142 / 712);
+    display: flex;
+    align-items: center;
+  }
+  .fyc-hero-studio[hidden] {
+    display: none;
+  }
+  .fyc-hero-studio__logo {
+    display: block;
+    height: 100%;
+    width: auto;
+    max-width: calc(clamp(210px, 24vw, 310px) * 142 / 712 * 3.6);
+    object-fit: contain;
+    object-position: left center;
+  }
+  .fyc-hero-mark-slot.is-studio .fyc-hero-h1 :global(.fyc-monogram-svg) {
+    visibility: hidden;
   }
   .event-hero-content {
     display: flex;
