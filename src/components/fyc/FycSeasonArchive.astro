@@ -168,10 +168,13 @@ const pieces = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
               <span class="fyc-archive-row__main">
                 <span class="fyc-archive-row__title">{r.item.title}</span>
                 <span class="fyc-archive-row__meta">
-                  <span class="fyc-archive-row__kind"><span class="fyc-archive-row__icon" aria-hidden="true">{r.isVideo ? '▶' : '→'}</span>{r.kind}</span>
-                  {r.detail && <span class="fyc-archive-row__part">{r.detail}</span>}
-                  {r.studio && <span class="fyc-archive-row__part fyc-archive-row__studio">{r.studio}</span>}
-                  {r.film && <span class="fyc-archive-row__part">{r.film}</span>}
+                  <span class="fyc-archive-row__icon" aria-hidden="true">{r.isVideo ? '▶' : '→'}</span>
+                  <span class="fyc-archive-row__facts">
+                    <span class="fyc-archive-row__part fyc-archive-row__kind">{r.kind}</span>
+                    {r.detail && <span class="fyc-archive-row__part">{r.detail}</span>}
+                    {r.studio && <span class="fyc-archive-row__part fyc-archive-row__studio">{r.studio}</span>}
+                    {r.film && <span class="fyc-archive-row__part">{r.film}</span>}
+                  </span>
                 </span>
               </span>
             </Fragment>
@@ -528,11 +531,16 @@ const pieces = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
     color: #ffffff;
     transition: color 0.18s ease;
   }
+  /* The separator gutter, as in FycMeta: every fact (the first too) opens
+     with a fixed-width dot, the row is pulled left by one gutter and the
+     wrapper clips it, so a wrapped line never starts on a stray dot and a
+     fact never breaks inside itself (the phone review, 2026-12-12). */
   .fyc-archive-row__meta {
+    --sep-w: 1.4em;
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.2rem 0;
+    min-width: 0;
+    overflow: hidden;
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.72rem;
     font-weight: 600;
@@ -547,12 +555,34 @@ const pieces = (n: number) => `${n} ${n === 1 ? 'Piece' : 'Pieces'}`;
   }
   .fyc-archive-row__icon {
     display: inline-block;
+    flex: none;
     width: 0.85rem;
     margin-right: 0.3rem;
+    color: var(--color-accent-text, #ef4444);
+    position: relative;
+    z-index: 1;
+  }
+  /* The icon has its own column, so a wrapped second line lines up with
+     the words, not under the icon. The facts clip their own gutter. */
+  .fyc-archive-row__facts {
+    flex: 1;
+    min-width: 0;
+    clip-path: inset(0 0 0 var(--sep-w));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    row-gap: 0.2rem;
+    margin-left: calc(-1 * var(--sep-w));
+  }
+  .fyc-archive-row__part {
+    white-space: nowrap;
   }
   .fyc-archive-row__part::before {
     content: '·';
-    margin: 0 0.55rem;
+    display: inline-block;
+    width: var(--sep-w);
+    text-align: center;
+    letter-spacing: 0;
     color: rgba(255, 255, 255, 0.45);
   }
 

@@ -780,6 +780,11 @@ const description = fitDescription(
     .fyc-page {
       --fyc-meta-h: 2.4rem;
     }
+    /* Phones: the desktop 0.16em tracking spent a fact's width on air and
+       pushed short lines into a wrap. */
+    .fyc-page .fyc-meta {
+      letter-spacing: 0.1em;
+    }
     .fyc-page #film-collection .fyc-meta {
       min-height: var(--fyc-meta-h);
     }
@@ -798,11 +803,32 @@ const description = fitDescription(
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.7);
   }
+  /* The separator gutter (FycMeta.astro): every fact starts with a
+     fixed-width "|", the row is pulled left by one gutter, and the wrapper
+     clips it, so whichever separator begins a line is out of view and a
+     line never starts or ends on one. Nothing here holds an iframe (hard
+     rule 3). */
   .fyc-page .fyc-meta__text {
-    display: inline-flex;
+    --sep-w: 1.5em;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .fyc-page .fyc-meta__parts {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
-    min-width: 0;
+    margin-left: calc(-1 * var(--sep-w));
+  }
+  .fyc-page .fyc-meta__part {
+    white-space: nowrap;
+  }
+  .fyc-page .fyc-meta__sep {
+    display: inline-block;
+    width: var(--sep-w);
+    text-align: center;
+    letter-spacing: 0;
+    opacity: 0.55;
   }
   /* Studio marks at one OPTICAL size (src/lib/fyc-logo.ts): each mark's
      height is the slot's base times its own --mark-scale (by area, so a 6:1

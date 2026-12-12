@@ -30,12 +30,16 @@ const Tag = tag;
       decoding="async"
     />
   )}
+  {/* Every fact carries its OWN leading separator and never breaks inside
+      itself, so a narrow line wraps only between facts. The separator that
+      lands at the start of a line (always the first one) sits in a gutter
+      the clipped wrapper hides: no line ever starts or ends on a stray
+      "|" (the phone review, 2026-12-12). */}
   <span class="fyc-meta__text">
-    {meta.parts.map((part, i) => (
-      <Fragment>
-        {i > 0 && <span class="fyc-meta__sep" aria-hidden="true">{' | '}</span>}
-        <span>{part}</span>
-      </Fragment>
-    ))}
+    <span class="fyc-meta__parts">
+      {meta.parts.map((part) => (
+        <span class="fyc-meta__part"><span class="fyc-meta__sep" aria-hidden="true">|</span>{part}</span>
+      ))}
+    </span>
   </span>
 </Tag>

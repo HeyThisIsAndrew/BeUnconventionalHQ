@@ -142,20 +142,23 @@ export function renderFycMeta(el: HTMLElement | null, meta: FycMetaPayload | nul
     img.style.setProperty('--mark-scale', String(meta.mark.scale ?? 1));
     el.appendChild(img);
   }
+  // The same structure FycMeta.astro renders: each fact with its own
+  // leading separator, the line-start one hidden by the clipped wrapper.
   const text = document.createElement('span');
   text.className = 'fyc-meta__text';
-  meta.parts.forEach((part, i) => {
-    if (i > 0) {
-      const sep = document.createElement('span');
-      sep.className = 'fyc-meta__sep';
-      sep.setAttribute('aria-hidden', 'true');
-      sep.textContent = ' | ';
-      text.appendChild(sep);
-    }
+  const parts = document.createElement('span');
+  parts.className = 'fyc-meta__parts';
+  meta.parts.forEach((part) => {
     const span = document.createElement('span');
-    span.textContent = part;
-    text.appendChild(span);
+    span.className = 'fyc-meta__part';
+    const sep = document.createElement('span');
+    sep.className = 'fyc-meta__sep';
+    sep.setAttribute('aria-hidden', 'true');
+    sep.textContent = '|';
+    span.append(sep, part);
+    parts.appendChild(span);
   });
+  text.appendChild(parts);
   el.appendChild(text);
 }
 

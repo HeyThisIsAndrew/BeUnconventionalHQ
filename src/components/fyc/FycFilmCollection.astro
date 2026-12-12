@@ -40,6 +40,11 @@ interface Props {
   titleNoun?: 'film' | 'show';
 }
 
+/** One phrase on one line: its spaces become non-breaking. */
+const keepTogether = (text: string) => text.replace(/ /g, '\u00a0');
+/** "2 Pieces: 1 Article, 1 Video" wraps only after its ":" and ",". */
+const keepPhrases = (text: string) => text.split(/(?<=[:,]) /).map(keepTogether).join(' ');
+
 const { dossiers, leadIndex = 0, synopses = {}, titleNoun = 'film' } = Astro.props;
 const FLAGSHIP_SIZES = '(max-width: 959px) 100vw, 620px';
 const CELL_SIZES = '(max-width: 959px) 120px, 160px';
@@ -77,8 +82,12 @@ const films = dossiers.map((d, idx) => {
     companyKey: d.companyKey,
     mark,
     studio,
-    latest: d.newestYmd ? `Latest Coverage ${formatYmd(d.newestYmd)}` : '',
-    coverage: fycCoverageSummary(d) || 'No HQ Coverage Yet',
+    /* Non-breaking spaces inside each phrase, so a narrow cell wraps
+       between "Latest Coverage" and its date, or between "2 Pieces:",
+       "1 Article," and "1 Video", never inside one (the phone review,
+       2026-12-12). The swap script sets these same strings. */
+    latest: d.newestYmd ? `Latest Coverage ${keepTogether(formatYmd(d.newestYmd))}` : '',
+    coverage: keepPhrases(fycCoverageSummary(d) || 'No HQ Coverage Yet'),
     summary: fycFilmSummary(d, synopses[d.filmKey] ?? '').text,
     imgSrc: art?.src || '',
     imgSrcset: art?.srcset || '',
