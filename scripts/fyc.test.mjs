@@ -242,7 +242,7 @@ test('live coverage: the season tag, its aliases and the owner\'s picks resolve 
   assert.ok(coyote.every((i) => fycStudioKey(i) === 'ketchup-entertainment' && i.brandName === 'Ketchup Entertainment'));
   /* Q&A and Review are the editors' labels on the two Hexed videos. */
   const hexedVideos = items.filter((i) => i.filmKey === 'hexed' && i.kind === 'video').map((i) => fycTypeLabel(i)).sort();
-  assert.deepEqual(hexedVideos, ['Q&A', 'VIDEO REVIEW']);
+  assert.deepEqual(hexedVideos, ['Q&A', 'REVIEW']);
 });
 
 test('the edition on live data: Hexed covers, every title is in the Film Collection A to Z, the archive holds everything', () => {
@@ -305,10 +305,10 @@ test('taxonomy: format and coverage type are separate, the Video filter catches 
   assert.equal(fycCoverageType(v('Q&A')), 'Q&A');
   assert.equal(fycCoverageTypeKey(v('Q&A')), 'q-a');
   /* Display: the stored label, as ContentCard prints it; never "Video · Review". */
-  assert.equal(fycTypeLabel(v('VIDEO REVIEW')), 'VIDEO REVIEW');
+  assert.equal(fycTypeLabel(v('VIDEO REVIEW')), 'REVIEW', 'the word VIDEO is dropped: the play mark and runtime say it');
   assert.equal(fycTypeLabel(a('News')), 'NEWS');
   assert.equal(fycTypeLabel(v('Q&A')), 'Q&A');
-  assert.equal(fycTypeLabel(v('REVIEW')), 'VIDEO REVIEW', 'a video review is told apart from a written one');
+  assert.equal(fycTypeLabel(v('REVIEW')), 'REVIEW', 'a video prints its category alone (owner, 2026-12-12)');
   assert.equal(fycTypeLabel(a('REVIEW')), 'REVIEW');
   assert.equal(fycTypeLabel(v('')), 'VIDEO');
   assert.equal(fycTypeLabel(a('')), 'ARTICLE');
@@ -373,14 +373,14 @@ test('FYC-024: the metadata line is STUDIO | TYPE | DATE (article) or DURATION (
   };
   const withLogo = fycMeta(base);
   assert.equal(withLogo.mark?.src, disney.logo);
-  assert.deepEqual(withLogo.parts, ['VIDEO REVIEW', '07:50'], 'the logo is the studio slot: the name is not repeated');
+  assert.deepEqual(withLogo.parts, ['REVIEW', '07:50'], 'the logo is the studio slot: the name is not repeated');
   const noLogo = fycMeta({ ...base, company: null, outletLabel: 'Sony Pictures' });
   assert.equal(noLogo.mark, null);
-  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'VIDEO REVIEW', '07:50']);
+  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'REVIEW', '07:50']);
   const article = fycMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01', company: null, outletLabel: 'Disney', durationLabel: undefined });
   assert.deepEqual(article.parts, ['DISNEY', 'REVIEW', 'DEC 1, 2026']);
   const noDuration = fycMeta({ ...base, durationLabel: undefined });
-  assert.deepEqual(noDuration.parts, ['VIDEO REVIEW', 'DEC 7, 2026'], 'a video with no duration falls back to its date');
+  assert.deepEqual(noDuration.parts, ['REVIEW', 'DEC 7, 2026'], 'a video with no duration falls back to its date');
   assert.ok(!fycMeta(base).parts.some((p) => /^BY /.test(p)), 'no byline in a preview');
   const ketchup = fycStudioMark({ company: null, brandLogo: '/logos/fyc/ketchup-entertainment.png', brandName: 'Ketchup Entertainment', outletLabel: '' });
   assert.equal(ketchup?.mono, true, 'the PNG mark is drawn white with a filter');
@@ -648,7 +648,7 @@ test('Film Collection metadata: [LOGO] | DATE for a film, TYPE | RUNTIME or TYPE
   assert.deepEqual(undated.parts, [], 'no date leaves the logo alone, never an empty part');
 
   const base = { id: 'x', title: 'T', href: '/x', external: false, priority: 0, company: null, outletLabel: 'HQ', filmKey: 'f', filmTitle: 'F', dateLabel: '' };
-  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'VIDEO REVIEW', durationLabel: '05:59', ymd: '2026-12-01' }).parts, ['VIDEO REVIEW', '05:59']);
+  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'VIDEO REVIEW', durationLabel: '05:59', ymd: '2026-12-01' }).parts, ['REVIEW', '05:59']);
   assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'Q&A', durationLabel: '24:54', ymd: '2026-12-01' }).parts, ['Q&A', '24:54']);
   assert.deepEqual(fycCoverageMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01' }).parts, ['REVIEW', 'DEC 1, 2026']);
   assert.deepEqual(fycCoverageMeta({ ...base, kind: 'article', typeLabel: 'NEWS', ymd: '2026-11-02' }).parts, ['NEWS', 'NOV 2, 2026']);

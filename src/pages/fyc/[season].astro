@@ -628,7 +628,7 @@ const description = fitDescription(
       if (noneEl) {
         const none = Boolean(key && !piece);
         noneEl.hidden = !none;
-        noneEl.textContent = none ? `No ${logo?.label || 'studio'} FYC coverage yet. The season's latest:` : '';
+        noneEl.textContent = none ? `No ${logo?.label || 'studio'} coverage yet` : '';
       }
       const on = Boolean(logo?.logo);
       if (studioEl && studioLogo && on && logo) {
@@ -770,6 +770,22 @@ const description = fitDescription(
       }
     };
 
+    /* On a phone the studio row sits BELOW the hero card, so a pick changed
+       a card the reader could not see and read as a dead tap (owner,
+       2026-12-12). After the pick, a card that is not fully on screen glides
+       up to sit under the nav; one already in view, and every wide screen,
+       stays put. */
+    const heroCard = document.querySelector<HTMLElement>('[data-hero-card]');
+    const revealHeroCard = () => {
+      if (!heroCard || !window.matchMedia('(max-width: 959px)').matches) return;
+      const r = heroCard.getBoundingClientRect();
+      /* The fixed nav covers the top of the viewport: "in view" starts under it. */
+      const navBottom = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
+      if (r.top >= navBottom && r.bottom <= window.innerHeight) return;
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollBy({ top: r.top - navBottom - 12, behavior: still ? 'auto' : 'smooth' });
+    };
+
     for (const chip of chips) {
       chip.addEventListener('click', () => {
         const key = chip.dataset.fycChip ?? null;
@@ -779,6 +795,7 @@ const description = fitDescription(
         } else {
           apply(key, label, chip);
         }
+        revealHeroCard();
       });
     }
 

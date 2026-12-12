@@ -1018,14 +1018,11 @@ export function fycCoverageTypeKey(item: Pick<FycItem, 'typeLabel'>): string {
 export function fycTypeLabel(item: Pick<FycItem, 'kind' | 'typeLabel'>): string {
   const stored = String(item.typeLabel || '').replace(/\s+/g, ' ').trim().toUpperCase();
   if (fycFormat(item) !== 'video') return stored || 'ARTICLE';
-  if (!stored) return 'VIDEO';
-  /* A video stores the same editorial type an article does ("REVIEW"), and a
-     reader must tell a video review from a written one at a glance, so it is
-     printed "VIDEO REVIEW" (the owner's brief, 2026-12-12). A label that
-     already names the form (Q&A, SHORT, VLOG, INTERVIEW, or VIDEO itself) is
-     printed as stored. */
-  if (/\b(VIDEO|SHORT|VLOG)\b|Q&A|INTERVIEW/.test(stored)) return stored;
-  return `VIDEO ${stored}`;
+  /* A video prints its category alone ("REVIEW", "REACTION"), never the
+     word VIDEO in front of it: the play mark and the running time already
+     say it is one (owner, 2026-12-12, which replaced that morning's "VIDEO
+     REVIEW"). VIDEO is printed only when a video has no category at all. */
+  return stored.replace(/^VIDEO\s+/, '') || 'VIDEO';
 }
 
 /**

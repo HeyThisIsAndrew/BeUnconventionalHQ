@@ -432,9 +432,13 @@ the repo; the source SVG is in `~/Desktop/FYC-Hero-Artwork/`; v1 is kept in
   or Read. Picking a studio in the brands row swaps it to that studio's newest
   piece and lays the studio's logo over the FYC/26 mark's own box (so nothing
   moves). A studio with no coverage yet keeps the season's newest piece under
-  the line "No <studio> FYC coverage yet. The season's latest:", never
-  someone else's piece passed off as theirs. The copy sits over the art's foot
+  the line "No <studio> coverage yet", never someone else's piece passed
+  off as theirs. On a phone the studio row sits below the card, so a pick
+  that leaves the card off screen glides it up under the nav. The copy sits over the art's foot
   from 960px up and under the art below that.
+- **A video prints its category alone** everywhere on the page (REVIEW,
+  REACTION, Q&A), never "VIDEO REVIEW" (`fycTypeLabel()`): the play mark and
+  runtime already say it is a video. Bare VIDEO only when it has no category.
 - **Season Archive rows** lead with the studio's logo (its name when there is
   none); the date takes the studio name's old place in the facts line; a
   video row prints its category (REACTION, REVIEW, Q&A) without the word
