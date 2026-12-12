@@ -76,6 +76,12 @@ const isFyc = await isOnFycHub({ videoId: story.videoId, link: story.url });
     )}
   </div>
 
+  {/* The FYC badge on the artwork's top-left corner, like every card's
+      (FycMark overlay). A sibling of .acc-media, not inside it: the media
+      is aria-hidden, and the badge's words are for screen readers too. The
+      open panel's art starts at the panel's own corner on every width. */}
+  {isFyc && <FycMark variant="overlay" class="acc-fyc-mark" />}
+
   <div class="acc-body">
     <button
       type="button"
@@ -123,7 +129,6 @@ const isFyc = await isOnFycHub({ videoId: story.videoId, link: story.url });
         A story with no brand falls back to its category, and that
         chip alone is aria-hidden: the trigger above names it. */}
     <p class="acc-chips">
-      {isFyc && <FycMark variant="inline" />}
       {story.brand ? (
         <span class="acc-chip acc-chip--brand">{story.brand}</span>
       ) : (

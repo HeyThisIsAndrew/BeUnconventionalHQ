@@ -27,8 +27,12 @@
  *    picked by position or a video thumbnail.
  *  - STABLE ORDER: A to Z. Rotation only changes which title is on the
  *    flagship; the grid never reorders or hides a cell for it.
- *  - NO NESTED SCROLLING. A card lists at most ROWS pieces and links to the
- *    rest in the Season Archive.
+ *  - NO NESTED SCROLLING. A film lists at most ROWS (2) pieces, then a View
+ *    All Coverage button in the same place on every film, which asks the
+ *    Season Archive (fyc:archive-film) to filter to the film and scroll to
+ *    itself. Every piece stays reachable there.
+ *  - STABLE HEIGHT at every width: the panels share one cell, so switching
+ *    films (a pick, the carousel, the studio filter) never moves the page.
  *  - The flagship is a STAGE (src/lib/fyc-stage.ts): a video plays in place
  *    (a still facade until pressed; the frame exists only after Play). It
  *    rotates on the shared clock (src/lib/fyc-rotator.ts) with exactly one
@@ -54,8 +58,9 @@ interface Props {
 const { dossiers, leadIndex = 0, synopses = {}, titleNoun = 'film' } = Astro.props;
 const FLAGSHIP_SIZES = '(max-width: 959px) 100vw, 620px';
 const CELL_SIZES = '(max-width: 959px) 120px, 160px';
-/** The most pieces a card lists; the rest are one tap away in the Archive. */
-const ROWS = 3;
+/** The most pieces a film lists (the owner, 2026-12-12); every piece is one
+    tap away in the Season Archive through View All Coverage. */
+const ROWS = 2;
 const sectionTitle = titleNoun === 'show' ? 'The Series Collection' : 'The Film Collection';
 
 const films = dossiers.map((d, idx) => {
@@ -82,7 +87,6 @@ const films = dossiers.map((d, idx) => {
     imgSrc: art?.src || '',
     imgSrcset: art?.srcset || '',
     entries,
-    hasMore: entries.length > ROWS,
   };
 });
 const lead = Math.min(Math.max(0, leadIndex), Math.max(0, films.length - 1));
@@ -162,9 +166,9 @@ const clientData = {
                   <li class="fyc-cov-list__none">No HQ coverage on this title yet.</li>
                 )}
               </ul>
-              {film.hasMore && (
-                <button type="button" class="fyc-dossier-more" data-dossier-more={film.filmKey}>
-                  More in the Season Archive
+              {film.entries.length > 0 && (
+                <button type="button" class="fyc-dossier-more" data-dossier-more={film.filmKey} aria-label={`View All Coverage of ${film.filmTitle}`}>
+                  View All Coverage
                 </button>
               )}
             </div>
@@ -221,13 +225,11 @@ const clientData = {
                       data={e.isVideo ? { 'dossier-play': `${film.index}:${i}` } : {}}
                     />
                   ))}
-                  {film.hasMore && (
-                    <li class="fyc-cov-row">
-                      <button type="button" class="fyc-dossier-more" data-dossier-more={film.filmKey}>
-                        More in the Season Archive
-                      </button>
-                    </li>
-                  )}
+                  <li class="fyc-cov-row">
+                    <button type="button" class="fyc-dossier-more" data-dossier-more={film.filmKey} aria-label={`View All Coverage of ${film.filmTitle}`}>
+                      View All Coverage
+                    </button>
+                  </li>
                 </ul>
               )}
             </li>
@@ -257,11 +259,6 @@ const clientData = {
     imgSrcset: string;
     entries: FilmEntry[];
   }
-
-  /* Browsers with native scroll anchoring keep the reader's place when the
-     flagship above them changes height. iPhone Safari has none, so there the
-     script does it (see feature()). */
-  const nativeAnchoring = () => typeof CSS !== 'undefined' && Boolean(CSS.supports?.('overflow-anchor', 'auto'));
 
   function initFycFilmCollection() {
     const section = document.querySelector<HTMLElement>('[data-fyc-section="collection"]');
@@ -305,19 +302,11 @@ const clientData = {
       if (!f || !panel) return;
       featured = index;
       stage.stop();
-      const before = flagshipEl?.getBoundingClientRect();
       swapFade([img, panel], () => {
         swapImage(img, f.imgSrc, f.imgSrcset, f.filmTitle);
         setFycWatchLink(watch, '');
         for (const p of panels) p.classList.toggle('is-current', p === panel);
       });
-      /* On a phone the card is as tall as the film it shows. When it changes
-         height while its top is above the screen, what the reader is looking
-         at would jump; keep it still where the browser does not. */
-      if (before && before.top < 0 && flagshipEl && !nativeAnchoring()) {
-        const delta = flagshipEl.getBoundingClientRect().height - before.height;
-        if (delta) window.scrollBy(0, delta);
-      }
       for (const c of cells) {
         const on = Number(c.dataset.dossierIndex) === index;
         c.classList.toggle('is-featured', on);
@@ -458,12 +447,15 @@ const clientData = {
   .fyc-dossier-stage-bar:not(:has(> :not([hidden]))) {
     display: none;
   }
-  /* Every film's body is server-rendered as a panel; one is shown. On a
-     wide screen the panels share ONE grid cell, so the body is always as
-     tall as the tallest film and an advance never moves the page; the
-     panels not shown keep their space but are invisible (and out of the
-     tab order and the accessibility tree). On a phone a hidden panel takes
-     no space: the card is the height of the film it shows. */
+  /* Every film's body is server-rendered as a panel; one is shown. At EVERY
+     width the panels share ONE grid cell, so the body is always as tall as
+     the tallest film and changing films never moves the page below (the
+     owner, 2026-12-12: Hexed's three pieces to The Invite's one used to
+     drop the next section by ~200px on a phone). The panels not shown keep
+     their space but are invisible, out of the tab order and the
+     accessibility tree. A class, not the `hidden` attribute: Tailwind's base
+     layer hides [hidden] with !important, which would take a panel out of
+     the shared cell. */
   .fyc-dossier-flagship__body {
     min-width: 0;
     display: grid;
@@ -475,18 +467,8 @@ const clientData = {
     flex-direction: column;
     gap: 0.75rem;
   }
-  /* A class, not the `hidden` attribute: Tailwind's base layer hides
-     [hidden] with !important, which would take a panel out of the shared
-     cell on desktop. visibility: hidden also keeps it out of the tab order
-     and the accessibility tree. */
   .fyc-film-panel:not(.is-current) {
-    display: none;
-  }
-  @media (min-width: 960px) {
-    .fyc-film-panel:not(.is-current) {
-      display: flex;
-      visibility: hidden;
-    }
+    visibility: hidden;
   }
   /* The progress bar runs along the flagship's foot (fyc-rotator.ts moves
      the section's one bar into this slot). */
@@ -531,9 +513,11 @@ const clientData = {
   .fyc-film-panel__coverage {
     margin-top: 0.35rem;
   }
+  /* Always the panel's last line, whatever the film has: the panels share
+     one cell, so this lands on the same spot for every film. */
   .fyc-film-panel .fyc-dossier-more {
     align-self: flex-start;
-    margin-top: -0.35rem;
+    margin-top: auto;
   }
   .fyc-dossier-more {
     appearance: none;

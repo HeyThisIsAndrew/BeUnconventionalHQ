@@ -50,14 +50,18 @@
   opacity: 0;
 }
 
-/* In a metadata line (related lists, Intel rails, hub stage panes, heroes):
-   sits before the labels it introduces. */
-.fyc-mark--inline {
-  margin-right: 0.6em;
-  vertical-align: 0.1em;
-}
+/* Never in a metadata line (the owner, 2026-12-12): the badge belongs to
+   the artwork, top left, on every surface. A list with no picture carries
+   no badge. scripts/fyc.test.mjs fails on an inline one. */
 
-/* On the piece's own page: a real link to the season hub. */
+/* On the piece's own page: a real link to the season hub, on the cover's
+   top-left corner (the cover is not a link, so this one can be). */
+.fyc-mark--on-art {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 3;
+}
 a.fyc-mark--page {
   font-size: 0.7rem;
   padding: 0.4em 0.7em 0.36em;
@@ -72,13 +76,10 @@ a.fyc-mark--page:focus-visible {
   outline-offset: 2px;
 }
 
-/* The homepage hero accordion's metadata row: the first chip, at the
-   chips' own size and height (home.css .acc-chip), so the row's one-line
-   clip still holds. */
-.home-v4 .acc-chips .fyc-mark {
-  margin: 0;
-  padding: var(--chip-py) 0.7rem;
-  border: 1px solid #e60000;
-  font-size: var(--chip-fs);
-  line-height: 1.2;
+/* The homepage hero accordion: on the OPEN panel's artwork only (a closed
+   strip is a sliver of art with its label), and gone once its video plays,
+   like a card's. */
+.home-v4 .acc-panel:not(.is-open) .acc-fyc-mark,
+.home-v4 .acc-panel.is-playing .acc-fyc-mark {
+  opacity: 0;
 }

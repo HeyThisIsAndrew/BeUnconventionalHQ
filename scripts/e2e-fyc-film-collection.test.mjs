@@ -23,8 +23,10 @@
  *   - a video row is a <button>, an article row an <a>, nothing nested;
  *   - icons are SVGs no bigger than 16px, never a text glyph;
  *   - the page never scrolls sideways;
- *   - on a phone the flagship is as tall as the film it shows, on a desktop
- *     every film gives it the same height.
+ *   - at every width every film gives the flagship, the section and the
+ *     section after it the same position (the owner, 2026-12-12);
+ *   - at most two rows, then View All Coverage, which filters the Season
+ *     Archive to the film and brings it on screen.
  */
 import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
@@ -96,6 +98,12 @@ function audit() {
   if (filmParts.length > 2) problems.push(`film line has ${filmParts.length} text parts`);
   if (document.documentElement.scrollWidth > window.innerWidth + 1) problems.push(`page scrolls sideways (${document.documentElement.scrollWidth} > ${window.innerWidth})`);
   const flagship = section.querySelector('[data-collection-flagship]');
+  if (rows.length > 2) problems.push(`${rows.length} coverage rows (at most 2)`);
+  const more = panel?.querySelector('[data-dossier-more]');
+  const shownRows = panel ? panel.querySelectorAll('.fyc-cov').length : 0;
+  if (shownRows > 0 && (!more || more.textContent.trim() !== 'View All Coverage')) problems.push('no View All Coverage button');
+  // What comes after the section: where it starts, relative to the section.
+  const after = document.querySelector('[data-fyc-section="archive"]');
   const hiddenDisplay = panels.filter((p) => !p.classList.contains('is-current')).map((p) => getComputedStyle(p).display);
   const hiddenVisible = panels.filter((p) => !p.classList.contains('is-current')).some((p) => getComputedStyle(p).visibility !== 'hidden' && getComputedStyle(p).display !== 'none');
   if (hiddenVisible) problems.push('a panel not shown is still visible');
@@ -104,6 +112,9 @@ function audit() {
     rows: rowsOut.length,
     videos: rowsOut.filter((r) => r.isVideo).length,
     flagshipH: Math.round(flagship.getBoundingClientRect().height),
+    sectionH: Math.round(section.getBoundingClientRect().height),
+    nextAt: after ? Math.round(after.getBoundingClientRect().top - section.getBoundingClientRect().top) : null,
+    moreAt: more ? Math.round(more.getBoundingClientRect().top - flagship.getBoundingClientRect().top) : null,
     panelH: Math.round(panel?.getBoundingClientRect().height ?? 0),
     hiddenDisplay,
     problems,
@@ -185,15 +196,14 @@ async function run() {
         const want = await page.evaluate((i) => document.querySelector(`#film-collection [data-dossier-index="${i}"]`)?.dataset.film, i);
         if (want && res.film !== want) failures.push(`${width}: chose ${want}, the flagship shows ${res.film}`);
         heights.push(res);
-        if (mobile) {
-          if (res.hiddenDisplay.some((d) => d !== 'none')) failures.push(`${width} ${res.film}: a hidden panel still takes space on a phone`);
-        } else if (res.hiddenDisplay.some((d) => d === 'none')) {
-          failures.push(`${width} ${res.film}: a hidden panel left the stack, so the desktop height can jump`);
+        if (res.hiddenDisplay.some((d) => d === 'none')) {
+          failures.push(`${width} ${res.film}: a hidden panel left the stack, so the height can jump`);
         }
       }
-      if (!mobile) {
-        const hs = new Set(heights.map((h) => h.flagshipH));
-        if (hs.size !== 1) failures.push(`${width}: desktop flagship height changes between films (${[...hs].join(', ')})`);
+      // The owner (2026-12-12): switching films never moves anything, at any width.
+      for (const [key, label] of [['flagshipH', 'flagship height'], ['sectionH', 'section height'], ['nextAt', 'the next section'], ['moreAt', 'View All Coverage']]) {
+        const vals = new Set(heights.map((h) => h[key]).filter((v) => v !== null));
+        if (vals.size > 1) failures.push(`${width}: ${label} moves between films (${[...vals].join(', ')})`);
       }
 
       // 4. A studio filter, then clearing it.
@@ -204,6 +214,30 @@ async function run() {
         note(`${width} filter`, await page.evaluate(audit));
         await page.evaluate(() => document.querySelector('[data-fyc-reset]')?.click());
         await new Promise((r) => setTimeout(r, 300));
+      }
+
+      // 4b. View All Coverage: the Season Archive, filtered to this film.
+      {
+        await selectFilm(page, 0);
+        const film = await page.evaluate(() => {
+          const panel = document.querySelector('#film-collection [data-collection-panel].is-current');
+          panel.querySelector('[data-dossier-more]')?.click();
+          return panel.dataset.film;
+        });
+        await new Promise((r) => setTimeout(r, 900));
+        const res = await page.evaluate((film) => {
+          const archive = document.querySelector('[data-fyc-section="archive"]');
+          const select = archive.querySelector('[data-archive-filter="film"]');
+          const rows = [...archive.querySelectorAll('[data-fyc-archive-row]')].filter((r) => !r.hidden);
+          const top = archive.getBoundingClientRect().top;
+          return { value: select?.value ?? '', rows: rows.length, onScreen: top > -40 && top < window.innerHeight / 2 };
+        }, film);
+        const total = await page.evaluate((film) => document.querySelectorAll(`#film-collection [data-collection-panel][data-film="${film}"]`).length, film);
+        if (res.value !== film) failures.push(`${width}: View All Coverage set the archive film filter to "${res.value}", not ${film}`);
+        if (res.rows < 1) failures.push(`${width}: View All Coverage left the archive empty for ${film}`);
+        if (!res.onScreen) failures.push(`${width}: View All Coverage did not bring the archive on screen`);
+        void total;
+        await page.evaluate(() => document.querySelector('[data-fyc-section="archive"] [data-archive-clear], [data-fyc-reset]')?.click());
       }
 
       // 5. A video row plays in place: the stage gets a frame, the row stays a row.

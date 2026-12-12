@@ -96,6 +96,7 @@ const fycKeys = (await getFycBadgeSeason())?.keys;
         data-fyc={isFyc ? '1' : undefined}
       >
         <div class="intel-rail-thumb">
+          {isFyc && <FycMark variant="overlay" />}
           {/* The compact spread is the homepage's, below the fold: its thumbs
               wait for the page to load (defer) rather than racing the hero. */}
           <ArticleThumb image={article.image} title={article.title} size="rail" decorative compact={compact} defer={compact} />
@@ -103,7 +104,7 @@ const fycKeys = (await getFycBadgeSeason())?.keys;
 
         <div class="intel-rail-copy">
           <span class="intel-rail-meta">
-            {isFyc && <FycMark variant="inline" />}{tagsString}{article.date}
+            {tagsString}{article.date}
           </span>
           <h3 class="intel-rail-title">{article.title}</h3>
         </div>

@@ -309,7 +309,6 @@ const heroIsFyc = await isOnFycHub(latestVideo);
             FeedGrid rewrites the row wholesale rather than trying to keep a
             fixed set of spans in step with it. */}
         <div class="hero-eyebrow" id="hero-meta-tags">
-          {heroIsFyc && <FycMark variant="inline" />}
           {heroMetaChips.map((chip) => (
             <span
               class={`hero-meta-tag${chip.slot === 'brand' ? ' hero-meta-tag--brand' : ''}`}
@@ -555,6 +554,11 @@ const heroIsFyc = await isOnFycHub(latestVideo);
         <div class="hub-stage-item active" id="hero-stage-item" style="z-index: 6;">
           {itemBg && <img id="hero-stage-item-still" src={itemBg} srcset={itemBgSrcset || undefined} sizes="(max-width: 1023px) 100vw, 50vw" alt="" class="hub-stage-item-still" loading="eager" fetchpriority="high" decoding="sync" />}
           <span class="hub-stage-item-scrim"></span>
+          {/* The FYC badge on the stage art's top-left corner, like every
+              card's (FycMark overlay). Server-rendered once and shown or
+              hidden by the swap handler from the card's `data-fyc`, never
+              built in JS and never in the metadata row. */}
+          <span id="hero-fyc" hidden={!heroIsFyc}><FycMark variant="overlay" /></span>
           <div class="hub-stage-item-copy">
             <span class="hub-stage-item-kind" id="hero-stage-item-kind">{heroKind}</span>
             <p class="hub-stage-item-title" id="hero-stage-item-title">{heroTitle}</p>
@@ -2620,21 +2624,10 @@ const heroIsFyc = await isOnFycHub(latestVideo);
         ['extra', card.getAttribute('data-tag-extra')],
       ] as Array<[string, string | null]>)
         .filter((entry): entry is [string, string] => Boolean(entry[1]));
+      const heroFyc = document.getElementById('hero-fyc');
+      if (heroFyc) heroFyc.hidden = card.getAttribute('data-fyc') !== '1';
       if (heroMetaRow) {
         heroMetaRow.textContent = '';
-        /* The FYC badge, built with fyc-mark.css's global class, exactly as
-           FycMark.astro renders it, for a card on the awards season's hub. */
-        if (card.getAttribute('data-fyc') === '1') {
-          const mark = document.createElement('span');
-          mark.className = 'fyc-mark fyc-mark--inline';
-          mark.setAttribute('data-fyc-mark', '');
-          mark.append('FYC');
-          const sr = document.createElement('span');
-          sr.className = 'sr-only';
-          sr.textContent = ' (For Your Consideration)';
-          mark.appendChild(sr);
-          heroMetaRow.appendChild(mark);
-        }
         const chips: Array<[string, string]> = cardSlots.length > 0 ? cardSlots : [['kind', kind]];
         for (const [slot, label] of chips) {
           const chip = document.createElement('span');

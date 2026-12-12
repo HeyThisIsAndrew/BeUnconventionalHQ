@@ -766,27 +766,44 @@ test('FYC badge: only during the season, decided by date like the hub', () => {
   assert.match(src, /allowMock: false/, 'the same live inputs as the hub page');
 });
 
-test('FYC badge: rendered on every surface that lists a piece', () => {
+test('FYC badge: on the artwork\'s top-left corner on every surface with a picture, never in a metadata row', () => {
   const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+  // Every surface that shows a piece with its picture carries the badge ON the picture.
   for (const p of [
     'src/components/ContentCard.astro',
     'src/components/MagazineRail.astro',
     'src/components/IntelMagazine.astro',
-    'src/components/ArticleSupportRail.astro',
     'src/components/FeedSpotlightHero.astro',
     'src/components/home/HeroAccordionPanel.astro',
     'src/components/EventFeatured.astro',
     'src/components/EventAnnouncement.astro',
     'src/pages/featured/[slug].astro',
-    'src/pages/intel/[slug].astro',
   ]) {
-    assert.match(read(p), /<FycMark\b/, `${p} renders the FYC badge`);
+    assert.match(read(p), /<FycMark variant="overlay"/, `${p} renders the FYC badge on its artwork`);
   }
-  // On a card the badge is a span: the card is already the link (axe nested-interactive).
+  // The owner (2026-12-12): never in a metadata row, and never built by a script.
+  const files = [];
+  const walk = (d) => {
+    for (const e of readdirSync(join(ROOT, d), { withFileTypes: true })) {
+      if (e.isDirectory()) walk(`${d}/${e.name}`);
+      else if (/\.(astro|ts|css)$/.test(e.name)) files.push(`${d}/${e.name}`);
+    }
+  };
+  walk('src');
+  for (const f of files) {
+    const src = read(f);
+    assert.ok(!/variant="inline"|fyc-mark--inline/.test(src), `${f}: an inline FYC badge (metadata row)`);
+    if (!f.endsWith('.css')) assert.ok(!/className\s*=\s*['"`]fyc-mark/.test(src), `${f}: a script builds the FYC badge`);
+  }
   const mark = read('src/components/fyc/FycMark.astro');
   assert.match(mark, /variant === 'page' && href/, 'only the page variant links');
-  assert.match(read('src/pages/intel/[slug].astro'), /<FycMark variant="page" href=\{fycSeason\.href\}/);
-  assert.match(read('src/styles/global.css'), /fyc-mark\.css/, 'the badge style is global (scripts build it too)');
+  assert.match(mark, /variant = 'overlay'/, 'overlay is the default');
+  // The article page's badge links to the hub, from the cover's corner, not the eyebrow.
+  const article = read('src/pages/intel/[slug].astro');
+  assert.match(article, /<div class="article-hero-media">[\s\S]{0,400}<FycMark variant="page" href=\{fycSeason\.href\} class="fyc-mark--on-art"/);
+  const eyebrow = article.slice(article.indexOf('<div class="article-eyebrow">'), article.indexOf('<h1 class="article-title">'));
+  assert.ok(!/FycMark/.test(eyebrow), 'no badge in the article eyebrow');
+  assert.match(read('src/styles/global.css'), /fyc-mark\.css/, 'the badge style is global');
 });
 
 // Astro scopes a component's <style> to the markup the SERVER renders. A node

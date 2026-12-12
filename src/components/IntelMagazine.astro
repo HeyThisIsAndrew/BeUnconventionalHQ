@@ -205,6 +205,10 @@ const activeSlug = feature?.slug ?? '';
       <article class="intel-feature" id="intel-feature" aria-live="polite">
         <a class="intel-feature-link" id="intel-feature-link" href={feature.link}>
           <div class="intel-feature-image">
+            {/* The FYC badge on the cover's top-left corner (FycMark overlay),
+                shown or hidden by the script from the picked rail item's
+                `data-fyc`, never in the metadata line below. */}
+            {spreadHasFyc && <span id="intel-feature-fyc" class="intel-feature-fyc" hidden={!featureIsFyc}><FycMark variant="overlay" /></span>}
             {/*
               BOTH states are rendered, and the script toggles between them.
 
@@ -261,7 +265,6 @@ const activeSlug = feature?.slug ?? '';
 
           <div class="intel-feature-copy">
             <span class="intel-feature-meta">
-              {spreadHasFyc && <span id="intel-feature-fyc" hidden={!featureIsFyc}><FycMark variant="inline" /></span>}
               <span id="intel-feature-category">{(() => {
                 const finalTags = getDisplayTags(feature);
                 return finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';

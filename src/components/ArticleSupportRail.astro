@@ -39,9 +39,6 @@
 import { getDisplayTags } from '../lib/tags';
 import ReferralLinks from './ReferralLinks.astro';
 import HubCard from './HubCard.astro';
-import FycMark from './fyc/FycMark.astro';
-import { getFycBadgeSeason } from '../lib/fyc-badge';
-import { isFycCoverage } from '../lib/fyc.ts';
 import type { ArticleRecord } from '../lib/articles';
 import { ARTICLE_SECTION } from '../data/sections.js';
 import { REFERRAL_HEADING } from '../data/referrals.js';
@@ -64,8 +61,6 @@ interface Props {
 }
 
 const { related = [], brand = null, event = null } = Astro.props;
-/* FYC badge on a related piece the active season's hub shows (fyc-badge.ts). */
-const fycKeys = (await getFycBadgeSeason())?.keys;
 ---
 
 <aside class="article-rail article-rail-right" aria-labelledby="article-rail-head">
@@ -87,9 +82,8 @@ const fycKeys = (await getFycBadgeSeason())?.keys;
           {related.map((item) => (
             <li>
               <a href={`${ARTICLE_SECTION.path}/${item.slug}`} class="article-related-item">
-                {(getDisplayTags(item).length > 0 || isFycCoverage(fycKeys, item)) && (
+                {getDisplayTags(item).length > 0 && (
                   <span class="article-related-meta">
-                    {isFycCoverage(fycKeys, item) && <FycMark variant="inline" />}
                     {getDisplayTags(item).join(' | ')}
                   </span>
                 )}

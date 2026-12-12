@@ -484,7 +484,6 @@ const breadcrumbSchema = {
               know both, and the content type is what selects the schema above.
             */}
             <div class="article-eyebrow">
-              {articleIsFyc && fycSeason && <FycMark variant="page" href={fycSeason.href} />}
               {getDisplayTags(article).length > 0 && (
                 <span class="article-tag article-tag-category">
                   {getDisplayTags(article).join(' | ')}
@@ -516,6 +515,10 @@ const breadcrumbSchema = {
                  reverted the proxy version does not apply here. The Spider-Man
                  cover is a 1.17 MB 3840x2160 upload; as a rendition it is
                  137 KB across every width. */
+              <div class="article-hero-media">
+              {/* The FYC badge on the cover's top-left corner, as on every
+                  card; here it links to the season hub. Never in the eyebrow. */}
+              {articleIsFyc && fycSeason && <FycMark variant="page" href={fycSeason.href} class="fyc-mark--on-art" />}
               <img
                 class="article-hero"
                 src={heroImageSources?.src || article.image}
@@ -527,6 +530,7 @@ const breadcrumbSchema = {
                 loading="eager" fetchpriority="high"
                 decoding="async"
               />
+              </div>
             )}
 
             {article.excerpt && <p class="article-standfirst">{article.excerpt}</p>}
@@ -587,9 +591,8 @@ const breadcrumbSchema = {
                 {related.map((item) => (
                   <li>
                     <a href={`${ARTICLE_SECTION.path}/${item.slug}`} class="article-related-item">
-                      {(getDisplayTags(item).length > 0 || isFycCoverage(fycSeason?.keys, item)) && (
+                      {getDisplayTags(item).length > 0 && (
                         <span class="article-related-meta">
-                          {isFycCoverage(fycSeason?.keys, item) && <FycMark variant="inline" />}
                           {getDisplayTags(item).join(' | ')}
                         </span>
                       )}

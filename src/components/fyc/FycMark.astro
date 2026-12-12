@@ -6,20 +6,22 @@
  * a member, so the component itself is unconditional and cheap.
  *
  *   overlay  on a card's artwork (the card is the link, so this is a span)
- *   inline   in a metadata line
  *   page     on the piece's own page, linking to the season hub
+ *
+ * ALWAYS on the artwork's top-left corner, never in a metadata line (the
+ * owner, 2026-12-12). A surface with no picture shows no badge.
  *
  * The visible "FYC" stays in the accessible name (Label in Name) and the
  * sr-only words spell it out.
  */
 interface Props {
-  variant?: 'overlay' | 'inline' | 'page';
+  variant?: 'overlay' | 'page';
   /** Only for `page`: the season hub. */
   href?: string;
   class?: string;
 }
 
-const { variant = 'inline', href, class: className = '' } = Astro.props;
+const { variant = 'overlay', href, class: className = '' } = Astro.props;
 const classes = ['fyc-mark', `fyc-mark--${variant}`, className];
 ---
 {variant === 'page' && href ? (

@@ -264,10 +264,18 @@ When the dates are known, set `startDate` and `endDate`, and write its
   rendered with browser defaults: centred 16px rows, the meta run into the
   headline (the owner's iPhone, 2026-12-12). Not the `hidden` attribute
   either: Tailwind's base layer hides `[hidden]` with `!important`, which
-  would pull a panel out of the shared desktop cell. Desktop stacks every
-  panel in one grid cell (equal height, nothing moves on an advance); a
-  phone shows only the current one (natural height), and iPhone Safari,
-  which has no scroll anchoring, gets a measured `scrollBy`.
+  would pull a panel out of the shared cell. EVERY width stacks every
+  panel in one grid cell (`visibility: hidden` on the rest, never
+  `display: none`), so the section is as tall as its tallest film and
+  switching films never moves the Season Archive below it (it moved up to
+  204px on a phone while only the current panel rendered).
+- **Two coverage rows per film, then View All Coverage** (owner, 2026-12-12).
+  The flagship and each grid cell show at most `ROWS = 2` pieces and end
+  with a "View All Coverage" button in the same place for every film. It
+  dispatches `fyc:archive-film`; the Season Archive sets its Film filter,
+  re-renders and scrolls itself into view, so every piece stays reachable
+  there. No film pages, no placeholder cards: a film with one piece shows
+  one row and the reserved space above the button.
 - **Coverage rows are ONE component**, `FycCoverageRow.astro`, used by the
   flagship and the grid cells, styled globally in `[season].astro`
   (`.fyc-cov`): the site's SVG icon, a meta line "VIDEO REVIEW | 05:59" or
@@ -340,15 +348,20 @@ page needs to have a FYC badge."
   global style, `src/styles/modules/fyc-mark.css`):
   - every `ContentCard`, top left of the art (the format chip is bottom
     left), as a span, never a link inside the card link;
-  - Suggested Reading and More From Intel on article pages;
-  - the Intel spread's rails and its centre feature (the swap script toggles
-    `#intel-feature-fyc` from the rail item's `data-fyc`);
-  - the /feed hero's metadata row, for its first video and for any promoted
-    card carrying `data-fyc`;
-  - the homepage hero accordion, as the first chip of the open panel's
-    metadata row (sized to the chips, so the row's one-line clip holds);
+  - the Intel spread's rail thumbnails and its centre feature image (the
+    swap script toggles `#intel-feature-fyc` from the rail item's `data-fyc`);
+  - the /feed hero stage (`#hero-fyc`, server-rendered, shown when the
+    hero's item carries `data-fyc`);
+  - the homepage hero accordion, on the open panel's art (hidden on a
+    closed or playing panel);
   - hub and event stage panes;
-  - the article's own page, as a link to the season hub.
+  - the article's own cover image, as a link to the season hub.
+- **Always on the picture's top-left corner, never in a metadata row**
+  (owner, 2026-12-12). `FycMark` has two variants, `overlay` (the default)
+  and `page` (the article's link); the old `inline` chip is gone and
+  `scripts/fyc.test.mjs` fails if it, or a script-built badge, comes back.
+  A text-only list (Suggested Reading, More From) has no picture, so it
+  carries no badge.
 - **Inter, not Syne.** At chip size Syne's wide C closes up and the badge
   read "FYO".
 

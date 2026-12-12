@@ -700,8 +700,9 @@ const fycKeys = (await getFycBadgeSeason())?.keys;
                 <div class="hub-stage-item" data-index={i} aria-hidden="true" inert>
                   {still && <img src={heroItemArt[i].src || still} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? STAGE_PANE_SIZES : undefined} alt="" class="hub-stage-item-still" loading="lazy" />}
                   <span class="hub-stage-item-scrim"></span>
+                  {isFycCoverage(fycKeys, item) && <FycMark variant="overlay" />}
                   <div class="hub-stage-item-copy">
-                    <span class="hub-stage-item-kind">{isFycCoverage(fycKeys, item) && <FycMark variant="inline" />}{isVideo ? 'Video' : 'Article'}</span>
+                    <span class="hub-stage-item-kind">{isVideo ? 'Video' : 'Article'}</span>
                     <p class="hub-stage-item-title">{item.title}</p>
                     {isVideo && vid ? (
                       /*
