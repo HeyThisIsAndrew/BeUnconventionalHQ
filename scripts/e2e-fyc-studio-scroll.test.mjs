@@ -165,8 +165,14 @@ async function run() {
           top: document.querySelector('[data-fyc-section="archive"]').getBoundingClientRect().top,
           nav: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')),
           focus: document.activeElement?.id,
+          atBottom: Math.abs(scrollY - (document.documentElement.scrollHeight - innerHeight)) <= 2,
         }));
-        check(Math.abs(land.top - land.nav) <= 3, `${tag}: archive top ${Math.round(land.top)}px, navbar ${Math.round(land.nav)}px`);
+        /* Exactly under the navbar, or, when a short filtered archive leaves
+           the page too short for that (no height floor: it made a screen of
+           empty page, the owner 2026-12-13), scrolled to the bottom with the
+           heading in full below the navbar. */
+        const landed = Math.abs(land.top - land.nav) <= 3 || (land.atBottom && land.top >= land.nav - 3);
+        check(landed, `${tag}: archive top ${Math.round(land.top)}px, navbar ${Math.round(land.nav)}px, at bottom ${land.atBottom}`);
         check(land.focus === 'fyc-folio-archive', `${tag}: focus after View All is #${land.focus}`);
       }
 

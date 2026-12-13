@@ -407,15 +407,14 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
 <style>
   /* Archive navigation lands the section's top rule directly under the
      navbar, using the navbar's own MEASURED height (--nav-h, Navbar.astro),
-     never a guessed 88px. The section is at least one screen tall below
-     the navbar, so a jump to a FILTERED archive (three rows) can still
-     reach it: it landed 200px down before, showing the Film Collection's
-     last "View All Coverage" and its rules above the heading (the brief,
-     2026-12-13). The same floor keeps the page height steady while
-     filters narrow and clear. */
+     never a guessed 88px. NO height floor: a one-screen min-height let a
+     filtered archive (four rows) reach the navbar, and left a screen of
+     empty page under those rows before Press & Publicity (the owner,
+     2026-12-13: "this big gap at the bottom"). With few rows the jump now
+     scrolls as far as the page goes, which still shows the heading in full
+     under the navbar. */
   .fyc-archive-section {
     scroll-margin-top: var(--nav-h, 72px);
-    min-height: calc(100svh - var(--nav-h, 72px));
   }
   .fyc-archive-section :global(#fyc-folio-archive:focus:not(:focus-visible)) {
     outline: none;
