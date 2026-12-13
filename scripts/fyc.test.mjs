@@ -232,14 +232,16 @@ const liveInputs = () => ({
   distributors: CONFIG.distributors,
 });
 
-test('live coverage: the season tag, its aliases and the owner\'s picks resolve 8 real pieces, no mock', () => {
+test('live coverage: the season tag, its aliases and the owner\'s picks resolve 9 real pieces, no mock', () => {
   assert.equal(OSCARS.mockCoverage, undefined, 'the hub runs on live coverage only');
   assert.equal(typeof resolveMockCoverage, 'undefined');
   assert.deepEqual(OSCARS.tagAliases, ['FYC 2026', 'Oscars 99']);
   const items = collectSeasonCoverage(OSCARS, { ...liveInputs(), allowMock: true });
-  assert.equal(items.length, 8);
+  // 9 since 2026-12-13: the owner's "Dune: Part Three vs. Avengers: Doomsday"
+  // carries the season tag.
+  assert.equal(items.length, 9);
   assert.ok(items.every((i) => !i.isMock && !i.isPlaceholder));
-  assert.equal(items.filter((i) => i.kind === 'article').length, 4);
+  assert.equal(items.filter((i) => i.kind === 'article').length, 5);
   assert.equal(items.filter((i) => i.kind === 'video' && i.youtubeId).length, 4);
   const films = new Set(items.map((i) => i.filmKey));
   assert.deepEqual([...films].sort(), ['coyote-vs-acme', 'dune-part-three', 'hexed', 'the-invite']);
@@ -248,7 +250,7 @@ test('live coverage: the season tag, its aliases and the owner\'s picks resolve 
   assert.ok(items.every((i) => !i.brandLogo || existsSync(join(ROOT, 'public', i.brandLogo))), 'every logo is self-hosted');
   const counts = countByCompany(items, COMPANIES);
   assert.equal(counts.get('disney'), 3);
-  assert.equal(counts.get('warner-bros'), 2);
+  assert.equal(counts.get('warner-bros'), 3, 'the two Dune videos and the Dune vs. Doomsday analysis');
   assert.equal(counts.get('a24'), 1);
   assert.equal(counts.get('netflix'), 0);
   /* Coyote vs. Acme files under its own studio, never a vague bucket. */
@@ -450,7 +452,7 @@ test('the edition on live data: Hexed covers, every title is in the Film Collect
     assert.ok(m.parts.every((p) => !/piece|coverage|latest/i.test(p)), `${d.filmTitle}: no counts or prefixes in its line`);
   }
   assert.equal(edition.filmCollection.reduce((n, d) => n + d.items.length, 0), items.length, 'no piece lost or doubled');
-  assert.equal(edition.seasonArchive.length, 8);
+  assert.equal(edition.seasonArchive.length, 9);
 });
 
 test('the title list: dataset titles with no coverage still appear, a title is never doubled', () => {
@@ -918,7 +920,7 @@ test('FYC badge: every piece the hub shows matches in every card shape, nothing 
   const keys = fycLib.fycCoverageKeys(items);
   const isFyc = (item) => fycLib.isFycCoverage(keys, item);
 
-  // The 8 hub pieces, in the shapes cards across the site hand over.
+  // The 9 hub pieces, in the shapes cards across the site hand over.
   for (const slug of ['the-invite-the-couples-movie-we-need', 'coyote-vs-acme-looking-back-was-it', 'hexed-how-walt-disney-animation-studios', 'dune-part-three-the-architecture']) {
     assert.ok(isFyc({ slug }), `article record ${slug}`);
     assert.ok(isFyc({ link: `/intel/${slug}` }), `feed item link ${slug}`);
@@ -935,7 +937,7 @@ test('FYC badge: every piece the hub shows matches in every card shape, nothing 
   const badgedVideos = live.videos.filter(isFyc).map((v) => v.youtubeId).sort();
   assert.deepEqual(badgedArticles, items.filter((i) => i.kind === 'article').map((i) => i.id.slice('article:'.length)).sort());
   assert.deepEqual(badgedVideos, items.filter((i) => i.kind === 'video').map((i) => i.youtubeId).sort());
-  assert.equal(badgedArticles.length + badgedVideos.length, 8);
+  assert.equal(badgedArticles.length + badgedVideos.length, 9);
 
   // No keys (outside a season) means no badge, whatever the item.
   assert.equal(fycLib.isFycCoverage(null, { slug: 'hexed-how-walt-disney-animation-studios' }), false);
