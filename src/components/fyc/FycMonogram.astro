@@ -16,6 +16,10 @@ const {
   mark = 'FYC',
 } = Astro.props;
 const [markLeft, markRight = ''] = mark.split('/');
+/* "FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS": each half is kept whole and
+   the separator ends the first, so a narrow phone breaks at the dot and never
+   leaves one word ("AWARDS") or a leading "·" on the second line. */
+const sublineParts = subline.split(' · ');
 ---
 
 <div
@@ -59,7 +63,11 @@ const [markLeft, markRight = ''] = mark.split('/');
       {markRight}
     </text>
   </svg>
-  <span class="fyc-monogram-subline">{subline}</span>
+  <span class="fyc-monogram-subline">
+    {sublineParts.map((part, i) => (
+      <>{i > 0 && ' '}<span class="fyc-monogram-subline__part">{part}{i < sublineParts.length - 1 && '\u00a0·'}</span></>
+    ))}
+  </span>
 </div>
 
 <style>
@@ -105,6 +113,12 @@ const [markLeft, markRight = ''] = mark.split('/');
     line-height: 1.3;
     text-transform: uppercase;
     color: #b3b3b3;
+  }
+  /* Whole when it fits, wrapping inside only if one half is wider than
+     the line (a long award name on a very narrow phone). */
+  .fyc-monogram-subline__part {
+    display: inline-block;
+    max-width: 100%;
   }
 
   .fyc-monogram--card .fyc-monogram-subline {
