@@ -147,11 +147,17 @@ export interface FycSeasonInfo {
   ledger: Ledger;
 }
 
+/* The hero deck under the FYC mark. `{awardName}` is the season's own
+   awardName ("99th Academy Awards"), so a season's copy never hardcodes the
+   ceremony or its edition. A season's `heroDeck` may use the same token. */
+export const FYC_HERO_DECK =
+  'Independent coverage of the films, performances and filmmakers shaping the road to the {awardName}.';
+
 export function seasonInfo(season: FycSeason, now: Date | number = Date.now()): FycSeasonInfo {
   const awardName = season.awardName || season.award || season.endLabel || 'Academy Awards';
   const nominations = milestone(season.schedule, 'nominations');
   const ceremony = milestone(season.schedule, 'ceremony');
-  const deck = season.heroDeck || season.intro || '';
+  const deck = (season.heroDeck || season.intro || FYC_HERO_DECK).replaceAll('{awardName}', awardName);
   return {
     credentialYear: (season.credentialBadge || season.title).toUpperCase(),
     seasonLabel: season.seasonLabel || '',

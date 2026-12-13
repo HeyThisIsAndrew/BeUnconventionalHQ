@@ -167,6 +167,10 @@ entry in `fyc.json`:
 - the closing band's button (`eventBridgeLabel`);
 - the event page (`eventHref`);
 - the FYC/26 mark (`heroMark`, read by FycMonogram and the wall lockup);
+- the hero deck (`heroDeck`), whose `{awardName}` token is filled from the
+  season's `awardName` ("...shaping the road to the 99th Academy Awards."),
+  so no deck names a ceremony or edition itself. A season without one gets
+  the same sentence (`FYC_HERO_DECK` in `src/lib/fyc.ts`);
 - everything else: `awardName`, `credentialBadge`, `seasonLabel`, `eyebrow`
   and the schedule.
 

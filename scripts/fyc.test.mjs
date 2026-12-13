@@ -43,9 +43,16 @@ test('the current season: Oscars 2027 for the 2026–2027 season, the route keep
   assert.equal(OSCARS.eyebrow, 'The Road to the Oscars');
   assert.equal(OSCARS.award, '99th Academy Awards');
   assert.equal(OSCARS.eventHref, '/events/oscars-2027');
+  // The deck names the ceremony through the season's awardName, never in copy.
+  assert.ok(OSCARS.heroDeck.includes('{awardName}') && !/Academy|Oscar|Emmy|\d{4}/.test(OSCARS.heroDeck), 'heroDeck takes the award from config');
   assert.equal(
-    OSCARS.heroDeck,
-    'Independent coverage of the films, performances and filmmakers shaping the 2026–2027 awards season. Reviews, analysis, interviews, screenings and the road to the 99th Academy Awards.',
+    seasonInfo(OSCARS).heroDeck,
+    'Independent coverage of the films, performances and filmmakers shaping the road to the 99th Academy Awards.',
+  );
+  assert.equal(
+    seasonInfo({ slug: 'x', title: 'Emmys', awardName: '79th Emmy Awards' }).heroDeck,
+    'Independent coverage of the films, performances and filmmakers shaping the road to the 79th Emmy Awards.',
+    'a season without its own deck gets the default, with its own award',
   );
   assert.ok(OSCARS.intro && !/—/.test(OSCARS.intro), 'intro exists and has no em dash');
   /* FYC-037: no second copy of an Academy date outside the schedule. */
