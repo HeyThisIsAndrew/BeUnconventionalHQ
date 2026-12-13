@@ -17,6 +17,7 @@ import { getVideosUnified } from './videos-source.ts';
 import { getArticleItems } from './feed-items.ts';
 import { getEventsLocal, getFeaturedBrandsLocal, urlFor } from './local-content.ts';
 import { parseVideoId } from './platforms/youtube.ts';
+import { getFycBadgeSeason } from './fyc-badge';
 
 /**
  * One row of the palette's index.
@@ -59,6 +60,14 @@ export interface SearchEntry {
   status?: 'scheduled' | 'cancelled' | 'postponed';
   tags?: string[];
   hubCategory?: string;
+  /** The row's label when it is not its type, e.g. "AWARDS SEASON". */
+  label?: string;
+  /**
+   * Queries (lowercase, whole) for which this row leads the results whatever
+   * the fuzzy score says: "fyc" opens the awards season hub first (the
+   * linking brief, 2026-12-13).
+   */
+  pinFor?: string[];
 }
 
 /** Build the index. Async only because `getVideosUnified()` is. */
@@ -106,7 +115,31 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
     { id: 'media-kit', title: 'Media Kit', type: 'page', url: '/media-kit', excludeFromDefault: true },
   ];
 
+  /* The active awards season's hub, while the season runs and only then
+     (getFycBadgeSeason() is null outside it). Its film titles are tags, so
+     typing a title finds the hub beside the piece. */
+  const fycSeason = await getFycBadgeSeason();
+  const fycEntries: SearchEntry[] = fycSeason
+    ? [{
+        id: `fyc-${fycSeason.href.split('/').pop()}`,
+        title: fycSeason.title || 'For Your Consideration',
+        type: 'hub',
+        label: 'Awards Season',
+        url: fycSeason.href,
+        image: null,
+        excludeFromDefault: true,
+        hubCategory: 'awards',
+        tags: [
+          'FYC', 'For Your Consideration', 'Awards Season', 'Oscars', 'Academy Awards',
+          fycSeason.awardName,
+          ...[...fycSeason.index.byTitle.values()].map((f) => f.filmTitle),
+        ].filter(Boolean),
+        pinFor: ['fyc', 'for your consideration', 'awards season', 'awards', 'oscars', 'academy awards'],
+      }]
+    : [];
+
   const entries: SearchEntry[] = [
+    ...fycEntries,
     ...videos.map((v: any): SearchEntry => ({
       id: v.youtubeId,
       title: v.title,

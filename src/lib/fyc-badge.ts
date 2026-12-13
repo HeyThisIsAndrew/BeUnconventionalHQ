@@ -84,3 +84,20 @@ export async function fycBadge(item: unknown): Promise<FycBadgeInfo | null> {
 export async function isOnFycHub(item: unknown): Promise<boolean> {
   return (await fycBadge(item)) !== null;
 }
+
+/**
+ * The active season whose ceremony is this event (`eventHref`), for the
+ * event page's "Official Awards Hub" card: the hub links to the event
+ * ("View Oscars") and the event links back (the linking brief, 2026-12-13).
+ * Null outside the season, or for any other event.
+ */
+export function fycSeasonForEvent(eventSlug: string | null | undefined): { title: string; awardName: string; href: string } | null {
+  if (!eventSlug) return null;
+  const season = activeSeason(fycConfig.seasons as FycSeason[]);
+  if (!season || season.eventHref !== `/events/${eventSlug}`) return null;
+  return {
+    title: String((season as any).title ?? ''),
+    awardName: String((season as any).awardName ?? ''),
+    href: `/fyc/${season.slug}`,
+  };
+}

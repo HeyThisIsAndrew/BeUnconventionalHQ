@@ -323,7 +323,7 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
 
         const typeLabel = document.createElement('span');
         typeLabel.className = 'cmd-result-badge';
-        typeLabel.textContent = (item.type || '').toUpperCase();
+        typeLabel.textContent = String(item.label || item.type || '').toUpperCase();
 
         const title = document.createElement('span');
         title.className = 'cmd-result-title';
@@ -476,7 +476,12 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
       if (!query) {
         renderResults(defaultResults(), true);
       } else {
-        renderResults(fuse.search(query));
+        /* A row pinned for this exact query (the FYC hub for "fyc") leads,
+           whatever the fuzzy score; the rest keep their order. */
+        const q = query.toLowerCase();
+        const pinned = searchData.filter((d: any) => Array.isArray(d.pinFor) && d.pinFor.includes(q));
+        const rest = fuse.search(query).filter((r: any) => !pinned.includes(r.item));
+        renderResults([...pinned.map((item: any) => ({ item })), ...rest]);
       }
       activeIndex = -1;
       updateActiveState();

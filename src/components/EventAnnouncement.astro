@@ -6,6 +6,7 @@ import ContentCard from './ContentCard.astro';
 import MiniCalendarSidebar from './MiniCalendarSidebar.astro';
 import ReferralLinks from './ReferralLinks.astro';
 import HubCard from './HubCard.astro';
+import { fycSeasonForEvent } from '../lib/fyc-badge';
 
 import { getHubTopicKeywords } from '../lib/instagram-topic';
 import { parseVideoId } from '../lib/platforms/youtube';
@@ -341,6 +342,8 @@ import { getItemHubLinks } from '../lib/hub-badges';
 /* Each pane's hub badges are real links (the linking brief, 2026-12-13),
    minus a badge back to the page the reader is already on. */
 const herePath = Astro.url.pathname.replace(/\/$/, '');
+/* The awards season this event is the ceremony of: its hub card links back. */
+const eventAwards = fycSeasonForEvent(event?.slug?.current);
 const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubLinks(it))))
   .map((l) => l.badges.filter((b) => b.href.split('?')[0] !== herePath));
 ---
@@ -1066,6 +1069,15 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
               getHubKindHeading() in lib/local-content.ts.
             */}
             <HubCard brand={relatedBrand} />
+
+            {eventAwards && (
+              <HubCard
+                kind="awards"
+                brand={{ title: eventAwards.title, slug: { current: 'fyc' }, brandColor: '#CC0000' }}
+                href={eventAwards.href}
+                copy={`Explore our coverage on the road to the ${eventAwards.awardName}.`}
+              />
+            )}
 
             {/* Coverage Inquiry */}
             <div class="article-rail-related" style="margin-top: 3.5rem;">
