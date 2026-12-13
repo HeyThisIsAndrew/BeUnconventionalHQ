@@ -1,6 +1,13 @@
 import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { activeSeason } from '../src/lib/fyc.ts';
+
+/* The season hub /intel links to while an FYC season is active (built today). */
+const fycSeasons = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8')).seasons;
+const FYC_SEASON = activeSeason(fycSeasons);
+const FYC_HUB = FYC_SEASON ? `/fyc/${FYC_SEASON.slug}` : null;
 
 async function runTests() {
   console.log('Starting Astro preview server for Category Dropdown E2E...');
@@ -39,7 +46,11 @@ async function runTests() {
         const next = row?.nextElementSibling ?? document.querySelector('.intel-magazine, .feed-grid-section, .empty-state');
         const tr = trigger?.getBoundingClientRect();
         const pr = panel?.getBoundingClientRect();
-        const links = panel ? [...panel.querySelectorAll('a.cat-btn')] : [];
+        const allLinks = panel ? [...panel.querySelectorAll('a.cat-btn')] : [];
+        /* The season hub link (IntelFilters, while an FYC season runs) is not
+           a category; it is counted on its own below. */
+        const links = allLinks.filter((a) => a.dataset.category !== 'fyc');
+        const fycLinks = allLinks.filter((a) => a.dataset.category === 'fyc');
         return {
           position: panel ? getComputedStyle(panel).position : null,
           ariaHidden: panel?.getAttribute('aria-hidden'),
@@ -53,6 +64,11 @@ async function runTests() {
           widthDiff: tr && pr ? Math.abs(Math.round(pr.width - tr.width)) : null,
           siblingAfterTop: next ? Math.round(next.getBoundingClientRect().top) : null,
           buttonCount: links.length,
+          fycHrefs: fycLinks.map((a) => a.getAttribute('href')),
+          fycOnScreen: fycLinks.every((b) => {
+            const r = b.getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= window.innerHeight && r.width > 0 && r.height >= 44;
+          }),
           allOnScreen: links.every((b) => {
             const r = b.getBoundingClientRect();
             return r.top >= 0 && r.bottom <= window.innerHeight && r.width > 0 && r.height >= 44;
@@ -84,7 +100,13 @@ async function runTests() {
         );
       }
       assert.equal(openState.buttonCount, 4, `${route}: all 4 categories must render`);
-      assert.ok(openState.allOnScreen, `${route}: all category links must sit on screen with >=44px height`);
+      /* /intel carries the season hub while a season is active, nowhere else. */
+      assert.deepEqual(
+        openState.fycHrefs,
+        route === '/intel' && FYC_HUB ? [FYC_HUB] : [],
+        `${route}: the FYC season link appears on /intel only, and only in season`,
+      );
+      assert.ok(openState.allOnScreen && openState.fycOnScreen, `${route}: all category links must sit on screen with >=44px height`);
       console.log(`  ✓ ${route}: anchored overlapping dropdown opens cleanly without shifting layout or locking scroll`);
 
       /* ── 2. Escape closes and restores focus to trigger ──────────────────── */

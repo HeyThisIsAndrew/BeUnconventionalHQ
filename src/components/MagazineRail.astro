@@ -80,16 +80,17 @@ const links = await Promise.all(articles.map((a) => getItemHubLinks(a)));
       const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
       const tagsString = finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
       const isFyc = !!fyc;
-      /* A badged tile is a box with a stretched link (.card-hit), so the
-         badge can be a real link of its own (HubBadges.astro). The spread's
-         script binds the box exactly as it binds the plain <a>. */
-      const Tile = badges.length ? 'div' : 'a';
-
+      /* The tile is ALWAYS the link (`.intel-rail-item` is an <a>, with or
+         without JS: e2e-intel-magazine.test.mjs). A badge is a link too, so
+         it cannot sit inside: it is the tile's sibling in `.intel-rail-cell`,
+         placed over the thumb's corner by the same padding variables the
+         tile uses (intel.css), so the two cannot drift apart. */
       return (
-      <Tile
-        class:list={['intel-rail-item', { active: article.slug === activeSlug, 'has-hub-links': badges.length > 0 }]}
+      <div class:list={['intel-rail-cell', { 'has-hub-badges': badges.length > 0 }]}>
+      <a
+        class:list={['intel-rail-item', { active: article.slug === activeSlug }]}
         aria-current={article.slug === activeSlug ? 'true' : undefined}
-        href={badges.length ? undefined : article.link}
+        href={article.link}
         data-slug={article.slug}
         data-title={article.title}
         data-preview={articlePreview(article).join('\n\n')}
@@ -103,11 +104,7 @@ const links = await Promise.all(articles.map((a) => getItemHubLinks(a)));
         data-fyc={isFyc ? '1' : undefined}
         data-hub-badges={hubBadgesAttr(badges)}
       >
-        {badges.length > 0 && (
-          <a class="card-hit" href={article.link} {...(article.isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}><span class="sr-only">{article.title}</span></a>
-        )}
         <div class="intel-rail-thumb">
-          <HubBadges badges={badges} variant="overlay" />
           {/* The compact spread is the homepage's, below the fold: its thumbs
               wait for the page to load (defer) rather than racing the hero. */}
           <ArticleThumb image={article.image} title={article.title} size="rail" decorative compact={compact} defer={compact} />
@@ -119,7 +116,9 @@ const links = await Promise.all(articles.map((a) => getItemHubLinks(a)));
           </span>
           <h3 class="intel-rail-title">{article.title}</h3>
         </div>
-      </Tile>
+      </a>
+      <HubBadges badges={badges} variant="overlay" class="intel-rail-badges" />
+      </div>
       );
     })
   }

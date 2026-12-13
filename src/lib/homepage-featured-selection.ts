@@ -22,7 +22,9 @@ export function readHomeFeaturedSettings(docs: readonly any[]): HomeFeaturedSett
 export const featuredKey = (item: any): string =>
   item?.youtubeId ? `video:${item.youtubeId}` : String(item?.link ?? '');
 
-const videosFirst = (items: any[]) => [
+/** Videos ahead of articles, order kept within each: the shelf's lead is its
+    one player (FeaturedHighlights), so it leads with a video when it has one. */
+export const videosFirst = (items: any[]) => [
   ...items.filter((i) => i?.type === 'video' || i?.youtubeId),
   ...items.filter((i) => !(i?.type === 'video' || i?.youtubeId)),
 ];

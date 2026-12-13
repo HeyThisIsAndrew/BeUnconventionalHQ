@@ -1636,8 +1636,9 @@
   .home-v4 .intel-magazine--compact .intel-rail {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .home-v4 .intel-magazine--compact .intel-rail-item {
-    padding: 1rem 0.75rem;
+  .home-v4 .intel-magazine--compact .intel-rail-cell {
+    --rail-pad-y: 1rem;
+    --rail-pad-x: 0.75rem;
   }
   .home-v4 .intel-magazine--compact .intel-rail-title {
     font-size: 0.9rem;

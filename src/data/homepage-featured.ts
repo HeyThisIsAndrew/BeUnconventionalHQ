@@ -23,7 +23,7 @@ import promotionConfig from './promotion.json';
 import { isSunset, isSunsetSeries, pickHubRotation, type PromotionConfig } from '../lib/promotion';
 import { matchesHub } from '../lib/hub-match';
 import { isOnFycHub } from '../lib/fyc-badge';
-import { HOME_FEATURED_LIMIT } from '../lib/homepage-featured-selection';
+import { HOME_FEATURED_LIMIT, videosFirst } from '../lib/homepage-featured-selection';
 
 const promotion = promotionConfig as PromotionConfig;
 const slugOf = (doc: any): string => (typeof doc?.slug === 'string' ? doc.slug : doc?.slug?.current ?? '');
@@ -57,7 +57,10 @@ async function hubRotation(all: any[]): Promise<HomeFeatured | null> {
     limit: HOME_FEATURED_LIMIT - Math.min(pinned.length, HOME_FEATURED_LIMIT),
     maxAgeDays: cfg.maxAgeDays,
   }).map((p) => p.item);
-  const items = [...pinned.slice(0, HOME_FEATURED_LIMIT), ...rotation].slice(0, HOME_FEATURED_LIMIT);
+  /* Pins lead as the owner set them; the rotation puts its videos first, as
+     the series shelf always did (videosFirst), so the lead card is the
+     shelf's player and not an article. */
+  const items = [...pinned.slice(0, HOME_FEATURED_LIMIT), ...videosFirst(rotation)].slice(0, HOME_FEATURED_LIMIT);
   if (!items.length) return null;
   return {
     kind: 'site',

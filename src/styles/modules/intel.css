@@ -70,9 +70,23 @@
   border-left: 1px solid rgba(255, 255, 255, 0.09);
 }
 
+/* Each tile sits in a cell with its hub badge (MagazineRail.astro). The
+   padding is set on the CELL as variables so the badge, a sibling of the
+   tile, lands on the thumb's corner at every breakpoint. */
+.intel-rail-cell {
+  position: relative;
+  --rail-pad-y: 1.75rem;
+  --rail-pad-x: 1.5rem;
+}
+
+.intel-rail-cell > .intel-rail-badges {
+  top: var(--rail-pad-y);
+  left: var(--rail-pad-x);
+}
+
 .intel-rail-item {
   display: block;
-  padding: 1.75rem 1.5rem;
+  padding: var(--rail-pad-y) var(--rail-pad-x);
   text-decoration: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   transition:
@@ -80,7 +94,7 @@
     transform 0.3s ease;
 }
 
-.intel-rail-item:last-child {
+.intel-rail-cell:last-child > .intel-rail-item {
   border-bottom: 0;
 }
 
@@ -787,8 +801,9 @@
     padding: 2rem 1.25rem 2.5rem;
   }
 
-  .intel-rail-item {
-    padding: 1.5rem 1.25rem;
+  .intel-rail-cell {
+    --rail-pad-y: 1.5rem;
+    --rail-pad-x: 1.25rem;
   }
 }
 
