@@ -437,6 +437,16 @@ test('FYC-022 to FYC-034: the refinement pass holds in the source', () => {
   assert.equal(oscars.eventLabel, 'View Oscars', 'FYC-030: the CTA reads View Oscars');
   assert.ok(/<span>\{eventLabel\}<\/span>/.test(page) && !/Oscars/.test(page.split('---')[2] ?? ''), 'the template names no award in its markup');
   assert.ok(!/>\s*26\s*</.test(page) && /mark=\{heroMark\}/.test(page), 'the FYC/26 year comes from the season heroMark, never the template');
+  // Every other place the monogram renders reads the same season config.
+  const featuredPage = read('src/pages/featured/index.astro');
+  assert.ok(/mark=\{brand\.fyc\.mark\}/.test(featuredPage) && /mark: fycInfo\.heroMark/.test(featuredPage), '/featured: the FYC mark inherits the season heroMark');
+  const bar = read('src/components/HomeSpotlightBar.astro');
+  assert.ok(!/FYC\/26/.test(bar) && !/>\s*26\s*</.test(bar) && /fycInfo\.heroMark/.test(bar), 'homepage slide: no hardcoded FYC/26');
+  const mono = read('src/components/fyc/FycMonogram.astro');
+  assert.ok(/mark = 'FYC',/.test(mono) && !/OSCARS/.test(mono), 'the monogram defaults are season-neutral');
+  assert.equal(seasonInfo(oscars).heroMark, 'FYC/26');
+  assert.equal(seasonInfo({ ...oscars, heroMark: undefined }).heroMark, 'FYC', 'no heroMark means a year-less FYC, never a stale year');
+  assert.equal(seasonInfo({ slug: 'x', title: 'Emmys', awardName: '79th Emmy Awards' }).monogramSubline, 'FOR YOUR CONSIDERATION · 79TH EMMY AWARDS');
   assert.ok(/grid-auto-columns: 1fr/.test(page) && /white-space: nowrap/.test(page), 'FYC-030: equal-width, non-wrapping CTAs');
   assert.ok(!/Roman numerals|I\.\s+The Cover Story/.test(page), 'FYC-028: no section numerals');
   assert.ok(/auto-progress\.css/.test(page), 'the homepage progress bar style is used');
@@ -579,7 +589,7 @@ test('homepage FYC lives inside the HomeSpotlightBar carousel with no separate s
   assert.ok(/key:\s*'fyc'/.test(spotlightSrc), 'HomeSpotlightBar must define the FYC slide');
   assert.ok(/artFocus:\s*'keyart'/.test(spotlightSrc), 'FYC slide must use full-bleed keyart focus like Lanterns');
   assert.ok(/cta:\s*'See the coverage'/.test(spotlightSrc), 'FYC slide CTA must match Lanterns copy');
-  assert.ok(/aria-label="FYC\/26"/.test(spotlightSrc), 'FYC slide must render inline Concept 3 FYC/26 SVG');
+  assert.ok(/aria-label=\{slide\.fycMonogram\.mark\}/.test(spotlightSrc), 'FYC slide must render the inline Concept 3 monogram, named by the season heroMark');
   assert.ok(/--font-cinema-wide/.test(spotlightSrc), 'FYC/26 SVG must use --font-cinema-wide');
   assert.ok(/#E60000/.test(spotlightSrc), 'FYC slide must use HQ red #E60000');
   assert.ok(!/FycCredentialBadge/.test(spotlightSrc), 'HomeSpotlightBar must not use the red FYC credential block');
@@ -842,6 +852,7 @@ test('classes built by a client script are never styled by a bare scoped rule', 
   assert.ok(checked >= 1, `checked ${checked} script-built classes`);
 });
 
+const STATE_CLASSES_FROM_HELPERS = new Set(['is-turning']);
 test('every scoped class is one this component renders (a child component\'s markup is never styled by a scoped rule)', () => {
   // Astro scopes a rule to markup THIS component renders. A rule naming a
   // class that only a child (FycMeta, FycCoverageRow) or a script renders
@@ -859,6 +870,10 @@ test('every scoped class is one this component renders (a child component\'s mar
       .map((sel) => sel.replace(/:global\((?:[^()]|\([^()]*\))*\)/g, '').replace(/:has\((?:[^()]|\([^()]*\))*\)/g, ''));
     const classes = new Set(selectors.flatMap((sel) => [...sel.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((m) => m[1])));
     for (const cls of classes) {
+      // A state class a shared helper puts on this component's OWN element
+      // (close-x.ts turns the X): the element is rendered here, so the scoped
+      // rule matches it.
+      if (STATE_CLASSES_FROM_HELPERS.has(cls)) continue;
       const literal = new RegExp(`(^|[^\\w-])${cls.replace(/[-]/g, '\\-')}(?![\\w-])`).test(outside);
       // A BEM modifier built in a template literal (`fyc-cred--${tier}`).
       const built = /--/.test(cls) && outside.includes(`${cls.replace(/--[\w-]+$/, '--')}\${`);

@@ -108,6 +108,27 @@ async function run() {
       });
       if (!open.open) fail(width, 'Full timeline did not open the dialog');
       if (!open.inside) fail(width, 'focus is not inside the dialog');
+      // Hard rule 14: the X is never the first focus (that is the "square"),
+      // and it has no box, border, wash or ring at rest.
+      const xRest = await page.evaluate(() => {
+        const x = document.querySelector('[data-tracker-close]');
+        const cs = getComputedStyle(x);
+        return {
+          focused: document.activeElement === x,
+          glyph: x.textContent.trim(),
+          bg: cs.backgroundColor,
+          border: cs.borderTopStyle === 'none' || parseFloat(cs.borderTopWidth) === 0 || cs.borderTopColor === 'rgba(0, 0, 0, 0)',
+          outline: cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) === 0,
+          shadow: cs.boxShadow,
+          color: cs.color,
+        };
+      });
+      if (xRest.focused) fail(width, 'the X is the first focus on open (it paints a ring round it)');
+      if (xRest.glyph !== '×') fail(width, `the X is "${xRest.glyph}", not the bare × glyph`);
+      if (!/rgba\(0, 0, 0, 0\)|transparent/.test(xRest.bg) || !xRest.border || !xRest.outline || xRest.shadow !== 'none') {
+        fail(width, `the X has a box at rest (${JSON.stringify(xRest)})`);
+      }
+      if (xRest.color !== 'rgb(255, 255, 255)') fail(width, `the X is ${xRest.color} at rest, not white`);
       if (!open.rows || !open.stateWords) fail(width, 'timeline rows missing their state in words');
       if (open.box.h > open.vh * 0.85) fail(width, `dialog is ${Math.round(open.box.h)}px of a ${open.vh}px screen (a takeover)`);
       if (phone) {
@@ -142,11 +163,37 @@ async function run() {
       if (!outside.back) fail(width, 'focus did not return to the segment');
 
       // The close button.
+      // The tap turns it red a quarter turn, and the sheet goes once it has.
+      // (With motion allowed: under reduced motion it closes at once, by design.)
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+      await page.click('[data-tracker-open]');
+      await wait(700);
+      await page.click('[data-tracker-close]');
+      await wait(60);
+      const turned = await page.evaluate(() => {
+        const x = document.querySelector('[data-tracker-close]');
+        const cls = x.classList.contains('is-turning');
+        const open = document.querySelector('[data-tracker-dialog]').open;
+        // Read where the turn ends, without waiting for it.
+        x.style.transition = 'none';
+        const cs = getComputedStyle(x);
+        const out = { cls, open, color: cs.color, transform: cs.transform };
+        x.style.transition = '';
+        return out;
+      });
+      if (!turned.cls) fail(width, 'the X did not turn on tap (no .is-turning)');
+      if (!turned.open) fail(width, 'the dialog closed before the X turn played');
+      await wait(400);
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      if (!/^rgb\((2[0-5]\d|1\d\d), \d{1,2}, \d{1,2}\)$/.test(turned.color)) fail(width, `the turned X is ${turned.color}, not red`);
+      if (!/matrix\((?:-?0|[-\d.e]+), 1, -1,/.test(turned.transform)) fail(width, `the turned X is not a quarter turn (${turned.transform})`);
+      if (await page.evaluate(() => document.querySelector('[data-tracker-dialog]').open)) fail(width, 'the close button did not close the dialog');
+      // The next open starts from a white, unturned X.
       await page.click('[data-tracker-open]');
       await wait(350);
-      await page.click('[data-tracker-close]');
+      if (await page.evaluate(() => document.querySelector('[data-tracker-close]').classList.contains('is-turning'))) fail(width, 'the X stayed turned on the next open');
+      await page.keyboard.press('Escape');
       await wait(120);
-      if (await page.evaluate(() => document.querySelector('[data-tracker-dialog]').open)) fail(width, 'the close button did not close the dialog');
 
       console.log(`  ${width}px: ${Math.round(base.h)}px, ${base.segs.length} stages, "${base.headline}"`);
       await page.close();
@@ -159,7 +206,7 @@ async function run() {
     console.error(`❌ Season tracker: ${failures.length} problem(s)\n  ${failures.join('\n  ')}`);
     process.exit(1);
   }
-  console.log('✅ Season tracker: compact, no shift, 24px targets, sheet / panel, Escape / outside / close, focus restored.');
+  console.log('✅ Season tracker: compact, no shift, 24px targets, sheet / panel, Escape / outside / close, focus restored, the site X (no box, no first focus, turns red on tap).');
 }
 
 run().catch((err) => {

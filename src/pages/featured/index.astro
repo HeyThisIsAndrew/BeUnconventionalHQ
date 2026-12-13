@@ -43,6 +43,8 @@ const fycRow: Brand[] = fycSeason && fycInfo ? [{
     seasonLabel: fycInfo.seasonLabel,
     nominations: fycInfo.nominationsWhen,
     ceremony: fycInfo.ceremonyWhen,
+    mark: fycInfo.heroMark,
+    monogramSubline: fycInfo.monogramSubline,
     heroSrc: FYC_FEATURED_ART.src,
     heroSrcset: FYC_FEATURED_ART.srcset,
   },
@@ -660,7 +662,7 @@ ${activeFonts
 
                             {brand.fyc && (
                               <div class="fyc-deck-centerpiece" aria-hidden="true">
-                                <FycMonogram align="center" size="card" />
+                                <FycMonogram align="center" size="card" mark={brand.fyc.mark} subline={brand.fyc.monogramSubline} />
                               </div>
                             )}
 

@@ -89,16 +89,17 @@ const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.w
 
     <script type="application/json" data-tracker-schedule set:html={JSON.stringify(schedule ?? null)} />
 
-    <dialog class="fyc-timeline" id={uid} aria-labelledby={`${uid}-title`} data-tracker-dialog>
+    <dialog class="fyc-timeline" id={uid} aria-labelledby={`${uid}-title`} data-tracker-dialog tabindex="-1">
       <div class="fyc-timeline__panel">
         <header class="fyc-timeline__head">
           <div>
             <p class="fyc-timeline__kicker">{awardName}</p>
             <h2 class="fyc-timeline__title" id={`${uid}-title`}>Season timeline</h2>
           </div>
-          <button type="button" class="fyc-timeline__close" data-tracker-close aria-label="Close the season timeline" autofocus>
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
+          {/* The site's X (src/lib/close-x.ts): a bare ×, no box in any state,
+              a quarter turn to red on tap before the sheet goes. Never
+              focused on open, or it wears a focus ring nobody asked for. */}
+          <button type="button" class="fyc-timeline__close" data-tracker-close aria-label="Close the season timeline">&times;</button>
         </header>
 
         <ol class="fyc-timeline__list" data-tracker-list tabindex="0" aria-label="Every stage, in date order">
@@ -127,6 +128,7 @@ const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.w
 
 <script>
   import { buildSeasonTimeline, type AwardsSchedule } from '../../lib/awards-schedule';
+  import { turnThenClose, resetX } from '../../lib/close-x';
 
   function readSchedule(root: HTMLElement): AwardsSchedule | null {
     const raw = root.querySelector<HTMLScriptElement>('script[data-tracker-schedule]')?.textContent;
@@ -217,7 +219,10 @@ const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.w
       dialog.querySelectorAll<HTMLElement>('.fyc-timeline__step').forEach((row) => {
         row.toggleAttribute('data-picked', Boolean(key) && row.dataset.key === key);
       });
+      resetX(dialog.querySelector('[data-tracker-close]'));
       dialog.showModal();
+      /* First focus is the dialog itself, never the X (see close-x.ts). */
+      dialog.focus({ preventScroll: true });
       const target =
         (key && dialog.querySelector<HTMLElement>(`.fyc-timeline__step[data-key="${CSS.escape(key)}"]`)) ||
         dialog.querySelector<HTMLElement>('.fyc-timeline__step[data-state="open"]:not([data-kind="period"])') ||
@@ -242,7 +247,8 @@ const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.w
     });
 
     if (dialog) {
-      dialog.querySelector('[data-tracker-close]')?.addEventListener('click', () => dialog.close());
+      const x = dialog.querySelector('[data-tracker-close]');
+      x?.addEventListener('click', () => turnThenClose(x, () => dialog.close()));
       /* A press on the backdrop lands on the <dialog> itself (the panel fills it). */
       dialog.addEventListener('click', (e) => {
         if (e.target === dialog) dialog.close();
@@ -499,27 +505,58 @@ const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.w
     letter-spacing: 0.04em;
     line-height: 1.2;
   }
+  /* The site's X (src/lib/close-x.ts, the video modal's .modal-close and
+     the newsletter's .nl-dialog-x): a bare white ×, 2.5rem, no box, border
+     or background in any state. A 44px press area, invisible. */
   .fyc-timeline__close {
     flex: none;
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    margin: -0.55rem -0.7rem 0 0;
+    margin: -0.6rem -0.75rem 0 0;
+    padding: 0;
     background: none;
-    border: 1px solid transparent;
-    color: rgba(255, 255, 255, 0.8);
-    cursor: pointer;
-    transition: color 0.2s ease, border-color 0.2s ease;
-  }
-  .fyc-timeline__close:hover {
+    border: none;
+    box-shadow: none;
+    outline: none;
     color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.2);
+    font-size: 2.5rem;
+    font-weight: 300;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.3s ease, transform 0.3s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
+  .fyc-timeline__close:focus,
+  .fyc-timeline__close:active {
+    background: none;
+    border: none;
+    box-shadow: none;
+    outline: none;
+  }
+  /* Only a device that really hovers: a phone keeps :hover stuck after a
+     tap and would greet the next open with a red X. */
+  @media (hover: hover) {
+    .fyc-timeline__close:hover {
+      color: var(--color-accent-text, #ef4444);
+    }
+  }
+  .fyc-timeline__close.is-turning {
+    color: var(--color-accent-text, #ef4444);
+    transform: rotate(90deg);
+  }
+  /* Keyboard use only: a thin ring, never after a tap. */
   .fyc-timeline__close:focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: -2px;
+    outline: 1px solid #ffffff;
+    outline-offset: 2px;
+  }
+  /* The dialog takes first focus on open and draws nothing for it. */
+  .fyc-timeline:focus,
+  .fyc-timeline:focus-visible {
+    outline: none;
   }
 
   /* The list scrolls inside the panel; the page is never locked. */
@@ -678,7 +715,8 @@ const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.w
     }
     .fyc-tracker__fill,
     .fyc-tracker__open,
-    .fyc-tracker__open svg {
+    .fyc-tracker__open svg,
+    .fyc-timeline__close {
       transition: none;
     }
   }

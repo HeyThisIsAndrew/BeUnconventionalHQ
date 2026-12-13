@@ -78,9 +78,7 @@ const lead = pieces[0];
             srcset={lead.imgSrcset || undefined}
             sizes={lead.imgSrcset ? STILL_SIZES : undefined}
             alt={`${item.filmTitle || item.title} still`}
-            loading="eager"
-            fetchpriority="high"
-            decoding="sync"
+            decoding="async"
             class="fyc-cover-img fyc-swap"
             data-cover-img
             hidden={!lead.imgSrc}

@@ -90,8 +90,8 @@ interface Slide {
    * this slide, so it replaces the text rather than sitting beside it.
    */
   logo?: OptimizedImage | null;
-  /** Concept 3 inline FYC/26 monogram + live HTML subline, replacing the text title like `logo`. */
-  fycMonogram?: { subline: string } | null;
+  /** Concept 3 inline season monogram (the season's heroMark) + live HTML subline, replacing the text title like `logo`. */
+  fycMonogram?: { subline: string; mark: string; left: string; right: string } | null;
 }
 
 interface Props {
@@ -304,10 +304,12 @@ if (newest && !nextEvent) {
 
 const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
 if (fycSeason) {
+  const fycInfo = seasonInfo(fycSeason);
+  const [fycMarkLeft, fycMarkRight = ''] = fycInfo.heroMark.split('/');
   slides.push({
     key: 'fyc',
     /* FYC-057: the season's own eyebrow ("The Road to the Oscars"). */
-    eyebrow: seasonInfo(fycSeason).eyebrow || 'Awards Season',
+    eyebrow: fycInfo.eyebrow || 'Awards Season',
     title: fycSeason.title,
     href: `/fyc/${fycSeason.slug}`,
     cta: 'See the coverage',
@@ -315,7 +317,7 @@ if (fycSeason) {
     artFocus: 'keyart',
     accent: '#E60000',
     external: false,
-    fycMonogram: { subline: 'FOR YOUR CONSIDERATION · OSCARS' },
+    fycMonogram: { subline: fycInfo.monogramSubline, mark: fycInfo.heroMark, left: fycMarkLeft, right: fycMarkRight },
   });
 }
 
@@ -538,7 +540,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 712 142"
                   role="img"
-                  aria-label="FYC/26"
+                  aria-label={slide.fycMonogram.mark}
                 >
                   <text
                     x="404"
@@ -550,7 +552,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
                     letter-spacing="4"
                     text-anchor="end"
                   >
-                    FYC
+                    {slide.fycMonogram.left}
                   </text>
                   <polygon points="434,12 448,12 421,128 407,128" fill="#E60000" />
                   <text
@@ -563,7 +565,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
                     letter-spacing="3"
                     text-anchor="start"
                   >
-                    26
+                    {slide.fycMonogram.right}
                   </text>
                 </svg>
                 <span class="spotlight-fyc-subline">{slide.fycMonogram.subline}</span>

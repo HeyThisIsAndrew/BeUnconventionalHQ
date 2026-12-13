@@ -196,6 +196,17 @@ const [heroMarkLeft, heroMarkRight = ''] = heroMark.split('/');
 const eventLabel = season.eventLabel || 'View Event';
 const eventBridgeLabel = season.eventBridgeLabel || 'View the Event Page';
 
+/* Performance (final pass): the hero card's art is the phone LCP, so its
+   image host gets the page's preconnect (it was i.ytimg.com, which no hero
+   image is served from: videos come through wsrv.nl, articles from Substack). */
+const heroPreconnect = [
+  ...new Set(
+    [heroDefault?.imgSrc]
+      .filter((u): u is string => Boolean(u) && /^https:\/\//.test(u as string))
+      .map((u) => new URL(u).origin),
+  ),
+];
+
 const title = pageTitle(season.title);
 const description = fitDescription(
   `${season.title}: BE Unconventional HQ's independent coverage of the ${info.seasonLabel || 'awards season'} and the road to the ${awardName}.`,
@@ -207,7 +218,7 @@ const description = fitDescription(
   title={title}
   description={description}
   image={new URL('/assets/fyc/fyc-og-1200x630.jpg', Astro.site ?? 'https://beunconventionalhq.com').toString()}
-  preconnect={['https://i.ytimg.com']}
+  preconnect={heroPreconnect}
 >
   <main class="fyc-page flex-1 flex flex-col w-full">
     <!-- Preserved Black-to-HQ-Red Graded Hero Masthead (zero Hexed art) -->
@@ -316,6 +327,7 @@ const description = fitDescription(
                   sizes={heroDefault.imgSrcset ? HERO_CARD_SIZES : undefined}
                   alt=""
                   loading="eager"
+                  fetchpriority="high"
                   decoding="async"
                   hidden={!heroDefault.imgSrc}
                 />
@@ -395,7 +407,7 @@ const description = fitDescription(
                       src={company.logo}
                       alt={company.label}
                       class="fyc-outlet__logo"
-                      loading="eager"
+                      loading="lazy"
                       decoding="async"
                     />
                   ) : (

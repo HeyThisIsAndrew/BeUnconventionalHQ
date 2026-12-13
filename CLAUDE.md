@@ -192,6 +192,21 @@ features unless the owner asks.
    (`src/lib/homepage-feed.ts`), never the data. Removing a pin also needs
    the owner's say-so.
 
+14. **Every close X is the site's X, and an off X is fixed on sight (owner's
+   standing rule, 2026-12-13).** A bare white × glyph, no box, border,
+   background, wash or glow in ANY state. Red on hover only under
+   `(hover: hover)` (a phone keeps :hover stuck after a tap). A tap or click
+   turns it a quarter turn AND red (`.is-turning`) and the dialog closes once
+   the turn has played: `turnThenClose()` in `src/lib/close-x.ts`
+   (`resetX()` before the next open). It is NEVER the first focus on open:
+   a dialog's automatic first focus counts as keyboard focus and paints a
+   ring round the X, which is the "square" the owner has reported on the
+   newsletter dialog, the calendar and the FYC season timeline in turn. Give
+   the dialog (or an inner container) `tabindex="-1"` and focus that.
+   Keyboard focus on the X itself shows a thin ring, `:focus-visible` only.
+   Reference X: the video modal's `.modal-close` and the newsletter's
+   `.nl-dialog-x`. `scripts/close-x.test.mjs` checks every `<dialog>`.
+
 ## Data flow
 
 **Architecture pivot (in progress):** video/short/live/event/featuredBrand content

@@ -85,6 +85,9 @@ export interface FycSeason {
   awardName?: string;
   isActive?: boolean;
   heroMark?: string;
+  /** The line under the monogram on the homepage slide and the /featured card
+   *  ("FOR YOUR CONSIDERATION · OSCARS"). Falls back to the hero's subline. */
+  monogramSubline?: string;
   credentialBadge?: string;
   coverStoryId?: string;
   heroDeck?: string;
@@ -133,6 +136,9 @@ export interface FycSeasonInfo {
   eyebrow: string;
   awardName: string;
   heroSubline: string;
+  /** The season's mark ("FYC/26"), year-less 'FYC' when unset. */
+  heroMark: string;
+  monogramSubline: string;
   heroDeck: string;
   /** "January 21, 2027", or 'TBD'. From the schedule's `nominations`. */
   nominationsWhen: string;
@@ -152,6 +158,8 @@ export function seasonInfo(season: FycSeason, now: Date | number = Date.now()): 
     eyebrow: season.eyebrow || '',
     awardName,
     heroSubline: `FOR YOUR CONSIDERATION · ${awardName.toUpperCase()}`,
+    heroMark: season.heroMark || 'FYC',
+    monogramSubline: season.monogramSubline || `FOR YOUR CONSIDERATION · ${awardName.toUpperCase()}`,
     heroDeck: deck,
     nominationsWhen: nominations ? formatMilestoneDates(nominations) : 'TBD',
     ceremonyWhen: ceremony ? formatMilestoneDates(ceremony) : '',
