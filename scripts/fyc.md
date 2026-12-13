@@ -157,6 +157,7 @@ entry in `fyc.json`:
 - the hero button (`eventLabel`);
 - the closing band's button (`eventBridgeLabel`);
 - the event page (`eventHref`);
+- the FYC/26 mark (`heroMark`, read by FycMonogram and the wall lockup);
 - everything else: `awardName`, `credentialBadge`, `seasonLabel`, `eyebrow`
   and the schedule.
 

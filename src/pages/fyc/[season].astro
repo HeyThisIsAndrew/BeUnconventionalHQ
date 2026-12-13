@@ -190,6 +190,9 @@ const seasonPill = (info.seasonLabel || '').toUpperCase();
    come from the season config, never from this file. A season with no event
    page renders neither button. */
 const eventHref = season.eventHref || '';
+/* The FYC/26 mark: its year is the season's, never this file's. */
+const heroMark = season.heroMark || 'FYC';
+const [heroMarkLeft, heroMarkRight = ''] = heroMark.split('/');
 const eventLabel = season.eventLabel || 'View Event';
 const eventBridgeLabel = season.eventBridgeLabel || 'View the Event Page';
 
@@ -230,9 +233,9 @@ const description = fitDescription(
           </div>
           <div class="fyc-hero-grain"></div>
           <svg class="fyc-wall__lockup" viewBox="0 0 960 176" focusable="false">
-            <g transform="translate(454 134) scale(1.06 0.92)"><text x="0" y="0" font-size="112" font-weight="800" letter-spacing="4" text-anchor="end">FYC</text></g>
+            <g transform="translate(454 134) scale(1.06 0.92)"><text x="0" y="0" font-size="112" font-weight="800" letter-spacing="4" text-anchor="end">{heroMarkLeft}</text></g>
             <polygon points="496,20 508,20 478,158 466,158" fill="#E60000" />
-            <g transform="translate(518 134) scale(1.06 0.92)"><text x="0" y="0" font-size="112" font-weight="800" letter-spacing="3" text-anchor="start">26</text></g>
+            <g transform="translate(518 134) scale(1.06 0.92)"><text x="0" y="0" font-size="112" font-weight="800" letter-spacing="3" text-anchor="start">{heroMarkRight}</text></g>
           </svg>
         </div>
       </div>
@@ -251,7 +254,7 @@ const description = fitDescription(
               <div class="fyc-hero-mark-slot" data-hero-mark-slot>
                 <h1 id="fyc-hero-title" class="fyc-hero-h1">
                   <span class="sr-only">{headline}</span>
-                  <FycMonogram align="left" size="hero" subline={heroSubline} />
+                  <FycMonogram align="left" size="hero" subline={heroSubline} mark={heroMark} />
                 </h1>
                 {/* The picked studio's logo, laid over the FYC/26 mark's own box
                     (never beside it), so swapping it moves nothing. */}

@@ -436,6 +436,7 @@ test('FYC-022 to FYC-034: the refinement pass holds in the source', () => {
   const oscars = JSON.parse(read('src/data/fyc.json')).seasons.find((x) => x.slug === 'oscars-2026');
   assert.equal(oscars.eventLabel, 'View Oscars', 'FYC-030: the CTA reads View Oscars');
   assert.ok(/<span>\{eventLabel\}<\/span>/.test(page) && !/Oscars/.test(page.split('---')[2] ?? ''), 'the template names no award in its markup');
+  assert.ok(!/>\s*26\s*</.test(page) && /mark=\{heroMark\}/.test(page), 'the FYC/26 year comes from the season heroMark, never the template');
   assert.ok(/grid-auto-columns: 1fr/.test(page) && /white-space: nowrap/.test(page), 'FYC-030: equal-width, non-wrapping CTAs');
   assert.ok(!/Roman numerals|I\.\s+The Cover Story/.test(page), 'FYC-028: no section numerals');
   assert.ok(/auto-progress\.css/.test(page), 'the homepage progress bar style is used');
