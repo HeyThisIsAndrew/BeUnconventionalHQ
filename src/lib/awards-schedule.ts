@@ -255,6 +255,20 @@ export interface SeasonTimeline {
   timeZoneLabel: string;
 }
 
+/**
+ * The tracker's kicker, by season phase (the brief, 2026-12-13): it said
+ * "Current stage" even over a stage that had ENDED. A running stage is the
+ * current one; between stages the headline names the one that just closed;
+ * before the first and after the last there is no stage at all.
+ */
+export const SEASON_PHASE_KICKER: Record<SeasonPhase, string> = {
+  none: '',
+  ahead: 'Upcoming',
+  open: 'Current stage',
+  between: 'Last milestone',
+  complete: 'Season complete',
+};
+
 export const TIMELINE_STATE_LABEL: Record<TimelineStepState, string> = {
   done: 'Complete',
   open: 'In progress',

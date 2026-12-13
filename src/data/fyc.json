@@ -1,5 +1,5 @@
 {
-  "_readme": "FYC (For Your Consideration) season hub. Runbook: scripts/fyc.md. A season shows on the site only between its startDate and endDate (YYYY-MM-DD, both days included, Los Angeles time). Coverage is any article or long-form video carrying the season's exact `tag` (on Substack or YouTube), plus anything listed in `picks` (an article slug, or a YouTube id, which is also how a Short gets in). Company badges come only from `companies`: an item gets one when its own tags name exactly one company. Dates of null mean TBD and the season is not rendered anywhere. `tagAliases` are other spellings of the season tag the owner uses on his own coverage, matched exactly like `tag`. `titles` is the season's title dataset (owner-authored): the Film Collection lists every title in it plus every title its coverage names, whatever the coverage's age. The page shows live coverage only: there is no mock content.",
+  "_readme": "FYC (For Your Consideration) season hub. Runbook: scripts/fyc.md. A season shows on the site only between its startDate and endDate (YYYY-MM-DD, both days included, Los Angeles time). Coverage is any article or long-form video carrying the season's exact `tag` (on Substack or YouTube), plus anything listed in `picks` (an article slug, or a YouTube id, which is also how a Short gets in). Company badges come only from `companies`: an item gets one when its own tags name exactly one company. `companies` is also the brands row: the curated primary lineup, in order, never added to automatically. A company's `subsidiaries` (Pixar, Illumination, Sony Pictures Classics) file a piece under that company in the row while the piece keeps its own studio name. `distributors` only NAME a studio outside the lineup (Ketchup Entertainment, MUBI): every piece outside the lineup, named or not, sits under the one `otherGroup` tile, and the Season Archive lists each distributor on its own. A season may carry its own `companies` and `otherGroup` (an Emmys lineup of networks); it falls back to these. Dates of null mean TBD and the season is not rendered anywhere. `tagAliases` are other spellings of the season tag the owner uses on his own coverage, matched exactly like `tag`. `titles` is the season's title dataset (owner-authored): the Film Collection lists every title in it plus every title its coverage names, whatever the coverage's age. The page shows live coverage only: there is no mock content.",
   "seasons": [
     {
       "slug": "oscars-2026",
@@ -14,9 +14,12 @@
       "award": "99th Academy Awards",
       "awardName": "99th Academy Awards",
       "isActive": true,
-      "heroMark": "FYC/26",
+      "heroMark": "FYC/27",
       "monogramSubline": "FOR YOUR CONSIDERATION · OSCARS",
-      "ogImage": "/assets/fyc/fyc-og-oscars-2026-1200x630.jpg",
+      "ogImage": "/assets/fyc/fyc-og-oscars-2027-1200x630.jpg",
+      "ogImageWidth": 1200,
+      "ogImageHeight": 630,
+      "ogImageAlt": "FYC/27, For Your Consideration, 99th Academy Awards, over a wall of studio logos.",
       "credentialBadge": "OSCARS 2027",
       "seasonLabel": "2026–2027 Season",
       "eyebrow": "The Road to the Oscars",
@@ -135,11 +138,51 @@
   ],
   "companies": [
     {
+      "key": "disney",
+      "label": "WALT DISNEY STUDIOS",
+      "logo": "/logos/fyc/disney.svg",
+      "tags": ["disney", "walt disney", "walt disney pictures", "disney animation", "walt disney animation", "walt disney animation studios", "disney studios", "walt disney studios", "disney live action"],
+      "hubs": ["disney"],
+      "subsidiaries": [
+        { "label": "Pixar Animation Studios", "tags": ["pixar", "pixar animation studios", "disney pixar"] },
+        { "label": "20th Century Studios", "tags": ["20th century studios"] },
+        { "label": "Searchlight Pictures", "tags": ["searchlight pictures", "fox searchlight", "fox searchlight pictures"] }
+      ]
+    },
+    {
       "key": "warner-bros",
       "label": "WARNER BROS PICTURES",
       "logo": "/logos/fyc/warner-bros.svg",
       "tags": ["warner bros", "warner bros.", "warner brothers", "warner bros pictures", "warner bros. discovery", "wb pictures"],
       "hubs": ["warner-bros"]
+    },
+    {
+      "key": "universal",
+      "label": "UNIVERSAL PICTURES",
+      "logo": "/logos/fyc/universal.svg",
+      "tags": ["universal", "universal pictures"],
+      "hubs": ["universal"],
+      "subsidiaries": [
+        { "label": "DreamWorks Animation", "tags": ["dreamworks animation"] },
+        { "label": "Illumination", "tags": ["illumination", "illumination entertainment"] }
+      ]
+    },
+    {
+      "key": "sony",
+      "label": "SONY PICTURES",
+      "logo": "/logos/fyc/sony.svg",
+      "tags": ["sony pictures", "columbia pictures", "sony pictures entertainment"],
+      "hubs": ["sony-pictures"],
+      "subsidiaries": [
+        { "label": "Sony Pictures Animation", "tags": ["sony pictures animation"] },
+        { "label": "Sony Pictures Classics", "tags": ["sony pictures classics"] }
+      ]
+    },
+    {
+      "key": "paramount",
+      "label": "PARAMOUNT PICTURES",
+      "logo": "/logos/fyc/paramount.svg",
+      "tags": ["paramount", "paramount pictures"]
     },
     {
       "key": "netflix",
@@ -149,31 +192,18 @@
       "hubs": ["netflix"]
     },
     {
+      "key": "amazon-mgm",
+      "label": "AMAZON MGM STUDIOS",
+      "logo": "/logos/fyc/amazon-mgm.svg",
+      "tags": ["amazon mgm", "amazon mgm studios", "amazon studios", "prime video", "amazon prime video"],
+      "hubs": ["prime-video"]
+    },
+    {
       "key": "apple",
-      "label": "APPLE TV+",
+      "label": "APPLE ORIGINAL FILMS",
       "logo": "/logos/fyc/apple.svg",
       "tags": ["apple", "apple tv", "apple tv+", "apple tv plus", "apple original", "apple original films", "apple studios"],
       "hubs": ["apple-tv-plus"]
-    },
-    {
-      "key": "disney",
-      "label": "WALT DISNEY STUDIOS",
-      "logo": "/logos/fyc/disney.svg",
-      "tags": ["disney", "walt disney", "walt disney pictures", "disney animation", "walt disney animation", "walt disney animation studios", "disney studios", "walt disney studios", "disney live action"],
-      "hubs": ["disney"]
-    },
-    {
-      "key": "universal",
-      "label": "UNIVERSAL PICTURES",
-      "logo": "/logos/fyc/universal.svg",
-      "tags": ["universal", "universal pictures", "illumination", "dreamworks", "dreamworks animation"],
-      "hubs": ["universal"]
-    },
-    {
-      "key": "focus-features",
-      "label": "FOCUS FEATURES",
-      "logo": "/logos/fyc/focus-features.svg",
-      "tags": ["focus features"]
     },
     {
       "key": "a24",
@@ -189,30 +219,67 @@
       "tags": ["neon", "neon films"]
     },
     {
-      "key": "sony",
-      "label": "SONY PICTURES",
-      "logo": "/logos/fyc/sony.svg",
-      "tags": ["sony pictures", "sony pictures classics", "columbia pictures", "sony pictures animation", "sony pictures entertainment"],
-      "hubs": ["sony-pictures"]
+      "key": "focus-features",
+      "label": "FOCUS FEATURES",
+      "logo": "/logos/fyc/focus-features.svg",
+      "tags": ["focus features"]
     },
     {
-      "key": "amazon-mgm",
-      "label": "AMAZON MGM STUDIOS",
-      "logo": "/logos/fyc/amazon-mgm.svg",
-      "tags": ["amazon mgm", "amazon mgm studios", "amazon studios", "prime video", "amazon prime video"],
-      "hubs": ["prime-video"]
-    },
-    {
-      "key": "paramount",
-      "label": "PARAMOUNT PICTURES",
-      "logo": "/logos/fyc/paramount.svg",
-      "tags": ["paramount", "paramount pictures"]
-    },
+      "key": "lionsgate",
+      "label": "LIONSGATE",
+      "logo": null,
+      "tags": ["lionsgate", "lionsgate films"]
+    }
+  ],
+  "otherGroup": { "label": "Independent & Other" },
+  "distributors": [
     {
       "key": "mubi",
       "label": "MUBI",
       "logo": "/logos/fyc/mubi.svg",
       "tags": ["mubi"]
+    },
+    {
+      "key": "ketchup-entertainment",
+      "label": "Ketchup Entertainment",
+      "logo": "/logos/fyc/ketchup-entertainment.png",
+      "tags": ["ketchup entertainment"]
+    },
+    {
+      "key": "gkids",
+      "label": "GKIDS",
+      "logo": null,
+      "tags": ["gkids"]
+    },
+    {
+      "key": "bleecker-street",
+      "label": "Bleecker Street",
+      "logo": null,
+      "tags": ["bleecker street"]
+    },
+    {
+      "key": "black-bear-pictures",
+      "label": "Black Bear Pictures",
+      "logo": null,
+      "tags": ["black bear pictures"]
+    },
+    {
+      "key": "sumerian-pictures",
+      "label": "Sumerian Pictures",
+      "logo": null,
+      "tags": ["sumerian pictures"]
+    },
+    {
+      "key": "fathom-entertainment",
+      "label": "Fathom Entertainment",
+      "logo": null,
+      "tags": ["fathom entertainment", "fathom events"]
+    },
+    {
+      "key": "1-2-special",
+      "label": "1-2 Special",
+      "logo": null,
+      "tags": ["1-2 special"]
     }
   ]
 }

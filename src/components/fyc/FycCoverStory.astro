@@ -15,7 +15,7 @@
  * plays. HARD RULE 3: nothing from .fyc-cover-section down to the stage clips.
  */
 import type { FycItem } from '../../lib/fyc.ts';
-import { fycMeta, fycPreviewText, FYC_PREVIEW_CAPS, fycStudioKey } from '../../lib/fyc.ts';
+import { fycMeta, fycPreviewText, FYC_PREVIEW_CAPS, fycStudioKey, fycNavKey } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import FycMeta from './FycMeta.astro';
@@ -32,7 +32,6 @@ interface Props {
 const { item, still, companions } = Astro.props;
 const STILL_SIZES = '(max-width: 959px) 100vw, (min-width: 2560px) 1450px, (min-width: 1441px) 55vw, 760px';
 const THUMB_SIZES = '(min-width: 2560px) 180px, (min-width: 1441px) 7vw, 112px';
-const titleCase = (s: string) => s.toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase());
 
 const pieces = [item, ...companions].map((p, idx) => {
   const imgUrl = idx === 0 ? still || p.image : p.image;
@@ -52,8 +51,12 @@ const pieces = [item, ...companions].map((p, idx) => {
     thumbSrcset: thumb?.srcset || '',
     href: p.href,
     external: Boolean(p.external),
-    ctaLabel: idx === 0 ? 'Read the Cover Essay' : `Read the ${p.typeLabel === 'ARTICLE' ? 'Article' : titleCase(p.typeLabel)}`,
+    /* One CTA vocabulary on the hub, by content type (the brief,
+       2026-12-13): an article reads "Read the Dispatch", a video's Play
+       control "Watch the Dispatch". */
+    ctaLabel: 'Read the Dispatch',
     companyKey: fycStudioKey(p),
+    navKey: fycNavKey(p),
   };
 });
 const lead = pieces[0];
@@ -63,6 +66,7 @@ const lead = pieces[0];
   id="cover-story"
   data-fyc-section="cover"
   data-fyc-company={fycStudioKey(item)}
+  data-fyc-nav={fycNavKey(item)}
   aria-labelledby="fyc-folio-cover"
 >
   <div class="container-page fyc-ed-wrap">
@@ -93,19 +97,6 @@ const lead = pieces[0];
               <span class="cinematic-play-button" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
             </button>
         </div>
-        <div class="fyc-cover-stage-bar">
-          <p class="fyc-stage-note" data-cover-note hidden>
-            YouTube will not play this video in an embedded player. Watch it on YouTube instead.
-          </p>
-          <a
-            class="fyc-stage-watch"
-            data-cover-watch
-            href={lead.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(lead.youtubeId)}` : 'https://www.youtube.com/'}
-            target="_blank"
-            rel="noopener noreferrer"
-            hidden={!lead.isVideo}
-          ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
-        </div>
       </div>
 
       <div class="fyc-cover-editorial">
@@ -125,10 +116,25 @@ const lead = pieces[0];
               <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg></span>
             </a>
             <button type="button" class="fyc-ed-cta fyc-cover-play-cta" data-cover-play-cta hidden={!lead.isVideo}>
-              <span>Play Video</span>
+              <span data-cta-label>Watch the Dispatch</span>
               <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
             </button>
+            <!-- The way out (hard rule 11) sits in the action row beside the
+                 play control, as on the hub stage: under the stage it was a
+                 45px strip that every ARTICLE kept empty so the page would
+                 not jump when the rotation reached a video. -->
+            <a
+              class="fyc-stage-watch"
+              data-cover-watch
+              href={lead.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(lead.youtubeId)}` : 'https://www.youtube.com/'}
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden={!lead.isVideo}
+            ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
           </div>
+          <p class="fyc-stage-note" data-cover-note hidden>
+            YouTube will not play this video in an embedded player. Watch it on YouTube instead.
+          </p>
         </div>
 
         {pieces.length > 1 && (
@@ -146,6 +152,7 @@ const lead = pieces[0];
                   data-cover-item={p.index}
                   data-cover-video={p.isVideo ? '' : undefined}
                   data-fyc-company={p.companyKey}
+                  data-fyc-nav={p.navKey}
                   aria-pressed={p.index === 0 ? 'true' : 'false'}
                 >
                   {p.thumbSrc && (
@@ -206,6 +213,7 @@ const lead = pieces[0];
     const stage = createFycStage(stageEl, {
       note: q<HTMLElement>('[data-cover-note]'),
       onChange: (playing) => rotator?.setPlaying(playing),
+      ctas: [section.querySelector<HTMLElement>('[data-cover-play-cta]')],
     });
     const img = q<HTMLImageElement>('[data-cover-img]');
     const copy = q<HTMLElement>('[data-cover-copy]');
@@ -335,28 +343,6 @@ const lead = pieces[0];
   .fyc-cover-img[hidden] {
     display: none;
   }
-  .fyc-cover-stage-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: calc(0.25 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
-    padding: 0 calc(1 * var(--fr, 1rem));
-    border-top: 1px solid var(--fyc-rule);
-    min-height: calc(44 * var(--fp, 1px));
-  }
-  .fyc-cover-stage-bar:not(:has(> :not([hidden]))) {
-    display: none;
-  }
-  /* FYC-034: when the carousel mixes articles and videos, an article keeps the
-     bar's row (empty and invisible), so stepping onto a video never pushes the
-     page down by the Watch on YouTube row. */
-  .fyc-ed-section:has([data-cover-video]) .fyc-cover-stage-bar:not(:has(> :not([hidden]))) {
-    display: flex;
-    visibility: hidden;
-    /* the 44px link plus the 1px rule a filled bar measures */
-    min-height: calc(44 * var(--fp, 1px) + 1px);
-  }
   .fyc-cover-editorial {
     min-width: 0;
     display: flex;
@@ -399,7 +385,18 @@ const lead = pieces[0];
   .fyc-cover-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: calc(0.75 * var(--fr, 1rem));
+    align-items: center;
+    align-content: flex-start;
+    gap: calc(0.75 * var(--fr, 1rem)) calc(1.25 * var(--fr, 1rem));
+  }
+  /* Under 380px a video's two controls (Watch the Dispatch, Watch on
+     YouTube) wrap to two rows. When the rotation holds a video, every piece
+     keeps that height, so landing on one never pushes the page (measured at
+     320: 44px for an article, 100px for a video). Wider, both fit one row. */
+  @media (max-width: 379px) {
+    .fyc-ed-section:has([data-cover-video]) .fyc-cover-actions {
+      min-height: calc(88 * var(--fp, 1px) + 0.75 * var(--fr, 1rem));
+    }
   }
   .fyc-cover-companion {
     width: 100%;

@@ -13,6 +13,7 @@ import { validateStorePayload, serializeStore } from './src/lib/local-cms-store.
 import { minifyInlineScripts } from './src/lib/minify-inline-scripts.mjs';
 import fycConfig from './src/data/fyc.json' with { type: 'json' };
 import { fycRedirectTarget, endedSeasons } from './src/lib/fyc.ts';
+import { previewBuildEnv } from './src/lib/preview-origin.mjs';
 
 /*
   FYC season hub (scripts/fyc.md). Decided at BUILD time from
@@ -492,6 +493,12 @@ const fycAllowMock =
 if (fycAllowMock && !process.env.PUBLIC_FYC_ALLOW_MOCK) {
   process.env.PUBLIC_FYC_ALLOW_MOCK = 'true';
 }
+
+/* A branch build is a PREVIEW, whichever builder ran it (the Branch preview
+   workflow or Cloudflare's Workers Builds, which both upload to the same
+   alias): stamp the commit and the builder, and give share cards the
+   preview's own address. src/lib/preview-origin.mjs explains the race. */
+Object.assign(process.env, previewBuildEnv(process.env));
 
 export default defineConfig({
   cache: { provider: cacheCloudflare() },

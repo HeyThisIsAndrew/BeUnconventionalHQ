@@ -27,7 +27,7 @@
  *    HARD RULE 3 is about the stage, which is its sibling.
  */
 import type { FycItem } from '../../lib/fyc.ts';
-import { fycMeta, fycPreviewText, fycStudioKey } from '../../lib/fyc.ts';
+import { fycMeta, fycPreviewText, fycStudioKey, fycNavKey } from '../../lib/fyc.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import FycMeta from './FycMeta.astro';
@@ -61,6 +61,7 @@ const entries = [
     href: item.href,
     external: Boolean(item.external),
     companyKey: fycStudioKey(item),
+    navKey: fycNavKey(item),
   };
 });
 const first = entries[0] ?? null;
@@ -121,7 +122,7 @@ const first = entries[0] ?? null;
           <h3 class="fyc-behind-lead__title fyc-clamp" data-behind-title>{first.title}</h3>
           <p class="fyc-behind-lead__deck fyc-clamp" data-behind-deck hidden={!first.deck}>{first.deck}</p>
           <button type="button" class="fyc-ed-cta" data-behind-play-cta hidden={!first.isVideo}>
-            <span>Play Video</span>
+            <span data-cta-label>Watch the Dispatch</span>
             <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
           </button>
           <a
@@ -152,7 +153,7 @@ const first = entries[0] ?? null;
 
           <ul class="fyc-behind-track" data-behind-track data-count={Math.min(entries.length, 4)} tabindex="0" aria-label="Inside Awards Season coverage">
             {entries.map((e) => (
-              <li class="fyc-behind-slide" data-fyc-behind-item data-fyc-company={e.companyKey} aria-roledescription="slide">
+              <li class="fyc-behind-slide" data-fyc-behind-item data-fyc-company={e.companyKey} data-fyc-nav={e.navKey} aria-roledescription="slide">
                 <button
                   type="button"
                   class:list={['fyc-behind-card', { 'is-active': e.index === 0 }]}
@@ -227,6 +228,7 @@ const first = entries[0] ?? null;
     const stage = createFycStage(stageEl, {
       note: q<HTMLElement>('[data-behind-note]'),
       onChange: (playing) => rotator?.setPlaying(playing),
+      ctas: [section.querySelector<HTMLElement>('[data-behind-play-cta]')],
     });
     const img = q<HTMLImageElement>('[data-behind-img]');
     const copy = q<HTMLElement>('[data-behind-copy]');

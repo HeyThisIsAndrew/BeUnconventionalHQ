@@ -3,7 +3,8 @@
  *   - a season shows only inside its dates, both ends included, TBD never;
  *   - coverage is the season's EXACT tag or the owner's picks, nothing else;
  *   - a company badge needs exactly one company in the item's own metadata;
- *   - the 12 studio/streamer outlets appear in the locked order with self-hosted SVGs;
+ *   - the curated 12-company brands row, in the owner's order, plus ONE
+ *     "Independent & Other" tile; distributors never get tiles of their own;
  *   - the hub runs on live coverage only (tag, aliases, the owner's picks).
  */
 import assert from 'node:assert/strict';
@@ -20,6 +21,7 @@ import {
   fycMeta, fycStudioMark, fycPreviewText, FYC_PREVIEW_CAPS,
   fycFilmSummary, clipWords, fycDisplayLabel, fycStudioKey, fycTypeLabel, fycFormat,
   fycCoverageType, fycCoverageTypeKey, fycFilmMeta, fycCoverageMeta, fycFilmArtwork,
+  fycStripStudios, distributorFor, subsidiaryFor, fycNavKey, seasonLineup, FYC_OTHER_GROUP_KEY,
 } from '../src/lib/fyc.ts';
 import * as fycLib from '../src/lib/fyc.ts';
 import { FYC_LOGO_ASPECT, FYC_LOGO_SCALE, fycLogoScale } from '../src/lib/fyc-logo.ts';
@@ -82,24 +84,29 @@ test('the current season: Oscars 2027 for the 2026–2027 season, the route keep
   assert.equal(info.ledger.next.value, 'Shortlists');
 });
 
-test('the 12 outlets are in the locked order and each has a self-hosted SVG logo', () => {
+/* The Studio Navigation Amendment (the owner, 2026-12-13): a curated primary
+   lineup in this order, never extended by coverage. */
+test('the brands row is the curated 12, in the owner\'s order, each logo self-hosted', () => {
   assert.deepEqual(
     COMPANIES.map((c) => c.key),
     [
-      'warner-bros',
-      'netflix',
-      'apple',
       'disney',
+      'warner-bros',
       'universal',
-      'focus-features',
+      'sony',
+      'paramount',
+      'netflix',
+      'amazon-mgm',
+      'apple',
       'a24',
       'neon',
-      'sony',
-      'amazon-mgm',
-      'paramount',
-      'mubi',
+      'focus-features',
+      'lionsgate',
     ],
   );
+  assert.equal(COMPANIES.find((c) => c.key === 'apple').label, 'APPLE ORIGINAL FILMS');
+  assert.equal(CONFIG.otherGroup.label, 'Independent & Other');
+  assert.ok(!COMPANIES.some((c) => c.key === 'mubi' || c.key === 'ketchup-entertainment'), 'MUBI and Ketchup are distributors, not tiles');
   for (const c of COMPANIES) {
     if (c.logo) {
       assert.ok(c.logo.startsWith('/logos/fyc/'), `${c.key} logo must be self-hosted under /logos/fyc/`);
@@ -222,6 +229,7 @@ const liveInputs = () => ({
       thumbnailUrl: v.thumbnailUrl || v.thumbnail,
     })),
   companies: COMPANIES,
+  distributors: CONFIG.distributors,
 });
 
 test('live coverage: the season tag, its aliases and the owner\'s picks resolve 8 real pieces, no mock', () => {
@@ -242,7 +250,7 @@ test('live coverage: the season tag, its aliases and the owner\'s picks resolve 
   assert.equal(counts.get('disney'), 3);
   assert.equal(counts.get('warner-bros'), 2);
   assert.equal(counts.get('a24'), 1);
-  assert.equal(counts.get('mubi'), 0);
+  assert.equal(counts.get('netflix'), 0);
   /* Coyote vs. Acme files under its own studio, never a vague bucket. */
   const coyote = items.filter((i) => i.filmKey === 'coyote-vs-acme');
   assert.equal(coyote.length, 2);
@@ -250,6 +258,165 @@ test('live coverage: the season tag, its aliases and the owner\'s picks resolve 
   /* Q&A and Review are the editors' labels on the two Hexed videos. */
   const hexedVideos = items.filter((i) => i.filmKey === 'hexed' && i.kind === 'video').map((i) => fycTypeLabel(i)).sort();
   assert.deepEqual(hexedVideos, ['Q&A', 'REVIEW']);
+});
+
+/* The Studio Navigation Amendment (the owner, 2026-12-13), superseding §3 of
+   the launch brief ("every distributor with coverage gets a chip"): the row
+   is the curated lineup plus ONE "Independent & Other" tile. Ketchup
+   Entertainment's two pieces are reached through that tile and keep their
+   own studio name everywhere they are attributed. */
+test('brands row: the 12 plus one Independent & Other tile, never a distributor tile', () => {
+  const items = collectSeasonCoverage(OSCARS, { ...liveInputs(), allowMock: false });
+  const strip = fycStripStudios(items, COMPANIES, CONFIG.otherGroup);
+  assert.equal(strip.length, COMPANIES.length + 1, 'twelve companies and one group tile');
+  assert.deepEqual(strip.slice(0, COMPANIES.length).map((c) => c.key), COMPANIES.map((c) => c.key), 'the 12 keep the owner\'s order');
+  const group = strip.at(-1);
+  assert.equal(group.key, FYC_OTHER_GROUP_KEY);
+  assert.equal(group.label, 'Independent & Other');
+  assert.ok(group.group && !group.logo, 'the group tile is a wordmark, like a company with no logo');
+  assert.equal(group.count, 2, 'Coyote vs. Acme\'s two pieces sit under the group');
+  for (const d of CONFIG.distributors) assert.ok(!strip.some((c) => c.key === d.key), `${d.label} gets no tile of its own`);
+  /* Every piece is reachable from exactly one tile, with the right count. */
+  const byNav = new Map();
+  for (const i of items) byNav.set(fycNavKey(i), (byNav.get(fycNavKey(i)) ?? 0) + 1);
+  for (const [key, n] of byNav) assert.equal(strip.find((c) => c.key === key)?.count, n, `${key} is reachable with ${n}`);
+  assert.equal(strip.reduce((s, c) => s + c.count, 0), items.length);
+  /* Attribution is the real distributor, never the group's label. */
+  const coyote = items.filter((i) => i.filmKey === 'coyote-vs-acme');
+  assert.ok(coyote.every((i) => fycNavKey(i) === FYC_OTHER_GROUP_KEY && fycStudioKey(i) === 'ketchup-entertainment' && i.brandName === 'Ketchup Entertainment'));
+  assert.ok(items.every((i) => i.brandName !== 'Independent & Other' && i.outletLabel !== 'Independent & Other'));
+  /* A distributor nobody configured qualifies for the group automatically,
+     and a configured one with coverage still gets no tile. */
+  const ghostArticle = { slug: 'ghost', title: 'Ghost Film | Review', link: '/intel/ghost', isoDate: '2026-12-09T00:00:00Z', tags: ['FYC Oscars 2026', 'No Such Films'] };
+  const withGhost = collectSeasonCoverage(OSCARS, { ...liveInputs(), articles: [...liveInputs().articles, ghostArticle], allowMock: false });
+  const ghostItem = withGhost.find((i) => i.id === 'article:ghost');
+  assert.equal(fycNavKey(ghostItem), FYC_OTHER_GROUP_KEY);
+  const ghostStrip = fycStripStudios(withGhost, COMPANIES, CONFIG.otherGroup);
+  assert.equal(ghostStrip.length, COMPANIES.length + 1, 'no tile is ever auto-created');
+  assert.equal(ghostStrip.at(-1).count, 3);
+  const named = { key: 'no-such-films', label: 'No Such Films', logo: null, tags: ['no such films'] };
+  const withNamed = collectSeasonCoverage(OSCARS, { ...liveInputs(), articles: [...liveInputs().articles, ghostArticle], distributors: [...CONFIG.distributors, named], allowMock: false });
+  assert.equal(withNamed.find((i) => i.id === 'article:ghost').brandName, 'No Such Films', 'a configured distributor names its piece');
+  assert.equal(fycStripStudios(withNamed, COMPANIES, CONFIG.otherGroup).length, COMPANIES.length + 1);
+  /* An empty group is still shown, and never filters (as a company). */
+  const noGroup = fycStripStudios(items.filter((i) => i.company), COMPANIES, CONFIG.otherGroup);
+  assert.equal(noGroup.at(-1).count, 0);
+  /* Distributors: keys are the slug of their label, logos self-hosted, exact tags. */
+  for (const d of CONFIG.distributors) {
+    assert.equal(d.key, d.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), `${d.label}: key is the slug of its label`);
+    assert.ok(!d.logo || existsSync(join(ROOT, 'public', d.logo)), `${d.label}: logo is self-hosted`);
+  }
+  assert.equal(distributorFor(['Ketchup Entertainment'], CONFIG.distributors)?.key, 'ketchup-entertainment');
+  assert.equal(distributorFor(['ketchup'], CONFIG.distributors), null, 'exact tags only');
+  assert.equal(distributorFor(['MUBI'], CONFIG.distributors)?.logo, '/logos/fyc/mubi.svg', 'MUBI keeps its logo as a distributor');
+  const lib = readFileSync(join(ROOT, 'src/lib/fyc.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+    .replace(/export const FYC_ACRONYMS[^\n]*/, ''); /* display casing, not a studio */
+  for (const name of ['ketchup', 'mubi', 'gkids', 'pixar', 'illumination', 'lionsgate']) {
+    assert.ok(!new RegExp(name, 'i').test(lib), `no studio is hardcoded in fyc.ts code (${name})`);
+  }
+});
+
+test('subsidiaries: filed under the parent tile, attributed by their own name, never the parent\'s mark', () => {
+  const disney = COMPANIES.find((c) => c.key === 'disney');
+  const universal = COMPANIES.find((c) => c.key === 'universal');
+  const sony = COMPANIES.find((c) => c.key === 'sony');
+  assert.deepEqual(disney.subsidiaries.map((s) => s.label), ['Pixar Animation Studios', '20th Century Studios', 'Searchlight Pictures']);
+  assert.ok(disney.tags.includes('walt disney animation studios'), 'WDAS stays Disney itself, so Hexed reads as Disney');
+  assert.deepEqual(universal.subsidiaries.map((s) => s.label), ['DreamWorks Animation', 'Illumination']);
+  assert.deepEqual(sony.subsidiaries.map((s) => s.label), ['Sony Pictures Animation', 'Sony Pictures Classics']);
+  assert.ok(!COMPANIES.find((c) => c.key === 'focus-features').subsidiaries, 'Focus Features stays its own tile');
+  /* No tag belongs to two entries anywhere in the lineup or the distributors. */
+  const owner = new Map();
+  const claim = (tag, who) => {
+    const k = tag.toLowerCase().replace(/[^a-z0-9+]/g, '');
+    assert.ok(!owner.has(k) || owner.get(k) === who, `tag "${tag}" is claimed by ${owner.get(k)} and ${who}`);
+    owner.set(k, who);
+  };
+  for (const c of COMPANIES) {
+    for (const tag of c.tags) claim(tag, c.key);
+    for (const s of c.subsidiaries ?? []) for (const tag of s.tags) claim(tag, `${c.key}/${s.label}`);
+  }
+  for (const d of CONFIG.distributors) for (const tag of d.tags) claim(tag, d.key);
+
+  assert.equal(companyFor(['Pixar'], [], COMPANIES)?.key, 'disney', 'a subsidiary tag files under its parent');
+  assert.equal(subsidiaryFor(['Pixar'], disney)?.label, 'Pixar Animation Studios');
+  assert.equal(subsidiaryFor(['Pixar', 'Searchlight Pictures'], disney), null, 'two subsidiaries named is ambiguous');
+  assert.equal(companyFor(['Illumination', 'A24'], [], COMPANIES), null, 'two companies named stays ambiguous');
+  const article = (tags) => ({ slug: 's', title: 'Elio | Review', link: '/intel/s', isoDate: '2026-12-09T00:00:00Z', tags: ['FYC Oscars 2026', ...tags] });
+  const [pixar] = collectSeasonCoverage(OSCARS, { articles: [article(['Pixar', 'Disney'])], videos: [], companies: COMPANIES, distributors: CONFIG.distributors });
+  assert.equal(pixar.company.key, 'disney');
+  assert.equal(fycNavKey(pixar), 'disney');
+  assert.equal(pixar.brandName, 'Pixar Animation Studios', 'the piece keeps its own studio name');
+  assert.equal(fycStudioMark(pixar), null, 'no Disney castle on a Pixar piece: the name is shown instead');
+  const [classics] = collectSeasonCoverage(OSCARS, { articles: [article(['Sony Pictures Classics'])], videos: [], companies: COMPANIES, distributors: CONFIG.distributors });
+  assert.equal(fycNavKey(classics), 'sony');
+  assert.equal(classics.brandName, 'Sony Pictures Classics');
+  const [disneyOwn] = collectSeasonCoverage(OSCARS, { articles: [article(['Walt Disney Animation Studios', 'Disney'])], videos: [], companies: COMPANIES, distributors: CONFIG.distributors });
+  assert.equal(disneyOwn.brandName, 'WALT DISNEY STUDIOS');
+  assert.equal(fycStudioMark(disneyOwn)?.src, '/logos/fyc/disney.svg');
+});
+
+test('a season can carry its own lineup (Emmys networks); every caller resolves it through seasonLineup()', () => {
+  const base = seasonLineup(CONFIG, OSCARS);
+  assert.equal(base.companies, CONFIG.companies);
+  assert.equal(base.distributors, CONFIG.distributors);
+  assert.equal(base.otherGroup.label, 'Independent & Other');
+  const networks = [
+    { key: 'hbo', label: 'HBO', logo: null, tags: ['hbo'] },
+    { key: 'netflix', label: 'NETFLIX', logo: null, tags: ['netflix'] },
+  ];
+  const emmys = { slug: 'emmys-mock', title: 'Emmys Mock', tag: 'FYC Emmys Mock', startDate: '2027-05-01', endDate: '2027-09-01', companies: networks, otherGroup: { label: 'Other Networks' } };
+  const lineup = seasonLineup(CONFIG, emmys);
+  assert.deepEqual(lineup.companies.map((c) => c.key), ['hbo', 'netflix']);
+  assert.equal(lineup.otherGroup.label, 'Other Networks');
+  const items = collectSeasonCoverage(emmys, {
+    articles: [
+      { slug: 'a', title: 'Show A | Review', link: '/intel/a', isoDate: '2027-06-01T00:00:00Z', tags: ['FYC Emmys Mock', 'HBO'] },
+      { slug: 'b', title: 'Show B | Review', link: '/intel/b', isoDate: '2027-06-02T00:00:00Z', tags: ['FYC Emmys Mock', 'Hulu'] },
+    ],
+    videos: [],
+    ...lineup,
+  });
+  const strip = fycStripStudios(items, lineup.companies, lineup.otherGroup);
+  assert.deepEqual(strip.map((c) => [c.key, c.count]), [['hbo', 1], ['netflix', 0], [FYC_OTHER_GROUP_KEY, 1]]);
+  assert.equal(strip.at(-1).label, 'Other Networks');
+  for (const file of ['src/pages/fyc/[season].astro', 'src/lib/fyc-badge.ts', 'src/pages/dispatch.json.ts']) {
+    const src = readFileSync(join(ROOT, file), 'utf8');
+    assert.match(src, /seasonLineup\(fycConfig as FycConfig, /, `${file} resolves the season's lineup`);
+    assert.ok(!/fycConfig\.companies/.test(src), `${file} never reads the config lineup directly`);
+  }
+});
+
+test('every filtered element answers to its studio AND its tile; the archive stays granular', () => {
+  const read = (f) => readFileSync(join(ROOT, f), 'utf8');
+  for (const f of ['FycCoverStory', 'FycBehindTheFilm', 'FycFilmCollection', 'FycAwardsDesk', 'FycSeasonArchive']) {
+    const src = read(`src/components/fyc/${f}.astro`);
+    const company = (src.match(/data-fyc-company/g) ?? []).length;
+    const nav = (src.match(/data-fyc-nav/g) ?? []).length;
+    assert.ok(company > 0 && nav === company, `${f}: every data-fyc-company has a data-fyc-nav (${company}/${nav})`);
+  }
+  const page = read('src/pages/fyc/[season].astro');
+  assert.match(page, /const isStudio = \(el: HTMLElement, key: string\) => el\.dataset\.fycCompany === key \|\| el\.dataset\.fycNav === key;/);
+  /* The one single-attribute read left is the archive-pick lookup that finds
+     which tile a granular studio sits under. */
+  const filters = page.replace(/const isStudio[^\n]*/, '').replace(/archiveRows\.find\(\(r\) => r\.dataset\.fycCompany === key\)\?\.dataset\.fycNav/, '');
+  assert.ok(!/dataset\.fycCompany (?:!==|===) key/.test(filters), 'no filter compares one attribute alone');
+  const archive = read('src/components/fyc/FycSeasonArchive.astro');
+  assert.match(archive, /r\.dataset\.fycCompany !== s\.studio && r\.dataset\.fycNav !== s\.studio/);
+  assert.match(archive, /\.\.\.\[\.\.\.extraStudios\]/, 'every named distributor with coverage keeps its own archive option');
+  assert.match(archive, /value: FYC_OTHER_GROUP_KEY/, 'the group is an archive option too, so both controls show one state');
+  const desk = read('src/components/fyc/FycAwardsDesk.astro');
+  assert.match(desk, /p\.dataset\.fycCompany !== company && p\.dataset\.fycNav !== company/);
+});
+
+test('a studio with no coverage is shown but never filters, and the hero never mislabels a piece', () => {
+  const page = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
+  assert.match(page, /aria-disabled=\{isEmpty \? 'true' : undefined\}/, 'empty chips are aria-disabled');
+  assert.match(page, /if \(key !== null && coverageOf\(key\) === 0\) \{\s*showNote/, 'apply() refuses a studio with no coverage');
+  assert.match(page, /role="status" data-fyc-studio-live/, 'the refusal is announced');
+  assert.ok(!/data-hero-none/.test(page), 'the hero no longer keeps a piece under another studio\'s name');
+  assert.match(page, /const logo = key && piece \? data\.logos\[key\] : undefined/, 'the hero logo only ever names the piece shown');
+  assert.match(page, /fycStripStudios\(displayItems, companies, otherGroup\)/);
 });
 
 test('the edition on live data: Hexed covers, every title is in the Film Collection A to Z, the archive holds everything', () => {
@@ -451,7 +618,7 @@ test('FYC-022 to FYC-034: the refinement pass holds in the source', () => {
   assert.ok(!/FYC\/26/.test(bar) && !/>\s*26\s*</.test(bar) && /fycInfo\.heroMark/.test(bar), 'homepage slide: no hardcoded FYC/26');
   const mono = read('src/components/fyc/FycMonogram.astro');
   assert.ok(/mark = 'FYC',/.test(mono) && !/OSCARS/.test(mono), 'the monogram defaults are season-neutral');
-  assert.equal(seasonInfo(oscars).heroMark, 'FYC/26');
+  assert.equal(seasonInfo(oscars).heroMark, 'FYC/27');
   assert.equal(seasonInfo({ ...oscars, heroMark: undefined }).heroMark, 'FYC', 'no heroMark means a year-less FYC, never a stale year');
   assert.equal(seasonInfo({ slug: 'x', title: 'Emmys', awardName: '79th Emmy Awards' }).monogramSubline, 'FOR YOUR CONSIDERATION · 79TH EMMY AWARDS');
   assert.ok(/grid-auto-columns: 1fr/.test(page) && /white-space: nowrap/.test(page), 'FYC-030: equal-width, non-wrapping CTAs');
@@ -913,16 +1080,52 @@ test('share card: the season\'s own 1200x630 card, from the preview\'s own addre
     }
   }
   assert.deepEqual(size, { w: 1200, h: 630 }, 'the share card is 1200x630');
+  /* og:image:width / height state the file's REAL size, and alt says what
+     it shows (the brief, 2026-12-13). */
+  assert.deepEqual({ w: OSCARS.ogImageWidth, h: OSCARS.ogImageHeight }, size);
+  assert.ok(OSCARS.ogImageAlt && OSCARS.ogImageAlt.includes(OSCARS.heroMark), 'the alt names the mark the card carries');
+  assert.ok(!/\u2014/.test(OSCARS.ogImageAlt), 'no em dash');
+  const fallback = readFileSync(join(ROOT, 'public/assets/fyc/fyc-og-1200x630.jpg'));
+  for (let i = 2; i < fallback.length - 9; i++) {
+    if (fallback[i] === 0xff && (fallback[i + 1] === 0xc0 || fallback[i + 1] === 0xc2)) {
+      assert.deepEqual({ w: fallback.readUInt16BE(i + 7), h: fallback.readUInt16BE(i + 5) }, { w: 1200, h: 630 }, 'the fallback card is 1200x630 too');
+      break;
+    }
+  }
+  const layout = readFileSync(join(ROOT, 'src/layouts/Layout.astro'), 'utf8');
+  assert.match(layout, /\{imageWidth && <meta property="og:image:width"/);
+  assert.match(layout, /\{imageAlt && <meta property="og:image:alt"/);
   const page = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
+  assert.match(page, /imageWidth=\{season\.ogImage \? season\.ogImageWidth : 1200\}/);
   assert.match(page, /image=\{new URL\(season\.ogImage \|\| '\/assets\/fyc\/fyc-og-1200x630\.jpg', shareOrigin\)/);
   assert.match(page, /const shareOrigin = import\.meta\.env\.PUBLIC_PREVIEW_ORIGIN \|\| Astro\.site/);
-  const preview = readFileSync(join(ROOT, '.github/workflows/branch-preview.yml'), 'utf8');
-  assert.ok(
-    preview.indexOf('PUBLIC_PREVIEW_ORIGIN=') > -1 && preview.indexOf('PUBLIC_PREVIEW_ORIGIN=') < preview.indexOf('run: npm run build'),
-    'the preview build knows its own address before it builds',
-  );
+  // The preview's own address is set for EVERY branch build, by either
+  // builder: scripts/preview-origin.test.mjs.
   const deploy = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
   assert.doesNotMatch(deploy, /PUBLIC_PREVIEW_ORIGIN/, 'production shares from production');
+});
+
+/* §12 of the supplement (2026-12-13): prominent branding carries the
+   CEREMONY year (FYC/27, OSCARS 2027, FYC Oscars 2027); the season label
+   (2026–2027) and the ceremony edition (99th) stay; the URL slug does not
+   change without the owner. Every season is held to the same rule. */
+test('ceremony-year branding: mark, badge and title agree, the slug is unchanged', () => {
+  assert.equal(OSCARS.slug, 'oscars-2026', 'the route is not migrated without the owner');
+  assert.equal(OSCARS.heroMark, 'FYC/27');
+  assert.equal(OSCARS.title, 'FYC Oscars 2027');
+  assert.equal(OSCARS.credentialBadge, 'OSCARS 2027');
+  assert.equal(OSCARS.seasonLabel, '2026–2027 Season');
+  assert.equal(OSCARS.awardName, '99th Academy Awards');
+  for (const s of CONFIG.seasons) {
+    const year = (s.title.match(/(20\d\d)\s*$/) || [])[1];
+    if (!year) continue;
+    if (s.heroMark) assert.equal(s.heroMark, `FYC/${year.slice(2)}`, `${s.slug}: the mark carries the ceremony year of "${s.title}"`);
+    if (s.credentialBadge) assert.ok(s.credentialBadge.endsWith(year), `${s.slug}: the badge carries ${year}`);
+  }
+  for (const f of ['src/pages/fyc/[season].astro', 'src/pages/featured/index.astro', 'src/components/HomeSpotlightBar.astro']) {
+    const code = readFileSync(join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}|<!--[\s\S]*?-->/g, '');
+    assert.ok(!/FYC\/2\d/.test(code), `${f}: no hardcoded FYC/YY outside comments`);
+  }
 });
 
 test('wide screens: section bodies grow with their column, unchanged up to 1440', () => {

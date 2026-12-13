@@ -94,6 +94,11 @@ export interface FycSeason {
   /** The share card (og:image), a path under /public, 1200x630, carrying the
    *  season's own mark. Falls back to the plain studio wall, which has none. */
   ogImage?: string;
+  /** The share card's real pixel size and description (og:image:width /
+      height / alt). scripts/fyc.test.mjs reads the file and checks them. */
+  ogImageWidth?: number;
+  ogImageHeight?: number;
+  ogImageAlt?: string;
   eventHref?: string;
   /** The hero button to `eventHref` ("View Oscars"); generic when unset. */
   eventLabel?: string;
@@ -114,6 +119,11 @@ export interface FycSeason {
   spotlightOrder?: string[];
   awards?: AwardEntry[];
   newsletter?: FycNewsletterConfig;
+  /** This season's own brands-row lineup (an Emmys season lists networks);
+   *  falls back to the config's. Resolved only by seasonLineup(). */
+  companies?: FycCompany[];
+  distributors?: FycCompany[];
+  otherGroup?: FycOtherGroup;
 }
 
 export interface FycNewsletterConfig {
@@ -176,17 +186,79 @@ export function seasonInfo(season: FycSeason, now: Date | number = Date.now()): 
   };
 }
 
+export interface FycSubsidiary {
+  /** The studio's own name, shown on the piece ("Pixar Animation Studios"). */
+  label: string;
+  /** Its own mark, if one ships; never the parent's (a Pixar film is not
+   *  badged with the Disney castle). */
+  logo?: string | null;
+  tags: string[];
+}
+
 export interface FycCompany {
   key: string;
   label: string;
   logo?: string | null;
   tags: string[];
   hubs?: string[];
+  /**
+   * Labels a company owns (Disney: Pixar, 20th Century, Searchlight). A piece
+   * tagged with one files under this company in the brands row and keeps the
+   * subsidiary's own name everywhere it is attributed. Exact tags, like
+   * `tags`; a tag belongs to ONE entry in the whole lineup.
+   */
+  subsidiaries?: FycSubsidiary[];
+}
+
+/** The brands row's one tile for every studio outside the primary lineup. */
+export interface FycOtherGroup {
+  label: string;
 }
 
 export interface FycConfig {
   seasons: FycSeason[];
+  /**
+   * The brands row: the curated PRIMARY lineup, in its order (the owner's
+   * amendment, 2026-12-13). Never extended automatically: a distributor that
+   * shows up in coverage does not earn a tile of its own.
+   */
   companies: FycCompany[];
+  /** The one tile for everything outside `companies` ("Independent & Other"). */
+  otherGroup?: FycOtherGroup;
+  /**
+   * Studios outside the lineup (Ketchup Entertainment, MUBI, GKIDS). They
+   * only NAME a piece's studio, for attribution and for the Season Archive's
+   * granular Studio filter; in the brands row every one of them, and any
+   * studio not listed at all, sits under `otherGroup`. Same exact-tag
+   * matching as `companies`, used only when a piece names no lineup company.
+   * Its `key` must be the slug of its `label` (fycStudioKey files a piece
+   * under that slug).
+   */
+  distributors?: FycCompany[];
+}
+
+/** The key of the "Independent & Other" tile, on every page and season. */
+export const FYC_OTHER_GROUP_KEY = 'independent-other';
+export const FYC_OTHER_GROUP_LABEL = 'Independent & Other';
+
+export interface FycLineup {
+  companies: FycCompany[];
+  distributors: FycCompany[];
+  otherGroup: FycOtherGroup;
+}
+
+/**
+ * The studio lineup a season uses: its own `companies` / `otherGroup` /
+ * `distributors` when it carries them (an Emmys season lists networks), else
+ * the config's. One resolver, so the page, the badge and the newsletter can
+ * never file the same piece under different lineups.
+ */
+export function seasonLineup(config: Pick<FycConfig, 'companies' | 'distributors' | 'otherGroup'>, season?: Partial<Pick<FycSeason, 'companies' | 'distributors' | 'otherGroup'>> | null): FycLineup {
+  return {
+    companies: (season?.companies ?? config.companies ?? []) as FycCompany[],
+    distributors: (season?.distributors ?? config.distributors ?? []) as FycCompany[],
+    otherGroup: { label: FYC_OTHER_GROUP_LABEL, ...(config.otherGroup ?? {}), ...(season?.otherGroup ?? {}) },
+  };
 }
 
 export type SeasonState = 'tbd' | 'upcoming' | 'active' | 'ended';
@@ -435,29 +507,44 @@ export function companyFor(tags: unknown[], hubs: unknown[], companies: FycCompa
   const own = new Set((tags ?? []).map(compactTag).filter(Boolean));
   const hubSet = new Set((hubs ?? []).filter((h): h is string => typeof h === 'string'));
   const hits = (companies ?? []).filter((c) =>
-    (c.tags ?? []).some((t) => own.has(compactTag(t))) || (c.hubs ?? []).some((h) => hubSet.has(h)));
+    (c.tags ?? []).some((t) => own.has(compactTag(t))) ||
+    (c.hubs ?? []).some((h) => hubSet.has(h)) ||
+    (c.subsidiaries ?? []).some((s) => (s.tags ?? []).some((t) => own.has(compactTag(t)))));
   return hits.length === 1 ? hits[0] : null;
 }
 
 /**
- * Resolves known independent distributors outside the 12-outlet filter bar so
- * their official logo can sit in the bottom-right card pill without adding a
- * 13th outlet chip to the strip.
+ * The one subsidiary of `company` a piece's tags name (Pixar under Disney),
+ * or null. Two named is ambiguous and null: the piece then carries the
+ * parent's name, which is true of both.
  */
-function extraDistributorBrand(
-  tags: unknown[],
-  outletLabel?: string,
-): { brandLogo: string; brandName: string } | null {
-  const hasKetchupTag = (tags ?? []).some((t) => compactTag(t) === 'ketchupentertainment');
-  const hasKetchupLabel =
-    typeof outletLabel === 'string' && /ketchup\s*entertainment/i.test(outletLabel);
-  if (hasKetchupTag || hasKetchupLabel) {
-    return {
-      brandLogo: '/logos/fyc/ketchup-entertainment.png',
-      brandName: 'Ketchup Entertainment',
-    };
-  }
-  return null;
+export function subsidiaryFor(tags: unknown[], company: FycCompany | null | undefined): FycSubsidiary | null {
+  if (!company?.subsidiaries?.length) return null;
+  const own = new Set((tags ?? []).map(compactTag).filter(Boolean));
+  const hits = company.subsidiaries.filter((s) => (s.tags ?? []).some((t) => own.has(compactTag(t))));
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/**
+ * The brands-row key a piece (or a film dossier) filters under: its lineup
+ * company, else the "Independent & Other" group. `company` is only ever set
+ * from the season's lineup, so anything outside it, named distributor or
+ * not, lands in the group automatically.
+ */
+export function fycNavKey(item: { company?: { key: string } | null } | null | undefined): string {
+  return item?.company?.key || FYC_OTHER_GROUP_KEY;
+}
+
+/**
+ * The distributor (from fyc.json `distributors`) a piece names when it names
+ * none of the 12 outlets. Exact compact-tag matching, like companyFor(), and
+ * exactly one hit or nothing: a wrong studio mark is worse than none. No
+ * studio is hardcoded here (the brief, 2026-12-13): a new one is a data edit.
+ */
+export function distributorFor(tags: unknown[], distributors: FycCompany[] | undefined): FycCompany | null {
+  const own = new Set((tags ?? []).map(compactTag).filter(Boolean));
+  const hits = (distributors ?? []).filter((d) => (d.tags ?? []).some((t) => own.has(compactTag(t))));
+  return hits.length === 1 ? hits[0] : null;
 }
 
 const OWN_KINDS = new Set(['REVIEW', 'INTERVIEW']);
@@ -470,6 +557,8 @@ export interface CoverageInput {
   /** Shorts from getShortsUnified(); only picked ones are used. */
   shorts?: any[];
   companies: FycCompany[];
+  /** fyc.json `distributors`: studios outside the brands row. */
+  distributors?: FycCompany[];
   /** Controls whether `isMock` tagged CMS items can be surfaced. Defaults to `isMockEnabled()`. */
   allowMock?: boolean;
 }
@@ -512,6 +601,22 @@ export function seasonTagSet(season: Pick<FycSeason, 'tag' | 'tagAliases'>): Set
   return new Set([season.tag, ...(season.tagAliases ?? [])].map(compactTag).filter(Boolean));
 }
 
+/**
+ * Who a piece is attributed to, exactly: a subsidiary by its own name (and
+ * its own mark, never the parent's), else the lineup company, else a named
+ * distributor ("Ketchup Entertainment"). Never the group's label: "Independent
+ * & Other" is a navigation tile, not a studio (the amendment, 2026-12-13).
+ */
+function attribution(tags: unknown[], company: FycCompany | null, distributors: FycCompany[] | undefined): { brandLogo?: string; brandName?: string } {
+  const sub = subsidiaryFor(tags, company);
+  if (sub) return { brandName: sub.label, ...(sub.logo ? { brandLogo: sub.logo } : {}) };
+  const extra = company ? null : distributorFor(tags, distributors);
+  return {
+    brandLogo: company?.logo || extra?.logo || undefined,
+    brandName: company?.label || extra?.label || undefined,
+  };
+}
+
 export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): FycItem[] {
   const allowMock = input.allowMock ?? isMockEnabled();
   const picks = new Set((season.picks ?? []).map((p) => String(p).trim()).filter(Boolean));
@@ -537,9 +642,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const ymd = isoToYmd(a.isoDate);
     const explicitOutlet = String(a?.fycOutlet || a?.editorial?.fycOutlet || '').trim();
     const company = (explicitOutlet ? companyByKey.get(explicitOutlet) : null) ?? companyFor(tags, [], input.companies);
-    const extraBrand = company ? null : extraDistributorBrand(tags);
-    const brandLogo = company?.logo || extraBrand?.brandLogo || undefined;
-    const brandName = company?.label || extraBrand?.brandName || undefined;
+    const { brandLogo, brandName } = attribution(tags, company, input.distributors);
     const typeLabel = type ? type.toUpperCase() : 'ARTICLE';
     const film = inferFilmInfo(a.title, tags);
     const bodyImages = extractArticleImages(a.bodyHtml);
@@ -592,9 +695,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const ymd = isoToYmd(v.publishedAt);
     const explicitOutlet = String(v?.fycOutlet || v?.editorial?.fycOutlet || '').trim();
     const company = (explicitOutlet ? companyByKey.get(explicitOutlet) : null) ?? companyFor(tags, v.hubs ?? [], input.companies);
-    const extraBrand = company ? null : extraDistributorBrand(tags);
-    const brandLogo = company?.logo || extraBrand?.brandLogo || undefined;
-    const brandName = company?.label || extraBrand?.brandName || undefined;
+    const { brandLogo, brandName } = attribution(tags, company, input.distributors);
     /* A video with no FYC format of its own takes the category the site's
        cards already give it (getDisplayTagSlots, e.g. REACTION), never a bare
        "VIDEO": the play mark and runtime already say it is a video (the
@@ -710,6 +811,34 @@ export function countByCompany(items: FycItem[], companies: FycCompany[]): Map<s
     if (key && counts.has(key)) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return counts;
+}
+
+export interface FycStripStudio extends FycCompany {
+  count: number;
+  /** The "Independent & Other" tile rather than a lineup company. */
+  group: boolean;
+}
+
+/**
+ * The brands row (the owner's amendment, 2026-12-13): the curated lineup in
+ * its order, each with its count (zero included: a company with no coverage
+ * yet is shown but never filters), then ONE "Independent & Other" tile for
+ * every piece outside the lineup, Ketchup Entertainment and any distributor
+ * not configured at all. No studio ever gets a tile of its own by showing up
+ * in coverage. Counted by fycNavKey(), the key every section's
+ * `data-fyc-nav` carries, so a tile can never promise pieces the page would
+ * not show.
+ */
+export function fycStripStudios(items: Pick<FycItem, 'company'>[], companies: FycCompany[], otherGroup: FycOtherGroup = { label: FYC_OTHER_GROUP_LABEL }): FycStripStudio[] {
+  const counts = new Map<string, number>();
+  for (const item of items ?? []) {
+    const key = fycNavKey(item);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [
+    ...(companies ?? []).map((c) => ({ ...c, count: counts.get(c.key) ?? 0, group: false })),
+    { key: FYC_OTHER_GROUP_KEY, label: otherGroup.label, logo: null, tags: [], count: counts.get(FYC_OTHER_GROUP_KEY) ?? 0, group: true },
+  ];
 }
 
 /**
@@ -1078,7 +1207,9 @@ export function fycStudioKey(item: { company?: { key: string } | null; brandName
 
 export function fycStudioMark(item: Pick<FycItem, 'brandLogo' | 'brandName' | 'company' | 'outletLabel'> | null | undefined): FycStudioMark | null {
   if (!item) return null;
-  const src = item.brandLogo || item.company?.logo || '';
+  /* A subsidiary keeps its own name and never borrows the parent's mark. */
+  const ownName = !item.brandName || item.brandName === item.company?.label;
+  const src = item.brandLogo || (ownName ? item.company?.logo : '') || '';
   if (!src) return null;
   return {
     src,

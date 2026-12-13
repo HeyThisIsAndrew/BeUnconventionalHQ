@@ -29,7 +29,7 @@ import issueMarkerTemplate from '../../email/hq-dispatch/issue-marker.liquid.htm
 import editorNoteTemplate from '../../email/hq-dispatch/editor-note.liquid.html?raw';
 import fycTemplate from '../../email/hq-dispatch/fyc-module.liquid.html?raw';
 import fycConfig from '../data/fyc.json';
-import { collectSeasonCoverage, sortNewestFirst, fycPreviewText, seasonInfo, type FycSeason, type FycCompany } from '../lib/fyc.ts';
+import { collectSeasonCoverage, sortNewestFirst, fycPreviewText, seasonInfo, seasonLineup, type FycSeason, type FycConfig } from '../lib/fyc.ts';
 import { refMatches } from '../lib/awards.ts';
 import { newsletterSeason, type FycDispatchBlock } from '../lib/dispatch-fyc.ts';
 import { toYMD } from '../lib/events.ts';
@@ -120,7 +120,7 @@ export async function GET(context: { site?: URL | string }) {
     const coverage = sortNewestFirst(collectSeasonCoverage(fycSeason, {
       articles: getArticleFeedItems(),
       videos: videos.filter((v: any) => !v.isShort && !v.isLive),
-      companies: fycConfig.companies as FycCompany[],
+      ...seasonLineup(fycConfig as FycConfig, fycSeason),
       allowMock: false,
     })).filter((i) => !i.isMock && !i.isPlaceholder);
     const stories = [];

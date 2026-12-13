@@ -24,12 +24,33 @@ import { getYouTubeEmbedUrl } from './youtube-url';
 
 const PLAY_EVENT = 'fyc:stage-play';
 
+/**
+ * What the stage's player is doing, from YouTube's own messages (the
+ * jsapi `onStateChange` / `infoDelivery.playerState` the frame already
+ * posts; no extra script or dependency). `loading` runs from the press until
+ * YouTube confirms PLAYING, so nothing says "Now Playing" before it is.
+ */
+export type FycStageState = 'idle' | 'loading' | 'playing' | 'paused' | 'ended';
+
+/** The words a Play control shows in each state (its own idle words kept). */
+export const FYC_CTA_STATE_LABELS: Record<Exclude<FycStageState, 'idle'>, string> = {
+  loading: 'Loading',
+  playing: 'Now Playing',
+  paused: 'Resume',
+  ended: 'Watch Again',
+};
+
 export interface FycStage {
-  /** Load and start a video on this stage (stops every other stage). */
+  /**
+   * Load and start a video on this stage (stops every other stage). The
+   * same video pressed again RESUMES it when paused or ended and does
+   * nothing while it loads or plays: it never reloads the player.
+   */
   play(youtubeId: string, title: string): void;
   /** Unload this stage's video, if any, and show the still again. */
   stop(): void;
   isPlaying(): boolean;
+  state(): FycStageState;
 }
 
 export interface FycStageOptions {
@@ -37,12 +58,60 @@ export interface FycStageOptions {
   note?: HTMLElement | null;
   /** Told when this stage starts or stops playing (to pause auto-advance). */
   onChange?: (playing: boolean) => void;
+  /**
+   * The Play controls that start this stage's video (a section's CTA, the
+   * hero card's Play). Each shows the player's state: its label span
+   * (`[data-cta-label]`, else its first span, else itself) reads Loading /
+   * Now Playing / Resume / Watch Again and goes back to its own words when
+   * the stage stops; `data-stage-state` mirrors it for CSS, and Now Playing
+   * is `aria-disabled` (a status, not an action). Labels change, the
+   * control never moves or hides, so nothing shifts.
+   */
+  ctas?: Array<HTMLElement | null>;
+}
+
+/** Map a YouTube player state number to the stage's state. */
+export function fycStageStateFromPlayer(n: unknown, current: FycStageState): FycStageState {
+  switch (n) {
+    case 1: return 'playing';
+    case 2: return 'paused';
+    case 0: return 'ended';
+    case 3: return current === 'idle' ? current : current === 'playing' ? 'playing' : 'loading';
+    default: return current;
+  }
 }
 
 export function createFycStage(host: HTMLElement, opts: FycStageOptions = {}): FycStage {
   let frame: HTMLIFrameElement | null = null;
+  let frameId = '';
   let cancelStart: (() => void) | null = null;
+  let state: FycStageState = 'idle';
   const life = new AbortController();
+
+  const labelEl = (cta: HTMLElement) =>
+    cta.querySelector<HTMLElement>('[data-cta-label]') ?? cta.querySelector<HTMLElement>('span') ?? cta;
+  const ctas = (opts.ctas ?? []).filter((c): c is HTMLElement => Boolean(c));
+  for (const cta of ctas) {
+    if (cta.dataset.ctaIdle === undefined) cta.dataset.ctaIdle = labelEl(cta).textContent ?? '';
+  }
+  /* Touches the DOM only when the state CHANGES: a playing embed posts
+     several infoDelivery messages a second (hard rule 12). */
+  const setState = (next: FycStageState) => {
+    if (next === state) return;
+    state = next;
+    host.dataset.stageState = next;
+    for (const cta of ctas) {
+      cta.dataset.stageState = next;
+      labelEl(cta).textContent = next === 'idle' ? cta.dataset.ctaIdle ?? '' : FYC_CTA_STATE_LABELS[next];
+      if (next === 'playing') cta.setAttribute('aria-disabled', 'true');
+      else cta.removeAttribute('aria-disabled');
+      if (next === 'loading') cta.setAttribute('aria-busy', 'true');
+      else cta.removeAttribute('aria-busy');
+    }
+  };
+
+  const command = (func: string, args: unknown[] = []) =>
+    frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args, id: 1, channel: 'widget' }), 'https://www.youtube-nocookie.com');
 
   const stop = () => {
     cancelStart?.();
@@ -53,13 +122,23 @@ export function createFycStage(host: HTMLElement, opts: FycStageOptions = {}): F
       frame.remove();
       frame = null;
     }
+    frameId = '';
     if (opts.note) opts.note.hidden = true;
     host.classList.remove('is-playing');
+    setState('idle');
     if (wasPlaying) opts.onChange?.(false);
   };
 
   const play = (youtubeId: string, title: string) => {
     if (!youtubeId) return;
+    if (frame && frameId === youtubeId) {
+      if (state === 'ended') command('seekTo', [0, true]);
+      if (state === 'paused' || state === 'ended') {
+        document.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: host }));
+        command('playVideo');
+      }
+      return;
+    }
     stop();
     document.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: host }));
     const f = document.createElement('iframe');
@@ -70,7 +149,9 @@ export function createFycStage(host: HTMLElement, opts: FycStageOptions = {}): F
     f.src = `${getYouTubeEmbedUrl(encodeURIComponent(youtubeId), true)}&origin=${encodeURIComponent(window.location.origin)}`;
     host.appendChild(f);
     frame = f;
+    frameId = youtubeId;
     host.classList.add('is-playing');
+    setState('loading');
     cancelStart = playWhenReady(f);
     opts.onChange?.(true);
   };
@@ -86,7 +167,7 @@ export function createFycStage(host: HTMLElement, opts: FycStageOptions = {}): F
   window.addEventListener(
     'message',
     (event: MessageEvent) => {
-      if (!frame || !opts.note) return;
+      if (!frame) return;
       if (event.origin !== 'https://www.youtube-nocookie.com') return;
       if (event.source !== frame.contentWindow) return;
       let payload: any;
@@ -95,7 +176,14 @@ export function createFycStage(host: HTMLElement, opts: FycStageOptions = {}): F
       } catch {
         return;
       }
-      if (payload && payload.event === 'onError') opts.note.hidden = false;
+      if (!payload) return;
+      if (payload.event === 'onError') {
+        if (opts.note) opts.note.hidden = false;
+        setState('idle');
+        return;
+      }
+      const n = payload.event === 'onStateChange' ? payload.info : payload.event === 'infoDelivery' ? payload.info?.playerState : undefined;
+      if (typeof n === 'number') setState(fycStageStateFromPlayer(n, state));
     },
     { signal: life.signal },
   );
@@ -109,7 +197,7 @@ export function createFycStage(host: HTMLElement, opts: FycStageOptions = {}): F
     { signal: life.signal },
   );
 
-  return { play, stop, isPlaying: () => Boolean(frame) };
+  return { play, stop, isPlaying: () => Boolean(frame), state: () => state };
 }
 
 /** Point a stage's escape link at the video on it (youtube.com, not nocookie). */

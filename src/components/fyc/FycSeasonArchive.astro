@@ -29,21 +29,23 @@
  *    was. The kind is the category (REVIEW, REACTION), never the bare word
  *    "VIDEO": the play mark and the runtime say that (owner, 2026-12-12).
  */
-import type { FycCompany, FycItem } from '../../lib/fyc.ts';
-import { formatYmd, fycTypeLabel, fycFormat, fycCoverageType, fycCoverageTypeKey, fycDisplayLabel, fycStudioKey, fycStudioMark, FYC_NO_STUDIO_KEY } from '../../lib/fyc.ts';
+import type { FycCompany, FycItem, FycOtherGroup } from '../../lib/fyc.ts';
+import { formatYmd, fycTypeLabel, fycFormat, fycCoverageType, fycCoverageTypeKey, fycDisplayLabel, fycStudioKey, fycStudioMark, fycNavKey, FYC_NO_STUDIO_KEY, FYC_OTHER_GROUP_KEY, FYC_OTHER_GROUP_LABEL } from '../../lib/fyc.ts';
 
 interface Props {
   items: FycItem[];
   /** Every title in the season (the Film Collection's list), A to Z. */
   titles: Array<{ key: string; title: string }>;
   companies: FycCompany[];
+  /** The brands row's "Independent & Other" tile (its label). */
+  otherGroup?: FycOtherGroup;
   /** Item id → associated award category ids. */
   categoriesByItem?: Record<string, string[]>;
   categoryOptions?: Array<{ id: string; label: string }>;
   titleNoun?: 'film' | 'show';
 }
 
-const { items, titles, companies, categoriesByItem = {}, categoryOptions = [], titleNoun = 'film' } = Astro.props;
+const { items, titles, companies, otherGroup = { label: FYC_OTHER_GROUP_LABEL }, categoriesByItem = {}, categoryOptions = [], titleNoun = 'film' } = Astro.props;
 const noun = titleNoun === 'show' ? 'Show' : 'Film';
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -72,6 +74,7 @@ const rows = items.map((item) => {
     studio,
     film: showFilm ? film : '',
     company: fycStudioKey(item),
+    nav: fycNavKey(item),
     format: fycFormat(item),
     ctype: fycCoverageTypeKey(item),
     cats: (categoriesByItem[item.id] ?? []).join(' '),
@@ -81,9 +84,20 @@ const rows = items.map((item) => {
 const filmOptions = titles.map((t) => ({ value: t.key, label: t.title }));
 const usedCats = new Set(rows.flatMap((r) => r.cats.split(' ').filter(Boolean)));
 const catOptions = categoryOptions.filter((c) => usedCats.has(c.id)).map((c) => ({ value: c.id, label: fycDisplayLabel(c.label) }));
-/* The 12 outlets of the brands row, then any other studio the season's
-   coverage actually names (Ketchup Entertainment), A to Z. A piece with no
-   studio at all gets "Other Studios", and only if one exists. */
+/* The Category filter is a choice only when the season's archive holds at
+   least TWO populated categories: one ("All Categories" / "Animated
+   Feature") filters nothing. Decided on the whole season, never on the
+   current selection, so a filter never vanishes because its own pick
+   narrowed the list, and a hidden control can hold no active value. It
+   appears by itself once a second category is filed. */
+const showCategory = catOptions.length >= 2;
+/* GRANULAR, unlike the brands row (the owner's amendment, 2026-12-13): the
+   lineup in its order, then the row's "Independent & Other" group (so the
+   two controls can show the same state), then every studio outside the
+   lineup that the season's coverage actually names (Ketchup Entertainment),
+   A to Z, each on its own. A piece with no studio at all gets "Other
+   Studios", and only if one exists. Rows match a studio on their own key
+   (data-fyc-company) or their brands-row key (data-fyc-nav). */
 const outletKeys = new Set(companies.map((c) => c.key));
 const extraStudios = new Map<string, string>();
 for (const r of rows) {
@@ -91,6 +105,7 @@ for (const r of rows) {
 }
 const studioOptions = [
   ...companies.map((c) => ({ value: c.key, label: fycDisplayLabel(c.label) })),
+  ...(rows.some((r) => r.nav === FYC_OTHER_GROUP_KEY) ? [{ value: FYC_OTHER_GROUP_KEY, label: fycDisplayLabel(otherGroup.label) }] : []),
   ...[...extraStudios].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label })),
   ...(rows.some((r) => r.company === FYC_NO_STUDIO_KEY) ? [{ value: FYC_NO_STUDIO_KEY, label: 'Other Studios' }] : []),
 ];
@@ -110,10 +125,10 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
   >
     <div class="container-page fyc-ed-wrap">
       <div class="fyc-ed-folio">
-        <h2 class="fyc-ed-folio__title" id="fyc-folio-archive">The Season Archive</h2>
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-archive" tabindex="-1">The Season Archive</h2>
       </div>
 
-      <div class="fyc-archive-filters" data-archive-filters role="group" aria-label="Filter the archive">
+      <div class="fyc-archive-filters" data-archive-filters role="group" aria-label="Filter the archive" style={`--archive-cols: ${showCategory ? 4 : 3}`}>
         <label class="fyc-archive-filter">
           <span class="fyc-archive-filter__label">{noun}</span>
           <select data-archive-filter="film">
@@ -121,13 +136,15 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
             {filmOptions.map((o) => <option value={o.value} data-label={o.label}>{o.label}</option>)}
           </select>
         </label>
-        <label class="fyc-archive-filter">
-          <span class="fyc-archive-filter__label">Category</span>
-          <select data-archive-filter="cat" disabled={catOptions.length === 0 || undefined}>
-            <option value="">{catOptions.length ? 'All Categories' : 'No Categories Yet'}</option>
-            {catOptions.map((o) => <option value={o.value} data-label={o.label}>{o.label}</option>)}
-          </select>
-        </label>
+        {showCategory && (
+          <label class="fyc-archive-filter">
+            <span class="fyc-archive-filter__label">Category</span>
+            <select data-archive-filter="cat">
+              <option value="">All Categories</option>
+              {catOptions.map((o) => <option value={o.value} data-label={o.label}>{o.label}</option>)}
+            </select>
+          </label>
+        )}
         <label class="fyc-archive-filter">
           <span class="fyc-archive-filter__label">Studio</span>
           <select data-archive-filter="studio">
@@ -168,6 +185,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
             class: 'fyc-archive-row',
             'data-fyc-archive-row': true,
             'data-fyc-company': r.company,
+            'data-fyc-nav': r.nav,
             'data-film': r.item.filmKey || r.item.id,
             'data-format': r.format,
             'data-ctype': r.ctype,
@@ -249,7 +267,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     const matches = (r: HTMLElement, s: Record<Key, string>, skip?: Key) => {
       if (skip !== 'film' && s.film && r.dataset.film !== s.film) return false;
       if (skip !== 'cat' && s.cat && !(r.dataset.cats || '').split(' ').includes(s.cat)) return false;
-      if (skip !== 'studio' && s.studio && r.dataset.fycCompany !== s.studio) return false;
+      if (skip !== 'studio' && s.studio && r.dataset.fycCompany !== s.studio && r.dataset.fycNav !== s.studio) return false;
       if (skip !== 'type' && s.type) {
         const [axis, value] = s.type.split(':');
         if (axis === 'format' && r.dataset.format !== value) return false;
@@ -355,6 +373,23 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
       if (state.studio && countWith(state) === 0) requestStudio('');
       render();
       section.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      /* The glide can end short: sections revealing on the way re-lay out
+         the page under it, and it stopped 113px low at 1440 (the brief's
+         "heading 250px down"). When it settles, put the section's top rule
+         exactly under the navbar's measured height. */
+      let landed = false;
+      const land = () => {
+        if (landed) return;
+        landed = true;
+        const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+        const off = section.getBoundingClientRect().top - navH;
+        if (Math.abs(off) > 2) window.scrollBy({ top: off, behavior: 'instant' as ScrollBehavior });
+      };
+      window.addEventListener('scrollend', land, { once: true });
+      window.setTimeout(land, 1400);
+      /* Keyboard and screen-reader users follow the jump: focus moves to the
+         archive heading (tabindex -1, no ring for a pointer jump). */
+      section.querySelector<HTMLElement>('#fyc-folio-archive')?.focus({ preventScroll: true });
     });
 
     section.addEventListener('click', (ev) => {
@@ -370,18 +405,30 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
 </script>
 
 <style>
+  /* Archive navigation lands the section's top rule directly under the
+     navbar, using the navbar's own MEASURED height (--nav-h, Navbar.astro),
+     never a guessed 88px. The section is at least one screen tall below
+     the navbar, so a jump to a FILTERED archive (three rows) can still
+     reach it: it landed 200px down before, showing the Film Collection's
+     last "View All Coverage" and its rules above the heading (the brief,
+     2026-12-13). The same floor keeps the page height steady while
+     filters narrow and clear. */
   .fyc-archive-section {
-    scroll-margin-top: var(--fyc-sticky-offset, 88px);
+    scroll-margin-top: var(--nav-h, 72px);
+    min-height: calc(100svh - var(--nav-h, 72px));
+  }
+  .fyc-archive-section :global(#fyc-folio-archive:focus:not(:focus-visible)) {
+    outline: none;
   }
   /* Four equal columns across the FULL width (the old 48rem cap left the
      right half empty), label above control, every control 48px. Phones: a
      2x2 grid. */
   .fyc-archive-filters {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--archive-cols, 4), minmax(0, 1fr));
     gap: calc(1 * var(--fr, 1rem));
     margin: 0 0 calc(0.75 * var(--fr, 1rem));
-    scroll-margin-top: var(--fyc-sticky-offset, 88px);
+    scroll-margin-top: calc(var(--nav-h, 72px) + 12px);
   }
   .fyc-archive-filter {
     display: grid;

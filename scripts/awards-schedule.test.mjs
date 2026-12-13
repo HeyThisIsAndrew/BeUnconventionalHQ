@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   zonedStamp, milestoneSpan, scheduleState, buildLedger, formatMilestoneDates, nextMilestoneLine,
-  buildSeasonTimeline, timeZoneLabel,
+  buildSeasonTimeline, timeZoneLabel, SEASON_PHASE_KICKER,
 } from '../src/lib/awards-schedule.ts';
 
 const fyc = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8'));
@@ -123,6 +123,19 @@ t('tracker, voting open: phase open, the stage is current and red, shortlists ne
   const elig = tl.steps.find((s) => s.kind === 'period');
   assert.equal(elig.state, 'open');
   assert.equal(elig.stateLabel, 'Open', 'a standing period never reads In progress');
+});
+
+t('tracker kicker follows the phase: Upcoming, Current stage, Last milestone, Season complete', () => {
+  const kick = (stamp) => SEASON_PHASE_KICKER[buildSeasonTimeline(schedule, la(stamp)).phase];
+  assert.equal(kick('2026-12-10T12:00'), 'Current stage');
+  assert.equal(kick('2026-12-13T12:00'), 'Last milestone', 'voting closed Dec 11, shortlists Dec 15: no stage is running');
+  assert.equal(kick('2030-01-01T12:00'), 'Season complete');
+  const first = [...schedule.milestones].filter((m) => m.kind !== 'period').map((m) => m.start).sort()[0];
+  const ahead = { ...schedule, milestones: schedule.milestones.filter((m) => m.kind !== 'period') };
+  assert.equal(SEASON_PHASE_KICKER[buildSeasonTimeline(ahead, la(`${first.slice(0, 4) - 1}-01-01T12:00`)).phase], 'Upcoming');
+  const src = readFileSync(new URL('../src/components/fyc/FycSeasonTracker.astro', import.meta.url), 'utf8');
+  assert.ok(!/>Current stage</.test(src), 'the kicker is never a fixed string');
+  assert.equal((src.match(/SEASON_PHASE_KICKER\[tl\.phase\]/g) || []).length, 2, 'server render and client refresh both use it');
 });
 
 function fycTitle(key, done) {

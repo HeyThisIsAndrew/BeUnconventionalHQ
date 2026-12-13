@@ -21,7 +21,7 @@
  * Do not add `overflow: hidden` here: the hero holds a YouTube stage
  * (hard rule 3), and the sheet scrolls its own list instead of locking the page.
  */
-import { buildSeasonTimeline, type AwardsSchedule } from '../../lib/awards-schedule.ts';
+import { buildSeasonTimeline, SEASON_PHASE_KICKER, type AwardsSchedule } from '../../lib/awards-schedule.ts';
 
 interface Props {
   schedule: AwardsSchedule | null | undefined;
@@ -39,7 +39,7 @@ const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.w
 {tl.phase !== 'none' && (
   <div class="fyc-tracker" data-fyc-tracker data-phase={tl.phase}>
     <div class="fyc-tracker__head">
-      <p class="fyc-tracker__kicker">Current stage</p>
+      <p class="fyc-tracker__kicker" data-tracker-kicker>{SEASON_PHASE_KICKER[tl.phase]}</p>
       <button
         type="button"
         class="fyc-tracker__open"
@@ -127,7 +127,7 @@ const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.w
 )}
 
 <script>
-  import { buildSeasonTimeline, type AwardsSchedule } from '../../lib/awards-schedule';
+  import { buildSeasonTimeline, SEASON_PHASE_KICKER, type AwardsSchedule } from '../../lib/awards-schedule';
   import { turnThenClose, resetX } from '../../lib/close-x';
 
   function readSchedule(root: HTMLElement): AwardsSchedule | null {
@@ -152,6 +152,7 @@ const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.w
       el.textContent = text;
       el.hidden = !text;
     };
+    set('[data-tracker-kicker]', SEASON_PHASE_KICKER[tl.phase]);
     set('[data-tracker-headline]', tl.headline);
     set('[data-tracker-when]', tl.headlineWhen);
 

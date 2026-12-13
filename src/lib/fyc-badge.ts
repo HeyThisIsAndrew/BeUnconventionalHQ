@@ -18,7 +18,7 @@
  * there.
  */
 import fycConfig from '../data/fyc.json';
-import { activeSeason, collectSeasonCoverage, fycCoverageKeys, isFycCoverage, type FycCompany, type FycSeason } from './fyc.ts';
+import { activeSeason, collectSeasonCoverage, fycCoverageKeys, isFycCoverage, seasonLineup, type FycConfig, type FycSeason } from './fyc.ts';
 import { getArticleFeedItems } from './articles.ts';
 import { getVideosUnified, getShortsUnified } from './videos-source';
 
@@ -39,7 +39,7 @@ async function load(): Promise<FycBadgeSeason | null> {
     articles: getArticleFeedItems(),
     videos,
     shorts,
-    companies: fycConfig.companies as FycCompany[],
+    ...seasonLineup(fycConfig as FycConfig, season),
     allowMock: false,
   });
   const keys = fycCoverageKeys(items);

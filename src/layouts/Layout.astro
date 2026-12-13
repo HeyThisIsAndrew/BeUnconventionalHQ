@@ -26,6 +26,12 @@ const {
   title = site.name,
   description = site.description,
   image = site.image,
+  /* The share image's own size and description, when the page knows them
+     (og:image:width / height / alt). Opt-in: a page that does not pass
+     them emits nothing new. */
+  imageWidth,
+  imageHeight,
+  imageAlt,
   type = 'website',
   // Opt-in gate for work-in-progress or draft routes. When true, we emit a
   // robots meta directive that tells search engines not to index the page or
@@ -148,11 +154,14 @@ const fallbackMark = await getImage({
     <meta charset="utf-8" />
     <meta name="robots" content="max-image-preview:large" />
     {/* Which commit this page was built from, so the deploy workflow can
-        PROVE production updated (.github/workflows/deploy.yml). Set only by
-        that workflow's build (PUBLIC_BUILD_SHA); absent elsewhere. A build
+        PROVE production updated (.github/workflows/deploy.yml). Set by that
+        workflow's build, and on every branch-preview build by either builder
+        (src/lib/preview-origin.mjs); absent on a local build. A build
         stuck in Cloudflare's queue left the live site on a pre-merge version
         with nothing anywhere saying so. */}
     {import.meta.env.PUBLIC_BUILD_SHA && <meta name="build-sha" content={import.meta.env.PUBLIC_BUILD_SHA} />}
+    {/* Previews only: which builder made this page (preview-origin.mjs). */}
+    {import.meta.env.PUBLIC_BUILD_SOURCE && <meta name="build-source" content={import.meta.env.PUBLIC_BUILD_SOURCE} />}
     {/* AdSense site verification, emitted only once site.adsensePublisherId is set (src/data/site.js). */}
     {site.adsensePublisherId && <meta name="google-adsense-account" content={site.adsensePublisherId} />}
     {/*
@@ -551,12 +560,16 @@ const fallbackMark = await getImage({
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={image} />
+    {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
+    {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
+    {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
     <meta property="og:url" content={url} />
     <meta property="og:type" content={type} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
+    {imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
   </head>
   <body transition:animate="none">
     {/* In-app-browser escape hatch (#198). Styling and behaviour live in the

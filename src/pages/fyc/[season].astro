@@ -4,7 +4,7 @@
  *
  * Preserves:
  *   - Global Navbar & Site Footer
- *   - The studio-wall Hero Masthead (FYC/26 lockup, the season's credential
+ *   - The studio-wall Hero Masthead (FYC/YY lockup, the season's credential
  *     and season pills, the season tracker, the two CTAs)
  *   - 12-Outlet Monochrome Sliding Studio Carousel (no counts, FYC-060; no
  *     ALL button, no header line) wired across every section. Its strip is
@@ -44,9 +44,9 @@ import '../../styles/modules/auto-progress.css';
 import fycConfig from '../../data/fyc.json';
 import {
   datedSeasons, seasonState, formatShortYmd, collectSeasonCoverage,
-  sortNewestFirst, countByCompany, isMockEnabled,
-  buildEditorialEdition, seasonInfo, fycMeta, fycStudioKey,
-  type FycSeason, type FycCompany, type FycItem,
+  sortNewestFirst, fycStripStudios, isMockEnabled, seasonLineup, fycNavKey,
+  buildEditorialEdition, seasonInfo, fycMeta, fycStudioKey, fycDisplayLabel,
+  type FycSeason, type FycConfig, type FycItem,
   FYC_FIELD,
 } from '../../lib/fyc.ts';
 import { resolveAwards, categoriesByItem, nomineeGroups, type AwardEntry } from '../../lib/awards.ts';
@@ -65,7 +65,10 @@ export async function getStaticPaths() {
 }
 
 const { season } = Astro.props as { season: FycSeason };
-const companies = fycConfig.companies as FycCompany[];
+/* The season's studio lineup (the brands row), its "Independent & Other"
+   group and the named distributors outside it: one resolver for the page,
+   the FYC badge and the newsletter (src/lib/fyc.ts seasonLineup). */
+const { companies, distributors, otherGroup } = seasonLineup(fycConfig as FycConfig, season);
 const state = seasonState(season);
 const ended = state === 'ended';
 const startShort = formatShortYmd(season.startDate);
@@ -92,6 +95,7 @@ const displayItems = sortNewestFirst(collectSeasonCoverage(season, {
   videos: longFormVideos,
   shorts,
   companies,
+  distributors,
   allowMock: false,
 }));
 
@@ -146,13 +150,16 @@ for (const i of displayItems) {
 }
 const categoryOptions = (season.categories ?? []).map((c) => ({ id: c.id, label: c.label }));
 const titleNoun = season.titleKind === 'show' ? 'show' : 'film';
-const companyCounts = countByCompany(displayItems, companies);
+/* The brands row (the owner's amendment, 2026-12-13): the curated lineup,
+   then ONE "Independent & Other" tile for every studio outside it, counted
+   on the same key every section's data-fyc-nav carries. */
+const stripStudios = fycStripStudios(displayItems, companies, otherGroup);
 
 /*
   THE HERO CARD (owner, 2026-12-12): the hero shows the season's LATEST piece
   the way /feed's hero does (its art, its meta, Play or Read), and when a
   studio is picked in the brands row it shows THAT studio's latest piece,
-  with the studio's logo where the FYC/26 mark sits, so the hero says whose
+  with the studio's logo where the FYC/YY mark sits, so the hero says whose
   coverage is on screen. Every piece is server-picked here (newest first, the
   same studio key the filter uses); the script only swaps between them.
 */
@@ -172,14 +179,23 @@ const heroPiece = (p: FycItem) => {
   };
 };
 const heroDefault = displayItems[0] ? heroPiece(displayItems[0]) : null;
+/* Indexed by BOTH keys a piece answers to: its brands-row tile (a lineup
+   company or "Independent & Other") and its own studio (the archive's
+   granular Studio select can ask for Ketchup Entertainment by name). */
 const heroByStudio: Record<string, ReturnType<typeof heroPiece>> = {};
 for (const it of displayItems) {
-  const key = fycStudioKey(it);
-  if (!heroByStudio[key]) heroByStudio[key] = heroPiece(it);
+  for (const key of new Set([fycNavKey(it), fycStudioKey(it)])) {
+    if (!heroByStudio[key]) heroByStudio[key] = heroPiece(it);
+  }
 }
-const heroStudios = Object.fromEntries(
-  companies.map((c) => [c.key, { logo: c.logo || '', label: c.label }]),
-);
+/* The logo that takes the FYC/YY mark's place. The group tile has none, so
+   the mark stays while the card shows the group's latest piece, whose own
+   studio is named in its meta line. */
+const markFor = (c: { logo?: string | null; label: string }) => ({ logo: c.logo || '', label: c.label, mono: Boolean(c.logo && !c.logo.toLowerCase().endsWith('.svg')) });
+const heroStudios = Object.fromEntries([
+  ...stripStudios.map((c) => [c.key, markFor(c)]),
+  ...distributors.map((d) => [d.key, markFor(d)]),
+]);
 const heroWatchHref = (piece: ReturnType<typeof heroPiece> | null) =>
   piece?.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(piece.youtubeId)}` : site.socials.youtube;
 
@@ -190,7 +206,7 @@ const seasonPill = (info.seasonLabel || '').toUpperCase();
    come from the season config, never from this file. A season with no event
    page renders neither button. */
 const eventHref = season.eventHref || '';
-/* The FYC/26 mark: its year is the season's, never this file's. */
+/* The FYC/YY mark: its year is the season's, never this file's. */
 const heroMark = season.heroMark || 'FYC';
 const [heroMarkLeft, heroMarkRight = ''] = heroMark.split('/');
 const eventLabel = season.eventLabel || 'View Event';
@@ -225,6 +241,9 @@ const description = fitDescription(
   title={title}
   description={description}
   image={new URL(season.ogImage || '/assets/fyc/fyc-og-1200x630.jpg', shareOrigin).toString()}
+  imageWidth={season.ogImage ? season.ogImageWidth : 1200}
+  imageHeight={season.ogImage ? season.ogImageHeight : 630}
+  imageAlt={season.ogImage ? season.ogImageAlt : undefined}
   preconnect={heroPreconnect}
 >
   <main class="fyc-page flex-1 flex flex-col w-full">
@@ -274,11 +293,14 @@ const description = fitDescription(
                   <span class="sr-only">{headline}</span>
                   <FycMonogram align="left" size="hero" subline={heroSubline} mark={heroMark} />
                 </h1>
-                {/* The picked studio's logo, laid over the FYC/26 mark's own box
+                {/* The picked studio's logo, laid over the FYC/YY mark's own box
                     (never beside it), so swapping it moves nothing. */}
                 <p class="fyc-hero-studio" data-hero-studio aria-live="polite" hidden>
                   <span class="sr-only">Now showing coverage from </span>
-                  <img class="fyc-hero-studio__logo" data-hero-studio-logo alt="" decoding="async" />
+                  {/* The logo is created on the first studio pick, from this
+                      template (it keeps the scoped class): no src-less <img>
+                      in the page while no studio is picked. */}
+                  <template data-hero-studio-logo-tpl><img class="fyc-hero-studio__logo" data-hero-studio-logo alt="" decoding="async" /></template>
                 </p>
               </div>
 
@@ -362,17 +384,16 @@ const description = fitDescription(
                 </button>
               </div>
                 <div class="fyc-hero-card__copy fyc-swap" data-hero-copy aria-live="polite">
-                  <p class="fyc-hero-card__none" data-hero-none hidden></p>
                   <FycMeta meta={heroDefault.meta} id="fyc-hero-card-meta" />
                   <p class="fyc-hero-card__title" data-hero-title>{heroDefault.title}</p>
-                  <button type="button" class="fyc-hero-card__action" data-hero-play-cta hidden={!heroDefault.isVideo}>Play</button>
+                  <button type="button" class="fyc-hero-card__action" data-hero-play-cta hidden={!heroDefault.isVideo}>Watch the Dispatch</button>
                   <a
                     class="fyc-hero-card__action"
                     data-hero-read
                     href={heroDefault.href}
                     hidden={heroDefault.isVideo}
                     {...(heroDefault.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  >Read</a>
+                  >Read the Dispatch</a>
                 </div>
               </div>
               <p class="fyc-stage-note" data-hero-note hidden>
@@ -394,18 +415,24 @@ const description = fitDescription(
           role="group"
           aria-label="Filter coverage by studio and streamer"
         >
-          {companies.map((company) => {
-            const count = companyCounts.get(company.key) ?? 0;
-            const isEmpty = count === 0;
+          {stripStudios.map((company) => {
+            /* A studio with no coverage yet is shown (the row is the season's
+               outlets, in their locked order) but never filters: pressing it
+               says so in the status line and leaves the page as it is, so no
+               unrelated piece is ever presented as that studio's (the brief,
+               2026-12-13). aria-disabled keeps it focusable and announced. */
+            const isEmpty = company.count === 0;
+            const mono = Boolean(company.logo && !company.logo.toLowerCase().endsWith('.svg'));
             return (
               <button
                 type="button"
                 class="fyc-outlet"
                 data-fyc-chip={company.key}
-                data-fyc-label={company.label}
-                data-fyc-count={count}
+                data-fyc-label={fycDisplayLabel(company.label)}
+                data-fyc-count={company.count}
                 aria-pressed="false"
-                title={isEmpty ? `${company.label}: coverage coming soon` : company.label}
+                aria-disabled={isEmpty ? 'true' : undefined}
+                title={isEmpty ? `${fycDisplayLabel(company.label)}: coverage coming soon` : fycDisplayLabel(company.label)}
                 aria-description={isEmpty ? 'Coverage coming soon' : undefined}
               >
                 <span class="fyc-outlet__visual">
@@ -413,7 +440,7 @@ const description = fitDescription(
                     <img
                       src={company.logo}
                       alt={company.label}
-                      class="fyc-outlet__logo"
+                      class:list={['fyc-outlet__logo', mono && 'fyc-logo--mono']}
                       loading="lazy"
                       decoding="async"
                     />
@@ -449,6 +476,13 @@ const description = fitDescription(
             </button>
           </div>
         </div>
+        <!-- A studio with no coverage yet: said here, the page left as it is. -->
+        <div class="fyc-studio-note" data-fyc-studio-note-row hidden>
+          <div class="container-page fyc-bar-inner">
+            <p class="fyc-active-clear__text" data-fyc-studio-note></p>
+          </div>
+        </div>
+        <p class="sr-only" role="status" data-fyc-studio-live></p>
       </div>
 
       <!-- Six Distinct Editorial Magazine Components -->
@@ -506,6 +540,7 @@ const description = fitDescription(
           items={edition.seasonArchive}
           titles={edition.filmCollection.map((d) => ({ key: d.filmKey, title: d.filmTitle }))}
           companies={companies}
+          otherGroup={otherGroup}
           categoriesByItem={itemCategories}
           categoryOptions={categoryOptions}
           titleNoun={titleNoun}
@@ -568,7 +603,7 @@ const description = fitDescription(
     const card = document.querySelector<HTMLElement>('[data-hero-card]');
     if (!card || card.dataset.heroInit === '1') return;
     card.dataset.heroInit = '1';
-    let data: { all: HeroPiece; studios: Record<string, HeroPiece>; logos: Record<string, { logo: string; label: string }> };
+    let data: { all: HeroPiece; studios: Record<string, HeroPiece>; logos: Record<string, { logo: string; label: string; mono?: boolean }> };
     try {
       data = JSON.parse(card.querySelector('script[data-hero-data]')?.textContent || '');
     } catch {
@@ -581,7 +616,6 @@ const description = fitDescription(
     const copy = q<HTMLElement>('[data-hero-copy]');
     const metaEl = copy?.querySelector<HTMLElement>('.fyc-meta') ?? null;
     const titleEl = q<HTMLElement>('[data-hero-title]');
-    const noneEl = q<HTMLElement>('[data-hero-none]');
     const playBtn = q<HTMLButtonElement>('[data-hero-play]');
     const playCta = q<HTMLButtonElement>('[data-hero-play-cta]');
     const read = q<HTMLAnchorElement>('[data-hero-read]');
@@ -589,8 +623,16 @@ const description = fitDescription(
     const watch = document.querySelector<HTMLAnchorElement>('[data-hero-watch]');
     const slot = document.querySelector<HTMLElement>('[data-hero-mark-slot]');
     const studioEl = document.querySelector<HTMLElement>('[data-hero-studio]');
-    const studioLogo = document.querySelector<HTMLImageElement>('[data-hero-studio-logo]');
-    const stage = createFycStage(stageEl, { note: q<HTMLElement>('[data-hero-note]') });
+    const studioLogoFor = (): HTMLImageElement | null => {
+      const have = studioEl?.querySelector<HTMLImageElement>('img[data-hero-studio-logo]');
+      if (have || !studioEl) return have ?? null;
+      const tpl = studioEl.querySelector<HTMLTemplateElement>('template[data-hero-studio-logo-tpl]');
+      const img = tpl?.content.firstElementChild?.cloneNode(true) as HTMLImageElement | undefined;
+      if (!img) return null;
+      studioEl.appendChild(img);
+      return img;
+    };
+    const stage = createFycStage(stageEl, { note: q<HTMLElement>('[data-hero-note]'), ctas: [q<HTMLElement>('[data-hero-play-cta]')] });
     let current: HeroPiece = data.all;
 
     const setLink = (a: HTMLAnchorElement | null, piece: HeroPiece) => {
@@ -638,20 +680,18 @@ const description = fitDescription(
       const key = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
       const piece = key ? data.studios[key] : undefined;
       show(piece ?? data.all);
-      /* The picked studio's logo takes the FYC/26 mark's place. A studio with
-         no coverage yet says so on the card, which keeps the season's latest
-         piece under that line: never someone else's piece passed off as
-         theirs. */
-      const logo = key ? data.logos[key] : undefined;
-      if (noneEl) {
-        const none = Boolean(key && !piece);
-        noneEl.hidden = !none;
-        noneEl.textContent = none ? `No ${logo?.label || 'studio'} coverage yet` : '';
-      }
+      /* The picked studio's logo takes the FYC/YY mark's place. The page
+         never sends a studio with no coverage (bindFycPage refuses it), so
+         the card always shows a piece of the studio it names; a key with no
+         piece of its own leaves the season's card and mark exactly as they
+         were rather than pair one studio's logo with another's piece. */
+      const logo = key && piece ? data.logos[key] : undefined;
       const on = Boolean(logo?.logo);
+      const studioLogo = on ? studioLogoFor() : null;
       if (studioEl && studioLogo && on && logo) {
         studioLogo.src = logo.logo;
         studioLogo.alt = logo.label;
+        studioLogo.classList.toggle('fyc-logo--mono', Boolean(logo.mono));
       }
       if (studioEl) studioEl.hidden = !on;
       slot?.classList.toggle('is-studio', on);
@@ -671,6 +711,9 @@ const description = fitDescription(
     const activeClearRow = root.querySelector<HTMLElement>('#fyc-active-clear');
     const activeTextEl = root.querySelector<HTMLElement>('[data-fyc-active-text]');
     const resetBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-fyc-reset]')];
+    const noteRow = root.querySelector<HTMLElement>('[data-fyc-studio-note-row]');
+    const noteEl = root.querySelector<HTMLElement>('[data-fyc-studio-note]');
+    const liveEl = root.querySelector<HTMLElement>('[data-fyc-studio-live]');
 
     const coverSection = root.querySelector<HTMLElement>('[data-fyc-section="cover"]');
     const awardSections = [...root.querySelectorAll<HTMLElement>('[data-fyc-awards]')];
@@ -683,10 +726,16 @@ const description = fitDescription(
 
     let activeKey: string | null = null;
 
+    /* An element answers to its own studio (data-fyc-company, granular:
+       "ketchup-entertainment") AND to its brands-row tile (data-fyc-nav: a
+       lineup company or "independent-other"), so the row and the archive's
+       granular Studio select drive one state. */
+    const isStudio = (el: HTMLElement, key: string) => el.dataset.fycCompany === key || el.dataset.fycNav === key;
+
     const filterGroup = (elements: HTMLElement[], key: string | null): HTMLElement[] => {
       const visible: HTMLElement[] = [];
       for (const el of elements) {
-        const match = key === null || el.dataset.fycCompany === key;
+        const match = key === null || isStudio(el, key);
         el.hidden = !match;
         if (match) visible.push(el);
       }
@@ -708,16 +757,44 @@ const description = fitDescription(
       const opt = [...root.querySelectorAll<HTMLOptionElement>('[data-archive-filter="studio"] option')].find((o) => o.value === key);
       return opt?.dataset.label ?? key;
     };
+    /* A studio with no coverage this season is never applied: filtering to
+       it would empty the page, and the old hero kept the season's latest
+       piece under the studio's name (the brief, 2026-12-13). The page stays
+       exactly as it was and the status line says why. */
+    const coverageOf = (key: string) => archiveRows.filter((r) => isStudio(r, key)).length;
+    const hideNote = () => {
+      if (noteRow) noteRow.hidden = true;
+    };
+    const showNote = (label: string) => {
+      const text = `No ${label || 'coverage'} coverage yet this season. ${activeKey === null ? 'All coverage is shown.' : `Still showing ${labelFor(activeKey)}.`}`;
+      if (noteEl) noteEl.textContent = text;
+      if (noteRow) noteRow.hidden = false;
+      /* Re-set so a second press on the same chip is announced again. */
+      if (liveEl) {
+        liveEl.textContent = '';
+        requestAnimationFrame(() => { liveEl.textContent = text; });
+      }
+    };
     const apply = (key: string | null, label: string, anchorEl: HTMLElement | null = null) => {
+      if (key !== null && coverageOf(key) === 0) {
+        showNote(label || labelFor(key));
+        return;
+      }
+      hideNote();
       const before = anchorEl?.getBoundingClientRect().top ?? 0;
       activeKey = key;
+      /* A studio picked by name in the archive (Ketchup Entertainment)
+         presses the tile it sits under ("Independent & Other"). */
+      const tile = key === null ? null
+        : chips.some((c) => c.dataset.fycChip === key) ? key
+        : archiveRows.find((r) => r.dataset.fycCompany === key)?.dataset.fycNav ?? null;
       for (const chip of chips) {
-        chip.setAttribute('aria-pressed', String(key !== null && chip.dataset.fycChip === key));
+        chip.setAttribute('aria-pressed', String(tile !== null && chip.dataset.fycChip === tile));
       }
 
       /* Ground truth: the season's pieces for this studio (the archive's own
          film/category/type filters are its business, not the page's). */
-      const visibleCount = archiveRows.filter((r) => key === null || r.dataset.fycCompany === key).length;
+      const visibleCount = archiveRows.filter((r) => key === null || isStudio(r, key)).length;
 
       if (editionBody) {
         editionBody.hidden = visibleCount === 0;
@@ -727,7 +804,7 @@ const description = fitDescription(
         ?.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
 
       if (coverSection) {
-        coverSection.hidden = key !== null && coverSection.dataset.fycCompany !== key;
+        coverSection.hidden = key !== null && !isStudio(coverSection, key);
         coverSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
       }
 
@@ -808,6 +885,10 @@ const description = fitDescription(
       chip.addEventListener('click', () => {
         const key = chip.dataset.fycChip ?? null;
         const label = chip.dataset.fycLabel ?? '';
+        if (chip.getAttribute('aria-disabled') === 'true') {
+          showNote(label);
+          return;
+        }
         if (activeKey === key) {
           apply(null, '', chip);
         } else {
@@ -818,7 +899,18 @@ const description = fitDescription(
     }
 
     for (const resetBtn of resetBtns) {
-      resetBtn.addEventListener('click', () => apply(null, ''));
+      /* Anchored on the brands row (just above both bars), so the reader
+         stays where they were while the sections below come back. Chromium
+         does this by scroll anchoring; Safari has none. */
+      resetBtn.addEventListener('click', () => {
+        /* The PRESSED tile, not activeKey: a distributor picked by name in
+           the archive has no tile of its own and presses the group's. */
+        const was = chips.find((c) => c.getAttribute('aria-pressed') === 'true');
+        apply(null, '', root.querySelector<HTMLElement>('[data-fyc-strip]'));
+        /* The bar holding this button just hid: focus goes back to the
+           studio the reader had picked, not to <body>. */
+        was?.focus({ preventScroll: true });
+      });
     }
 
     const onStudioRequest = (ev: Event) => {
@@ -984,6 +1076,12 @@ const description = fitDescription(
     line-height: 1.2;
     color: #ffffff;
   }
+  /* A Play control while its stage plays (src/lib/fyc-stage.ts): the label
+     reads Now Playing and the control is a status, not an action. */
+  .fyc-page [data-stage-state='playing'],
+  .fyc-page [data-stage-state='loading'] {
+    cursor: default;
+  }
   .fyc-page .fyc-ed-cta {
     appearance: none;
     display: inline-flex;
@@ -1091,7 +1189,8 @@ const description = fitDescription(
     flex: none;
     height: calc(var(--mark-base) * var(--mark-scale, 1));
     width: auto;
-    max-width: calc(var(--mark-base) * 6);
+    /* Wide enough for the widest mark at its floor (Disney: 6.16 x 1.2). */
+    max-width: calc(var(--mark-base) * 7.5);
     margin-block: calc(var(--mark-base) * (1 - var(--mark-scale, 1)) / 2);
     object-fit: contain;
     object-position: left center;
@@ -1314,6 +1413,12 @@ const description = fitDescription(
     letter-spacing: 0.03em;
     color: #ffffff;
     transition: color 0.2s ease;
+  }
+  /* Phones stack the list under the preview, so no rail height is at stake:
+     a pick title gets a third line rather than an ellipsis (measured at
+     390: all three Hexed titles were cut at two). */
+  @media (max-width: 959px) {
+    .fyc-page .fyc-pick__title { --lines: 3; }
   }
   @media (hover: hover) and (pointer: fine) {
     .fyc-page .fyc-pick:hover .fyc-pick__title {
@@ -1597,7 +1702,7 @@ const description = fitDescription(
     }
     /* The marks clear a space where the lockup ends, as they do behind the
        desktop lockup (.fyc-wall--lockup): a mark set flush against "26" read
-       as part of it ("FYC/26NEON"). The pills keep the wall beside them. */
+       as part of it ("FYC/27NEON"). The pills keep the wall beside them. */
     .fyc-hero-wall .fyc-wall__marks {
       --fyc-clear: radial-gradient(78px 34px at 250px 168px, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.05) 62%, #000 100%);
       -webkit-mask-image: var(--fyc-clear), var(--fyc-fade);
@@ -1820,25 +1925,12 @@ const description = fitDescription(
     outline: 2px solid #ffffff;
     outline-offset: 2px;
   }
-  .fyc-hero-card__none {
-    margin: 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.78);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
-  }
-  .fyc-hero-card__none[hidden] {
-    display: none;
-  }
   .fyc-hero-stage.is-playing .fyc-hero-stage__scrim,
   .fyc-hero-stage.is-playing + .fyc-hero-card__copy {
     visibility: hidden;
   }
 
-  /* The picked studio's logo over the FYC/26 mark's own box (the mark is
+  /* The picked studio's logo over the FYC/YY mark's own box (the mark is
      hidden, its subline stays), so the swap never moves the hero. */
   .fyc-hero-mark-slot {
     position: relative;
@@ -2017,13 +2109,15 @@ const description = fitDescription(
   }
   /* ── Active Filter Status & Empty State Bars ── */
   .fyc-active-clear,
-  .fyc-empty-row {
+  .fyc-empty-row,
+  .fyc-studio-note {
     width: 100%;
     background: #111111;
     border-bottom: 1px solid var(--fyc-rule);
   }
   .fyc-active-clear[hidden],
-  .fyc-empty-row[hidden] {
+  .fyc-empty-row[hidden],
+  .fyc-studio-note[hidden] {
     display: none;
   }
   .fyc-bar-inner {

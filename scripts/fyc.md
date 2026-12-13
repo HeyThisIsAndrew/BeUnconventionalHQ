@@ -9,8 +9,8 @@ a full-bleed rotating slide inside the homepage `HomeSpotlightBar` carousel).
 | `/fyc` | Forwards to the running season, or to `/fyc/archive` outside one. |
 | `/fyc/oscars-2026` | The 2026–2027 awards-season hub (the slug and its tag `FYC Oscars 2026` are kept for stable URLs; the eligibility year is 2026). Dark palette, HQ red the only accent, upright `Cinzel` via `--font-fyc-display`. Hero: `OSCARS 2027`, `2026–2027 SEASON`, eyebrow THE ROAD TO THE OSCARS, the owner's deck, CTAs, and the season tracker (current stage, a segmented bar of every dated stage, the full timeline in a sheet) read from the season's schedule. Then, in order: studio carousel, Cover Story (`FycCoverStory.astro`), Best Picture Race and Major Categories (both `FycAwardsDesk.astro`, each only when it has something honest to show; Category Spotlights was removed on 2026-12-12, owner's call, and its approved entries stay in `fyc.json`), Inside Awards Season (`FycBehindTheFilm.astro`, anchor `#behind-the-film` kept), Film Collection (`FycFilmCollection.astro`), Season Archive (`FycSeasonArchive.astro`, with film, category and type filters), Press & Publicity (`FycPressDesk.astro`), then the closing bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
-| `/featured` | While a season runs, the top `Awards Season` row (labelled `FYC` until 2026-12-12, the owner renamed it) opens on a full-width 16:9 `Hexed` key-art card with Concept 3 `FYC/26` centerpiece and links to `/fyc/<season>`. |
-| Homepage carousel | While a season runs, `FYC/26` rotates inside `HomeSpotlightBar` alongside Lanterns and the other featured tiles using the exact same full-bleed `keyart` slide treatment (`Hexed` background, inline Concept 3 `FYC/26` monogram, and outlined `See the coverage` button). No separate FYC bar or strip. |
+| `/featured` | While a season runs, the top `Awards Season` row (labelled `FYC` until 2026-12-12, the owner renamed it) opens on a full-width 16:9 `Hexed` key-art card with Concept 3 season mark (`heroMark`, `FYC/27`) centerpiece and links to `/fyc/<season>`. |
+| Homepage carousel | While a season runs, the FYC/27 slide rotates inside `HomeSpotlightBar` alongside Lanterns and the other featured tiles using the exact same full-bleed `keyart` slide treatment (`Hexed` background, inline Concept 3 monogram from `heroMark`, and outlined `See the coverage` button). No separate FYC bar or strip. |
 
 Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Open editorial decisions and the press readiness assessment: `scripts/fyc-editorial-review.md`. Brand marks: `public/assets/fyc/*.svg` (`Syne` via `--font-cinema-wide`). Self-hosted monochrome white SVG outlet marks: `public/logos/fyc/*.svg`. Tests: `scripts/fyc.test.mjs`.
 
@@ -51,12 +51,40 @@ formats.
 
 ## Company logos and filtering
 
-The filter strip shows `ALL` followed by the 12 outlets in fixed order:
-Warner Bros Pictures, Netflix, Apple TV+, Walt Disney Studios, Universal Pictures,
-Focus Features, A24, Neon, Sony Pictures, Amazon MGM Studios, Paramount Pictures,
-and MUBI. Outlets with zero tagged pieces render at 25% opacity with a `0`
-indicator and clicking them displays a compact 1-row empty notice with a reset
-button back to `ALL`.
+**Studio Navigation Amendment (the owner, 2026-12-13).** The brands row is a
+curated PRIMARY lineup, `companies` in `fyc.json`, in this order: Walt Disney
+Studios, Warner Bros., Universal Pictures, Sony Pictures, Paramount Pictures,
+Netflix, Amazon MGM Studios, Apple Original Films, A24, NEON, Focus Features,
+Lionsgate (no logo file yet, so it shows its wordmark). Then ONE tile,
+"Independent & Other" (`otherGroup`), for every piece outside the lineup.
+
+- **No tile is ever created by coverage.** A distributor that turns up in the
+  season (Ketchup Entertainment, MUBI, GKIDS, Bleecker Street...) is reached
+  through the group tile. Unconfigured ones qualify too: anything without a
+  lineup company is in the group (`fycNavKey()`).
+- **`distributors` only NAME a studio.** Exact tags, used when a piece names
+  no lineup company, for attribution ("Coyote vs. Acme", Ketchup
+  Entertainment, with its logo) and for the Season Archive. A piece is never
+  labelled "Independent & Other".
+- **`subsidiaries`** on a company (Disney: Pixar, 20th Century Studios,
+  Searchlight; Universal: DreamWorks Animation, Illumination; Sony: Sony
+  Pictures Animation, Sony Pictures Classics) file a piece under the parent's
+  tile while it keeps its own name, and never the parent's logo. Walt Disney
+  Animation Studios stays a Disney tag, so Hexed reads as Disney. Focus
+  Features is its own tile. A tag belongs to one entry only (the tests fail
+  otherwise); move a tag between entries to override.
+- **Two keys on every filtered element.** `data-fyc-company` is the piece's
+  own studio (granular: `ketchup-entertainment`), `data-fyc-nav` its tile (a
+  lineup key or `independent-other`). Every filter matches either, so the
+  brands row and the archive's granular Studio select drive one state, and a
+  distributor picked in the archive presses the group tile.
+- A tile with no coverage (the group included) is shown, `aria-disabled`, and
+  never filters: pressing it leaves the page as it is and says "No X coverage
+  yet this season." in the status line.
+- **Per season:** a season may carry its own `companies`, `distributors` and
+  `otherGroup` (an Emmys lineup of networks, "Other Networks").
+  `seasonLineup()` is the one resolver; the page, the FYC badge and the
+  newsletter all use it. No Emmys lineup is configured.
 
 ## The season switch
 
@@ -166,7 +194,7 @@ entry in `fyc.json`:
 - the hero button (`eventLabel`);
 - the closing band's button (`eventBridgeLabel`);
 - the event page (`eventHref`);
-- the FYC/26 mark (`heroMark`, read by FycMonogram and the wall lockup);
+- the FYC/YY mark (`heroMark`, read by FycMonogram and the wall lockup);
 - the hero deck (`heroDeck`), whose `{awardName}` token is filled from the
   season's `awardName` ("...shaping the road to the 99th Academy Awards."),
   so no deck names a ceremony or edition itself. A season without one gets
@@ -201,9 +229,10 @@ temporary `fyc.json` and the file was then restored from git. What held:
   published yet."), Press & Publicity and the closing band, with no
   horizontal overflow at 390 or 1440.
 
-**Known limit:** `companies` is global, so an Emmys page shows the film
-studio wall and strip (A24, NEON, Focus...). A television season needs its
-own company list, chosen by the owner; until then the wall is film-only.
+**Known limit:** the studio WALL art is film studios. A television season
+can carry its own `companies` (the brands row, see "Company logos and
+filtering"), but its wall image is still the film one until the owner picks
+network art.
 
 ## Awards model and statuses (FYC-048 to FYC-052)
 
@@ -408,9 +437,9 @@ When the dates are known, set `startDate` and `endDate`, and write its
 - **One studio state.** The archive's Studio select and the brands row are
   the same filter: the select asks the page (`fyc:studio-request`), the page
   answers every section (`fyc:filter-change`). A studio that the other three
-  filters cannot match clears them and says so. Studios outside the 12
-  (Ketchup Entertainment) are their own option via `fycStudioKey()`, never a
-  vague "Other / Independent". Filtering keeps the control under the
+  filters cannot match clears them and says so. The select is GRANULAR: the
+  lineup, then "Independent & Other", then each studio outside the lineup
+  the coverage names (Ketchup Entertainment) via `fycStudioKey()`. Filtering keeps the control under the
   reader's finger (a measured `scrollBy`; Safari has no scroll anchoring).
 - **Major Categories render only with official nominees** (`nominated` or
   `winner`, each with a source; `nomineeGroups()` in `src/lib/awards.ts`).
@@ -546,7 +575,7 @@ studio marks (no AI art) on 45-degree rows, turned in perspective (the "DVE").
   the foot of the hero, which is 80px taller to make room for it.
 - **Homepage slide** (`fyc-home-*`, 3:1) and **/featured card**
   (`fyc-featured-*`, 16:9) have no lettering baked in, because each sets its
-  own FYC/26. Both replace their house scrim with a local one. The homepage
+  own FYC/YY mark. Both replace their house scrim with a local one. The homepage
   eyebrow is "Awards Season" ("Limited-time hub" is banned).
 - Season-neutral: a new season changes copy only.
 
@@ -562,7 +591,7 @@ the repo; the source SVG is in `~/Desktop/FYC-Hero-Artwork/`; v1 is kept in
   the season's newest piece on a 16:9 stage with the FYC badge, the meta
   line, the headline and Play (video, plays in place through `fyc-stage.ts`)
   or Read. Picking a studio in the brands row swaps it to that studio's newest
-  piece and lays the studio's logo over the FYC/26 mark's own box (so nothing
+  piece and lays the studio's logo over the FYC/YY mark's own box (so nothing
   moves). A studio with no coverage yet keeps the season's newest piece under
   the line "No <studio> coverage yet", never someone else's piece passed
   off as theirs. On a phone the studio row sits below the card, so a pick

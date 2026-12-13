@@ -23,7 +23,7 @@
  * sections away.
  */
 import type { FycItem } from '../../lib/fyc.ts';
-import { fycStudioMark, fycPreviewText, fycTypeLabel, fycStudioKey } from '../../lib/fyc.ts';
+import { fycStudioMark, fycPreviewText, fycTypeLabel, fycStudioKey, fycNavKey } from '../../lib/fyc.ts';
 import type { AwardGroup, NomineeGroup } from '../../lib/awards.ts';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import FycMeta from './FycMeta.astro';
@@ -104,6 +104,7 @@ const entries = groups.flatMap((g) =>
     return {
       cat: g.category.id,
       companyKey: fycStudioKey(lead),
+      navKey: lead ? fycNavKey(lead) : '',
       proposed: e.proposed,
       meta: { parts, mark },
       title: person || e.filmTitle,
@@ -264,6 +265,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
                     data-award-item={e.index}
                     data-award-cat={e.cat}
                     data-fyc-company={e.companyKey}
+                    data-fyc-nav={e.navKey}
                     hidden={e.cat !== firstCat}
                   >
                     {e.imgSrc && (
@@ -320,6 +322,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     index: number;
     cat: string;
     companyKey: string;
+    navKey: string;
     meta: FycMetaPayload;
     title: string;
     sub: string;
@@ -434,7 +437,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     /* Category and studio filter together decide what is listed. */
     const relist = () => {
       for (const p of picks) {
-        p.hidden = p.dataset.awardCat !== cat || (company !== null && p.dataset.fycCompany !== company);
+        p.hidden = p.dataset.awardCat !== cat || (company !== null && p.dataset.fycCompany !== company && p.dataset.fycNav !== company);
       }
       const vis = visible();
       if (layout) layout.hidden = vis.length === 0;
@@ -534,7 +537,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
       company = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
       relist();
       /* With a studio chosen, a section with nothing from it steps aside. */
-      section.hidden = company !== null && !entries.some((e) => e.companyKey === company);
+      section.hidden = company !== null && !entries.some((e) => e.companyKey === company || e.navKey === company);
     });
 
     if (picks.length > 1) {

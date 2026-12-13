@@ -34,11 +34,24 @@ export const FYC_LOGO_ASPECT: Record<string, number> = {
 export const FYC_LOGO_REFERENCE_ASPECT = 3.2;
 export const FYC_LOGO_SCALE = { min: 0.75, max: 1.7 } as const;
 
+/**
+ * A floor for a mark whose detail the equal-area rule shrinks past reading.
+ * The Walt Disney Studios is a 6:1 script with a small "The" and "Studios":
+ * area-matched it came out 12px tall in the selection rows (74x12, the
+ * brief, 2026-12-13), where the script reads as a squiggle. It keeps its
+ * own artwork; only its size has a floor.
+ */
+export const FYC_LOGO_MIN_SCALE: Record<string, number> = {
+  '/logos/fyc/disney.svg': 1.2,
+};
+
 /** The multiplier on the slot's base height for this mark; 1 when unknown. */
 export function fycLogoScale(src: string | null | undefined): number {
-  const aspect = src ? FYC_LOGO_ASPECT[src.split('?')[0]] : undefined;
+  const key = src ? src.split('?')[0] : '';
+  const aspect = key ? FYC_LOGO_ASPECT[key] : undefined;
   if (!aspect || !Number.isFinite(aspect) || aspect <= 0) return 1;
-  const raw = Math.sqrt(FYC_LOGO_REFERENCE_ASPECT / aspect);
+  const floor = FYC_LOGO_MIN_SCALE[key] ?? 0;
+  const raw = Math.max(floor, Math.sqrt(FYC_LOGO_REFERENCE_ASPECT / aspect));
   const clamped = Math.min(FYC_LOGO_SCALE.max, Math.max(FYC_LOGO_SCALE.min, raw));
   return Math.round(clamped * 100) / 100;
 }

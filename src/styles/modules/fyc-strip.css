@@ -87,6 +87,9 @@
   transition: opacity 0.2s ease;
 }
 .fyc-outlet[data-fyc-count='0'] .fyc-outlet__visual { opacity: 0.25; }
+/* A studio with no coverage yet (aria-disabled, set by the page) is shown
+   but never filters: no pointer, no hover rule, the logo stays dimmed. */
+.fyc-outlet[aria-disabled='true'] { cursor: default; }
 .fyc-outlet__logo {
   display: block;
   height: 20px;
@@ -133,6 +136,8 @@
   .fyc-outlet[aria-pressed='true']:hover,
   .fyc-outlet[aria-selected='true']:hover { box-shadow: inset 0 -3px 0 var(--color-accent, #cc0000), inset 0 1px 0 rgba(204, 0, 0, 0.55); }
   .fyc-outlet:hover .fyc-outlet__visual { opacity: 1; }
+  .fyc-outlet[aria-disabled='true']:hover { box-shadow: none; }
+  .fyc-outlet[aria-disabled='true']:hover .fyc-outlet__visual { opacity: 0.25; }
 }
 @media (min-width: 1200px) {
   .fyc-strip {
