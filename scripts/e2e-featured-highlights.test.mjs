@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { mapSanityVideo } from '../src/lib/videos.ts';
 import { categorize } from '../src/data/categorize.js';
 import { pickHomeFeatured, readHomeFeaturedSettings } from '../src/lib/homepage-featured-selection.ts';
+import { isSunset, isSunsetSeries } from '../src/lib/promotion.ts';
 
 async function runTests() {
   console.log('Starting Astro preview server for Featured Highlights E2E...');
@@ -45,7 +46,26 @@ async function runTests() {
       && (doc.contentStatus === 'published' || !doc.contentStatus))
       .map(doc => mapSanityVideo(doc, { categorize })).filter(Boolean)
       .map(video => ({ ...video, type: 'video' }));
-    const expected = pickHomeFeatured(videos, readHomeFeaturedSettings(docs));
+    const settings = readHomeFeaturedSettings(docs);
+    const promotion = JSON.parse(fs.readFileSync(new URL('../src/data/promotion.json', import.meta.url), 'utf8'));
+    /* A sunset series (promotion.json, the owner's call) is no longer featured
+       even while the CMS still names it: the section rotates the current hubs
+       instead (src/data/homepage-featured.ts). Assert THAT, so the shelf can
+       neither keep pushing the sunset show nor lead with an article. */
+    if (settings.mode === 'series' && isSunsetSeries(settings.series, promotion)) {
+      const rendered = await page.evaluate(() => ({
+        lead: document.querySelector('.featured-world .fh-hero-card.active [data-video-id]')?.getAttribute('data-video-id') ?? null,
+        featuredIds: [...document.querySelectorAll('.featured-world [data-video-id]')].map(el => el.getAttribute('data-video-id')),
+        rows: document.querySelectorAll('.featured-world .fh-row').length,
+      }));
+      const sunsetIds = new Set(videos.filter(v => isSunset(v, promotion)).map(v => v.youtubeId));
+      assert.ok(rendered.lead, 'Featured must lead with a video (its one player) while the series is sunset');
+      assert.ok(rendered.featuredIds.every(id => !sunsetIds.has(id)), `Featured must not show the sunset series "${settings.series}"`);
+      assert.ok(rendered.rows <= 4, 'Featured must keep its four-item window');
+      console.log(`  ✓ "${settings.series}" is sunset: Featured rotates the hubs and leads with a video`);
+      passed++;
+    }
+    const expected = isSunsetSeries(settings.series, promotion) ? null : pickHomeFeatured(videos, settings);
     if (expected?.kind === 'collection') {
       const rendered = await page.evaluate(() => ({
         lead: document.querySelector('.featured-world .fh-hero-card.active [data-video-id]')?.getAttribute('data-video-id'),

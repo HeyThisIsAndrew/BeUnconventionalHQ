@@ -292,7 +292,12 @@ async function runTests() {
       return id;
     });
     assert.ok(tocTarget, 'Expected a target section in Contents dropdown');
-    await new Promise(r => setTimeout(r, 900));
+    /* Wait for the jump instead of sleeping a fixed 900ms: headless Chromium
+       paints a 3840x2160 frame in 200-800ms, so a smooth scroll that starts
+       correctly can still be at scrollY 0 after 900ms (measured on /feed,
+       with and without the awards-season rail). The assertion below is
+       unchanged; a page that never scrolls still fails after 6s. */
+    await page.waitForFunction(() => window.scrollY > 100, { timeout: 6000 }).catch(() => {});
     const afterTocClick = await page.evaluate(() => ({
       contentsClosed: !document.getElementById('floating-page-nav')?.classList.contains('is-open'),
       scrollY: Math.round(window.scrollY),
