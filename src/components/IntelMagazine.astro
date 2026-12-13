@@ -49,14 +49,12 @@ import logoImage from '../assets/logo-mark.webp';
 import { LABELS } from '../data/content.js';
 import { articlePreview } from '../lib/articles';
 import { clipPreview } from '../lib/homepage-feed';
-import { getDisplayTags } from '../lib/tags';
+import { getDisplayTagSlots } from '../lib/tags';
 
 import { getCardImageSources } from '../lib/card-images.js';
 import type { ArticleRecord } from '../lib/articles';
 import { INTEL_FEATURE_SIZES } from '../lib/intel-sizes';
-import FycMark from './fyc/FycMark.astro';
-import { getFycBadgeSeason } from '../lib/fyc-badge';
-import { isFycCoverage } from '../lib/fyc.ts';
+import { getItemHubLinks } from '../lib/hub-badges';
 
 
 type MagazineArticle = ArticleRecord & { link: string; isExternal: boolean };
@@ -98,9 +96,10 @@ const feature: MagazineArticle | undefined = articles[0];
 /* The FYC badge in the centre (fyc-badge.ts). The slot renders only when
    some article in the spread is on the active season's hub, and the swap
    script shows or hides it from the picked rail item's `data-fyc`. */
-const fycKeys = (await getFycBadgeSeason())?.keys;
-const spreadHasFyc = articles.some((a) => isFycCoverage(fycKeys, a));
-const featureIsFyc = Boolean(feature) && isFycCoverage(fycKeys, feature);
+const featureLinks = feature ? await getItemHubLinks(feature) : { badges: [], fyc: null };
+const featureBadges = featureLinks.badges;
+/* An FYC title is called by the hub's studio name (The Invite is A24). */
+const featureFyc = featureLinks.fyc;
 /*
   ─── THE FEATURE IMAGE IS THE LCP ELEMENT, SO IT MUST BE A RENDITION ────────
 
@@ -203,12 +202,20 @@ const activeSlug = feature?.slug ?? '';
         non-sighted reader would have no idea anything happened.
       */}
       <article class="intel-feature" id="intel-feature" aria-live="polite">
+        {/* The hub badges (FYC, Harry Potter) over the cover's top-left
+            corner: real links, so OUTSIDE the feature's own link, and
+            repainted by the swap script from the picked rail item's
+            `data-hub-badges` (hub-badge-client.ts). */}
+        <span id="intel-feature-badges" class="hub-badges hub-badges--overlay intel-feature-badges" hidden={featureBadges.length === 0}>
+          {featureBadges.map((b) => (
+            <a class:list={['hub-badge', `hub-badge--${b.kind}`]} href={b.href} data-hub-badge={b.key}><span class="hub-badge-chip">{b.label}</span><span class="sr-only">{b.name}</span></a>
+          ))}
+        </span>
         <a class="intel-feature-link" id="intel-feature-link" href={feature.link}>
           <div class="intel-feature-image">
             {/* The FYC badge on the cover's top-left corner (FycMark overlay),
                 shown or hidden by the script from the picked rail item's
                 `data-fyc`, never in the metadata line below. */}
-            {spreadHasFyc && <span id="intel-feature-fyc" class="intel-feature-fyc" hidden={!featureIsFyc}><FycMark variant="overlay" /></span>}
             {/*
               BOTH states are rendered, and the script toggles between them.
 
@@ -266,7 +273,9 @@ const activeSlug = feature?.slug ?? '';
           <div class="intel-feature-copy">
             <span class="intel-feature-meta">
               <span id="intel-feature-category">{(() => {
-                const finalTags = getDisplayTags(feature);
+                const slots = { ...getDisplayTagSlots(feature) };
+                if (featureFyc?.studioLabel) slots.brand = featureFyc.studioLabel.toUpperCase();
+                const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
                 return finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
               })()}</span><span id="intel-feature-date">{feature.date}</span>
             </span>
@@ -308,6 +317,7 @@ const activeSlug = feature?.slug ?? '';
 
 <script>
   import { clipPreview } from '../lib/homepage-feed';
+  import { readHubBadges, renderHubBadges } from '../lib/hub-badge-client';
   import { cancelDeferredImage, initDeferredImages } from '../lib/deferred-images';
 
   /*
@@ -402,8 +412,7 @@ const activeSlug = feature?.slug ?? '';
       }
 
       if (category) category.textContent = data.tags ?? '';
-      const fyc = document.getElementById('intel-feature-fyc');
-      if (fyc) fyc.hidden = data.fyc !== '1';
+      renderHubBadges(document.getElementById('intel-feature-badges'), readHubBadges(item));
       if (date) date.textContent = data.date ?? '';
 
       /*

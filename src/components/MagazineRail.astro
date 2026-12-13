@@ -28,14 +28,13 @@
  * divider border and which side the active accent bar sits on.
  */
 import ArticleThumb from './ArticleThumb.astro';
-import { getDisplayTags } from '../lib/tags';
+import { getDisplayTagSlots } from '../lib/tags';
 
 import { articlePreview } from '../lib/articles';
 import { getCardImageSources } from '../lib/card-images.js';
 import type { ArticleRecord } from '../lib/articles';
-import FycMark from './fyc/FycMark.astro';
-import { getFycBadgeSeason } from '../lib/fyc-badge';
-import { isFycCoverage } from '../lib/fyc.ts';
+import HubBadges from './HubBadges.astro';
+import { getItemHubLinks, hubBadgesAttr } from '../lib/hub-badges';
 
 /*
   `data-image` below is the RAW article url and is only a "does this article
@@ -68,21 +67,29 @@ interface Props {
 const { side, articles, activeSlug = '', compact = false } = Astro.props;
 /* FYC badge on a piece the active season's hub shows (fyc-badge.ts); the
    centre feature reads `data-fyc` to show it on a swap. */
-const fycKeys = (await getFycBadgeSeason())?.keys;
+const links = await Promise.all(articles.map((a) => getItemHubLinks(a)));
 ---
 
 <div class:list={['intel-rail', `intel-rail-${side}`]}>
   {
-    articles.map((article) => {
-      const finalTags = getDisplayTags(article);
+    articles.map((article, i) => {
+      const { badges, fyc } = links[i];
+      const slots = { ...getDisplayTagSlots(article) };
+      /* An FYC title takes the hub's studio name (The Invite is A24). */
+      if (fyc?.studioLabel) slots.brand = fyc.studioLabel.toUpperCase();
+      const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
       const tagsString = finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
-      const isFyc = isFycCoverage(fycKeys, article);
-      
+      const isFyc = !!fyc;
+      /* A badged tile is a box with a stretched link (.card-hit), so the
+         badge can be a real link of its own (HubBadges.astro). The spread's
+         script binds the box exactly as it binds the plain <a>. */
+      const Tile = badges.length ? 'div' : 'a';
+
       return (
-      <a
-        class:list={['intel-rail-item', { active: article.slug === activeSlug }]}
+      <Tile
+        class:list={['intel-rail-item', { active: article.slug === activeSlug, 'has-hub-links': badges.length > 0 }]}
         aria-current={article.slug === activeSlug ? 'true' : undefined}
-        href={article.link}
+        href={badges.length ? undefined : article.link}
         data-slug={article.slug}
         data-title={article.title}
         data-preview={articlePreview(article).join('\n\n')}
@@ -94,9 +101,13 @@ const fycKeys = (await getFycBadgeSeason())?.keys;
         data-href={article.link}
         data-external={article.isExternal ? 'true' : 'false'}
         data-fyc={isFyc ? '1' : undefined}
+        data-hub-badges={hubBadgesAttr(badges)}
       >
+        {badges.length > 0 && (
+          <a class="card-hit" href={article.link} {...(article.isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}><span class="sr-only">{article.title}</span></a>
+        )}
         <div class="intel-rail-thumb">
-          {isFyc && <FycMark variant="overlay" />}
+          <HubBadges badges={badges} variant="overlay" />
           {/* The compact spread is the homepage's, below the fold: its thumbs
               wait for the page to load (defer) rather than racing the hero. */}
           <ArticleThumb image={article.image} title={article.title} size="rail" decorative compact={compact} defer={compact} />
@@ -108,7 +119,7 @@ const fycKeys = (await getFycBadgeSeason())?.keys;
           </span>
           <h3 class="intel-rail-title">{article.title}</h3>
         </div>
-      </a>
+      </Tile>
       );
     })
   }

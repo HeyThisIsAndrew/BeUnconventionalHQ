@@ -35,7 +35,6 @@ import FycBehindTheFilm from '../../components/fyc/FycBehindTheFilm.astro';
 import FycFilmCollection from '../../components/fyc/FycFilmCollection.astro';
 import FycSeasonArchive from '../../components/fyc/FycSeasonArchive.astro';
 import FycMeta from '../../components/fyc/FycMeta.astro';
-import FycMark from '../../components/fyc/FycMark.astro';
 import FycSeasonTracker from '../../components/fyc/FycSeasonTracker.astro';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import '../../styles/modules/fyc-wall.css';
@@ -47,8 +46,9 @@ import {
   sortNewestFirst, fycStripStudios, isMockEnabled, seasonLineup, fycNavKey,
   buildEditorialEdition, seasonInfo, fycMeta, fycStudioKey, fycDisplayLabel,
   type FycSeason, type FycConfig, type FycItem,
-  FYC_FIELD,
+  FYC_FIELD, FYC_NO_STUDIO_KEY,
 } from '../../lib/fyc.ts';
+import { FYC_BADGE_NAME } from '../../lib/hub-badges.ts';
 import { resolveAwards, categoriesByItem, nomineeGroups, type AwardEntry } from '../../lib/awards.ts';
 import { getArticleFeedItems } from '../../lib/articles.ts';
 import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
@@ -164,6 +164,18 @@ const stripStudios = fycStripStudios(displayItems, companies, otherGroup);
   same studio key the filter uses); the script only swaps between them.
 */
 const HERO_CARD_SIZES = '(max-width: 959px) 100vw, 640px';
+/* The hero's FYC badge is a real link (the linking brief, 2026-12-13): to
+   this hub, deep-linked to the piece's title in the Film Collection, else
+   to its studio. The same keys every other badge on the site uses. */
+const hubHref = `/fyc/${season.slug}`;
+const filmOfItem = new Map<string, string>();
+for (const d of edition.filmCollection) for (const it of d.items) filmOfItem.set(it.id, d.filmKey);
+const heroBadgeHref = (p: FycItem) => {
+  const film = filmOfItem.get(p.id);
+  if (film) return `${hubHref}?film=${encodeURIComponent(film)}`;
+  const studio = fycStudioKey(p);
+  return studio && studio !== FYC_NO_STUDIO_KEY ? `${hubHref}?studio=${encodeURIComponent(studio)}` : hubHref;
+};
 const heroPiece = (p: FycItem) => {
   const art = p.image ? getCardImageSources(p.image) : null;
   const isVideo = p.kind === 'video' && Boolean(p.youtubeId);
@@ -176,6 +188,7 @@ const heroPiece = (p: FycItem) => {
     imgSrcset: art?.srcset || '',
     href: p.href,
     external: Boolean(p.external),
+    badgeHref: heroBadgeHref(p),
   };
 };
 const heroDefault = displayItems[0] ? heroPiece(displayItems[0]) : null;
@@ -372,7 +385,9 @@ const description = fitDescription(
                   hidden={heroDefault.isVideo}
                   {...(heroDefault.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 ></a>
-                <FycMark variant="overlay" />
+                <span class="hub-badges hub-badges--overlay" data-hero-badge-slot>
+                  <a class="hub-badge hub-badge--fyc" data-hub-badge="fyc" data-hero-badge href={heroDefault.badgeHref}><span class="hub-badge-chip">FYC</span><span class="sr-only">{FYC_BADGE_NAME}</span></a>
+                </span>
                 <button
                   type="button"
                   class="fyc-stage-play play-button-wrapper"
@@ -593,6 +608,7 @@ const description = fitDescription(
     imgSrcset: string;
     href: string;
     external: boolean;
+    badgeHref: string;
   }
 
   /* The hero card: the season's latest piece, or the picked studio's
@@ -620,6 +636,7 @@ const description = fitDescription(
     const playCta = q<HTMLButtonElement>('[data-hero-play-cta]');
     const read = q<HTMLAnchorElement>('[data-hero-read]');
     const artLink = q<HTMLAnchorElement>('[data-hero-art-link]');
+    const badge = q<HTMLAnchorElement>('[data-hero-badge]');
     const watch = document.querySelector<HTMLAnchorElement>('[data-hero-watch]');
     const slot = document.querySelector<HTMLElement>('[data-hero-mark-slot]');
     const studioEl = document.querySelector<HTMLElement>('[data-hero-studio]');
@@ -663,6 +680,7 @@ const description = fitDescription(
         setLink(read, piece);
         if (artLink) artLink.hidden = piece.isVideo;
         setLink(artLink, piece);
+        if (badge && piece.badgeHref) badge.href = piece.badgeHref;
       });
       if (watch) {
         watch.href = piece.youtubeId
@@ -859,6 +877,18 @@ const description = fitDescription(
         }
       }
 
+      /* Deep-linkable (the linking brief, 2026-12-13): the studio rides in
+         the URL as ?studio=<key>, so a badge or a shared link can open the
+         hub already filtered. replaceState, never a history entry per tap.
+         A ?film= deep link is spent once the reader picks a studio. */
+      try {
+        const url = new URL(window.location.href);
+        if (key === null) url.searchParams.delete('studio');
+        else url.searchParams.set('studio', key);
+        url.searchParams.delete('film');
+        if (url.href !== window.location.href) history.replaceState(history.state, '', url.href);
+      } catch { /* a URL the browser refuses changes nothing on the page */ }
+
       if (anchorEl && !anchorEl.closest('[hidden]')) {
         const delta = anchorEl.getBoundingClientRect().top - before;
         if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
@@ -919,6 +949,17 @@ const description = fitDescription(
       apply(key ?? null, labelFor(key ?? null), anchorEl);
     };
     document.addEventListener('fyc:studio-request', onStudioRequest);
+
+    /* ?studio=<key> on arrival (a badge, a shared link): applied after every
+       section's own page-load binding has run, so each one hears it. A key
+       with no coverage this season shows the same note a tap would. */
+    const wantStudio = new URLSearchParams(window.location.search).get('studio');
+    if (wantStudio) {
+      setTimeout(() => {
+        const known = chips.some((c) => c.dataset.fycChip === wantStudio) || coverageOf(wantStudio) > 0;
+        if (known) apply(wantStudio, labelFor(wantStudio));
+      }, 0);
+    }
     document.addEventListener('astro:before-swap', () => document.removeEventListener('fyc:studio-request', onStudioRequest), { once: true });
 
     /* Scrollability fade fallback for browsers without CSS scroll-driven

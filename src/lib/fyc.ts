@@ -1384,3 +1384,106 @@ export function fycDisplayLabel(label: string): string {
     })
     .join(' ');
 }
+
+/* ─── THE FYC BADGE AS A LINK (2026-12-13, the owner) ─────────────────────
+
+   "Every FYC title and brand must be linkable to the FYC page everywhere it
+   appears." A piece carries the badge when it is on the active season's hub
+   (its coverage keys), OR when it is tagged with the exact name of a film
+   the hub's Film Collection lists: the Dune: Part Three final trailer is
+   Dune: Part Three coverage whether or not it carries the season's tag. An
+   EXACT tag, compared with spaces and punctuation closed up, never a
+   substring: "The Invite" matches a piece tagged "The Invite", not one
+   that merely mentions an invitation.
+
+   Each badge knows its film and its studio, so it deep-links: the badge to
+   the film (`?film=`), the studio name to the hub filtered to that studio
+   (`?studio=`). The studio NAME is the hub's own attribution, so a title is
+   called the same thing on a tile, an article and the hub (The Invite is
+   A24 everywhere, Hexed is Walt Disney Studios everywhere). */
+
+export interface FycBadgeInfo {
+  /** The season hub, e.g. /fyc/oscars-2026. */
+  hubHref: string;
+  /** The badge's destination: the hub, at this piece's film. */
+  href: string;
+  /** The hub filtered to this piece's studio, or the hub when it has none. */
+  studioHref: string;
+  studioKey: string;
+  /** The hub's name for the studio (A24, WALT DISNEY STUDIOS), or ''. */
+  studioLabel: string;
+  filmKey: string;
+  filmTitle: string;
+}
+
+export interface FycBadgeIndex {
+  hubHref: string;
+  keys: Set<string>;
+  byKey: Map<string, Omit<FycBadgeInfo, 'hubHref' | 'href' | 'studioHref'>>;
+  byTitle: Map<string, Omit<FycBadgeInfo, 'hubHref' | 'href' | 'studioHref'>>;
+}
+
+const compactTitle = (s: unknown) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '');
+
+export function buildFycBadgeIndex(hubHref: string, items: FycItem[], films: FycFilmDossier[]): FycBadgeIndex {
+  const byKey: FycBadgeIndex['byKey'] = new Map();
+  const byTitle: FycBadgeIndex['byTitle'] = new Map();
+  const filmOf = new Map<string, FycFilmDossier>();
+  for (const d of films) for (const it of d.items) filmOf.set(it.id, d);
+  for (const d of films) {
+    const t = compactTitle(d.filmTitle);
+    if (t.length < 4 || byTitle.has(t)) continue;
+    byTitle.set(t, {
+      studioKey: d.companyKey,
+      studioLabel: d.brandName || d.company?.label || '',
+      filmKey: d.filmKey,
+      filmTitle: d.filmTitle,
+    });
+  }
+  for (const it of items) {
+    const d = filmOf.get(it.id);
+    const info = {
+      studioKey: fycStudioKey(it),
+      studioLabel: it.brandName || it.company?.label || '',
+      filmKey: d?.filmKey || it.filmKey || '',
+      filmTitle: d?.filmTitle || it.filmTitle || '',
+    };
+    for (const key of fycCoverageKeys([it])) if (!byKey.has(key)) byKey.set(key, info);
+  }
+  return { hubHref, keys: new Set(byKey.keys()), byKey, byTitle };
+}
+
+function badgeHrefs(hubHref: string, info: Omit<FycBadgeInfo, 'hubHref' | 'href' | 'studioHref'>): FycBadgeInfo {
+  const studioHref = info.studioKey && info.studioKey !== FYC_NO_STUDIO_KEY
+    ? `${hubHref}?studio=${encodeURIComponent(info.studioKey)}`
+    : hubHref;
+  const href = info.filmKey ? `${hubHref}?film=${encodeURIComponent(info.filmKey)}` : studioHref;
+  return { hubHref, href, studioHref, ...info };
+}
+
+/** The badge for any card shape (article, feed item, video), or null. */
+export function fycBadgeFor(index: FycBadgeIndex | null | undefined, item: any): FycBadgeInfo | null {
+  if (!index || !item) return null;
+  const link = typeof item.link === 'string' ? item.link : typeof item.href === 'string' ? item.href : typeof item.url === 'string' ? item.url : '';
+  const yt = item.youtubeId || item.videoId || parseVideoId(link);
+  const candidates: string[] = [];
+  if (yt) candidates.push(`video:${yt}`);
+  for (const id of [item.slug, item.guid]) if (id) candidates.push(`article:${id}`);
+  if (!parseVideoId(link)) {
+    const href = normalizeHref(link);
+    if (href) candidates.push(`href:${href}`);
+  }
+  for (const key of candidates) {
+    const hit = index.byKey.get(key);
+    if (hit) return badgeHrefs(index.hubHref, hit);
+  }
+  const tags = [
+    ...(Array.isArray(item.tags) ? item.tags : []),
+    ...(Array.isArray(item.youtubeTags) ? item.youtubeTags : []),
+  ];
+  for (const tag of tags) {
+    const hit = index.byTitle.get(compactTitle(tag));
+    if (hit) return badgeHrefs(index.hubHref, hit);
+  }
+  return null;
+}

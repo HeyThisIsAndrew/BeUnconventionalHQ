@@ -66,11 +66,18 @@ interface Props {
    * it this way (findEventForArticle in lib/hub-coverage.ts), in the same
    * rail and the same shape as its brand hub, rather than as a second design.
    */
-  kind?: 'brand' | 'event';
+  kind?: 'brand' | 'event' | 'awards';
+  /** 'awards' only: the season hub this card links to (/fyc/<season>). */
+  href?: string;
+  /** 'awards' only: the line under the name, from the season config. */
+  copy?: string;
 }
 
-const { brand, headingId, kind = 'brand' } = Astro.props;
+const { brand, headingId, kind = 'brand', href: hrefOverride, copy: copyOverride } = Astro.props;
 const isEvent = kind === 'event';
+/* 'awards' is the FYC season hub (the linking brief, 2026-12-13): no logo
+   document behind it, so the mark is the FYC chip in type. */
+const isAwards = kind === 'awards';
 
 /*
   `brandColor` is an OBJECT on a featuredBrand doc, {hex: '#E23636'}, but was
@@ -89,16 +96,19 @@ function hexToRgbTriple(hex: string): string {
 }
 
 const brandRgb = hexToRgbTriple(brandHex);
-const heading = isEvent ? 'Official Event Hub' : getHubKindHeading(brand);
+const heading = isAwards ? 'Official Awards Hub' : isEvent ? 'Official Event Hub' : getHubKindHeading(brand);
 const slug = brand?.slug?.current;
-const href = isEvent ? `/events/${slug}` : `/featured/${slug}`;
+const href = isAwards ? hrefOverride || '' : isEvent ? `/events/${slug}` : `/featured/${slug}`;
 ---
 
-{brand && slug && (
+{brand && slug && href && (
   <div class="article-rail-related rail-hub" style={`--brand-rgb: ${brandRgb};`}>
     <p class="article-rail-head" id={headingId}>{heading}</p>
     <a class="rail-hub-card" href={href}>
-      {brand.logo && (
+      {isAwards && (
+        <span class="rail-hub-mark rail-hub-mark--fyc" aria-hidden="true"><span class="hub-badge-chip">FYC</span></span>
+      )}
+      {!isAwards && brand.logo && (
         <span class="rail-hub-mark">
           {/* HARD RULE 6: no filter on the <img>. */}
           <img
@@ -128,9 +138,7 @@ const href = isEvent ? `/events/${slug}` : `/featured/${slug}`;
         */}
         <span class="rail-hub-text">
           <span class="rail-hub-name">{brand.title}</span>
-          <span class="rail-hub-copy">
-            Explore all our coverage, videos, and intel for {brand.title}.
-          </span>
+          <span class="rail-hub-copy">{copyOverride || <>Explore all our coverage, videos, and intel for {brand.title}.</>}</span>
         </span>
         <span class="rail-hub-cta">Explore Hub &rarr;</span>
       </span>
@@ -232,6 +240,11 @@ const href = isEvent ? `/events/${slug}` : `/featured/${slug}`;
     justify-content: flex-start;
     min-height: 34px;
     margin-bottom: 1rem;
+  }
+
+  .rail-hub-mark--fyc .hub-badge-chip {
+    font-size: 0.85rem;
+    padding: 0.4rem 0.6rem;
   }
 
   .rail-hub-logo {

@@ -49,6 +49,9 @@ const accentStyle = featured?.accentHex
         linkLabel="Explore on the feed"
       />
 
+      {/* Only for a featured SHOW (its logo or name). The hub rotation has
+          neither, and the rule alone under the header read as a leftover. */}
+      {(featured.logo || featured.title) && (
       <div class="fw-lockup">
         {/* The show's own logo where it has one (the same file the /feed
             shelf uses); the typeset name only when it does not. The logo
@@ -73,6 +76,7 @@ const accentStyle = featured?.accentHex
         )}
         <span class="fw-rule" aria-hidden="true"></span>
       </div>
+      )}
 
       {/* Measured on this page: the lead card is 788px at 1440, 1073 at 1920,
           1303 at 2560 and 1513 at 3840, wider than the box on production. */}

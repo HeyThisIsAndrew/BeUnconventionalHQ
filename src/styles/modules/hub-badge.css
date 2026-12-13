@@ -1,0 +1,169 @@
+/*
+  ─── HUB BADGES: REAL LINKS ON THE ARTWORK (2026-12-13, the owner) ──────────
+
+  "FYC badge must be visible AND separately clickable to the hub. Tile click
+  goes to article or video. Badge click goes to FYC hub." Rendered by
+  src/components/HubBadges.astro, or by hub-badge-client.ts where a script
+  repaints a hero. Replaces the decorative .fyc-mark--overlay span.
+
+  The chip keeps the FYC mark's look exactly (#e60000, white Inter 800,
+  sharp edges). A hub badge (Harry Potter) is the same chip in black with a
+  red rule, the site's other chip colour. The LINK is bigger than the chip:
+  at least 44x44 on a touch screen (WCAG 2.5.5), padded transparently so
+  the artwork is not covered by more red than before.
+*/
+.hub-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0;
+}
+.hub-badges[hidden] {
+  display: none;
+}
+.hub-badges--overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  max-width: 100%;
+}
+.hub-badge {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 0.5rem 0 0 0.5rem;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.hub-badges--inline {
+  display: inline-flex;
+  vertical-align: middle;
+  gap: 0.4rem;
+}
+.hub-badges--inline .hub-badge {
+  padding: 0;
+  align-items: center;
+}
+@media (pointer: coarse) {
+  .hub-badges--overlay .hub-badge {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .hub-badges--inline .hub-badge {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+.hub-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.28em 0.55em 0.24em;
+  background: #e60000;
+  color: #ffffff;
+  border-radius: 0;
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+.hub-badge--hub .hub-badge-chip {
+  background: #0a0a0a;
+  box-shadow: inset 3px 0 0 #e60000;
+  padding-left: calc(0.55em + 3px);
+}
+.hub-badge + .hub-badge {
+  margin-left: 0.3rem;
+}
+.hub-badges--overlay .hub-badge + .hub-badge {
+  padding-left: 0;
+}
+@media (hover: hover) {
+  .hub-badge:hover .hub-badge-chip {
+    background: #b80000;
+  }
+  .hub-badge--hub:hover .hub-badge-chip {
+    background: #1d1d1d;
+  }
+}
+.hub-badge:focus {
+  outline: none;
+}
+.hub-badge:focus-visible .hub-badge-chip {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Gone once a tile's video plays in place, like the format chip. */
+.is-playing-inline .hub-badges--overlay,
+.has-player .hub-badges--overlay {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ─── A BADGED TILE ─────────────────────────────────────────────────────────
+   A link cannot live inside the tile's <a> or role="button", so a tile that
+   carries a badge (ContentCard `.has-hub-links`) is a plain box: its action
+   is .card-hit, a real <a> or <button> stretched over the whole tile, and
+   the badge and the studio name sit above it. Every tap on the art or the
+   words still does what the tile does (CLAUDE.md "A card's image does what
+   the card does"). */
+.has-hub-links {
+  position: relative;
+}
+.card-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.card-hit:focus {
+  outline: none;
+}
+.has-hub-links:has(> .card-hit:focus-visible) {
+  outline: 2px solid var(--color-accent-text, #ef4444);
+  outline-offset: 2px;
+}
+/* The studio name on a badged tile: the hub filtered to that studio. */
+.card-brand-link {
+  position: relative;
+  z-index: 3;
+  color: inherit;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .card-brand-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+.card-brand-link:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .card-brand-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+  }
+}
+
+/* The Intel spread's centre: the badges sit outside the feature link, over
+   the cover (the cover is the first thing in the column). */
+.intel-feature:has(> .intel-feature-badges) {
+  position: relative;
+}

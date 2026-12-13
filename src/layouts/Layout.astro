@@ -949,6 +949,11 @@ const fallbackMark = await getImage({
             YouTube will not play this video in an embedded player. Age restricted
             and private videos have to be watched on YouTube itself.
           </p>
+          <div class="video-modal-links">
+          {/* The playing piece's hub badges (FYC, Harry Potter), filled from
+              the card that opened the modal (the linking brief, 2026-12-13).
+              Empty and hidden for a piece with none. */}
+          <span class="hub-badges hub-badges--inline video-modal-badges" id="modal-hub-badges" hidden></span>
           <a
             class="video-modal-watch"
             id="modal-watch-on-youtube"
@@ -956,6 +961,7 @@ const fallbackMark = await getImage({
             target="_blank"
             rel="noopener noreferrer"
           ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
+          </div>
         </div>
       </div>
     </div>
@@ -979,6 +985,12 @@ const fallbackMark = await getImage({
       import { initEmbedPause } from '../lib/embed-pause';
       import { initStageWatchLink } from '../lib/stage-watch-link';
       import { initStageItemTap } from '../lib/stage-item-tap';
+      import { mountHubBadgeGuard, readHubBadges, renderHubBadges } from '../lib/hub-badge-client';
+
+      /* A hub badge (FYC, Harry Potter) is its own link over a tile whose
+         handlers open the modal, promote or play: the guard stops those from
+         also running when the badge is pressed. Window capture, bound once. */
+      mountHubBadgeGuard();
 
       /* Every audible YouTube embed on the site pauses when the tab is hidden
          and resumes when it comes back. Reported as duplicate audio: opening a
@@ -1036,7 +1048,7 @@ const fallbackMark = await getImage({
           /* The modal's opener, for a player that owns its own click handler
              (and so stops the delegated one below) but has to fall back to
              the modal: FeaturedHighlights when YouTube's API never loaded. */
-          hqOpenVideo?: (videoId: string) => void;
+          hqOpenVideo?: (videoId: string, source?: Element | null) => void;
         }
       }
 
@@ -1045,7 +1057,7 @@ const fallbackMark = await getImage({
         // close instead of dropping keyboard users at the top of the page.
         let lastFocused: HTMLElement | null = null;
 
-        function openModal(videoId: string) {
+        function openModal(videoId: string, source: Element | null = null) {
           const modal = document.getElementById('video-modal');
           const modalIframe = document.getElementById(
             'modal-iframe'
@@ -1087,6 +1099,11 @@ const fallbackMark = await getImage({
                this one tells us otherwise. */
             const embedNote = document.getElementById('modal-embed-note');
             if (embedNote) embedNote.hidden = true;
+            /* The opener's hub badges, or none: never the last video's. */
+            renderHubBadges(
+              document.getElementById('modal-hub-badges'),
+              readHubBadges(source?.closest('[data-hub-badges]') ?? null),
+            );
 
             // ACTION 2.1 & 2.2: No autoplay, use rel=0 and modestbranding=1
             modalIframe.src = getYouTubeEmbedUrl(videoId);
@@ -1227,7 +1244,7 @@ const fallbackMark = await getImage({
           if (trigger) {
             e.preventDefault();
               const videoId = trigger.getAttribute('data-video-id');
-              if (videoId) openModal(videoId);
+              if (videoId) openModal(videoId, trigger);
             }
 
             const currentModal = document.getElementById('video-modal');
@@ -1248,7 +1265,7 @@ const fallbackMark = await getImage({
               if (trigger) {
                 e.preventDefault();
                 const videoId = trigger.getAttribute('data-video-id');
-                if (videoId) openModal(videoId);
+                if (videoId) openModal(videoId, trigger);
               }
             }
           });

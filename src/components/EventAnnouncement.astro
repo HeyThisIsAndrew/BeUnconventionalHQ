@@ -335,11 +335,14 @@ const locationLabel = formatLocation(event.location);
 const taglineText = (typeof event.tagline === 'string' && event.tagline.trim())
   ? event.tagline.trim()
   : null;
-import FycMark from './fyc/FycMark.astro';
-import { getFycBadgeSeason } from '../lib/fyc-badge';
-import { isFycCoverage } from '../lib/fyc.ts';
+import HubBadges from './HubBadges.astro';
+import { getItemHubLinks } from '../lib/hub-badges';
 /* FYC badge on a stage pane the active season's hub shows (fyc-badge.ts). */
-const fycKeys = (await getFycBadgeSeason())?.keys;
+/* Each pane's hub badges are real links (the linking brief, 2026-12-13),
+   minus a badge back to the page the reader is already on. */
+const herePath = Astro.url.pathname.replace(/\/$/, '');
+const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubLinks(it))))
+  .map((l) => l.badges.filter((b) => b.href.split('?')[0] !== herePath));
 ---
 
 <Layout
@@ -750,7 +753,7 @@ const fycKeys = (await getFycBadgeSeason())?.keys;
                 <div class="hub-stage-item" data-index={i} aria-hidden="true" inert>
                   {still && <img src={heroItemArt[i].src || still} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? STAGE_PANE_SIZES : undefined} alt="" class="hub-stage-item-still" loading="lazy" />}
                   <span class="hub-stage-item-scrim"></span>
-                  {isFycCoverage(fycKeys, item) && <FycMark variant="overlay" />}
+                  <HubBadges badges={heroItemBadges[i]} variant="overlay" />
                   <div class="hub-stage-item-copy">
                     <span class="hub-stage-item-kind">{isVideo ? 'Video' : 'Article'}</span>
                     <p class="hub-stage-item-title">{item.title}</p>

@@ -50,7 +50,8 @@ import { getAllFeedItems } from '../lib/feed-items';
 import { cappedWidths, getEventsLocal, buildImageSet } from '../lib/local-content';
 import { getEventStatus, formatEventDateRange } from '../lib/events';
 import { getCardImageSources } from '../lib/card-images';
-import { selectCollections } from '../lib/feed-rails';
+import { featuredCollections, type PromotionConfig } from '../lib/promotion';
+import promotionConfig from '../data/promotion.json';
 import fycConfig from '../data/fyc.json';
 import { activeSeason, seasonInfo, FYC_HOME_ART, type FycSeason } from '../lib/fyc.ts';
 
@@ -131,7 +132,9 @@ const skippedNewest = !!items[0] && newest !== items[0];
   it from the same function rather than naming a show here is what stops this
   bar and the Feed's own shelf disagreeing about what is being featured.
 */
-const [featured] = selectCollections(items);
+/* Through promotion.json: no series slide while the Feed's featured row is
+   switched off, and never a sunset series (src/lib/promotion.ts). */
+const [featured] = featuredCollections(items, promotionConfig as PromotionConfig);
 
 const seriesSlug = (name: string) =>
   String(name)

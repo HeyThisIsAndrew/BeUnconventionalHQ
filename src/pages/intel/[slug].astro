@@ -54,13 +54,13 @@ import {
   topicPath,
   RESERVED_SLUGS,
 } from '../../lib/articles';
-import { getDisplayTags } from '../../lib/tags';
 import { buildToc } from '../../lib/article-toc';
 import { stripArticleOutro } from '../../lib/article-outro';
 import ArticleOutro from '../../components/ArticleOutro.astro';
-import FycMark from '../../components/fyc/FycMark.astro';
+import HubBadges from '../../components/HubBadges.astro';
+import RelatedArticleList from '../../components/RelatedArticleList.astro';
 import { getFycBadgeSeason } from '../../lib/fyc-badge';
-import { isFycCoverage } from '../../lib/fyc.ts';
+import { getItemHubLinks, tagSlotsFor } from '../../lib/hub-badges';
 import { stripCoverImageFromBody } from '../../lib/article-media';
 import { localArticleImage, localiseBodyImages } from '../../lib/article-images.ts';
 import { parseImageDimensions, labelImageLinks } from '../../lib/article-images-transform.ts';
@@ -212,7 +212,18 @@ const related = getRelatedArticles(article.slug, article.category, 4);
    season's hub shows this article, linking back to that hub, and on any
    related piece the hub shows. Null outside a season, so nothing renders. */
 const fycSeason = await getFycBadgeSeason();
-const articleIsFyc = isFycCoverage(fycSeason?.keys, article);
+/* The linking brief (2026-12-13): every badge is a real link to its hub,
+   the FYC one deep-linked to this piece's title on the season hub. The
+   studio in the metadata line is the hub's studio, so a title carries one
+   brand everywhere, and links to that studio on the hub. */
+const { badges: articleBadges, fyc: articleFyc } = await getItemHubLinks(article);
+const articleSlots = tagSlotsFor(article, articleFyc);
+const articleTags = [articleSlots.brand, articleSlots.type, articleSlots.extra].filter(Boolean);
+/* The season line for the callout and the rail's Awards Hub card: the
+   season config's own words, nothing written here. */
+const fycCard = articleFyc && fycSeason
+  ? { title: fycSeason.title, awardName: fycSeason.awardName, href: fycSeason.href }
+  : null;
 
 /*
   ─── THE HUB THIS PIECE BELONGS TO ─────────────────────────────────────────
@@ -484,12 +495,18 @@ const breadcrumbSchema = {
               know both, and the content type is what selects the schema above.
             */}
             <div class="article-eyebrow">
-              {getDisplayTags(article).length > 0 && (
+              {articleTags.length > 0 && (
                 <span class="article-tag article-tag-category">
-                  {getDisplayTags(article).join(' | ')}
+                  {articleFyc && articleSlots.brand ? (
+                    <>
+                      <a class="card-brand-link article-tag-brand" href={articleFyc.studioHref}>{articleSlots.brand}<span class="sr-only">: see this studio on the awards season hub</span></a>
+                      {[articleSlots.type, articleSlots.extra].filter(Boolean).map((t) => <> | {t}</>)}
+                    </>
+                  ) : articleTags.join(' | ')}
                 </span>
               )}
-              {getDisplayTags(article).length > 0 && <span class="dot">&bull;</span>}
+              <HubBadges badges={articleBadges} variant="inline" class="article-eyebrow-badges" />
+              {articleTags.length > 0 && <span class="dot">&bull;</span>}
               <time datetime={article.isoDate}>{readableDate}</time>
               {article.score && (
                 <span class="article-score">
@@ -516,9 +533,9 @@ const breadcrumbSchema = {
                  cover is a 1.17 MB 3840x2160 upload; as a rendition it is
                  137 KB across every width. */
               <div class="article-hero-media">
-              {/* The FYC badge on the cover's top-left corner, as on every
-                  card; here it links to the season hub. Never in the eyebrow. */}
-              {articleIsFyc && fycSeason && <FycMark variant="page" href={fycSeason.href} class="fyc-mark--on-art" />}
+              {/* The hub badges on the cover's top-left corner, as on every
+                  card: real links, the FYC one deep-linked to this title. */}
+              <HubBadges badges={articleBadges} variant="overlay" />
               <img
                 class="article-hero"
                 src={heroImageSources?.src || article.image}
@@ -541,6 +558,19 @@ const breadcrumbSchema = {
           {/* Sanitized at sync time against a semantic allowlist — no scripts,
               styles, classes or iframes survive. Heading ids added by buildToc. */}
           <ArticleNotes slug={article.slug} part="update" />
+
+          {/* ONE awards-season callout (the linking brief, 2026-12-13): the
+              season's own title and ceremony from fyc.json, nothing more.
+              Outside .article-body: it is site furniture, not the author's. */}
+          {fycCard && (
+            <aside class="article-fyc-callout" aria-label="Awards season">
+              <span class="article-fyc-callout__mark" aria-hidden="true">FYC</span>
+              <p class="article-fyc-callout__line">
+                Part of our {fycCard.title} coverage on the road to the {fycCard.awardName}.
+              </p>
+              <a class="article-fyc-callout__cta" href={fycCard.href}>Explore the season hub <span aria-hidden="true">&rarr;</span></a>
+            </aside>
+          )}
 
           <div class="article-body" set:html={bodyHtml} />
 
@@ -587,25 +617,12 @@ const breadcrumbSchema = {
           {related.length > 0 && (
             <section class="article-related" id="article-related" aria-labelledby="article-related-head">
               <h2 class="intel-break-title" id="article-related-head">Suggested Reading</h2>
-              <ul class="article-related-list">
-                {related.map((item) => (
-                  <li>
-                    <a href={`${ARTICLE_SECTION.path}/${item.slug}`} class="article-related-item">
-                      {getDisplayTags(item).length > 0 && (
-                        <span class="article-related-meta">
-                          {getDisplayTags(item).join(' | ')}
-                        </span>
-                      )}
-                      <span class="article-related-title">{item.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              <RelatedArticleList items={related} />
             </section>
           )}
         </article>
 
-        <ArticleSupportRail related={related.slice(0, 2)} brand={articleHub} event={articleEvent} />
+        <ArticleSupportRail related={related.slice(0, 2)} brand={articleHub} event={articleEvent} awards={fycCard} />
       </div>
     </div>
 

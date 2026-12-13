@@ -7,12 +7,14 @@ import EmptyState from './EmptyState.astro';
 import { LABELS, MESSAGES } from '../data/content.js';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor } from '../lib/local-content';
 import { resolveEntity, hexToRgbTriple } from '../lib/entity-resolver';
-import { getHubMatchTags, matchVideosByTags } from '../lib/hub-coverage';
+import { matchesHub as sharedMatchesHub } from '../lib/hub-match';
+import { featuredCollections, isSunset, type PromotionConfig } from '../lib/promotion';
+import promotionConfig from '../data/promotion.json';
+const promotion = promotionConfig as PromotionConfig;
 import CommercialRotator from './CommercialRotator.astro';
 import FloatingPageNav from './FloatingPageNav.astro';
 import {
   buildRails,
-  selectCollections,
   inSeries,
   accentFor,
   seriesSlug,
@@ -94,10 +96,7 @@ const hubEvents = getEventsLocal();
   and which `resolveEntity()` could not express on its own since it returns one
   best hub per item.
 */
-const slugOfDoc = (doc: any) =>
-  typeof doc?.slug === 'string' ? doc.slug : doc?.slug?.current ?? null;
 
-const allHubDocs = [...hubBrands, ...hubEvents];
 
 /*
   ─── A TOPIC IS NOT A HUB ──────────────────────────────────────────────────
@@ -127,19 +126,8 @@ const hasTopic = (item: any, topic: string) => {
   return wanted.includes(category);
 };
 
-const matchesHub = (item: any, slug: string) => {
-  /* 1. The sync's explicit taxonomy — videos. */
-  if (Array.isArray(item?.hubs) && item.hubs.includes(slug)) return true;
-
-  /* 2. An editor naming the hub outright. */
-  if (item?.relatedBrandSlug === slug) return true;
-
-  /* 3. The hub's own tag vocabulary — articles, and any video whose tags name
-     the hub without the sync having written it into `hubs`. */
-  const hub = allHubDocs.find((doc) => slugOfDoc(doc) === slug);
-  if (!hub) return false;
-  return matchVideosByTags([item], getHubMatchTags(hub)).length > 0;
-};
+/* Shared with the homepage Featured rotation: src/lib/hub-match.ts. */
+const matchesHub = sharedMatchesHub;
 
 /*
   The `hasTag()` helper that stood here matched an item against a literal tag
@@ -244,7 +232,11 @@ function spreadByArtwork(items: any[]): any[] {
   of episode reviews, so a chronological collection put four visually identical
   tiles side by side and read as a rendering fault rather than four episodes.
 */
-const collections = selectCollections(safeAllItems).map((chosen) => {
+/* The featured-series row is switched off, and a sunset series never takes
+   it, through src/data/promotion.json (src/lib/promotion.ts). With no
+   collection the page simply has no row: the code below already renders
+   nothing for an empty list, no banner, heading or anchor. */
+const collections = featuredCollections(safeAllItems, promotion).map((chosen) => {
   const members = safeAllItems.filter((item) => inSeries(item, chosen.name)).sort(byNewest);
   const hub = members.reduce<ReturnType<typeof resolveEntity>>(
     (found, item) => found ?? resolveEntity(item, { brands: hubBrands, events: hubEvents, urlFor }),
@@ -318,12 +310,15 @@ for (const collection of collections) {
   handed them rather than growing a second copy.
 */
 const shownInCollections = new Set(collections.flatMap((c) => c.items));
+/* A sunset series (promotion.json) stays in its rails but waits its turn:
+   the same "already shown" ordering, so it never leads a rail. */
+const demoted = new Set([...shownInCollections, ...safeAllItems.filter((item) => isSunset(item, promotion))]);
 
 const rails = buildRails(safeAllItems, {
   hubs: hubBrands,
   matchesHub,
   hasTopic,
-  alreadyShown: shownInCollections,
+  alreadyShown: demoted,
   hrefForCategory: (category) =>
     HUB_CATEGORY_ORDER.includes(category as any) ? `/featured#${category}` : null,
 });

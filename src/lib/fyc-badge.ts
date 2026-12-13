@@ -18,7 +18,7 @@
  * there.
  */
 import fycConfig from '../data/fyc.json';
-import { activeSeason, collectSeasonCoverage, fycCoverageKeys, isFycCoverage, seasonLineup, type FycConfig, type FycSeason } from './fyc.ts';
+import { activeSeason, buildFilmCollection, buildFycBadgeIndex, collectSeasonCoverage, fycBadgeFor, seasonLineup, type FycBadgeIndex, type FycBadgeInfo, type FycConfig, type FycSeason } from './fyc.ts';
 import { getArticleFeedItems } from './articles.ts';
 import { getVideosUnified, getShortsUnified } from './videos-source';
 
@@ -26,6 +26,14 @@ export interface FycBadgeSeason {
   /** The hub page this season's badge points readers to. */
   href: string;
   keys: Set<string>;
+  /** Film and studio per piece, for the deep links (src/lib/fyc.ts). */
+  index: FycBadgeIndex;
+  /** The season's display name, e.g. "FYC Oscars 2027". */
+  title: string;
+  /** The ceremony, e.g. "99th Academy Awards". */
+  awardName: string;
+  /** Last day (YYYY-MM-DD, Los Angeles) the season is promoted. */
+  endDate: string;
 }
 
 let cached: Promise<FycBadgeSeason | null> | null = null;
@@ -35,15 +43,26 @@ async function load(): Promise<FycBadgeSeason | null> {
   if (!season) return null;
   const videos = (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive);
   const shorts = await getShortsUnified();
+  const lineup = seasonLineup(fycConfig as FycConfig, season);
   const items = collectSeasonCoverage(season, {
     articles: getArticleFeedItems(),
     videos,
     shorts,
-    ...seasonLineup(fycConfig as FycConfig, season),
+    ...lineup,
     allowMock: false,
   });
-  const keys = fycCoverageKeys(items);
-  return keys.size ? { href: `/fyc/${season.slug}`, keys } : null;
+  const href = `/fyc/${season.slug}`;
+  const index = buildFycBadgeIndex(href, items, buildFilmCollection(items, season, lineup.companies));
+  return index.keys.size
+    ? {
+        href,
+        keys: index.keys,
+        index,
+        title: String((season as any).title ?? ''),
+        awardName: String((season as any).awardName ?? ''),
+        endDate: String(season.endDate ?? ''),
+      }
+    : null;
 }
 
 export function getFycBadgeSeason(): Promise<FycBadgeSeason | null> {
@@ -51,8 +70,17 @@ export function getFycBadgeSeason(): Promise<FycBadgeSeason | null> {
   return cached;
 }
 
-/** True when `item` (any card shape: article, feed item, video) is on the active season's hub. */
-export async function isOnFycHub(item: unknown): Promise<boolean> {
+/**
+ * The FYC badge for `item` (any card shape: article, feed item, video): on
+ * the active season's hub, or tagged with a film the hub lists. Null outside
+ * a season. Carries the deep links (film, studio) and the hub's studio name.
+ */
+export async function fycBadge(item: unknown): Promise<FycBadgeInfo | null> {
   const season = await getFycBadgeSeason();
-  return isFycCoverage(season?.keys, item);
+  return fycBadgeFor(season?.index, item);
+}
+
+/** True when `item` carries the FYC badge (see fycBadge). */
+export async function isOnFycHub(item: unknown): Promise<boolean> {
+  return (await fycBadge(item)) !== null;
 }

@@ -1,0 +1,36 @@
+---
+/**
+ * The article page's related lists ("Suggested Reading" in the column and
+ * "More From Intel" in the rail), written once so both carry the same hub
+ * badges (the linking brief, 2026-12-13). The row's title is one link to
+ * the article; each badge is its OWN link to its hub, a sibling of the
+ * title link and never inside it (axe nested-interactive).
+ */
+import HubBadges from './HubBadges.astro';
+import { getItemHubLinks, tagSlotsFor } from '../lib/hub-badges';
+import { ARTICLE_SECTION } from '../data/sections.js';
+import type { ArticleRecord } from '../lib/articles';
+
+interface Props {
+  items: ArticleRecord[];
+}
+const { items = [] } = Astro.props;
+const rows = await Promise.all(
+  items.map(async (item) => {
+    const { badges, fyc } = await getItemHubLinks(item);
+    const s = tagSlotsFor(item, fyc);
+    return { item, badges, tags: [s.brand, s.type, s.extra].filter(Boolean) };
+  }),
+);
+---
+<ul class="article-related-list">
+  {rows.map(({ item, badges, tags }) => (
+    <li class:list={['article-related-row', { 'has-badges': badges.length > 0 }]}>
+      <a href={`${ARTICLE_SECTION.path}/${item.slug}`} class="article-related-item">
+        {tags.length > 0 && <span class="article-related-meta">{tags.join(' | ')}</span>}
+        <span class="article-related-title">{item.title}</span>
+      </a>
+      <HubBadges badges={badges} variant="inline" class="article-related-badges" />
+    </li>
+  ))}
+</ul>

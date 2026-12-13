@@ -1,0 +1,35 @@
+---
+/**
+ * The badges a piece carries back to its hubs (src/lib/hub-badges.ts): each
+ * one a REAL link of its own, never decoration inside a tile's link or
+ * button (axe nested-interactive, and the owner: "Badge click goes to the
+ * hub, tile click goes to the article or video").
+ *
+ *   overlay  the artwork's top-left corner. The caller makes sure this is
+ *            not inside the tile's own <a> or role="button" (ContentCard and
+ *            the tile templates render it as the tile control's sibling).
+ *   inline   in a metadata line (the article page, search results)
+ *
+ * The hit area is at least 44x44 CSS px on a touch screen while the chip
+ * keeps its size. The visible label stays in the accessible name (Label in
+ * Name); the sr-only words spell it out. Styles: modules/hub-badge.css.
+ * Click guard (so the tile underneath does not also act): hub-badge-client.ts.
+ */
+import type { HubBadge } from '../lib/hub-badges';
+
+interface Props {
+  badges: HubBadge[];
+  variant?: 'overlay' | 'inline';
+  class?: string;
+}
+const { badges = [], variant = 'overlay', class: className = '' } = Astro.props;
+---
+{badges.length > 0 && (
+  <span class:list={['hub-badges', `hub-badges--${variant}`, className]} data-hub-badges-slot>
+    {badges.map((b) => (
+      <a class:list={['hub-badge', `hub-badge--${b.kind}`]} href={b.href} data-hub-badge={b.key}>
+        <span class="hub-badge-chip">{b.label}</span><span class="sr-only">{b.name}</span>
+      </a>
+    ))}
+  </span>
+)}

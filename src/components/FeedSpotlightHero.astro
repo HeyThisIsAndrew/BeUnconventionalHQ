@@ -11,8 +11,7 @@ import logoImage from '../assets/logo-mark.webp';
 import { getImage } from 'astro:assets';
 import { site } from '../data/site.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
-import FycMark from './fyc/FycMark.astro';
-import { isOnFycHub } from '../lib/fyc-badge';
+import { getItemHubLinks } from '../lib/hub-badges';
 
 interface Props {
   /**
@@ -97,7 +96,12 @@ const subscribeUrl = site.socials.youtubeSubscribe;
 const watchUrl = trailerId
   ? `https://www.youtube.com/watch?v=${encodeURIComponent(trailerId)}`
   : '';
-const heroSlots = getDisplayTagSlots(latestVideo);
+const heroSlots = { ...getDisplayTagSlots(latestVideo) };
+/* The hub badges for the server's hero video (FYC, Harry Potter), and an
+   FYC title's studio named as the hub names it. A promoted card carries its
+   own in `data-hub-badges` / `data-tag-brand`. */
+const heroLinks = await getItemHubLinks(latestVideo);
+if (heroLinks.fyc?.studioLabel) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
 
 /*
   The hub this item belongs to — a featuredBrand OR an event.
@@ -259,7 +263,7 @@ const heroMetaChips: Array<{ label: string; slot: 'brand' | 'type' | 'extra' | '
 if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kind' });
 /* The FYC badge leads the row when the hub of the active awards season shows
    this video (fyc-badge.ts). A promoted card carries `data-fyc` instead. */
-const heroIsFyc = await isOnFycHub(latestVideo);
+const heroBadges = heroLinks.badges;
 ---
 
 <section
@@ -558,7 +562,11 @@ const heroIsFyc = await isOnFycHub(latestVideo);
               card's (FycMark overlay). Server-rendered once and shown or
               hidden by the swap handler from the card's `data-fyc`, never
               built in JS and never in the metadata row. */}
-          <span id="hero-fyc" hidden={!heroIsFyc}><FycMark variant="overlay" /></span>
+          <span id="hero-fyc" class="hub-badges hub-badges--overlay" hidden={heroBadges.length === 0}>
+            {heroBadges.map((b) => (
+              <a class:list={['hub-badge', `hub-badge--${b.kind}`]} href={b.href} data-hub-badge={b.key}><span class="hub-badge-chip">{b.label}</span><span class="sr-only">{b.name}</span></a>
+            ))}
+          </span>
           <div class="hub-stage-item-copy">
             <span class="hub-stage-item-kind" id="hero-stage-item-kind">{heroKind}</span>
             <p class="hub-stage-item-title" id="hero-stage-item-title">{heroTitle}</p>
@@ -2488,6 +2496,7 @@ const heroIsFyc = await isOnFycHub(latestVideo);
 <script>
   import { getYouTubeEmbedUrl } from '../lib/youtube-url';
   import { playWhenReady } from '../lib/youtube-start';
+  import { readHubBadges, renderHubBadges } from '../lib/hub-badge-client';
   /*
     ─── THE HERO OWNS ITS OWN SWAP ───────────────────────────────────────────
 
@@ -2648,8 +2657,7 @@ const heroIsFyc = await isOnFycHub(latestVideo);
         ['extra', card.getAttribute('data-tag-extra')],
       ] as Array<[string, string | null]>)
         .filter((entry): entry is [string, string] => Boolean(entry[1]));
-      const heroFyc = document.getElementById('hero-fyc');
-      if (heroFyc) heroFyc.hidden = card.getAttribute('data-fyc') !== '1';
+      renderHubBadges(document.getElementById('hero-fyc'), readHubBadges(card));
       if (heroMetaRow) {
         heroMetaRow.textContent = '';
         const chips: Array<[string, string]> = cardSlots.length > 0 ? cardSlots : [['kind', kind]];

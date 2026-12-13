@@ -82,4 +82,7 @@ a.fyc-mark--page:focus-visible {
 .home-v4 .acc-panel:not(.is-open) .acc-fyc-mark,
 .home-v4 .acc-panel.is-playing .acc-fyc-mark {
   opacity: 0;
+  /* A link now (HubBadges): hidden means unclickable too. */
+  visibility: hidden;
+  pointer-events: none;
 }

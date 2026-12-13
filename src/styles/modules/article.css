@@ -972,3 +972,88 @@
   outline-offset: 3px;
   border-radius: 2px;
 }
+
+/* ── Hub badges on the article page (the linking brief, 2026-12-13) ───────
+   Every badge is its own link (modules/hub-badge.css). In a related row it
+   sits beside the title link, never inside it. */
+.article-related-row {
+  position: relative;
+}
+.article-related-row.has-badges .article-related-item {
+  padding-right: 3.75rem;
+}
+.article-related-badges {
+  position: absolute;
+  top: 0.55rem;
+  right: 0;
+}
+.article-eyebrow-badges {
+  margin-inline: 0.15rem;
+}
+.article-tag-brand {
+  color: inherit;
+}
+
+/* The one awards-season callout: black and red, sharp edges, like the rest
+   of the HQ. The season's own words (src/data/fyc.json). */
+.article-fyc-callout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'mark line'
+    'mark cta';
+  column-gap: 1rem;
+  row-gap: 0.35rem;
+  align-items: center;
+  margin-block: 0 2.25rem;
+  padding: 1rem 1.15rem;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid var(--color-accent);
+}
+.article-fyc-callout__mark {
+  grid-area: mark;
+  align-self: start;
+  padding: 0.35em 0.6em 0.3em;
+  background: #e60000;
+  color: #fff;
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+.article-fyc-callout__line {
+  grid-area: line;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--color-white);
+}
+.article-fyc-callout__cta {
+  grid-area: cta;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+  text-decoration: none;
+}
+@media (pointer: coarse) {
+  .article-fyc-callout__cta {
+    min-height: 44px;
+  }
+}
+@media (hover: hover) {
+  .article-fyc-callout__cta:hover {
+    color: var(--color-white);
+  }
+}
+.article-fyc-callout__cta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}

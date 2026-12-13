@@ -955,22 +955,40 @@ test('FYC badge: only during the season, decided by date like the hub', () => {
   assert.match(src, /allowMock: false/, 'the same live inputs as the hub page');
 });
 
-test('FYC badge: on the artwork\'s top-left corner on every surface with a picture, never in a metadata row', () => {
+/*
+  The hub badge contract (the owner, 2026-12-13, replacing the 2026-12-12
+  "overlay only, never in a metadata row, never a link on a card" rule):
+  every FYC (and Harry Potter) badge is a REAL LINK to its hub, a sibling of
+  the tile's own link or button and never inside it. On artwork it sits in
+  the top-left corner; the article page ALSO carries it inline in its
+  metadata line, its related rows and the video modal, which the owner asked
+  for by name.
+*/
+test('hub badge: a real link on every surface with a picture, inline only where the owner asked', () => {
   const read = (p) => readFileSync(join(ROOT, p), 'utf8');
-  // Every surface that shows a piece with its picture carries the badge ON the picture.
+  // Server-rendered overlay badges, through the one component.
   for (const p of [
     'src/components/ContentCard.astro',
     'src/components/MagazineRail.astro',
-    'src/components/IntelMagazine.astro',
-    'src/components/FeedSpotlightHero.astro',
     'src/components/home/HeroAccordionPanel.astro',
     'src/components/EventFeatured.astro',
     'src/components/EventAnnouncement.astro',
     'src/pages/featured/[slug].astro',
   ]) {
-    assert.match(read(p), /<FycMark variant="overlay"/, `${p} renders the FYC badge on its artwork`);
+    assert.match(read(p), /<HubBadges[^>]*variant="overlay"/, `${p} renders the hub badge on its artwork`);
   }
-  // The owner (2026-12-12): never in a metadata row, and never built by a script.
+  // Script-repainted heroes keep a server-rendered overlay slot.
+  for (const p of ['src/components/IntelMagazine.astro', 'src/components/FeedSpotlightHero.astro']) {
+    const src = read(p);
+    assert.match(src, /hub-badges hub-badges--overlay/, `${p} has an overlay badge slot`);
+    assert.match(src, /renderHubBadges\(/, `${p} repaints the badge from the card`);
+  }
+  const hub = read('src/pages/fyc/[season].astro');
+  assert.match(hub, /<a class="hub-badge hub-badge--fyc"[^>]*href=\{heroDefault\.badgeHref\}/, 'the season hub hero badge is a link');
+  // The component itself: an <a> with an href, never a span or a button.
+  const comp = read('src/components/HubBadges.astro');
+  assert.match(comp, /<a class:list=\{\['hub-badge'[\s\S]{0,80}href=\{b\.href\}/, 'each badge is a link to its hub');
+  // No decorative FYC badge anywhere any more.
   const files = [];
   const walk = (d) => {
     for (const e of readdirSync(join(ROOT, d), { withFileTypes: true })) {
@@ -979,20 +997,31 @@ test('FYC badge: on the artwork\'s top-left corner on every surface with a pictu
     }
   };
   walk('src');
+  const INLINE_OK = new Set([
+    'src/pages/intel/[slug].astro',
+    'src/components/RelatedArticleList.astro',
+    'src/layouts/Layout.astro',
+    'src/styles/modules/hub-badge.css',
+  ]);
   for (const f of files) {
     const src = read(f);
-    assert.ok(!/variant="inline"|fyc-mark--inline/.test(src), `${f}: an inline FYC badge (metadata row)`);
-    if (!f.endsWith('.css')) assert.ok(!/className\s*=\s*['"`]fyc-mark/.test(src), `${f}: a script builds the FYC badge`);
+    assert.ok(!/<FycMark variant="overlay"/.test(src), `${f}: a decorative FYC badge`);
+    if (/variant="inline"|hub-badges--inline|fyc-mark--inline/.test(src)) {
+      assert.ok(INLINE_OK.has(f), `${f}: an inline badge outside the places the owner asked for`);
+    }
+    if (!f.endsWith('.css') && f !== 'src/lib/hub-badge-client.ts') {
+      assert.ok(!/className\s*=\s*[`'"]hub-badge/.test(src), `${f}: a script builds a badge outside hub-badge-client.ts`);
+    }
   }
-  const mark = read('src/components/fyc/FycMark.astro');
-  assert.match(mark, /variant === 'page' && href/, 'only the page variant links');
-  assert.match(mark, /variant = 'overlay'/, 'overlay is the default');
-  // The article page's badge links to the hub, from the cover's corner, not the eyebrow.
+  // The article page: on the cover AND in the metadata line (the owner's
+  // 2026-12-13 reversal of the 2026-12-12 eyebrow rule).
   const article = read('src/pages/intel/[slug].astro');
-  assert.match(article, /<div class="article-hero-media">[\s\S]{0,400}<FycMark variant="page" href=\{fycSeason\.href\} class="fyc-mark--on-art"/);
+  assert.match(article, /<div class="article-hero-media">[\s\S]{0,400}<HubBadges badges=\{articleBadges\} variant="overlay"/);
   const eyebrow = article.slice(article.indexOf('<div class="article-eyebrow">'), article.indexOf('<h1 class="article-title">'));
-  assert.ok(!/FycMark/.test(eyebrow), 'no badge in the article eyebrow');
-  assert.match(read('src/styles/global.css'), /fyc-mark\.css/, 'the badge style is global');
+  assert.match(eyebrow, /<HubBadges badges=\{articleBadges\} variant="inline"/, 'the FYC chip sits in the metadata line');
+  assert.match(read('src/styles/global.css'), /hub-badge\.css/, 'the badge style is global');
+  // The click guard keeps a badge press from also running the tile.
+  assert.match(read('src/layouts/Layout.astro'), /mountHubBadgeGuard\(\)/, 'the badge click guard is mounted once');
 });
 
 // Astro scopes a component's <style> to the markup the SERVER renders. A node

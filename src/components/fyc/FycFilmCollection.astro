@@ -398,6 +398,21 @@ const clientData = {
         progressHost: () => progressSlot,
       });
     }
+
+    /* ?film=<key> on arrival (an FYC badge anywhere on the site deep-links
+       the piece's title): put that title on the flagship and bring the
+       collection into view. The rotation stops on it, as a pick does. */
+    const wantFilm = new URLSearchParams(window.location.search).get('film');
+    const wantIdx = wantFilm ? films.findIndex((f) => f.filmKey === wantFilm) : -1;
+    if (wantIdx >= 0) {
+      rotator?.manual(wantIdx);
+      feature(wantIdx);
+      requestAnimationFrame(() => {
+        /* Under the fixed nav, not behind it. */
+        const navBottom = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
+        window.scrollBy({ top: section.getBoundingClientRect().top - navBottom - 12, behavior: 'auto' });
+      });
+    }
   }
 
   document.addEventListener('astro:page-load', initFycFilmCollection);
