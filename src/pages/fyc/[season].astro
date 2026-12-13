@@ -1567,7 +1567,23 @@ const description = fitDescription(
         radial-gradient(190px 118px at 100% 136px, #000 0%, #000 56%, transparent 100%),
         linear-gradient(to bottom, transparent calc(100% - (100vw - 2.5rem) * 9 / 16 - 150px), rgba(0, 0, 0, 0.4) calc(100% - (100vw - 2.5rem) * 9 / 16 - 110px), #000 calc(100% - (100vw - 2.5rem) * 9 / 16 - 70px));
     }
+    /* The marks clear a space where the lockup ends, as they do behind the
+       desktop lockup (.fyc-wall--lockup): a mark set flush against "26" read
+       as part of it ("FYC/26NEON"). The pills keep the wall beside them. */
+    .fyc-hero-wall .fyc-wall__marks {
+      --fyc-clear: radial-gradient(78px 34px at 250px 168px, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.05) 62%, #000 100%);
+      -webkit-mask-image: var(--fyc-clear), var(--fyc-fade);
+      mask-image: var(--fyc-clear), var(--fyc-fade);
+      -webkit-mask-composite: source-in, source-over;
+      mask-composite: intersect, add;
+    }
     .fyc-feed-hero .event-hero-overlay { padding-bottom: 2.75rem; }
+    /* Below 360 the pills wrap to two rows and the lockup sits lower. */
+    @media (max-width: 359px) {
+      .fyc-hero-wall .fyc-wall__marks {
+        --fyc-clear: radial-gradient(78px 34px at 250px 205px, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.05) 62%, #000 100%);
+      }
+    }
     .fyc-feed-hero .fyc-hero-yt-btn,
     .fyc-feed-hero .hero-meta-tag:not(.hero-meta-tag--brand) { background: #101011; }
   }

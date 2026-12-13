@@ -195,6 +195,29 @@ async function run() {
       await page.keyboard.press('Escape');
       await wait(120);
 
+      // On a short phone the sheet scrolls to the current stage and starts the
+      // view on a WHOLE row: scrollIntoView left the row above it cut in half
+      // under the header (seen on iPhone SE and 13 sizes, 2026-12-13).
+      if (phone) {
+        await page.setViewport({ width, height: 667, isMobile: true, hasTouch: true });
+        await wait(300);
+        await page.click('[data-tracker-open]');
+        await wait(350);
+        const view = await page.evaluate(() => {
+          const list = document.querySelector('[data-tracker-list]');
+          const lq = list.getBoundingClientRect();
+          const rows = [...list.querySelectorAll('.fyc-timeline__step')];
+          const cut = rows.find((r) => { const q = r.getBoundingClientRect(); return q.top < lq.top - 0.5 && q.bottom > lq.top + 0.5; });
+          const target = list.querySelector('.fyc-timeline__step[data-state="open"]:not([data-kind="period"])') || list.querySelector('.fyc-timeline__step[data-state="next"]');
+          const words = [...target.querySelectorAll('*')].filter((e) => !e.children.length && e.textContent.trim());
+          return { scrolled: list.scrollTop, cut: cut?.dataset.key, seen: words.every((e) => e.getBoundingClientRect().bottom <= lq.bottom + 0.5 && e.getBoundingClientRect().top >= lq.top - 0.5) };
+        });
+        if (view.cut) fail(width, `the timeline opens with "${view.cut}" cut in half at the top`);
+        if (!view.seen) fail(width, 'the current stage is not in view when the timeline opens');
+        await page.keyboard.press('Escape');
+        await wait(150);
+      }
+
       console.log(`  ${width}px: ${Math.round(base.h)}px, ${base.segs.length} stages, "${base.headline}"`);
       await page.close();
     }

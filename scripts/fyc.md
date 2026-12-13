@@ -131,7 +131,16 @@ The dialog:
 - Escape, the close button and a press outside all close it, and focus
   returns to whatever opened it.
 - The page is never scroll-locked (hard rule 3: the hero holds a YouTube
-  stage). The list scrolls inside the sheet instead.
+  stage). The list scrolls inside the sheet instead. It opens scrolled to the
+  current stage, starting the view on a WHOLE row; `scrollIntoView` cut the
+  row above it in half under the header on iPhone SE and 13 sizes.
+- The X is the site's X (CLAUDE.md hard rule 14): a bare white glyph that
+  turns red a quarter turn on tap before the sheet closes. It is never the
+  first focus; the dialog takes it.
+
+On phones the wall's marks clear a small space where the FYC mark ends,
+the same `--fyc-clear` the desktop lockup uses. Without it a mark sat flush
+against "26" and read as part of it ("FYC/26NEON").
 - The footer gives the zone in words ("Pacific Time", from the schedule's
   `timeZone`). It cites the first official source, and only while `verified`
   is true.
@@ -165,6 +174,32 @@ If a season has no `eventHref`, neither event button renders. An Emmys
 season needs a `fyc.json` entry with its own `schedule` and dates read from
 the Television Academy. It must not be built from Oscars data. A season
 without `startDate` is not built at all, so nothing is published early.
+
+The homepage slide and the /featured card read the same mark through
+`seasonInfo()`: `heroMark` (a season without one shows a year-less "FYC")
+and `monogramSubline`, the line under it (falls back to "FOR YOUR
+CONSIDERATION · <awardName>").
+
+**Validated against two mock seasons (2026-12-13, never committed).**
+The two mocks were a "79th Emmy Awards (MOCK)" season in America/New_York,
+active and placed first so it took over the homepage and /featured, and a
+"100th Academy Awards (MOCK)" season dated 2027-12 to 2028-03 (upcoming).
+Both had unverified schedules and no coverage. Each was built from a
+temporary `fyc.json` and the file was then restored from git. What held:
+
+- The Emmys page carried no "Oscar" or "Academy" text.
+- Its tracker read "Eastern Time"; the 2028 page read "Season ahead".
+- Both marks were FYC/27, on the page, the homepage slide and /featured.
+- No official-source link appeared while the schedule was unverified.
+- With no `eventHref`, both event buttons were left out and the closing
+  band still rendered (badge, copy, dates).
+- An empty season renders the hero, the filter bar ("No FYC coverage
+  published yet."), Press & Publicity and the closing band, with no
+  horizontal overflow at 390 or 1440.
+
+**Known limit:** `companies` is global, so an Emmys page shows the film
+studio wall and strip (A24, NEON, Focus...). A television season needs its
+own company list, chosen by the owner; until then the wall is film-only.
 
 ## Awards model and statuses (FYC-048 to FYC-052)
 

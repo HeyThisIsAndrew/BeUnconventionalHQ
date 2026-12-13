@@ -227,7 +227,22 @@ const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.w
         (key && dialog.querySelector<HTMLElement>(`.fyc-timeline__step[data-key="${CSS.escape(key)}"]`)) ||
         dialog.querySelector<HTMLElement>('.fyc-timeline__step[data-state="open"]:not([data-kind="period"])') ||
         dialog.querySelector<HTMLElement>('.fyc-timeline__step[data-state="next"]');
-      target?.scrollIntoView({ block: 'nearest' });
+      const list = dialog.querySelector<HTMLElement>('[data-tracker-list]');
+      if (target && list) {
+        /* Bring the stage's WORDS into view, starting the view on a whole
+           row: scrollIntoView left the row above cut in half under the
+           sheet's header. Only when no whole row keeps the words in view
+           (the scroll's end on a short screen) does it settle for the end. */
+        const listTop = list.getBoundingClientRect().top - list.scrollTop;
+        const top = (el: Element) => el.getBoundingClientRect().top - listTop;
+        const words = [...target.querySelectorAll('*')].filter((el) => !el.children.length && el.textContent?.trim());
+        const wordsEnd = words.length ? Math.max(...words.map((el) => el.getBoundingClientRect().bottom - listTop)) : top(target) + target.offsetHeight;
+        const need = wordsEnd - list.clientHeight;
+        const max = list.scrollHeight - list.clientHeight;
+        const rows = [...list.querySelectorAll<HTMLElement>('.fyc-timeline__step')];
+        const first = need <= 0 ? null : rows.find((row) => top(row) >= need && top(row) <= max);
+        list.scrollTop = need <= 0 ? 0 : first ? top(first) : max;
+      }
     };
 
     root.querySelector<HTMLElement>('[data-tracker-open]')?.addEventListener('click', (e) => {
