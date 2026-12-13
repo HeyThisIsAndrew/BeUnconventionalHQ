@@ -56,26 +56,31 @@
   }
 }
 .hub-badge-chip {
+  /* The card's own metadata plate (.content-card-format, the ARTICLE /
+     VIDEO label): the same type, tracking, padding, border and line
+     height, so the FYC chip reads at the same size as the label beside it
+     (the owner, 2026-12-13: "like the metadata badge"). Only the colour is
+     the FYC mark's. */
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.28em 0.55em 0.24em;
+  padding: 2px 8px;
   background: #e60000;
   color: #ffffff;
-  border-radius: 0;
+  border: 1px solid #e60000;
+  border-radius: 2px;
   font-family: var(--font-body, 'Inter', sans-serif);
   font-size: 0.65rem;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.14em;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
   white-space: nowrap;
-  transition: background-color 0.2s ease;
 }
 .hub-badge--hub .hub-badge-chip {
   background: #0a0a0a;
   box-shadow: inset 3px 0 0 #e60000;
-  padding-left: calc(0.55em + 3px);
+  padding-left: 11px;
 }
 .hub-badge + .hub-badge {
   margin-left: 0.3rem;
@@ -166,4 +171,57 @@
    the cover (the cover is the first thing in the column). */
 .intel-feature:has(> .intel-feature-badges) {
   position: relative;
+}
+
+/* ─── HUB BUTTONS ON A STAGE PANE (the owner, 2026-12-13) ─────────────────
+   On a banner or stage pane the hub link is a button the same size as the
+   pane's own Read / Play (.hub-stage-item-action: 0.5rem 1.1rem, 0.66rem
+   700, 0.2em tracking), to its right, never a corner chip. GLOBAL, because
+   the /feed hero repaints these from a script and a script-built node
+   carries no component scope; every metric is restated here for that
+   reason. The pane's copy block has pointer-events: none. */
+.hub-stage-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  /* stretch: the hub button is exactly as tall as Read / Play beside it. */
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.hub-stage-item-hubs {
+  display: contents;
+}
+.hub-stage-item-hubs[hidden] {
+  display: none;
+}
+.hub-stage-item-actions a.hub-stage-item-action--hub {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid #e60000;
+  background: #0a0a0a;
+  color: #fff;
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: normal;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  pointer-events: auto;
+  transition: background-color 0.3s ease;
+}
+@media (hover: hover) {
+  .hub-stage-item-actions a.hub-stage-item-action--hub:hover {
+    background: #e60000;
+  }
+}
+.hub-stage-item-actions a.hub-stage-item-action--hub:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+@media (pointer: coarse) {
+  .hub-stage-item-actions a.hub-stage-item-action--hub {
+    min-height: 44px;
+  }
 }

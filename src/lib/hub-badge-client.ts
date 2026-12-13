@@ -51,6 +51,31 @@ export function renderHubBadges(slot: Element | null | undefined, badges: Client
   (slot as HTMLElement).hidden = badges.length === 0;
 }
 
+/**
+ * The same links as BUTTONS beside a pane's Read / Play (the owner,
+ * 2026-12-13: on a banner the FYC link is "the same size button" to the
+ * right of Watch or Read, never a corner chip). Styled globally
+ * (modules/hub-badge.css), because a node a script builds carries no
+ * component scope.
+ */
+export function renderHubButtons(slot: Element | null | undefined, badges: ClientHubBadge[]): void {
+  if (!slot) return;
+  slot.replaceChildren();
+  for (const b of badges) {
+    const a = document.createElement('a');
+    a.className = 'hub-stage-item-action hub-stage-item-action--hub';
+    a.href = b.href;
+    a.dataset.hubBadge = b.key;
+    a.append(document.createTextNode(b.label));
+    const sr = document.createElement('span');
+    sr.className = 'sr-only';
+    sr.textContent = b.name;
+    a.append(sr);
+    slot.append(a);
+  }
+  (slot as HTMLElement).hidden = badges.length === 0;
+}
+
 declare global {
   interface Window {
     __hqHubBadgeGuard?: boolean;

@@ -558,18 +558,10 @@ const heroBadges = heroLinks.badges;
         <div class="hub-stage-item active" id="hero-stage-item" style="z-index: 6;">
           {itemBg && <img id="hero-stage-item-still" src={itemBg} srcset={itemBgSrcset || undefined} sizes="(max-width: 1023px) 100vw, 50vw" alt="" class="hub-stage-item-still" loading="eager" fetchpriority="high" decoding="sync" />}
           <span class="hub-stage-item-scrim"></span>
-          {/* The FYC badge on the stage art's top-left corner, like every
-              card's (FycMark overlay). Server-rendered once and shown or
-              hidden by the swap handler from the card's `data-fyc`, never
-              built in JS and never in the metadata row. */}
-          <span id="hero-fyc" class="hub-badges hub-badges--overlay" hidden={heroBadges.length === 0}>
-            {heroBadges.map((b) => (
-              <a class:list={['hub-badge', `hub-badge--${b.kind}`]} href={b.href} data-hub-badge={b.key}><span class="hub-badge-chip">{b.label}</span><span class="sr-only">{b.name}</span></a>
-            ))}
-          </span>
           <div class="hub-stage-item-copy">
             <span class="hub-stage-item-kind" id="hero-stage-item-kind">{heroKind}</span>
             <p class="hub-stage-item-title" id="hero-stage-item-title">{heroTitle}</p>
+            <div class="hub-stage-item-actions">
             {isVideo && trailerId ? (
               /* Same handler as the copy column's button — `data-action` is
                  what FeedGrid's play listener reads. It plays IN the stage; the
@@ -583,6 +575,15 @@ const heroBadges = heroLinks.badges;
                 Read
               </a>
             )}
+            {/* Hub buttons beside Play / Read, the same size (the owner,
+                2026-12-13), never a corner chip. Server-rendered for the
+                first item, repainted by the swap handler from the card. */}
+            <span id="hero-fyc" class="hub-stage-item-hubs" hidden={heroBadges.length === 0}>
+              {heroBadges.map((b) => (
+                <a class="hub-stage-item-action hub-stage-item-action--hub" href={b.href} data-hub-badge={b.key}>{b.label}<span class="sr-only">{b.name}</span></a>
+              ))}
+            </span>
+            </div>
           </div>
         </div>
 
@@ -2496,7 +2497,7 @@ const heroBadges = heroLinks.badges;
 <script>
   import { getYouTubeEmbedUrl } from '../lib/youtube-url';
   import { playWhenReady } from '../lib/youtube-start';
-  import { readHubBadges, renderHubBadges } from '../lib/hub-badge-client';
+  import { readHubBadges, renderHubButtons } from '../lib/hub-badge-client';
   /*
     ─── THE HERO OWNS ITS OWN SWAP ───────────────────────────────────────────
 
@@ -2657,7 +2658,7 @@ const heroBadges = heroLinks.badges;
         ['extra', card.getAttribute('data-tag-extra')],
       ] as Array<[string, string | null]>)
         .filter((entry): entry is [string, string] => Boolean(entry[1]));
-      renderHubBadges(document.getElementById('hero-fyc'), readHubBadges(card));
+      renderHubButtons(document.getElementById('hero-fyc'), readHubBadges(card));
       if (heroMetaRow) {
         heroMetaRow.textContent = '';
         const chips: Array<[string, string]> = cardSlots.length > 0 ? cardSlots : [['kind', kind]];

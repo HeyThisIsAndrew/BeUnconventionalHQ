@@ -336,7 +336,6 @@ const locationLabel = formatLocation(event.location);
 const taglineText = (typeof event.tagline === 'string' && event.tagline.trim())
   ? event.tagline.trim()
   : null;
-import HubBadges from './HubBadges.astro';
 import { getItemHubLinks } from '../lib/hub-badges';
 /* FYC badge on a stage pane the active season's hub shows (fyc-badge.ts). */
 /* Each pane's hub badges are real links (the linking brief, 2026-12-13),
@@ -756,25 +755,31 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                 <div class="hub-stage-item" data-index={i} aria-hidden="true" inert>
                   {still && <img src={heroItemArt[i].src || still} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? STAGE_PANE_SIZES : undefined} alt="" class="hub-stage-item-still" loading="lazy" />}
                   <span class="hub-stage-item-scrim"></span>
-                  <HubBadges badges={heroItemBadges[i]} variant="overlay" />
                   <div class="hub-stage-item-copy">
                     <span class="hub-stage-item-kind">{isVideo ? 'Video' : 'Article'}</span>
                     <p class="hub-stage-item-title">{item.title}</p>
-                    {isVideo && vid ? (
-                      /*
-                        `data-hub-play`, NOT `data-action="open-video"`. The
-                        latter is the site's global handler and it opens the
-                        full-screen modal — which is right for a card in a feed
-                        and wrong here: this panel IS the player, so a video
-                        launching a popup out of it reads as the page losing
-                        its place. Plays in the stage instead.
-                      */
-                      <button type="button" class="hub-stage-item-action" data-hub-play={vid}>
-                        Play
-                      </button>
-                    ) : (
-                      <a href={item.link || '#'} class="hub-stage-item-action">Read</a>
-                    )}
+                    <div class="hub-stage-item-actions">
+                      {isVideo && vid ? (
+                        /*
+                          `data-hub-play`, NOT `data-action="open-video"`. The
+                          latter is the site's global handler and it opens the
+                          full-screen modal — which is right for a card in a feed
+                          and wrong here: this panel IS the player, so a video
+                          launching a popup out of it reads as the page losing
+                          its place. Plays in the stage instead.
+                        */
+                        <button type="button" class="hub-stage-item-action" data-hub-play={vid}>
+                          Play
+                        </button>
+                      ) : (
+                        <a href={item.link || '#'} class="hub-stage-item-action">Read</a>
+                      )}
+                      {/* Hub buttons (the owner, 2026-12-13): the same size as Read /
+                        Play, to its right, never a corner chip. Their own links. */}
+                    {heroItemBadges[i].map((b) => (
+                      <a class="hub-stage-item-action hub-stage-item-action--hub" href={b.href} data-hub-badge={b.key}>{b.label}<span class="sr-only">{b.name}</span></a>
+                    ))}
+                    </div>
                   </div>
                 </div>
               );

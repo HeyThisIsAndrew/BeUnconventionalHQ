@@ -966,25 +966,28 @@ test('FYC badge: only during the season, decided by date like the hub', () => {
 */
 test('hub badge: a real link on every surface with a picture, inline only where the owner asked', () => {
   const read = (p) => readFileSync(join(ROOT, p), 'utf8');
-  // Server-rendered overlay badges, through the one component.
-  for (const p of [
-    'src/components/ContentCard.astro',
-    'src/components/MagazineRail.astro',
-    'src/components/home/HeroAccordionPanel.astro',
-    'src/components/EventFeatured.astro',
-    'src/components/EventAnnouncement.astro',
-    'src/pages/featured/[slug].astro',
-  ]) {
+  // Cards: the corner chip, through the one component.
+  for (const p of ['src/components/ContentCard.astro', 'src/components/MagazineRail.astro']) {
     assert.match(read(p), /<HubBadges[^>]*variant="overlay"/, `${p} renders the hub badge on its artwork`);
   }
-  // Script-repainted heroes keep a server-rendered overlay slot.
-  for (const p of ['src/components/IntelMagazine.astro', 'src/components/FeedSpotlightHero.astro']) {
+  const intel = read('src/components/IntelMagazine.astro');
+  assert.match(intel, /hub-badges hub-badges--overlay/, 'the Intel spread has an overlay badge slot');
+  assert.match(intel, /renderHubBadges\(/, 'the Intel spread repaints the badge from the card');
+  // Banners and stage panes (the owner, 2026-12-13): NOT a corner chip but a
+  // button the same size as Watch / Read, to its right.
+  const home = read('src/components/home/HeroAccordionPanel.astro');
+  assert.ok(!/<HubBadges/.test(home), 'no corner badge on the homepage banner');
+  assert.match(home, /<div class="acc-cta-row">[\s\S]*?acc-cta--hub[\s\S]*?href=\{b\.href\}/, 'the homepage banner carries hub buttons beside its CTA');
+  for (const p of ['src/components/EventFeatured.astro', 'src/components/EventAnnouncement.astro', 'src/pages/featured/[slug].astro']) {
     const src = read(p);
-    assert.match(src, /hub-badges hub-badges--overlay/, `${p} has an overlay badge slot`);
-    assert.match(src, /renderHubBadges\(/, `${p} repaints the badge from the card`);
+    assert.ok(!/<HubBadges/.test(src), `${p}: no corner badge on a stage pane`);
+    assert.match(src, /<div class="hub-stage-item-actions">[\s\S]*?hub-stage-item-action--hub" href=\{b\.href\}/, `${p}: hub buttons beside Read / Play`);
   }
+  const feedHero = read('src/components/FeedSpotlightHero.astro');
+  assert.match(feedHero, /<div class="hub-stage-item-actions">[\s\S]*?id="hero-fyc" class="hub-stage-item-hubs"/, 'the /feed hero pane carries hub buttons beside Read / Play');
+  assert.match(feedHero, /renderHubButtons\(/, 'the /feed hero repaints its hub buttons from the card');
   const hub = read('src/pages/fyc/[season].astro');
-  assert.match(hub, /<a class="hub-badge hub-badge--fyc"[^>]*href=\{heroDefault\.badgeHref\}/, 'the season hub hero badge is a link');
+  assert.match(hub, /<div class="fyc-hero-card__actions">[\s\S]*?fyc-hero-card__action--fyc"[^>]*href=\{heroDefault\.badgeHref\}/, 'the season hub hero has an FYC button beside Watch / Read');
   // The component itself: an <a> with an href, never a span or a button.
   const comp = read('src/components/HubBadges.astro');
   assert.match(comp, /<a class:list=\{\['hub-badge'[\s\S]{0,80}href=\{b\.href\}/, 'each badge is a link to its hub');
@@ -1010,7 +1013,7 @@ test('hub badge: a real link on every surface with a picture, inline only where 
       assert.ok(INLINE_OK.has(f), `${f}: an inline badge outside the places the owner asked for`);
     }
     if (!f.endsWith('.css') && f !== 'src/lib/hub-badge-client.ts') {
-      assert.ok(!/className\s*=\s*[`'"]hub-badge/.test(src), `${f}: a script builds a badge outside hub-badge-client.ts`);
+      assert.ok(!/className\s*=\s*[`'"]hub-(badge|stage-item-action hub-stage-item-action--hub)/.test(src), `${f}: a script builds a badge outside hub-badge-client.ts`);
     }
   }
   // The article page: on the cover AND in the metadata line (the owner's

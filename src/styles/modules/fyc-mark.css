@@ -76,13 +76,5 @@ a.fyc-mark--page:focus-visible {
   outline-offset: 2px;
 }
 
-/* The homepage hero accordion: on the OPEN panel's artwork only (a closed
-   strip is a sliver of art with its label), and gone once its video plays,
-   like a card's. */
-.home-v4 .acc-panel:not(.is-open) .acc-fyc-mark,
-.home-v4 .acc-panel.is-playing .acc-fyc-mark {
-  opacity: 0;
-  /* A link now (HubBadges): hidden means unclickable too. */
-  visibility: hidden;
-  pointer-events: none;
-}
+/* The homepage hero carries no corner badge: its hub links are buttons
+   beside Watch/Read (home.css .acc-cta--hub, the owner 2026-12-13). */

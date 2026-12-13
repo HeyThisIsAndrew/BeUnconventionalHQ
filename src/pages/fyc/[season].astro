@@ -385,9 +385,6 @@ const description = fitDescription(
                   hidden={heroDefault.isVideo}
                   {...(heroDefault.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 ></a>
-                <span class="hub-badges hub-badges--overlay" data-hero-badge-slot>
-                  <a class="hub-badge hub-badge--fyc" data-hub-badge="fyc" data-hero-badge href={heroDefault.badgeHref}><span class="hub-badge-chip">FYC</span><span class="sr-only">{FYC_BADGE_NAME}</span></a>
-                </span>
                 <button
                   type="button"
                   class="fyc-stage-play play-button-wrapper"
@@ -401,6 +398,7 @@ const description = fitDescription(
                 <div class="fyc-hero-card__copy fyc-swap" data-hero-copy aria-live="polite">
                   <FycMeta meta={heroDefault.meta} id="fyc-hero-card-meta" />
                   <p class="fyc-hero-card__title" data-hero-title>{heroDefault.title}</p>
+                  <div class="fyc-hero-card__actions">
                   <button type="button" class="fyc-hero-card__action" data-hero-play-cta hidden={!heroDefault.isVideo}>Watch the Dispatch</button>
                   <a
                     class="fyc-hero-card__action"
@@ -409,6 +407,11 @@ const description = fitDescription(
                     hidden={heroDefault.isVideo}
                     {...(heroDefault.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   >Read the Dispatch</a>
+                  {/* The FYC link: a button the same size as Watch / Read, to
+                      its right (the owner, 2026-12-13), deep-linked to the
+                      piece's title in the Film Collection. */}
+                  <a class="fyc-hero-card__action fyc-hero-card__action--fyc" data-hub-badge="fyc" data-hero-badge href={heroDefault.badgeHref}>FYC<span class="sr-only">{FYC_BADGE_NAME}</span></a>
+                  </div>
                 </div>
               </div>
               <p class="fyc-stage-note" data-hero-note hidden>
@@ -1956,6 +1959,16 @@ const description = fitDescription(
     text-decoration: none;
     cursor: pointer;
     transition: border-color 0.3s ease, background-color 0.3s ease;
+  }
+  .fyc-hero-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .fyc-hero-card__action--fyc {
+    border-color: #e60000;
+    background: #0a0a0a;
   }
   .fyc-hero-card__action:hover,
   .fyc-hero-card__action:focus-visible {

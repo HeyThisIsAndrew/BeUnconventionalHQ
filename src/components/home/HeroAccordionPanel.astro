@@ -13,7 +13,6 @@ import ChalkIcon from './ChalkIcon.astro';
 import { HERO_SIZES, HERO_CLOSED_SIZES, newUntil } from '../../lib/homepage-feed';
 import type { HeroPanel } from '../../lib/homepage-feed';
 import { SOCIAL_ICONS } from '../../data/icons.js';
-import HubBadges from '../HubBadges.astro';
 import { getItemHubLinks } from '../../lib/hub-badges';
 
 interface Props {
@@ -79,12 +78,6 @@ const brand = fyc?.studioLabel ? fyc.studioLabel.toUpperCase() : story.brand;
       </button>
     )}
   </div>
-
-  {/* The FYC badge on the artwork's top-left corner, like every card's
-      (FycMark overlay). A sibling of .acc-media, not inside it: the media
-      is aria-hidden, and the badge's words are for screen readers too. The
-      open panel's art starts at the panel's own corner on every width. */}
-  <HubBadges badges={badges} variant="overlay" class="acc-fyc-mark" />
 
   <div class="acc-body">
     <button
@@ -169,15 +162,26 @@ const brand = fyc?.studioLabel ? fyc.studioLabel.toUpperCase() : story.brand;
           deep-links to /feed). An article's is a label the headline's
           stretched link already covers, so it is not a second control:
           it used to be a <button> with no handler, which did nothing. */}
-      {isVideo ? (
-        <button type="button" class="acc-cta cta-button-primary" data-play-video={story.videoId}>
-          {`Watch${story.duration ? ` · ${story.duration}` : ''}`}
-        </button>
-      ) : (
-        <span class="acc-cta cta-button-primary" aria-hidden="true">
-          {story.ctaLabel ?? `Read${story.readTime ? ` · ${story.readTime}` : ''}`}
-        </span>
-      )}
+      {/* The hub buttons (the owner, 2026-12-13): on the banner a hub badge
+          is NOT a corner chip, it is a button the same size as Watch/Read,
+          to its right. Each one is its own link to its hub (FYC deep-linked
+          to the title), above the headline's stretched link. */}
+      <div class="acc-cta-row">
+        {isVideo ? (
+          <button type="button" class="acc-cta cta-button-primary" data-play-video={story.videoId}>
+            {`Watch${story.duration ? ` · ${story.duration}` : ''}`}
+          </button>
+        ) : (
+          <span class="acc-cta cta-button-primary" aria-hidden="true">
+            {story.ctaLabel ?? `Read${story.readTime ? ` · ${story.readTime}` : ''}`}
+          </span>
+        )}
+        {badges.map((b) => (
+          <a class:list={['acc-cta', 'cta-button-primary', 'acc-cta--hub', `acc-cta--${b.kind}`]} href={b.href} data-hub-badge={b.key}>
+            {b.label}<span class="sr-only">{b.name}</span>
+          </a>
+        ))}
+      </div>
     </div>
   </div>
 
