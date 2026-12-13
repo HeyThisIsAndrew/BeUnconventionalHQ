@@ -1,5 +1,7 @@
 ---
 import { site } from '../data/site.js';
+import fycConfig from '../data/fyc.json';
+import { activeSeason, type FycSeason } from '../lib/fyc.ts';
 import { Image } from 'astro:assets';
 /* The PRE-CROPPED mark, not logo.webp: that file is a 2000x2000 square whose
    artwork fills ~42% of it, so at navbar height the wordmark itself rendered
@@ -11,7 +13,15 @@ const currentPath = Astro.url.pathname;
 /* Navigation comes from site.nav (src/data/site.js) so the navbar and the
    footer cannot disagree about what sections exist. Add a section there once
    and it appears in both, plus the mobile menu. */
-const navItems = site.nav;
+/* While an FYC season is active (src/data/fyc.json, by date at build time),
+   its hub joins the navbar as "FYC" and leaves with the season: the linking
+   brief, 2026-12-13. Not in site.nav, so the footer's six-link grid keeps
+   its two full rows (a seventh link orphaned onto a third row once and was
+   removed, owner's call 2026-10-31). */
+const fycNavSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+const navItems = fycNavSeason
+  ? [...site.nav, { label: 'FYC', href: `fyc/${fycNavSeason.slug}` }]
+  : site.nav;
 
 const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 const isActive = (href: string) =>

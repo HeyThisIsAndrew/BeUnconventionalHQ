@@ -1176,3 +1176,21 @@ test('alternating spreads: Cover Story image left, Inside Awards Season copy lef
   // Markup order is the stacked order: the stage first (CLAUDE.md rule 7).
   assert.ok(behind.indexOf('class="fyc-behind-lead__visual"') < behind.indexOf('class="fyc-behind-lead__copy'));
 });
+
+test('discovery: an in-season FYC link in the navbar, an Awards Season rail on /feed after The Latest', () => {
+  const nav = readFileSync(join(ROOT, 'src/components/Navbar.astro'), 'utf8');
+  // Gated on the season by date, never a hardcoded slug, and never in
+  // site.nav (the footer's six-link grid would orphan a seventh).
+  assert.match(nav, /const fycNavSeason = activeSeason\(fycConfig\.seasons/);
+  assert.match(nav, /fycNavSeason\s*\?\s*\[\.\.\.site\.nav, \{ label: 'FYC', href: `fyc\/\$\{fycNavSeason\.slug\}` \}\]\s*:\s*site\.nav/);
+  const site = readFileSync(join(ROOT, 'src/data/site.js'), 'utf8');
+  assert.ok(!/label: 'FYC'/.test(site), 'the FYC link is not a permanent site.nav entry');
+  // After the season ends there is no active season, so no link.
+  const after = String(OSCARS.endDate).replace(/^(\d{4})/, (y) => String(Number(y) + 1));
+  assert.equal(activeSeason([OSCARS], after), null);
+
+  const feed = readFileSync(join(ROOT, 'src/components/FeedGrid.astro'), 'utf8');
+  assert.match(feed, /const fycSeason = await getFycBadgeSeason\(\);/);
+  assert.match(feed, /if \(await isOnFycHub\(item\)\) fycItems\.push\(item\);/, 'rail membership is the badge test');
+  assert.match(feed, /rails\.splice\(at \+ 1, 0, \{ id: 'fyc', title: fycSeason\.title \|\| 'Awards Season', items: fycItems, href: fycSeason\.href \}\)/);
+});

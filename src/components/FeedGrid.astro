@@ -10,6 +10,7 @@ import { resolveEntity, hexToRgbTriple } from '../lib/entity-resolver';
 import { matchesHub as sharedMatchesHub } from '../lib/hub-match';
 import { featuredCollections, isSunset, type PromotionConfig } from '../lib/promotion';
 import promotionConfig from '../data/promotion.json';
+import { getFycBadgeSeason, isOnFycHub } from '../lib/fyc-badge';
 const promotion = promotionConfig as PromotionConfig;
 import CommercialRotator from './CommercialRotator.astro';
 import FloatingPageNav from './FloatingPageNav.astro';
@@ -322,6 +323,29 @@ const rails = buildRails(safeAllItems, {
   hrefForCategory: (category) =>
     HUB_CATEGORY_ORDER.includes(category as any) ? `/featured#${category}` : null,
 });
+
+/*
+  ─── THE AWARDS SEASON RAIL ────────────────────────────────────────────────
+
+  While an FYC season is active (src/data/fyc.json, decided at build time by
+  date), the stories the season hub lists get a rail of their own straight
+  after The Latest, linking to the hub (the linking brief, 2026-12-13). The
+  membership is the badge's own test (`isOnFycHub`), so a story is in this
+  rail exactly when its card carries the FYC badge. Outside a season, or with
+  nothing on the hub, there is no rail.
+*/
+const fycSeason = await getFycBadgeSeason();
+if (fycSeason) {
+  const fycItems: any[] = [];
+  for (const item of [...safeAllItems].sort(byNewest)) {
+    if (await isOnFycHub(item)) fycItems.push(item);
+    if (fycItems.length >= RAIL_LIMIT) break;
+  }
+  if (fycItems.length > 0) {
+    const at = rails.findIndex((r) => r.id === 'latest');
+    rails.splice(at + 1, 0, { id: 'fyc', title: fycSeason.title || 'Awards Season', items: fycItems, href: fycSeason.href });
+  }
+}
 
 const hasRows = collections.length > 0 || rails.length > 0;
 

@@ -79,7 +79,8 @@ const socialLinks = [
     <nav class="footer-nav" aria-label="Footer Navigation">
       <p class="footer-nav-label">Explore</p>
       <ul>
-        {/* Same list the navbar renders — see site.nav in src/data/site.js. */}
+        {/* Same list the navbar renders — see site.nav in src/data/site.js.
+           The navbar's in-season FYC link is the one exception (Navbar.astro). */}
         {site.nav.map((item) => (
           <li><a href={`/${item.href}`}>{item.label}</a></li>
         ))}
