@@ -54,6 +54,17 @@ jobs:
 
       - run: npm ci
 
+      # The preview's own address, known before the upload (the alias is the
+      # same expression the upload step uses). Share cards (og:image) of a
+      # page whose image is new with the branch point here, so a link to the
+      # preview unfurls with the picture instead of a production 404.
+      - name: Preview address
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          ALIAS=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-40 | sed -E 's/-+$//')
+          echo "PUBLIC_PREVIEW_ORIGIN=https://${ALIAS}-beunconventionalhq.heythisisandrewb.workers.dev" >> "$GITHUB_ENV"
+
       - name: Build
         env:
           PUBLIC_BUILD_SHA: ${{ github.sha }}

@@ -91,6 +91,9 @@ export interface FycSeason {
   credentialBadge?: string;
   coverStoryId?: string;
   heroDeck?: string;
+  /** The share card (og:image), a path under /public, 1200x630, carrying the
+   *  season's own mark. Falls back to the plain studio wall, which has none. */
+  ogImage?: string;
   eventHref?: string;
   /** The hero button to `eventHref` ("View Oscars"); generic when unset. */
   eventLabel?: string;

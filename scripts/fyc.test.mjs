@@ -898,3 +898,46 @@ test('FYC icons are the site SVGs, never text glyphs (iOS draws a bare U+25B6 as
     assert.doesNotMatch(src, /[\u25B6\u25BA\u2192\u279C\u27A1]|\\u25B6/, `${f} has a glyph icon`);
   }
 });
+
+test('share card: the season\'s own 1200x630 card, from the preview\'s own address on a preview', () => {
+  /* A link to the preview unfurled in iMessage as a blank white card
+     (2026-12-13): og:image pointed at production, where the branch's card
+     did not exist yet. */
+  assert.match(OSCARS.ogImage, /^\/assets\/fyc\/[\w-]+\.jpg$/);
+  const buf = readFileSync(join(ROOT, 'public', OSCARS.ogImage));
+  let size = null;
+  for (let i = 2; i < buf.length - 9; i++) {
+    if (buf[i] === 0xff && (buf[i + 1] === 0xc0 || buf[i + 1] === 0xc2)) {
+      size = { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+      break;
+    }
+  }
+  assert.deepEqual(size, { w: 1200, h: 630 }, 'the share card is 1200x630');
+  const page = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
+  assert.match(page, /image=\{new URL\(season\.ogImage \|\| '\/assets\/fyc\/fyc-og-1200x630\.jpg', shareOrigin\)/);
+  assert.match(page, /const shareOrigin = import\.meta\.env\.PUBLIC_PREVIEW_ORIGIN \|\| Astro\.site/);
+  const preview = readFileSync(join(ROOT, '.github/workflows/branch-preview.yml'), 'utf8');
+  assert.ok(
+    preview.indexOf('PUBLIC_PREVIEW_ORIGIN=') > -1 && preview.indexOf('PUBLIC_PREVIEW_ORIGIN=') < preview.indexOf('run: npm run build'),
+    'the preview build knows its own address before it builds',
+  );
+  const deploy = readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
+  assert.doesNotMatch(deploy, /PUBLIC_PREVIEW_ORIGIN/, 'production shares from production');
+});
+
+test('wide screens: section bodies grow with their column, unchanged up to 1440', () => {
+  const page = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
+  assert.match(page, /\.fyc-page :is\(\.fyc-ed-wrap, \.fyc-press__inner\) \{\s*container-type: inline-size;\s*--fp: max\(1px, calc\(100cqi \/ 1388\.8\)\);\s*--fr: max\(1rem, calc\(12\.8 \* var\(--fp\)\)\);/);
+  // The rows the owner found tiny on a 4K monitor: px that never grew.
+  assert.match(page, /\.fyc-page \.fyc-pick__thumb \{[^}]*width: calc\(96 \* var\(--fp, 1px\)\);/);
+  const cover = readFileSync(join(ROOT, 'src/components/fyc/FycCoverStory.astro'), 'utf8');
+  assert.match(cover, /THUMB_SIZES = '\(min-width: 2560px\) 180px, \(min-width: 1441px\) 7vw, 112px'/);
+});
+
+test('alternating spreads: Cover Story image left, Inside Awards Season copy left; both picture-first stacked', () => {
+  const behind = readFileSync(join(ROOT, 'src/components/fyc/FycBehindTheFilm.astro'), 'utf8');
+  assert.match(behind, /\.fyc-behind-lead \{[^}]*grid-template-areas: 'copy visual';/);
+  assert.match(behind, /\.fyc-behind-lead \{\s*grid-template-columns: 1fr;\s*grid-template-areas: 'visual' 'copy';/);
+  // Markup order is the stacked order: the stage first (CLAUDE.md rule 7).
+  assert.ok(behind.indexOf('class="fyc-behind-lead__visual"') < behind.indexOf('class="fyc-behind-lead__copy'));
+});

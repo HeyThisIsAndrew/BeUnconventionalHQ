@@ -208,6 +208,13 @@ const heroPreconnect = [
 ];
 
 const title = pageTitle(season.title);
+/* The share card is fetched by iMessage, Slack and the social crawlers from
+   this ABSOLUTE address. On production that is the site. A branch preview
+   build sets PUBLIC_PREVIEW_ORIGIN (branch-preview.yml) to its own address,
+   because the card is new with the branch: pointed at production it was a
+   404, and iMessage showed the link with a blank white card. Canonical URLs
+   are not touched; they stay on production. */
+const shareOrigin = import.meta.env.PUBLIC_PREVIEW_ORIGIN || Astro.site || 'https://beunconventionalhq.com';
 const description = fitDescription(
   `${season.title}: BE Unconventional HQ's independent coverage of the ${info.seasonLabel || 'awards season'} and the road to the ${awardName}.`,
   ['Reviews, analysis, interviews and screenings.', 'Filtered by studio and streamer.'],
@@ -217,7 +224,7 @@ const description = fitDescription(
 <Layout
   title={title}
   description={description}
-  image={new URL('/assets/fyc/fyc-og-1200x630.jpg', Astro.site ?? 'https://beunconventionalhq.com').toString()}
+  image={new URL(season.ogImage || '/assets/fyc/fyc-og-1200x630.jpg', shareOrigin).toString()}
   preconnect={heroPreconnect}
 >
   <main class="fyc-page flex-1 flex flex-col w-full">
@@ -915,10 +922,31 @@ const description = fitDescription(
     padding-top: 0;
     padding-bottom: 0;
   }
+  /* WIDE SCREENS (2026-12-13, the owner on a 4K monitor: "the More on Hexed
+     tiles are very very small"). The site's rem ladder (global-base.css)
+     grows text 1.44x from 1440 to 3840, the page's content width grows
+     1.82x, and anything sized in px did not grow at all, so the Cover
+     Story's 96px thumbnails sat beside a 1442px stage with the column
+     two-thirds empty.
+     Every section body is now sized in two units that track the width of
+     its OWN column: --fp (a px) and --fr (a rem). Both equal 1px and 1rem
+     up to 1440, where the section is 1388.8px wide (measured), so every
+     layout at 1440 and below is unchanged to the pixel. Wider, they grow
+     with the column, so a section at 3840 is the approved 1440 composition
+     at 1.82x: same lines per headline, same clamps, same proportions.
+     Borders stay px (a hairline stays a hairline). The units resolve against
+     the nearest size container, which is this wrapper (no section nests
+     another), so the wrapper itself never uses them. Rules outside a
+     wrapper (the hero, the band) fall back to plain 1px / 1rem. */
+  .fyc-page :is(.fyc-ed-wrap, .fyc-press__inner) {
+    container-type: inline-size;
+    --fp: max(1px, calc(100cqi / 1388.8));
+    --fr: max(1rem, calc(12.8 * var(--fp)));
+  }
   /* FYC-028: the rhythm was clamp(3.5rem, 5.8vw, 5.5rem) a side, ~176px of
      air between two sections at desktop. Hairlines and the h2 face stay. */
   .fyc-page .fyc-ed-section {
-    padding: clamp(2.25rem, 3.6vw, 3.5rem) 0;
+    padding: clamp(calc(2.25 * var(--fr, 1rem)), 3.6vw, calc(3.5 * var(--fr, 1rem))) 0;
     border-bottom: 1px solid var(--fyc-rule);
   }
   .fyc-page .fyc-ed-section[hidden],
@@ -938,20 +966,20 @@ const description = fitDescription(
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.5rem 2rem;
-    padding-bottom: 0.75rem;
-    margin-bottom: clamp(1rem, 1.8vw, 1.5rem);
+    gap: calc(0.5 * var(--fr, 1rem)) calc(2 * var(--fr, 1rem));
+    padding-bottom: calc(0.75 * var(--fr, 1rem));
+    margin-bottom: clamp(calc(1 * var(--fr, 1rem)), 1.8vw, calc(1.5 * var(--fr, 1rem)));
     border-bottom: 1px solid var(--fyc-rule);
   }
   .fyc-page .fyc-ed-folio__title {
     margin: 0;
     display: inline-flex;
     align-items: baseline;
-    gap: 0.9rem;
+    gap: calc(0.9 * var(--fr, 1rem));
     font-family: var(--font-fyc-display);
     font-weight: 400;
     font-style: normal;
-    font-size: clamp(1.25rem, 1.65vw, 1.58rem);
+    font-size: clamp(calc(1.25 * var(--fr, 1rem)), 1.65vw, calc(1.58 * var(--fr, 1rem)));
     letter-spacing: 0.08em;
     line-height: 1.2;
     color: #ffffff;
@@ -960,14 +988,14 @@ const description = fitDescription(
     appearance: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
-    min-height: 44px;
-    padding: 0.72rem 1.35rem;
+    gap: calc(0.55 * var(--fr, 1rem));
+    min-height: calc(44 * var(--fp, 1px));
+    padding: calc(0.72 * var(--fr, 1rem)) calc(1.35 * var(--fr, 1rem));
     background: var(--color-accent-dim, #990000);
     border: 1px solid var(--color-accent, #cc0000);
     border-radius: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.68rem;
+    font-size: calc(0.68 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -993,11 +1021,11 @@ const description = fitDescription(
      narrow phone a logo plus TYPE | DATE can need two lines, and one piece
      wrapping where the next does not would move the page on an advance. */
   .fyc-page {
-    --fyc-meta-h: 1.4rem;
+    --fyc-meta-h: calc(1.4 * var(--fr, 1rem));
   }
   @media (max-width: 479px) {
     .fyc-page {
-      --fyc-meta-h: 2.4rem;
+      --fyc-meta-h: calc(2.4 * var(--fr, 1rem));
     }
     /* Phones: the desktop 0.16em tracking spent a fact's width on air and
        pushed short lines into a wrap. */
@@ -1010,9 +1038,9 @@ const description = fitDescription(
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem 0.75rem;
+    gap: calc(0.4 * var(--fr, 1rem)) calc(0.75 * var(--fr, 1rem));
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
+    font-size: calc(0.7 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.16em;
     line-height: 1.4;
@@ -1058,7 +1086,7 @@ const description = fitDescription(
      the scale back, so every mark takes exactly the base height in the line
      and sits centred on it. No overlap, no crop (contain), no fixed width. */
   .fyc-page .fyc-meta__mark {
-    --mark-base: 16px;
+    --mark-base: calc(16 * var(--fp, 1px));
     display: block;
     flex: none;
     height: calc(var(--mark-base) * var(--mark-scale, 1));
@@ -1122,10 +1150,10 @@ const description = fitDescription(
   .fyc-page .fyc-stage-watch {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    min-height: 44px;
+    gap: calc(0.45 * var(--fr, 1rem));
+    min-height: calc(44 * var(--fp, 1px));
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.66rem;
+    font-size: calc(0.66 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -1147,7 +1175,7 @@ const description = fitDescription(
   .fyc-page .fyc-stage-note {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.8rem;
+    font-size: calc(0.8 * var(--fr, 1rem));
     line-height: 1.5;
     color: rgba(255, 255, 255, 0.7);
   }
@@ -1171,14 +1199,14 @@ const description = fitDescription(
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    min-height: 44px;
-    margin-bottom: 0.35rem;
+    gap: calc(0.75 * var(--fr, 1rem));
+    min-height: calc(44 * var(--fp, 1px));
+    margin-bottom: calc(0.35 * var(--fr, 1rem));
   }
   .fyc-page .fyc-pick-head__label {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
+    font-size: calc(0.7 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -1213,10 +1241,10 @@ const description = fitDescription(
     flex: none;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: calc(0.75 * var(--fr, 1rem));
     width: 100%;
-    min-height: 44px;
-    padding: 0.55rem 0.75rem;
+    min-height: calc(44 * var(--fp, 1px));
+    padding: calc(0.55 * var(--fr, 1rem)) calc(0.75 * var(--fr, 1rem));
     background: none;
     border: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -1244,7 +1272,7 @@ const description = fitDescription(
   .fyc-page .fyc-pick__thumb {
     position: relative;
     flex: none;
-    width: 96px;
+    width: calc(96 * var(--fp, 1px));
     aspect-ratio: 16 / 9;
     background: #000000;
   }
@@ -1257,22 +1285,22 @@ const description = fitDescription(
   /* A video thumbnail carries the site's play mark (global-base.css),
      never a badge of its own; it only shrinks to the thumbnail. */
   .fyc-page .fyc-thumb-play .cinematic-play-button svg {
-    width: 24px;
-    height: 24px;
+    width: calc(24 * var(--fp, 1px));
+    height: calc(24 * var(--fp, 1px));
     opacity: 0.6;
   }
   .fyc-page .fyc-pick__body {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: calc(0.25 * var(--fr, 1rem));
     min-width: 0;
   }
   .fyc-page .fyc-pick__meta.fyc-meta {
-    font-size: 0.62rem;
-    gap: 0.25rem 0.5rem;
+    font-size: calc(0.62 * var(--fr, 1rem));
+    gap: calc(0.25 * var(--fr, 1rem)) calc(0.5 * var(--fr, 1rem));
   }
   .fyc-page .fyc-pick__meta .fyc-meta__mark {
-    --mark-base: 12px;
+    --mark-base: calc(12 * var(--fp, 1px));
   }
   .fyc-page .fyc-pick.is-active .fyc-pick__meta.fyc-meta {
     color: var(--color-accent-text, #ef4444);
@@ -1281,7 +1309,7 @@ const description = fitDescription(
     --lines: 2;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 400;
-    font-size: 0.86rem;
+    font-size: calc(0.86 * var(--fr, 1rem));
     line-height: 1.32;
     letter-spacing: 0.03em;
     color: #ffffff;
@@ -1309,13 +1337,13 @@ const description = fitDescription(
   .fyc-page .fyc-cov {
     appearance: none;
     display: grid;
-    grid-template-columns: 14px minmax(0, 1fr);
-    column-gap: 0.75rem;
+    grid-template-columns: calc(14 * var(--fp, 1px)) minmax(0, 1fr);
+    column-gap: calc(0.75 * var(--fr, 1rem));
     align-items: start;
     width: 100%;
-    min-height: 44px;
+    min-height: calc(44 * var(--fp, 1px));
     margin: 0;
-    padding: 0.7rem 0;
+    padding: calc(0.7 * var(--fr, 1rem)) 0;
     background: none;
     border: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -1330,24 +1358,24 @@ const description = fitDescription(
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 14px;
+    width: calc(14 * var(--fp, 1px));
     /* Centred on the metadata line (0.66rem x 1.4). */
-    height: calc(0.66rem * 1.4);
+    height: calc(calc(0.66 * var(--fr, 1rem)) * 1.4);
     color: var(--color-accent-text, #ef4444);
   }
   .fyc-page .fyc-cov__icon svg {
     display: block;
-    width: 12px;
-    height: 12px;
+    width: calc(12 * var(--fp, 1px));
+    height: calc(12 * var(--fp, 1px));
   }
   .fyc-page .fyc-cov__content {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: calc(0.3 * var(--fr, 1rem));
     min-width: 0;
   }
   .fyc-page .fyc-cov__meta.fyc-meta {
-    font-size: 0.66rem;
+    font-size: calc(0.66 * var(--fr, 1rem));
     color: rgba(255, 255, 255, 0.66);
   }
   .fyc-page .fyc-cov__title {
@@ -1358,7 +1386,7 @@ const description = fitDescription(
     overflow: hidden;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 400;
-    font-size: 0.92rem;
+    font-size: calc(0.92 * var(--fr, 1rem));
     line-height: 1.34;
     letter-spacing: 0.03em;
     color: #ffffff;
@@ -1374,9 +1402,9 @@ const description = fitDescription(
     outline-offset: 2px;
   }
   .fyc-page .fyc-cov-list__none {
-    padding: 0.85rem 0;
+    padding: calc(0.85 * var(--fr, 1rem)) 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.86rem;
+    font-size: calc(0.86 * var(--fr, 1rem));
     color: rgba(255, 255, 255, 0.72);
   }
   /* The section's one progress bar, moved into the active item. It IS that
@@ -1391,13 +1419,13 @@ const description = fitDescription(
   }
   .fyc-page .fyc-pick:has(> .fyc-rot-progress:not([hidden])) {
     border-bottom-width: 0;
-    padding-bottom: calc(0.55rem + 1px);
+    padding-bottom: calc(calc(0.55 * var(--fr, 1rem)) + 1px);
   }
   .fyc-page .fyc-rot-controls {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: calc(0.25 * var(--fr, 1rem));
     flex: none;
   }
   .fyc-page .fyc-rot-controls[hidden] {
@@ -1408,8 +1436,8 @@ const description = fitDescription(
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
+    width: calc(44 * var(--fp, 1px));
+    height: calc(44 * var(--fp, 1px));
     padding: 0;
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.16);
@@ -1476,7 +1504,7 @@ const description = fitDescription(
     display: none;
   }
   .fyc-page .fyc-ed-folio__title {
-    font-size: clamp(1.35rem, 1.9vw, 1.8rem);
+    font-size: clamp(calc(1.35 * var(--fr, 1rem)), 1.9vw, calc(1.8 * var(--fr, 1rem)));
     letter-spacing: 0.07em;
     text-shadow: 0 0 28px rgba(230, 0, 0, 0.18);
   }

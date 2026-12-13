@@ -81,8 +81,8 @@ if (nomineeMode) {
     if (rel.length) relatedByCat[g.category.id] = rel.map(coverageLink);
   }
 }
-const READER_SIZES = '(max-width: 899px) 100vw, 820px';
-const THUMB_SIZES = '112px';
+const READER_SIZES = '(max-width: 899px) 100vw, (min-width: 2560px) 1500px, (min-width: 1441px) 57vw, 820px';
+const THUMB_SIZES = '(min-width: 2560px) 180px, (min-width: 1441px) 7vw, 112px';
 const uid = sectionKey.replace(/[^a-z0-9-]/gi, '');
 
 const entries = groups.flatMap((g) =>
@@ -564,7 +564,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     border-bottom: 0;
   }
   .fyc-awards-strip {
-    margin-bottom: clamp(1rem, 1.8vw, 1.5rem);
+    margin-bottom: clamp(calc(1 * var(--fr, 1rem)), 1.8vw, calc(1.5 * var(--fr, 1rem)));
   }
   /* The strip's own bottom rule already closes the row above the line. */
   .fyc-awards-section.has-strip .fyc-awards-empty {
@@ -576,13 +576,13 @@ const firstTab = tabs.find((t) => t.id === firstCat);
      as "awaiting", not as a missing component. */
   .fyc-awards-empty {
     margin: 0;
-    padding: 1rem 0 1rem 1.1rem;
+    padding: calc(1 * var(--fr, 1rem)) 0 calc(1 * var(--fr, 1rem)) calc(1.1 * var(--fr, 1rem));
     border-top: 1px solid var(--fyc-rule);
     border-bottom: 1px solid var(--fyc-rule);
     box-shadow: inset 2px 0 0 #e60000;
     background: linear-gradient(90deg, rgba(230, 0, 0, 0.06), transparent 55%);
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
-    font-size: clamp(0.92rem, 1.1vw, 1.05rem);
+    font-size: clamp(calc(0.92 * var(--fr, 1rem)), 1.1vw, calc(1.05 * var(--fr, 1rem)));
     letter-spacing: 0.03em;
     line-height: 1.55;
     color: var(--color-text-editorial, #d8d5ce);
@@ -595,12 +595,12 @@ const firstTab = tabs.find((t) => t.id === firstCat);
      so stepping between empty categories never moves the page. */
   @media (max-width: 599px) {
     .fyc-awards-empty {
-      --slate-pad: calc(2rem + 2px);
+      --slate-pad: calc(calc(2 * var(--fr, 1rem)) + 2px);
       --slate-lines: 3;
       min-height: calc(var(--slate-pad) + var(--slate-lines) * 1.55em);
     }
     .fyc-awards-section.has-strip .fyc-awards-empty {
-      --slate-pad: calc(1rem + 1px);
+      --slate-pad: calc(calc(1 * var(--fr, 1rem)) + 1px);
     }
   }
   @media (max-width: 399px) {
@@ -620,13 +620,13 @@ const firstTab = tabs.find((t) => t.id === firstCat);
   .fyc-awards-layout {
     display: grid;
     grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
-    gap: clamp(1.5rem, 3vw, 2.75rem);
+    gap: clamp(calc(1.5 * var(--fr, 1rem)), 3vw, calc(2.75 * var(--fr, 1rem)));
     align-items: stretch;
   }
   .fyc-awards-reader {
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
+    gap: calc(0.9 * var(--fr, 1rem));
     min-width: 0;
   }
   .fyc-awards-reader__visual {
@@ -639,8 +639,8 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.25rem 1rem;
-    min-height: 44px;
+    gap: calc(0.25 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
+    min-height: calc(44 * var(--fp, 1px));
     visibility: hidden;
   }
   .fyc-awards-stage-bar.is-on {
@@ -667,8 +667,8 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 0.55rem;
-    min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.48 * clamp(1.35rem, 1.9vw, 2rem) + 1.4rem + 4.56rem + 3 * 44px + 4 * 0.55rem);
+    gap: calc(0.55 * var(--fr, 1rem));
+    min-height: calc(var(--fyc-meta-h, calc(1.4 * var(--fr, 1rem))) + 3.48 * clamp(calc(1.35 * var(--fr, 1rem)), 1.9vw, calc(2 * var(--fr, 1rem))) + calc(1.4 * var(--fr, 1rem)) + calc(4.56 * var(--fr, 1rem)) + 3 * calc(44 * var(--fp, 1px)) + 4 * calc(0.55 * var(--fr, 1rem)));
   }
   .fyc-awards-reader__copy [hidden] {
     display: none;
@@ -678,7 +678,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     margin: 0;
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 700;
-    font-size: clamp(1.35rem, 1.9vw, 2rem);
+    font-size: clamp(calc(1.35 * var(--fr, 1rem)), 1.9vw, calc(2 * var(--fr, 1rem)));
     line-height: 1.16;
     letter-spacing: 0.035em;
     color: #ffffff;
@@ -686,7 +686,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
   .fyc-awards-reader__sub {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.8rem;
+    font-size: calc(0.8 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -696,7 +696,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     --lines: 3;
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.95rem;
+    font-size: calc(0.95 * var(--fr, 1rem));
     line-height: 1.6;
     color: var(--color-text-editorial, #d8d5ce);
   }
@@ -705,7 +705,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
      matches a node the script created). */
   .fyc-awards-coverage {
     list-style: none;
-    margin: 0.2rem 0 0;
+    margin: calc(0.2 * var(--fr, 1rem)) 0 0;
     padding: 0;
     border-top: 1px solid var(--fyc-rule);
   }
@@ -714,10 +714,10 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     appearance: none;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: calc(0.75 * var(--fr, 1rem));
     width: 100%;
-    min-height: 44px;
-    padding: 0.4rem 0;
+    min-height: calc(44 * var(--fp, 1px));
+    padding: calc(0.4 * var(--fr, 1rem)) 0;
     border: 0;
     border-bottom: 1px solid rgba(255, 255, 255, 0.09);
     background: none;
@@ -736,9 +736,9 @@ const firstTab = tabs.find((t) => t.id === firstCat);
   .fyc-awards-coverage :global(.fyc-awards-coverage__type),
   .fyc-awards-related__list :global(.fyc-awards-coverage__type) {
     flex: none;
-    min-width: 7.5rem;
+    min-width: calc(7.5 * var(--fr, 1rem));
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.62rem;
+    font-size: calc(0.62 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.16em;
     color: var(--fyc-label);
@@ -757,7 +757,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     overflow: hidden;
     line-height: 1.35;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.86rem;
+    font-size: calc(0.86 * var(--fr, 1rem));
     transition: color 0.2s ease;
   }
   .fyc-awards-side {
@@ -765,12 +765,12 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     flex-direction: column;
     min-width: 0;
     border-left: 1px solid var(--fyc-rule);
-    padding-left: clamp(1rem, 2vw, 1.75rem);
+    padding-left: clamp(calc(1 * var(--fr, 1rem)), 2vw, calc(1.75 * var(--fr, 1rem)));
   }
   .fyc-awards-index {
     flex: 1 1 auto;
     contain: size;
-    min-height: 186px;
+    min-height: calc(186 * var(--fp, 1px));
   }
   .fyc-awards-pick-sub {
     color: var(--fyc-label);
@@ -779,7 +779,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
   /* A section with nothing in any category is one heading, one tab row and
      one line: compact, not a page of empty panels (FYC-052). */
   .fyc-awards-section.is-compact {
-    padding-block: clamp(1.75rem, 2.8vw, 2.5rem);
+    padding-block: clamp(calc(1.75 * var(--fr, 1rem)), 2.8vw, calc(2.5 * var(--fr, 1rem)));
   }
   /* One entry in the whole section: no index to choose from, so the reader
      lays its still and its copy side by side instead of leaving an empty
@@ -793,7 +793,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
   .fyc-awards-section.is-single .fyc-awards-reader {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: clamp(1.25rem, 2.6vw, 2.25rem);
+    gap: clamp(calc(1.25 * var(--fr, 1rem)), 2.6vw, calc(2.25 * var(--fr, 1rem)));
     align-items: start;
   }
   .fyc-awards-section.is-single .fyc-awards-reader__copy {
@@ -804,7 +804,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
      the sub line and preview are reserved only if some nominee in this
      section has one (--reserve-sub / --reserve-preview, set in markup). */
   .fyc-awards-section.is-nominees:not(.is-single) .fyc-awards-reader__copy {
-    min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.48 * clamp(1.35rem, 1.9vw, 2rem) + var(--reserve-sub, 1.4rem) + var(--reserve-preview, 4.56rem) + 3 * 0.55rem);
+    min-height: calc(var(--fyc-meta-h, calc(1.4 * var(--fr, 1rem))) + 3.48 * clamp(calc(1.35 * var(--fr, 1rem)), 1.9vw, calc(2 * var(--fr, 1rem))) + var(--reserve-sub, calc(1.4 * var(--fr, 1rem))) + var(--reserve-preview, calc(4.56 * var(--fr, 1rem))) + 3 * calc(0.55 * var(--fr, 1rem)));
   }
   /* Beside its still, a single entry's copy sits on the still's centre line,
      not at its top with the lower half of the column left empty. */
@@ -833,32 +833,32 @@ const firstTab = tabs.find((t) => t.id === firstCat);
       overflow: visible;
     }
     .fyc-awards-reader__title {
-      font-size: clamp(1.25rem, 5.2vw, 1.7rem);
+      font-size: clamp(calc(1.25 * var(--fr, 1rem)), 5.2vw, calc(1.7 * var(--fr, 1rem)));
     }
     .fyc-awards-reader__copy {
-      min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.48 * clamp(1.25rem, 5.2vw, 1.7rem) + 1.4rem + 4.56rem + 3 * 44px + 4 * 0.55rem);
+      min-height: calc(var(--fyc-meta-h, calc(1.4 * var(--fr, 1rem))) + 3.48 * clamp(calc(1.25 * var(--fr, 1rem)), 5.2vw, calc(1.7 * var(--fr, 1rem))) + calc(1.4 * var(--fr, 1rem)) + calc(4.56 * var(--fr, 1rem)) + 3 * calc(44 * var(--fp, 1px)) + 4 * calc(0.55 * var(--fr, 1rem)));
     }
     .fyc-awards-section.is-nominees:not(.is-single) .fyc-awards-reader__copy {
-      min-height: calc(var(--fyc-meta-h, 1.4rem) + 3.48 * clamp(1.25rem, 5.2vw, 1.7rem) + var(--reserve-sub, 1.4rem) + var(--reserve-preview, 4.56rem) + 3 * 0.55rem);
+      min-height: calc(var(--fyc-meta-h, calc(1.4 * var(--fr, 1rem))) + 3.48 * clamp(calc(1.25 * var(--fr, 1rem)), 5.2vw, calc(1.7 * var(--fr, 1rem))) + var(--reserve-sub, calc(1.4 * var(--fr, 1rem))) + var(--reserve-preview, calc(4.56 * var(--fr, 1rem))) + 3 * calc(0.55 * var(--fr, 1rem)));
     }
     .fyc-awards-coverage :global(.fyc-awards-coverage__type),
     .fyc-awards-related__list :global(.fyc-awards-coverage__type) {
-      min-width: 6rem;
+      min-width: calc(6 * var(--fr, 1rem));
     }
   }
   /* Nominee mode: the category's related HQ coverage, under the spread. */
   .fyc-awards-related {
-    margin-top: clamp(1rem, 2vw, 1.5rem);
-    padding-top: 0.9rem;
+    margin-top: clamp(calc(1 * var(--fr, 1rem)), 2vw, calc(1.5 * var(--fr, 1rem)));
+    padding-top: calc(0.9 * var(--fr, 1rem));
     border-top: 1px solid var(--fyc-rule);
   }
   .fyc-awards-related[hidden] {
     display: none;
   }
   .fyc-awards-related__label {
-    margin: 0 0 0.5rem;
+    margin: 0 0 calc(0.5 * var(--fr, 1rem));
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
+    font-size: calc(0.7 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -869,7 +869,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
-    gap: 0 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(18 * var(--fr, 1rem))), 1fr));
+    gap: 0 calc(1.5 * var(--fr, 1rem));
   }
 </style>

@@ -56,8 +56,8 @@ interface Props {
 }
 
 const { dossiers, leadIndex = 0, synopses = {}, titleNoun = 'film' } = Astro.props;
-const FLAGSHIP_SIZES = '(max-width: 959px) 100vw, 620px';
-const CELL_SIZES = '(max-width: 959px) 120px, 160px';
+const FLAGSHIP_SIZES = '(max-width: 959px) 100vw, (min-width: 2560px) 1300px, (min-width: 1441px) 50vw, 620px';
+const CELL_SIZES = '(max-width: 959px) 120px, (min-width: 2560px) 300px, (min-width: 1441px) 11.5vw, 160px';
 /** The most pieces a film lists (the owner, 2026-12-12); every piece is one
     tap away in the Season Archive through View All Coverage. */
 const ROWS = 2;
@@ -403,9 +403,9 @@ const clientData = {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-    gap: clamp(1.5rem, 3vw, 2.5rem);
-    padding: clamp(1.1rem, 2vw, 1.6rem);
-    margin-bottom: clamp(1rem, 2vw, 1.5rem);
+    gap: clamp(calc(1.5 * var(--fr, 1rem)), 3vw, calc(2.5 * var(--fr, 1rem)));
+    padding: clamp(calc(1.1 * var(--fr, 1rem)), 2vw, calc(1.6 * var(--fr, 1rem)));
+    margin-bottom: clamp(calc(1 * var(--fr, 1rem)), 2vw, calc(1.5 * var(--fr, 1rem)));
     background: var(--color-surface, #111111);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-left: 2px solid var(--color-accent, #cc0000);
@@ -439,10 +439,10 @@ const clientData = {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.25rem 1rem;
-    padding: 0 0.9rem;
+    gap: calc(0.25 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
+    padding: 0 calc(0.9 * var(--fr, 1rem));
     border-top: 1px solid var(--fyc-rule);
-    min-height: 44px;
+    min-height: calc(44 * var(--fp, 1px));
   }
   .fyc-dossier-stage-bar:not(:has(> :not([hidden]))) {
     display: none;
@@ -465,7 +465,7 @@ const clientData = {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: calc(0.75 * var(--fr, 1rem));
   }
   .fyc-film-panel:not(.is-current) {
     visibility: hidden;
@@ -483,7 +483,7 @@ const clientData = {
      border under it read as a second, stepped bar. */
   .fyc-dossier-flagship:has(.fyc-dossier-progress-slot > .fyc-rot-progress:not([hidden])) {
     border-bottom-width: 0;
-    padding-bottom: calc(clamp(1.1rem, 2vw, 1.6rem) + 1px);
+    padding-bottom: calc(clamp(calc(1.1 * var(--fr, 1rem)), 2vw, calc(1.6 * var(--fr, 1rem))) + 1px);
   }
   .fyc-dossier-film-title {
     --lines: 2;
@@ -491,7 +491,7 @@ const clientData = {
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 700;
     font-style: normal;
-    font-size: clamp(1.6rem, 2.4vw, 2.35rem);
+    font-size: clamp(calc(1.6 * var(--fr, 1rem)), 2.4vw, calc(2.35 * var(--fr, 1rem)));
     line-height: 1.08;
     letter-spacing: 0.06em;
     color: #ffffff;
@@ -499,7 +499,7 @@ const clientData = {
   .fyc-dossier-summary {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.92rem;
+    font-size: calc(0.92 * var(--fr, 1rem));
     line-height: 1.58;
     color: var(--color-text-editorial, #d8d5ce);
     display: -webkit-box;
@@ -511,7 +511,7 @@ const clientData = {
   /* The coverage rows follow the description with a little more air than
      the lines above them: the film's own block, then what the HQ filed. */
   .fyc-film-panel__coverage {
-    margin-top: 0.35rem;
+    margin-top: calc(0.35 * var(--fr, 1rem));
   }
   /* Always the panel's last line, whatever the film has: the panels share
      one cell, so this lands on the same spot for every film. */
@@ -523,13 +523,13 @@ const clientData = {
     appearance: none;
     display: inline-flex;
     align-items: center;
-    min-height: 44px;
+    min-height: calc(44 * var(--fp, 1px));
     padding: 0;
     background: none;
     border: 0;
     color: var(--color-accent-text, #ef4444);
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
+    font-size: calc(0.72 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -545,16 +545,16 @@ const clientData = {
     padding: 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(1.5rem, 3vw, 2.75rem);
+    column-gap: clamp(calc(1.5 * var(--fr, 1rem)), 3vw, calc(2.75 * var(--fr, 1rem)));
     border-top: 1px solid var(--fyc-rule);
   }
   .fyc-dossier-cell {
     display: grid;
     grid-template-rows: subgrid;
     grid-row: span 2;
-    row-gap: 0.75rem;
+    row-gap: calc(0.75 * var(--fr, 1rem));
     align-content: start;
-    padding: clamp(1.1rem, 2vw, 1.6rem) 0;
+    padding: clamp(calc(1.1 * var(--fr, 1rem)), 2vw, calc(1.6 * var(--fr, 1rem))) 0;
     border-bottom: 1px solid var(--fyc-rule);
     min-width: 0;
   }
@@ -571,8 +571,8 @@ const clientData = {
     text-align: left;
     cursor: pointer;
     display: grid;
-    grid-template-columns: 160px minmax(0, 1fr);
-    gap: 1.1rem;
+    grid-template-columns: calc(160 * var(--fp, 1px)) minmax(0, 1fr);
+    gap: calc(1.1 * var(--fr, 1rem));
     align-items: start;
     color: inherit;
     font: inherit;
@@ -600,14 +600,14 @@ const clientData = {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: calc(0.3 * var(--fr, 1rem));
   }
   /* Reserved in every cell so a cell's lines never move when the flagship
      changes; visible only on the title being shown. */
   .fyc-dossier-cell__now {
     visibility: hidden;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.64rem;
+    font-size: calc(0.64 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.18em;
     line-height: 1.3;
@@ -618,7 +618,7 @@ const clientData = {
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 400;
     font-style: normal;
-    font-size: 1.28rem;
+    font-size: calc(1.28 * var(--fr, 1rem));
     line-height: 1.15;
     letter-spacing: 0.05em;
     color: #ffffff;
@@ -651,8 +651,8 @@ const clientData = {
       grid-template-columns: minmax(0, 1fr);
     }
     .fyc-dossier-flagship {
-      padding: 1rem;
-      gap: 1rem;
+      padding: calc(1 * var(--fr, 1rem));
+      gap: calc(1 * var(--fr, 1rem));
     }
     .fyc-dossier-summary {
       -webkit-line-clamp: 5;
@@ -661,16 +661,16 @@ const clientData = {
     .fyc-dossier-cell {
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
+      gap: calc(0.75 * var(--fr, 1rem));
       grid-row: auto;
-      padding: 1rem 0;
+      padding: calc(1 * var(--fr, 1rem)) 0;
     }
     .fyc-dossier-cell__head {
-      grid-template-columns: 120px minmax(0, 1fr);
-      gap: 0.85rem;
+      grid-template-columns: calc(120 * var(--fp, 1px)) minmax(0, 1fr);
+      gap: calc(0.85 * var(--fr, 1rem));
     }
     .fyc-dossier-cell__title {
-      font-size: 1.1rem;
+      font-size: calc(1.1 * var(--fr, 1rem));
     }
   }
 </style>

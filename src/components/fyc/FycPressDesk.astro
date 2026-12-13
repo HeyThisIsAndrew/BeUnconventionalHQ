@@ -60,9 +60,9 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
     padding-block: clamp(1.5rem, 2.6vw, 2.25rem);
   }
   .fyc-press__title {
-    margin: 0 0 0.45rem;
+    margin: 0 0 calc(0.45 * var(--fr, 1rem));
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
+    font-size: calc(0.7 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.22em;
     text-transform: uppercase;
@@ -72,7 +72,7 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
     margin: 0;
     max-width: 62ch;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.9rem;
+    font-size: calc(0.9 * var(--fr, 1rem));
     line-height: 1.6;
     color: var(--color-text-editorial, #d8d5ce);
   }
@@ -83,15 +83,15 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
   .fyc-press__actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.7rem;
+    gap: calc(0.7 * var(--fr, 1rem));
     width: 100%;
   }
   .fyc-press__mail {
     display: flex;
     align-items: center;
-    gap: 0.85rem;
-    min-height: 56px;
-    padding: 0.7rem 1rem;
+    gap: calc(0.85 * var(--fr, 1rem));
+    min-height: calc(56 * var(--fp, 1px));
+    padding: calc(0.7 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
     background: #0a0a0a;
     border: 1px solid #3a3a3a;
     border-radius: 0;
@@ -106,12 +106,12 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
   .fyc-press__mail-text {
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
+    gap: calc(0.15 * var(--fr, 1rem));
     min-width: 0;
   }
   .fyc-press__mail-label {
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.64rem;
+    font-size: calc(0.64 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -119,7 +119,7 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
   }
   .fyc-press__mail-address {
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.95rem;
+    font-size: calc(0.95 * var(--fr, 1rem));
     font-weight: 600;
     color: #ffffff;
     text-decoration: underline;
@@ -147,8 +147,8 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
     align-items: center;
     width: 100%;
     box-sizing: border-box;
-    padding: 0.85rem 1.5rem;
-    min-height: 52px;
+    padding: calc(0.85 * var(--fr, 1rem)) calc(1.5 * var(--fr, 1rem));
+    min-height: calc(52 * var(--fp, 1px));
   }
   @media (max-width: 767px) {
     .fyc-press__inner {

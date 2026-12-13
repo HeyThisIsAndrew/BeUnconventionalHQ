@@ -496,6 +496,33 @@ page needs to have a FYC badge."
   3 title lines, so a long headline never clips and a rotation never moves
   the page.
 
+## Share card and wide screens (2026-12-13)
+
+- **Share card.** `og:image` is the season's `ogImage` in `fyc.json`
+  (1200x630 JPEG under `public/assets/fyc/`): the DVE studio wall with the
+  season's mark and monogram line, rendered from the page's own
+  FycMonogram so the fonts match. A season with none falls back to the plain
+  wall, `fyc-og-1200x630.jpg`. Give a new card a NEW file name: iMessage,
+  Slack and the social crawlers cache a card by URL.
+  The address is absolute. A branch preview build sets
+  `PUBLIC_PREVIEW_ORIGIN` (branch-preview.yml) so the card is fetched from
+  the preview itself: pointed at production, a card that is new with the
+  branch was a 404 and iMessage unfurled the link with a blank white card.
+  Production (deploy.yml) never sets it. Canonicals are not affected.
+- **Wide screens.** Section bodies are sized in `--fp` / `--fr`, defined on
+  `.fyc-ed-wrap` (and the press desk's inner box) as a container: both equal
+  1px / 1rem up to 1440, where a section is 1388.8px wide, and grow with
+  the column beyond it, so a 4K screen gets the 1440 composition at 1.82x
+  (same lines, same clamps). Before, px sizes did not grow at all and the
+  Cover Story's 96px thumbnails sat beside a 1442px stage. Borders stay px.
+  New section CSS: write `calc(N * var(--fr, 1rem))` and
+  `calc(N * var(--fp, 1px))` for sizes. Never use them ON the wrapper (its
+  own units would resolve against the viewport). Image `sizes` name the
+  wide steps (`(min-width: 2560px) …, (min-width: 1441px) …vw`).
+- **Alternating spreads.** Cover Story: image left, copy right. Inside Awards
+  Season: copy left, stage right on a desktop, by grid areas. Both stack
+  picture first on a phone (the markup's order).
+
 ## Artwork (FYC-001, FYC-015, FYC-016; refined 2026-12-09)
 
 One studio wall in three places: Gemini's variation-B field of the 12 real

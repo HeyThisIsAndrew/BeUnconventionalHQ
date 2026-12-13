@@ -379,19 +379,19 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
   .fyc-archive-filters {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1rem;
-    margin: 0 0 0.75rem;
+    gap: calc(1 * var(--fr, 1rem));
+    margin: 0 0 calc(0.75 * var(--fr, 1rem));
     scroll-margin-top: var(--fyc-sticky-offset, 88px);
   }
   .fyc-archive-filter {
     display: grid;
-    grid-template-rows: auto 48px;
-    gap: 0.4rem;
+    grid-template-rows: auto calc(48 * var(--fp, 1px));
+    gap: calc(0.4 * var(--fr, 1rem));
     min-width: 0;
   }
   .fyc-archive-filter__label {
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
+    font-size: calc(0.7 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
@@ -401,14 +401,14 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    height: 48px;
-    padding: 0 2rem 0 0.8rem;
-    background: #0a0a0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23bbb' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 0.8rem center;
+    height: calc(48 * var(--fp, 1px));
+    padding: 0 calc(2 * var(--fr, 1rem)) 0 calc(0.8 * var(--fr, 1rem));
+    background: #0a0a0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23bbb' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right calc(0.8 * var(--fr, 1rem)) center;
     border: 1px solid #3a3a3a;
     border-radius: 0;
     color: #f0f0f0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.86rem;
+    font-size: calc(0.86 * var(--fr, 1rem));
     line-height: 1.2;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -429,14 +429,14 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem 1rem;
-    margin: 0 0 1rem;
-    min-height: 44px;
+    gap: calc(0.5 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
+    margin: 0 0 calc(1 * var(--fr, 1rem));
+    min-height: calc(44 * var(--fp, 1px));
   }
   .fyc-archive-count {
     margin: 0;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.78rem;
+    font-size: calc(0.78 * var(--fr, 1rem));
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -445,14 +445,14 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
   }
   .fyc-archive-clear {
     appearance: none;
-    min-height: 44px;
-    padding: 0 1rem;
+    min-height: calc(44 * var(--fp, 1px));
+    padding: 0 calc(1 * var(--fr, 1rem));
     background: transparent;
     border: 1px solid #3a3a3a;
     border-radius: 0;
     color: #ffffff;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
+    font-size: calc(0.72 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -476,13 +476,13 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem 1.25rem;
-    margin: 0 0 1rem;
-    padding: 1rem 1.15rem;
+    gap: calc(0.75 * var(--fr, 1rem)) calc(1.25 * var(--fr, 1rem));
+    margin: 0 0 calc(1 * var(--fr, 1rem));
+    padding: calc(1 * var(--fr, 1rem)) calc(1.15 * var(--fr, 1rem));
     border: 1px solid #2a2a2a;
     background: #0a0a0a;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.9rem;
+    font-size: calc(0.9 * var(--fr, 1rem));
     color: var(--color-text-editorial, #d8d5ce);
   }
   .fyc-archive-none p {
@@ -514,10 +514,10 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     box-sizing: border-box;
     width: 100%;
     display: grid;
-    grid-template-columns: 9.5rem minmax(0, 1fr);
-    gap: 1.25rem;
+    grid-template-columns: calc(9.5 * var(--fr, 1rem)) minmax(0, 1fr);
+    gap: calc(1.25 * var(--fr, 1rem));
     align-items: baseline;
-    padding: 1rem 0.5rem 1rem 0;
+    padding: calc(1 * var(--fr, 1rem)) calc(0.5 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem)) 0;
     background: none;
     border: 0;
     border-radius: 0;
@@ -545,15 +545,15 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
   .fyc-archive-row__studio-mark {
     display: flex;
     align-items: center;
-    min-height: 20px;
+    min-height: calc(20 * var(--fp, 1px));
     align-self: center;
   }
   .fyc-archive-row__studio-mark :global(.fyc-archive-row__logo) {
-    --mark-base: 18px;
+    --mark-base: calc(18 * var(--fp, 1px));
   }
   .fyc-archive-row__studio-name {
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
+    font-size: calc(0.7 * var(--fr, 1rem));
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -566,12 +566,12 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: calc(0.4 * var(--fr, 1rem));
   }
   .fyc-archive-row__title {
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 400;
-    font-size: 1rem;
+    font-size: calc(1 * var(--fr, 1rem));
     line-height: 1.35;
     letter-spacing: 0.025em;
     color: #ffffff;
@@ -588,7 +588,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     min-width: 0;
     overflow: hidden;
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.72rem;
+    font-size: calc(0.72 * var(--fr, 1rem));
     font-weight: 600;
     letter-spacing: 0.1em;
     line-height: 1.5;
@@ -603,8 +603,8 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     display: inline-flex;
     align-self: center;
     flex: none;
-    width: 0.85rem;
-    margin-right: 0.3rem;
+    width: calc(0.85 * var(--fr, 1rem));
+    margin-right: calc(0.3 * var(--fr, 1rem));
     color: var(--color-accent-text, #ef4444);
     position: relative;
     z-index: 1;
@@ -618,7 +618,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    row-gap: 0.2rem;
+    row-gap: calc(0.2 * var(--fr, 1rem));
     margin-left: calc(-1 * var(--sep-w));
   }
   .fyc-archive-row__part {
@@ -636,7 +636,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
   @media (max-width: 1023px) {
     .fyc-archive-filters {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.75rem;
+      gap: calc(0.75 * var(--fr, 1rem));
     }
   }
   /* Phones: stacked cards, the date leading the metadata. */
@@ -644,7 +644,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     .fyc-archive-ledger {
       border-top: 0;
       display: grid;
-      gap: 0.6rem;
+      gap: calc(0.6 * var(--fr, 1rem));
     }
     .fyc-archive-row {
       border: 1px solid #262626;
@@ -652,15 +652,15 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     }
     .fyc-archive-row__link {
       grid-template-columns: minmax(0, 1fr);
-      gap: 0.45rem;
-      padding: 0.9rem 1rem;
+      gap: calc(0.45 * var(--fr, 1rem));
+      padding: calc(0.9 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
     }
     .fyc-archive-filter__label {
-      font-size: 0.66rem;
+      font-size: calc(0.66 * var(--fr, 1rem));
     }
     .fyc-archive-filter select {
-      font-size: 0.8rem;
-      padding-left: 0.65rem;
+      font-size: calc(0.8 * var(--fr, 1rem));
+      padding-left: calc(0.65 * var(--fr, 1rem));
     }
   }
 </style>
