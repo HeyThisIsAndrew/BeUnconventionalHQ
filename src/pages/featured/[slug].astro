@@ -276,6 +276,8 @@ const stageArtSrcset = stageArtUrl ? STAGE_WIDTHS.map((w) => `${stageArtAt(w)} $
 const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw';
 
 import { getItemHubLinks } from '../../lib/hub-badges';
+import { buildEpisodeGuide } from '../../lib/episode-guide';
+const episodeGuide = buildEpisodeGuide(event as any);
 /* FYC badge on a stage pane the active season's hub shows (fyc-badge.ts). */
 /* Each pane's hub badges are real links (the linking brief, 2026-12-13),
    minus a badge back to the page the reader is already on. */
@@ -867,6 +869,27 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
               <EventCard event={e} index={index} wide />
             ))}
           </div>
+        </section>
+      )}
+
+      {episodeGuide && (
+        /* A series hub's schedule (src/lib/episode-guide.ts): air dates only,
+           as the owner supplied them, and "Episode N" until a title is added.
+           A list, not a filter: nothing here is a `.filter-btn`. */
+        <section class="content-section hub-episodes" aria-labelledby="hub-episodes-heading">
+          <SectionHeading title="Episode Guide" id="hub-episodes-heading" />
+          <p class="hub-episodes-summary">{episodeGuide.summary}</p>
+          <ol class="hub-episodes-list">
+            {episodeGuide.days.map((day) => (
+              <li class:list={['hub-episodes-day', { 'is-premiere': day.premiere }]}>
+                <time class="hub-episodes-date" datetime={day.airDate}>{day.label}</time>
+                <span class="hub-episodes-names">
+                  {day.episodes.map((e) => <span class="hub-episodes-name">{e.title}</span>)}
+                </span>
+                {day.premiere && <span class="hub-episodes-tag">Premiere</span>}
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 
@@ -2102,6 +2125,65 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
   }
   .content-section {
     margin-bottom: 5rem;
+  }
+
+  /* Episode guide: one ruled row per air date, the date in a fixed column so
+     the episodes line up; stacks under 640px. */
+  .hub-episodes-summary {
+    margin: 0 0 1.25rem;
+    max-width: 60ch;
+    color: var(--color-white-muted, #888);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+  .hub-episodes-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .hub-episodes-day {
+    display: grid;
+    grid-template-columns: 11rem 1fr auto;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .hub-episodes-date {
+    font-family: var(--font-body, Inter, sans-serif);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .hub-episodes-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    color: #fff;
+    font-weight: 600;
+  }
+  .hub-episodes-tag {
+    padding: 2px 8px;
+    border: 1px solid var(--brand-color, #e60000);
+    border-radius: 2px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  @media (max-width: 639px) {
+    .hub-episodes-day {
+      grid-template-columns: 1fr auto;
+      grid-template-areas: 'date tag' 'names names';
+    }
+    .hub-episodes-date { grid-area: date; }
+    .hub-episodes-names { grid-area: names; }
+    .hub-episodes-tag { grid-area: tag; }
   }
   
   /* Filter Controls */
