@@ -7,7 +7,7 @@ a full-bleed rotating slide inside the homepage `HomeSpotlightBar` carousel).
 | Where | What |
 |---|---|
 | `/fyc` | Forwards to the running season, or to `/fyc/archive` outside one. |
-| `/fyc/oscars-2026` | The 2026–2027 awards-season hub (the slug and its tag `FYC Oscars 2026` are kept for stable URLs; the eligibility year is 2026). Dark palette, HQ red the only accent, upright `Cinzel` via `--font-fyc-display`. Hero: `OSCARS 2027`, `2026–2027 SEASON`, eyebrow THE ROAD TO THE OSCARS, the owner's deck, CTAs, and a live ledger (CURRENT STAGE, NEXT MILESTONE, OSCAR NIGHT) read from the season's schedule. Then, in order: studio carousel, Cover Story (`FycCoverStory.astro`), Best Picture Race and Major Categories (both `FycAwardsDesk.astro`, each only when it has something honest to show; Category Spotlights was removed on 2026-12-12, owner's call, and its approved entries stay in `fyc.json`), Inside Awards Season (`FycBehindTheFilm.astro`, anchor `#behind-the-film` kept), Film Collection (`FycFilmCollection.astro`), Season Archive (`FycSeasonArchive.astro`, with film, category and type filters), Press & Publicity (`FycPressDesk.astro`), then the closing bridge to `/events/oscars-2027`. |
+| `/fyc/oscars-2026` | The 2026–2027 awards-season hub (the slug and its tag `FYC Oscars 2026` are kept for stable URLs; the eligibility year is 2026). Dark palette, HQ red the only accent, upright `Cinzel` via `--font-fyc-display`. Hero: `OSCARS 2027`, `2026–2027 SEASON`, eyebrow THE ROAD TO THE OSCARS, the owner's deck, CTAs, and the season tracker (current stage, a segmented bar of every dated stage, the full timeline in a sheet) read from the season's schedule. Then, in order: studio carousel, Cover Story (`FycCoverStory.astro`), Best Picture Race and Major Categories (both `FycAwardsDesk.astro`, each only when it has something honest to show; Category Spotlights was removed on 2026-12-12, owner's call, and its approved entries stay in `fyc.json`), Inside Awards Season (`FycBehindTheFilm.astro`, anchor `#behind-the-film` kept), Film Collection (`FycFilmCollection.astro`), Season Archive (`FycSeasonArchive.astro`, with film, category and type filters), Press & Publicity (`FycPressDesk.astro`), then the closing bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
 | `/featured` | While a season runs, the top `Awards Season` row (labelled `FYC` until 2026-12-12, the owner renamed it) opens on a full-width 16:9 `Hexed` key-art card with Concept 3 `FYC/26` centerpiece and links to `/fyc/<season>`. |
 | Homepage carousel | While a season runs, `FYC/26` rotates inside `HomeSpotlightBar` alongside Lanterns and the other featured tiles using the exact same full-bleed `keyart` slide treatment (`Hexed` background, inline Concept 3 `FYC/26` monogram, and outlined `See the coverage` button). No separate FYC bar or strip. |
@@ -99,6 +99,71 @@ dates can change: when one does, correct it, re-check the rest, and keep
 announcement TIMES are not published, so they have none; never add a guessed
 one. The newsletter's milestone line appears only while `verified` is true.
 `scripts/awards-schedule.test.mjs`.
+
+### The season tracker (final refinement pass, 2026-12-13)
+
+The hero's three date tiles are gone. In their place is
+`FycSeasonTracker.astro`, built by `buildSeasonTimeline()`
+(`src/lib/awards-schedule.ts`). Its parts:
+
+- **Current stage.** The same rule the ledger used.
+- **A segmented bar.** It has one segment per dated stage:
+  - grey: complete;
+  - solid red: in progress;
+  - red outline: next;
+  - dim: upcoming.
+
+  Standing periods such as the eligibility year stay off the bar.
+- **A reserved detail line.** It names the next milestone. Hovering or
+  focusing a segment names that stage instead, and nothing moves.
+- **"Full timeline" and every segment** open a native `<dialog>` with every
+  milestone, standing periods included. Each row states its state in words:
+  - Complete;
+  - In progress;
+  - Open (a standing period, never red);
+  - Next;
+  - Upcoming.
+
+The dialog:
+
+- It is a bottom sheet below 768px (about 78% of the screen at most, with
+  safe-area padding) and a compact centred panel above that.
+- Escape, the close button and a press outside all close it, and focus
+  returns to whatever opened it.
+- The page is never scroll-locked (hard rule 3: the hero holds a YouTube
+  stage). The list scrolls inside the sheet instead.
+- The footer gives the zone in words ("Pacific Time", from the schedule's
+  `timeZone`). It cites the first official source, and only while `verified`
+  is true.
+
+The tracker is generic:
+
+- Nothing in the builder or the component names an award, a year or a date.
+  The test fails if "Oscar", "Academy" or "Emmy" appears in the tracker code.
+- Any number of milestones and any time zone works.
+- The seasons it handles: before anything starts ("Season ahead"), mid-stage,
+  between stages, and complete ("Season / Complete").
+- A season with no usable schedule renders nothing.
+- The tracker is recomputed in the browser on `astro:page-load`.
+
+`buildLedger()` stays for the tests and any caller. Its ceremony cell is now
+labelled "Ceremony", not "Oscar night".
+
+### One template for every season (§3)
+
+`/fyc/[season]` holds no award words of its own. These come from the season
+entry in `fyc.json`:
+
+- the hero button (`eventLabel`);
+- the closing band's button (`eventBridgeLabel`);
+- the event page (`eventHref`);
+- everything else: `awardName`, `credentialBadge`, `seasonLabel`, `eyebrow`
+  and the schedule.
+
+If a season has no `eventHref`, neither event button renders. An Emmys
+season needs a `fyc.json` entry with its own `schedule` and dates read from
+the Television Academy. It must not be built from Oscars data. A season
+without `startDate` is not built at all, so nothing is published early.
 
 ## Awards model and statuses (FYC-048 to FYC-052)
 

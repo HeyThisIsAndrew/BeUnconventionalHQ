@@ -89,6 +89,10 @@ export interface FycSeason {
   coverStoryId?: string;
   heroDeck?: string;
   eventHref?: string;
+  /** The hero button to `eventHref` ("View Oscars"); generic when unset. */
+  eventLabel?: string;
+  /** The closing band's button ("View the Oscars Event Page"). */
+  eventBridgeLabel?: string;
   intro?: string;
   note?: string;
   picks?: string[];

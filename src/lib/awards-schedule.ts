@@ -186,13 +186,13 @@ export function buildLedger(
     : { label: 'Next milestone', value: 'Season complete', when: '', key: '', state: 'none' };
   const ceremonyCell: LedgerCell = s.ceremony
     ? {
-        label: 'Oscar night',
+        label: 'Ceremony',
         value: ceremonyName,
         when: formatMilestoneDates(s.ceremony),
         key: s.ceremony.key,
         state: s.current?.milestone.key === s.ceremony.key && s.current.phase === 'done' ? 'done' : 'ahead',
       }
-    : { label: 'Oscar night', value: ceremonyName, when: '', key: '', state: 'none' };
+    : { label: 'Ceremony', value: ceremonyName, when: '', key: '', state: 'none' };
   return { current, next, ceremony: ceremonyCell };
 }
 
@@ -205,4 +205,134 @@ export function nextMilestoneLine(schedule: AwardsSchedule | null | undefined, n
 /** A milestone by key, or null. */
 export function milestone(schedule: AwardsSchedule | null | undefined, key: string): AwardsMilestone | null {
   return (schedule?.milestones ?? []).find((m) => m.key === key) ?? null;
+}
+
+/* ------------------------------------------------------------------------ *
+ * The season tracker (the /fyc hero's status bar and its full timeline).
+ *
+ * One builder for every awards season: nothing here names an award, a
+ * ceremony or a year. Every word comes from the milestones' own `label` /
+ * `doneLabel`, every date from their `start` / `end`, and the clock is the
+ * schedule's own `timeZone`. A season with two milestones or twenty, one
+ * not yet begun or one long finished, all go through the same states.
+ * ------------------------------------------------------------------------ */
+
+/** done: over. open: happening now. next: the first one still ahead. ahead: later. */
+export type TimelineStepState = 'done' | 'open' | 'next' | 'ahead';
+
+export interface TimelineStep {
+  key: string;
+  kind: MilestoneKind;
+  /** The milestone's own name ("Shortlists"). */
+  name: string;
+  /** What it reads as in its current state ("Shortlists announced" once done). */
+  title: string;
+  when: string;
+  state: TimelineStepState;
+  /** The state in words, so it never rests on colour alone. */
+  stateLabel: string;
+}
+
+/**
+ * none: no usable milestones. ahead: nothing has started. open: a stage is
+ * running. between: the last stage is over and another is coming.
+ * complete: everything is over.
+ */
+export type SeasonPhase = 'none' | 'ahead' | 'open' | 'between' | 'complete';
+
+export interface SeasonTimeline {
+  phase: SeasonPhase;
+  /** The current stage, as it reads now. */
+  headline: string;
+  headlineWhen: string;
+  activeKey: string;
+  next: { key: string; name: string; when: string } | null;
+  /** Every milestone, standing periods included, in date order: the full timeline. */
+  steps: TimelineStep[];
+  /** The bar: the dated stages only (a year-long eligibility period would swallow it). */
+  bar: TimelineStep[];
+  /** "Pacific Time", from the schedule's own zone. */
+  timeZoneLabel: string;
+}
+
+export const TIMELINE_STATE_LABEL: Record<TimelineStepState, string> = {
+  done: 'Complete',
+  open: 'In progress',
+  next: 'Next',
+  ahead: 'Upcoming',
+};
+
+/** "Pacific Time" for America/Los_Angeles; the zone id itself if Intl cannot name it. */
+export function timeZoneLabel(timeZone: string): string {
+  try {
+    const part = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longGeneric' })
+      .formatToParts(new Date(0))
+      .find((p) => p.type === 'timeZoneName')?.value;
+    return part || timeZone;
+  } catch {
+    return timeZone;
+  }
+}
+
+export function buildSeasonTimeline(
+  schedule: AwardsSchedule | null | undefined,
+  now: Date | number = Date.now(),
+): SeasonTimeline {
+  const tz = schedule?.timeZone || 'America/Los_Angeles';
+  const list = (schedule?.milestones ?? []).filter(valid);
+  const empty: SeasonTimeline = {
+    phase: 'none', headline: '', headlineWhen: '', activeKey: '', next: null, steps: [], bar: [], timeZoneLabel: timeZoneLabel(tz),
+  };
+  if (!list.length) return empty;
+
+  const stamp = zonedStamp(now, tz);
+  const s = scheduleState(schedule, now);
+  const nextKey = s.next?.key ?? '';
+  const ordered = list
+    .map((m, i) => ({ m, i, ...milestoneSpan(m) }))
+    .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.i - b.i));
+
+  const steps: TimelineStep[] = ordered.map(({ m, from, to }) => {
+    const state: TimelineStepState =
+      to < stamp ? 'done' : from <= stamp ? 'open' : m.key === nextKey ? 'next' : 'ahead';
+    return {
+      key: m.key,
+      kind: m.kind,
+      name: m.label,
+      title: state === 'done' ? m.doneLabel || m.label : m.label,
+      when: formatMilestoneDates(m),
+      state,
+      /* A standing period (the eligibility year) is "Open", never "In
+         progress": the red accent belongs to the dated stage alone. */
+      stateLabel: state === 'open' && m.kind === 'period' ? 'Open' : TIMELINE_STATE_LABEL[state],
+    };
+  });
+
+  const cur = s.current;
+  let phase: SeasonPhase;
+  if (!cur) phase = 'ahead';
+  else if (cur.phase === 'open') phase = 'open';
+  else phase = s.next ? 'between' : 'complete';
+
+  const headline = !cur
+    ? 'Season ahead'
+    : cur.phase === 'open'
+      ? cur.milestone.label
+      : cur.milestone.doneLabel || cur.milestone.label;
+  const headlineWhen = !cur
+    ? ''
+    : cur.phase === 'open'
+      ? formatMilestoneDates(cur.milestone)
+      : formatMilestoneEnd(cur.milestone);
+
+  return {
+    phase,
+    headline,
+    headlineWhen,
+    activeKey: cur?.milestone.key ?? '',
+    next: s.next ? { key: s.next.key, name: s.next.label, when: formatMilestoneDates(s.next) } : null,
+    steps,
+    bar: steps.filter((st) => st.kind !== 'period'),
+    timeZoneLabel: timeZoneLabel(tz),
+  };
 }

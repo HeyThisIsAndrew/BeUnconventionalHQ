@@ -1,0 +1,168 @@
+/**
+ * The /fyc awards-season tracker (FycSeasonTracker.astro), in a real browser,
+ * at phone and desktop widths. The STATES (done / in progress / next /
+ * upcoming) are unit-tested in awards-schedule.test.mjs; this suite checks
+ * what only a browser shows:
+ *   - it is compact on a phone (the three tiles it replaced were 147px at
+ *     390 and 216px at 320) and never makes the page scroll sideways;
+ *   - every segment is at least a 24x24 target (WCAG 2.5.8);
+ *   - hovering or focusing a segment rewrites the detail line and moves
+ *     nothing;
+ *   - "Full timeline" and each segment open the dialog: a bottom sheet under
+ *     768px, a centred panel above; focus lands inside, Escape, the close
+ *     button and a press outside all close it, and focus goes back to the
+ *     control that opened it.
+ */
+import { launchTestBrowser } from './e2e-browser.mjs';
+import { startPreviewServer } from './e2e-server.mjs';
+
+const URL_PATH = '/fyc/oscars-2026';
+const WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920];
+const PHONE_MAX_H = 140;
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function run() {
+  const { stop } = await startPreviewServer();
+  const browser = await launchTestBrowser();
+  const failures = [];
+  const fail = (w, msg) => failures.push(`${w}px: ${msg}`);
+  try {
+    for (const width of WIDTHS) {
+      const phone = width < 768;
+      const page = await browser.newPage();
+      await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await page.setViewport({ width, height: phone ? 844 : 900, isMobile: width < 700, hasTouch: width < 700 });
+      await page.setRequestInterception(true);
+      page.on('request', (req) => {
+        const host = new URL(req.url()).hostname;
+        return host === 'localhost' || host === '127.0.0.1' ? req.continue() : req.abort();
+      });
+      await page.goto(`http://localhost:4321${URL_PATH}`, { waitUntil: 'load' });
+      await wait(300);
+
+      const base = await page.evaluate(() => {
+        const t = document.querySelector('[data-fyc-tracker]');
+        if (!t) return null;
+        t.scrollIntoView({ block: 'center' });
+        const segs = [...t.querySelectorAll('[data-tracker-seg]')].map((b) => b.getBoundingClientRect());
+        return {
+          h: t.getBoundingClientRect().height,
+          docW: document.documentElement.scrollWidth,
+          segs: segs.map((r) => [r.width, r.height]),
+          states: [...t.querySelectorAll('.fyc-tracker__seg')].map((s) => s.dataset.state),
+          headline: t.querySelector('[data-tracker-headline]').textContent.trim(),
+        };
+      });
+      if (!base) {
+        fail(width, 'no tracker');
+        await page.close();
+        continue;
+      }
+      if (base.docW > width) fail(width, `page scrolls sideways (${base.docW}px)`);
+      if (phone && base.h > PHONE_MAX_H) fail(width, `tracker is ${Math.round(base.h)}px tall on a phone (max ${PHONE_MAX_H})`);
+      if (!base.headline) fail(width, 'no current stage');
+      if (!base.segs.length) fail(width, 'no segments');
+      for (const [w, h] of base.segs) if (w < 24 || h < 24) fail(width, `segment target ${Math.round(w)}x${Math.round(h)} under 24x24`);
+      if (base.states.filter((s) => s === 'next').length > 1) fail(width, 'more than one NEXT segment');
+
+      // Focus a later segment: the detail line names it, the tracker keeps its height.
+      const focused = await page.evaluate(() => {
+        const t = document.querySelector('[data-fyc-tracker]');
+        const segs = t.querySelectorAll('[data-tracker-seg]');
+        const seg = segs[segs.length - 1];
+        seg.focus();
+        return {
+          h: t.getBoundingClientRect().height,
+          detail: t.querySelector('[data-tracker-detail]').textContent.replace(/\s+/g, ' ').trim(),
+          title: seg.dataset.title,
+        };
+      });
+      if (!focused.detail.includes(focused.title)) fail(width, `focus did not name the stage (${focused.detail})`);
+      if (Math.abs(focused.h - base.h) > 0.5) fail(width, `focusing a segment moved the layout by ${focused.h - base.h}px`);
+      await page.evaluate(() => document.activeElement.blur());
+
+      if (!phone) {
+        const segs = await page.$$('[data-tracker-seg]');
+        await segs[Math.min(5, segs.length - 1)].hover();
+        const h = await page.evaluate(() => document.querySelector('[data-fyc-tracker]').getBoundingClientRect().height);
+        if (Math.abs(h - base.h) > 0.5) fail(width, 'hover moved the layout');
+        await page.mouse.move(2, 2);
+      }
+
+      // Open from "Full timeline", close with Escape.
+      await page.click('[data-tracker-open]');
+      await wait(350);
+      const open = await page.evaluate(() => {
+        const d = document.querySelector('[data-tracker-dialog]');
+        const r = d.getBoundingClientRect();
+        return {
+          open: d.open,
+          inside: d.contains(document.activeElement),
+          box: { x: r.x, w: r.width, h: r.height, bottom: r.bottom },
+          vw: innerWidth,
+          vh: innerHeight,
+          rows: d.querySelectorAll('.fyc-timeline__step').length,
+          stateWords: [...d.querySelectorAll('[data-step-state]')].every((s) => s.textContent.trim().length > 0),
+        };
+      });
+      if (!open.open) fail(width, 'Full timeline did not open the dialog');
+      if (!open.inside) fail(width, 'focus is not inside the dialog');
+      if (!open.rows || !open.stateWords) fail(width, 'timeline rows missing their state in words');
+      if (open.box.h > open.vh * 0.85) fail(width, `dialog is ${Math.round(open.box.h)}px of a ${open.vh}px screen (a takeover)`);
+      if (phone) {
+        if (Math.abs(open.box.bottom - open.vh) > 1 || Math.abs(open.box.w - open.vw) > 1) fail(width, 'phone dialog is not a bottom sheet');
+      } else if (Math.abs(open.box.x + open.box.w / 2 - open.vw / 2) > 2 || open.box.w > 480) {
+        fail(width, 'desktop dialog is not a compact centred panel');
+      }
+      await page.keyboard.press('Escape');
+      await wait(120);
+      const esc = await page.evaluate(() => ({
+        open: document.querySelector('[data-tracker-dialog]').open,
+        back: Boolean(document.activeElement?.hasAttribute('data-tracker-open')),
+      }));
+      if (esc.open) fail(width, 'Escape did not close the dialog');
+      if (!esc.back) fail(width, 'focus did not return to Full timeline');
+
+      // Open from a segment (that stage is marked), close by pressing outside.
+      const segs = await page.$$('[data-tracker-seg]');
+      const last = segs[segs.length - 1];
+      const key = await last.evaluate((b) => b.dataset.key);
+      await last.click();
+      await wait(350);
+      const picked = await page.evaluate(() => document.querySelector('.fyc-timeline__step[data-picked]')?.dataset.key);
+      if (picked !== key) fail(width, `the tapped stage is not marked in the timeline (${picked} vs ${key})`);
+      await page.mouse.click(Math.round(width / 2), 6);
+      await wait(120);
+      const outside = await page.evaluate(() => ({
+        open: document.querySelector('[data-tracker-dialog]').open,
+        back: Boolean(document.activeElement?.hasAttribute('data-tracker-seg')),
+      }));
+      if (outside.open) fail(width, 'a press outside did not close the dialog');
+      if (!outside.back) fail(width, 'focus did not return to the segment');
+
+      // The close button.
+      await page.click('[data-tracker-open]');
+      await wait(350);
+      await page.click('[data-tracker-close]');
+      await wait(120);
+      if (await page.evaluate(() => document.querySelector('[data-tracker-dialog]').open)) fail(width, 'the close button did not close the dialog');
+
+      console.log(`  ${width}px: ${Math.round(base.h)}px, ${base.segs.length} stages, "${base.headline}"`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    stop();
+  }
+  if (failures.length) {
+    console.error(`❌ Season tracker: ${failures.length} problem(s)\n  ${failures.join('\n  ')}`);
+    process.exit(1);
+  }
+  console.log('✅ Season tracker: compact, no shift, 24px targets, sheet / panel, Escape / outside / close, focus restored.');
+}
+
+run().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

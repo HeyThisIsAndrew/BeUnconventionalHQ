@@ -5,13 +5,13 @@
  * Preserves:
  *   - Global Navbar & Site Footer
  *   - The studio-wall Hero Masthead (FYC/26 lockup, the season's credential
- *     and season pills, the schedule ledger, the two CTAs)
+ *     and season pills, the season tracker, the two CTAs)
  *   - 12-Outlet Monochrome Sliding Studio Carousel (no counts, FYC-060; no
  *     ALL button, no header line) wired across every section. Its strip is
  *     shared with the category selector: src/styles/modules/fyc-strip.css
  *
  * The edition, in order (FYC-040; no section numbering on the page):
- *   hero + ledger, studio carousel, The Cover Story, The Best Picture Race,
+ *   hero + season tracker, studio carousel, The Cover Story, The Best Picture Race,
  *   The Major Categories, Inside Awards Season, The Film
  *   Collection, The Season Archive, then Press & Publicity.
  * The awards sections are ONE component (FycAwardsDesk, the old Editorial
@@ -36,6 +36,7 @@ import FycFilmCollection from '../../components/fyc/FycFilmCollection.astro';
 import FycSeasonArchive from '../../components/fyc/FycSeasonArchive.astro';
 import FycMeta from '../../components/fyc/FycMeta.astro';
 import FycMark from '../../components/fyc/FycMark.astro';
+import FycSeasonTracker from '../../components/fyc/FycSeasonTracker.astro';
 import { getCardImageSources } from '../../lib/card-images.ts';
 import '../../styles/modules/fyc-wall.css';
 import '../../styles/modules/fyc-strip.css';
@@ -183,9 +184,14 @@ const heroWatchHref = (piece: ReturnType<typeof heroPiece> | null) =>
   piece?.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(piece.youtubeId)}` : site.socials.youtube;
 
 const headline = season.title.toUpperCase();
-const { awardName, credentialYear, heroSubline, heroDeck, ledger } = info;
+const { awardName, credentialYear, heroSubline, heroDeck } = info;
 const seasonPill = (info.seasonLabel || '').toUpperCase();
-const eventHref = season.eventHref || '/events/oscars-2027';
+/* §3 (one template for every season): the event page and its button words
+   come from the season config, never from this file. A season with no event
+   page renders neither button. */
+const eventHref = season.eventHref || '';
+const eventLabel = season.eventLabel || 'View Event';
+const eventBridgeLabel = season.eventBridgeLabel || 'View the Event Page';
 
 const title = pageTitle(season.title);
 const description = fitDescription(
@@ -258,30 +264,21 @@ const description = fitDescription(
               {info.eyebrow && <p class="fyc-season-note">{info.eyebrow}</p>}
               <p class="hero-tagline fyc-hero-deck">{heroDeck}</p>
 
-              {/* FYC-039: the ledger reads the season's schedule. It is worked
-                  out at build time AND again in the browser from the same data
-                  (src/lib/awards-schedule.ts), so a page built before voting
-                  closed never says voting is still open. */}
-              <dl class="fyc-hero-billing" aria-label={`${awardName} schedule`} data-fyc-ledger>
-                {(['current', 'next', 'ceremony'] as const).map((slot) => (
-                  <div class="fyc-hero-billing__item" data-ledger-slot={slot} data-state={ledger[slot].state}>
-                    <dt>{ledger[slot].label}</dt>
-                    <dd>
-                      <span class="fyc-ledger-value" data-ledger-value>{ledger[slot].value}</span>
-                      <span class="fyc-ledger-when" data-ledger-when hidden={!ledger[slot].when}>{ledger[slot].when}</span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <script type="application/json" data-fyc-schedule set:html={JSON.stringify({ schedule: season.schedule ?? null, award: awardName })} />
+              {/* The awards-season status tracker (FycSeasonTracker.astro):
+                  current stage, a segmented bar of every dated stage and the
+                  full timeline in a sheet. Worked out from the season's
+                  schedule at build time and again in the browser. */}
+              <FycSeasonTracker schedule={season.schedule} awardName={awardName} />
 
               <div class="hero-actions">
-                <a href={eventHref} class="hero-action-btn fyc-hero-event-btn">
-                  <span>View Oscars</span>
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-                    <path d="M5 12h14M12 5l7 7-7 7" />
-                  </svg>
-                </a>
+                {eventHref && (
+                  <a href={eventHref} class="hero-action-btn fyc-hero-event-btn">
+                    <span>{eventLabel}</span>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+                      <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                  </a>
+                )}
 
                 {/* Names the video on the hero card when the card holds one
                     (the stage's way out, hard rule 11), the channel when it
@@ -497,7 +494,7 @@ const description = fitDescription(
     <FycPressDesk />
 
     <!-- Bottom band: one row, lockup | copy | button (owner's redesign, 2026-12-11) -->
-    <section class="fyc-bottom-band" aria-label="Academy Awards Event Page">
+    <section class="fyc-bottom-band" aria-label={`${awardName} event page`}>
       <div class="container-page fyc-bottom">
         <aside class="fyc-bridge">
           <div class="fyc-bridge__lockup">
@@ -519,7 +516,7 @@ const description = fitDescription(
               )}
             </p>
           </div>
-          <a href={eventHref} class="fyc-bridge__btn">View the Oscars Event Page</a>
+          {eventHref && <a href={eventHref} class="fyc-bridge__btn">{eventBridgeLabel}</a>}
         </aside>
         <p class="fyc-trademark">Logos are trademarks of their owners, used for identification only.</p>
       </div>
@@ -528,7 +525,6 @@ const description = fitDescription(
 </Layout>
 
 <script>
-  import { buildLedger, type AwardsSchedule } from '../../lib/awards-schedule';
   import { createFycStage, renderFycMeta, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
 
   interface HeroPiece {
@@ -835,35 +831,6 @@ const description = fitDescription(
 
   document.addEventListener('astro:page-load', bindFycPage);
 
-  /* FYC-039: re-read the ledger against the visitor's own clock. */
-  function refreshFycLedger() {
-    const ledgerEl = document.querySelector<HTMLElement>('[data-fyc-ledger]');
-    const raw = document.querySelector<HTMLScriptElement>('script[data-fyc-schedule]')?.textContent;
-    if (!ledgerEl || !raw) return;
-    let data: { schedule: AwardsSchedule | null; award: string };
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      return;
-    }
-    const ledger = buildLedger(data.schedule, data.award);
-    for (const slot of ['current', 'next', 'ceremony'] as const) {
-      const item = ledgerEl.querySelector<HTMLElement>(`[data-ledger-slot="${slot}"]`);
-      if (!item) continue;
-      const cell = ledger[slot];
-      item.dataset.state = cell.state;
-      const dt = item.querySelector('dt');
-      const value = item.querySelector<HTMLElement>('[data-ledger-value]');
-      const when = item.querySelector<HTMLElement>('[data-ledger-when]');
-      if (dt) dt.textContent = cell.label;
-      if (value) value.textContent = cell.value;
-      if (when) {
-        when.textContent = cell.when;
-        when.hidden = !cell.when;
-      }
-    }
-  }
-  document.addEventListener('astro:page-load', refreshFycLedger);
 
   /* Cinematic reveal (2026-12-11): each edition section rises into view the
      first time it reaches the viewport. Opt-in by JS, so the page is whole
@@ -1914,56 +1881,6 @@ const description = fitDescription(
     max-width: min(62ch, 100%);
   }
 
-  .fyc-hero-billing {
-    margin: 0.2rem 0 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 0.75rem 1.35rem;
-    padding: 0.65rem 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  }
-  .fyc-hero-billing__item {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    padding-right: 1.35rem;
-    border-right: 1px solid rgba(255, 255, 255, 0.14);
-  }
-  .fyc-hero-billing__item:last-child {
-    padding-right: 0;
-    border-right: 0;
-  }
-  .fyc-hero-billing__item dt {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--fyc-label);
-  }
-  .fyc-hero-billing__item dd {
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.1rem;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.84rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    color: #ffffff;
-  }
-
-  .fyc-ledger-when {
-    font-size: 0.74rem;
-    font-weight: 500;
-    letter-spacing: 0.02em;
-    color: rgba(255, 255, 255, 0.72);
-  }
-  .fyc-ledger-when[hidden] {
-    display: none;
-  }
 
   /* FYC-030: the two CTAs are one equal-width grid, never hardcoded widths:
      every column is as wide as the widest label (`grid-auto-columns: 1fr` on

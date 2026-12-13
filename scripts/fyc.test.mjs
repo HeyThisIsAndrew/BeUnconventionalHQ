@@ -432,7 +432,10 @@ test('FYC-022 to FYC-034: the refinement pass holds in the source', () => {
   const hero = read('src/components/home/HeroAccordion.astro');
   assert.ok(/createAutoAdvance/.test(hero) && /const DURATION = 7000/.test(hero), 'the homepage hero runs on the same clock');
   const page = read('src/pages/fyc/[season].astro');
-  assert.ok(/<span>View Oscars<\/span>/.test(page) && !/View Oscars Event Page/.test(page), 'FYC-030: the CTA reads View Oscars');
+  // §3 of the final pass: the words live in the season config, the template stays generic.
+  const oscars = JSON.parse(read('src/data/fyc.json')).seasons.find((x) => x.slug === 'oscars-2026');
+  assert.equal(oscars.eventLabel, 'View Oscars', 'FYC-030: the CTA reads View Oscars');
+  assert.ok(/<span>\{eventLabel\}<\/span>/.test(page) && !/Oscars/.test(page.split('---')[2] ?? ''), 'the template names no award in its markup');
   assert.ok(/grid-auto-columns: 1fr/.test(page) && /white-space: nowrap/.test(page), 'FYC-030: equal-width, non-wrapping CTAs');
   assert.ok(!/Roman numerals|I\.\s+The Cover Story/.test(page), 'FYC-028: no section numerals');
   assert.ok(/auto-progress\.css/.test(page), 'the homepage progress bar style is used');
@@ -717,7 +720,8 @@ test('FYC-059/065/066: the category selector is the studio strip, press is one b
   assert.ok(!/\.fyc-bridge \{[^}]*text-align: center;/s.test(page), 'no centred stack remains');
   assert.ok(/url\('\/dispatch\/fyc\/fyc-banner-1200x400\.jpg'\)/.test(page) && existsSync(join(ROOT, 'public/dispatch/fyc/fyc-banner-1200x400.jpg')), 'the band art is the existing FYC banner');
   assert.ok(/\.fyc-bridge::before \{[^}]*opacity: 0\.1;/s.test(page), 'the banner sits at 10% opacity');
-  assert.ok(/<a href=\{eventHref\} class="fyc-bridge__btn">View the Oscars Event Page<\/a>/.test(page), 'button text and link unchanged');
+  assert.ok(/<a href=\{eventHref\} class="fyc-bridge__btn">\{eventBridgeLabel\}<\/a>/.test(page), 'the band button reads its words from the season');
+  assert.equal(CONFIG.seasons.find((x) => x.slug === 'oscars-2026').eventBridgeLabel, 'View the Oscars Event Page', 'button text unchanged');
 });
 
 /* ─── THE FYC BADGE (2026-12-11, the owner's call) ─────────────────────────

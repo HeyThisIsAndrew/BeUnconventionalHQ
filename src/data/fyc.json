@@ -21,6 +21,8 @@
       "coverStoryId": "article:hexed-how-walt-disney-animation-studios",
       "heroDeck": "Independent coverage of the films, performances and filmmakers shaping the 2026–2027 awards season. Reviews, analysis, interviews, screenings and the road to the 99th Academy Awards.",
       "eventHref": "/events/oscars-2027",
+      "eventLabel": "View Oscars",
+      "eventBridgeLabel": "View the Oscars Event Page",
       "intro": "Independent coverage of the films, performances and filmmakers shaping the 2026–2027 awards season. Reviews, analysis, interviews, screenings and the road to the 99th Academy Awards.",
       "_datesReadme": "startDate/endDate are HQ's own window for showing this hub, NOT an Academy date: the Academy publishes no official 'season start'. Film eligibility is `eligibility`; Academy dates are `schedule` (src/lib/awards-schedule.ts). The ceremony is the schedule's `ceremony` milestone.",
       "eligibility": {
