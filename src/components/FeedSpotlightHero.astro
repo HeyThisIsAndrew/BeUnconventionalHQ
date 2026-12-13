@@ -434,6 +434,18 @@ const heroBadges = heroLinks.badges;
             </a>
           )}
 
+          {/* Hub buttons (FYC, Harry Potter) for the selected title, LAST in
+              this row, beside EXPLORE (the owner, 2026-12-13: "the button
+              beneath the metadata, to the right of Explore A24"), not on the
+              stage pane. The hub CTA is inserted relative to the YouTube
+              buttons, so this slot stays last. Server-rendered for the first
+              item, repainted by the swap handler from the card. */}
+          <span id="hero-fyc" class="hub-stage-item-hubs" hidden={heroBadges.length === 0}>
+            {heroBadges.map((b) => (
+              <a class="hub-stage-item-action hub-stage-item-action--hub" href={b.href} data-hub-badge={b.key}>{b.label}<span class="sr-only">{b.name}</span></a>
+            ))}
+          </span>
+
           </div>
 
           {/*
@@ -575,14 +587,6 @@ const heroBadges = heroLinks.badges;
                 Read
               </a>
             )}
-            {/* Hub buttons beside Play / Read, the same size (the owner,
-                2026-12-13), never a corner chip. Server-rendered for the
-                first item, repainted by the swap handler from the card. */}
-            <span id="hero-fyc" class="hub-stage-item-hubs" hidden={heroBadges.length === 0}>
-              {heroBadges.map((b) => (
-                <a class="hub-stage-item-action hub-stage-item-action--hub" href={b.href} data-hub-badge={b.key}>{b.label}<span class="sr-only">{b.name}</span></a>
-              ))}
-            </span>
             </div>
           </div>
         </div>

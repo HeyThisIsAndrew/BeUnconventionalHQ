@@ -533,9 +533,8 @@ const breadcrumbSchema = {
                  cover is a 1.17 MB 3840x2160 upload; as a rendition it is
                  137 KB across every width. */
               <div class="article-hero-media">
-              {/* The hub badges on the cover's top-left corner, as on every
-                  card: real links, the FYC one deep-linked to this title. */}
-              <HubBadges badges={articleBadges} variant="overlay" />
+              {/* No hub badge on the cover (the owner, 2026-12-13): the
+                  metadata line above already carries it, linked. */}
               <img
                 class="article-hero"
                 src={heroImageSources?.src || article.image}

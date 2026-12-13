@@ -984,7 +984,11 @@ test('hub badge: a real link on every surface with a picture, inline only where 
     assert.match(src, /<div class="hub-stage-item-actions">[\s\S]*?hub-stage-item-action--hub" href=\{b\.href\}/, `${p}: hub buttons beside Read / Play`);
   }
   const feedHero = read('src/components/FeedSpotlightHero.astro');
-  assert.match(feedHero, /<div class="hub-stage-item-actions">[\s\S]*?id="hero-fyc" class="hub-stage-item-hubs"/, 'the /feed hero pane carries hub buttons beside Read / Play');
+  // /feed hero (the owner, 2026-12-13): in the copy row beside EXPLORE <HUB>,
+  // last, and NOT on the stage pane.
+  assert.match(feedHero, /<div class="feed-hero-actions">[\s\S]*?id="hero-featured-hub-btn"[\s\S]*?<span id="hero-fyc" class="hub-stage-item-hubs"/, 'the /feed hero carries hub buttons after EXPLORE in its copy row');
+  const pane = feedHero.slice(feedHero.indexOf('id="hero-stage-item"'), feedHero.indexOf('id="hero-stage-item"') + 3000);
+  assert.ok(!/hero-fyc|hub-stage-item-action--hub/.test(pane), 'no hub button on the /feed stage pane');
   assert.match(feedHero, /renderHubButtons\(/, 'the /feed hero repaints its hub buttons from the card');
   const hub = read('src/pages/fyc/[season].astro');
   assert.match(hub, /<div class="fyc-hero-card__actions">[\s\S]*?fyc-hero-card__action--fyc"[^>]*href=\{heroDefault\.badgeHref\}/, 'the season hub hero has an FYC button beside Watch / Read');
@@ -1016,10 +1020,10 @@ test('hub badge: a real link on every surface with a picture, inline only where 
       assert.ok(!/className\s*=\s*[`'"]hub-(badge|stage-item-action hub-stage-item-action--hub)/.test(src), `${f}: a script builds a badge outside hub-badge-client.ts`);
     }
   }
-  // The article page: on the cover AND in the metadata line (the owner's
-  // 2026-12-13 reversal of the 2026-12-12 eyebrow rule).
+  // The article page: in the metadata line, and NOT on the cover (the owner,
+  // 2026-12-13: "already in the top").
   const article = read('src/pages/intel/[slug].astro');
-  assert.match(article, /<div class="article-hero-media">[\s\S]{0,400}<HubBadges badges=\{articleBadges\} variant="overlay"/);
+  assert.ok(!/variant="overlay"/.test(article), 'no hub badge on the article cover');
   const eyebrow = article.slice(article.indexOf('<div class="article-eyebrow">'), article.indexOf('<h1 class="article-title">'));
   assert.match(eyebrow, /<HubBadges badges=\{articleBadges\} variant="inline"/, 'the FYC chip sits in the metadata line');
   assert.match(read('src/styles/global.css'), /hub-badge\.css/, 'the badge style is global');

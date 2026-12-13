@@ -1290,18 +1290,32 @@ const description = fitDescription(
     outline: 2px solid var(--color-accent-text, #ef4444);
     outline-offset: -4px;
   }
+  /* Boxed like the hero's Watch on YouTube (.hero-action-btn.fyc-hero-yt-btn,
+     the owner, 2026-12-13): an outline beside the red CTA, the same padding
+     and type as .fyc-ed-cta so the two are one height, and the red mark. */
   .fyc-page .fyc-stage-watch {
     display: inline-flex;
     align-items: center;
-    gap: calc(0.45 * var(--fr, 1rem));
+    justify-content: center;
+    gap: calc(0.55 * var(--fr, 1rem));
     min-height: calc(44 * var(--fp, 1px));
+    padding: calc(0.72 * var(--fr, 1rem)) calc(1.35 * var(--fr, 1rem));
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.42);
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: calc(0.66 * var(--fr, 1rem));
+    font-size: calc(0.68 * var(--fr, 1rem));
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
+    white-space: nowrap;
     color: #ffffff;
     text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .fyc-page .fyc-stage-watch :global(.yt-mark svg),
+  .fyc-page .fyc-stage-watch :global(svg) {
+    color: var(--color-accent-text, #ef4444);
   }
   .fyc-page .fyc-stage-watch[hidden] {
     display: none;
@@ -1312,7 +1326,8 @@ const description = fitDescription(
   }
   @media (hover: hover) and (pointer: fine) {
     .fyc-page .fyc-stage-watch:hover {
-      color: var(--color-accent-text, #ef4444);
+      border-color: var(--color-accent, #cc0000);
+      background: rgba(0, 0, 0, 0.65);
     }
   }
   .fyc-page .fyc-stage-note {

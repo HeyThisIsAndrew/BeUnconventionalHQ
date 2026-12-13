@@ -104,7 +104,13 @@ const href = isAwards ? hrefOverride || '' : isEvent ? `/events/${slug}` : `/fea
 {brand && slug && href && (
   <div class="article-rail-related rail-hub" style={`--brand-rgb: ${brandRgb};`}>
     <p class="article-rail-head" id={headingId}>{heading}</p>
-    <a class="rail-hub-card" href={href}>
+    <a class:list={['rail-hub-card', { 'rail-hub-card--awards': isAwards }]} href={href}>
+      {isAwards && (
+        /* The season's banner behind the card (the owner, 2026-12-13): the
+           lit studio wall the homepage FYC slide uses (FYC_HOME_ART, no
+           lettering), under a scrim so the copy reads. Decorative, CSS only. */
+        <span class="rail-hub-banner" aria-hidden="true"></span>
+      )}
       {isAwards && (
         <span class="rail-hub-mark rail-hub-mark--fyc" aria-hidden="true"><span class="hub-badge-chip">FYC</span></span>
       )}
@@ -386,6 +392,59 @@ const href = isAwards ? hrefOverride || '' : isEvent ? `/events/${slug}` : `/fea
 
     .rail-hub-cta {
       margin-left: auto;
+    }
+  }
+
+  /* ── The Official Awards Hub: the same box, on the season's banner ──────
+     Same padding, layout and breakpoints as every hub card, so its size and
+     shape do not change; only the ground does. The wall is 3:1 and keeps its
+     logos to the right, so it is anchored right and the scrim darkens the
+     left where the copy sits. The 780px file serves the narrow rail (2x of
+     239px plus the drift), the 1920px one a card stacked under an article. */
+  .rail-hub-card--awards {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: #050506;
+    border-color: rgba(204, 0, 0, 0.45);
+    border-top: 2px solid var(--color-accent, #cc0000);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .rail-hub-banner {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(90deg, rgba(5, 5, 6, 0.94) 0%, rgba(5, 5, 6, 0.78) 48%, rgba(90, 0, 0, 0.42) 100%),
+      url('/assets/fyc/fyc-home-780.webp') right center / cover no-repeat;
+    transition: transform 0.6s ease;
+  }
+  @container hubcard (min-width: 420px) {
+    .rail-hub-banner {
+      background:
+        linear-gradient(90deg, rgba(5, 5, 6, 0.94) 0%, rgba(5, 5, 6, 0.72) 42%, rgba(90, 0, 0, 0.32) 100%),
+        url('/assets/fyc/fyc-home-1920.webp') right center / cover no-repeat;
+    }
+  }
+  .rail-hub-card--awards .rail-hub-copy {
+    color: var(--color-text-editorial, #d8d5ce);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rail-hub-card--awards:hover {
+      background: #050506;
+      border-color: rgba(230, 0, 0, 0.8);
+    }
+    .rail-hub-card--awards:hover .rail-hub-banner {
+      transform: scale(1.04);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rail-hub-banner {
+      transition: none;
+    }
+    .rail-hub-card--awards:hover .rail-hub-banner {
+      transform: none;
     }
   }
 </style>

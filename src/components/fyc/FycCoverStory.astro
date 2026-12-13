@@ -7,10 +7,12 @@
  * video in the list plays it, as before); an article swaps the still,
  * headline, preview and action. Switching always stops the video.
  *
- * FYC-022: the 16:9 stage sets the row height. The right column fits it: the
- * copy is clamped (title 2 lines, preview 5 lines on desktop, 3 on a phone)
- * and the list takes the space left, scrolling inside itself (`contain:
- * size`). FYC-031: the list rotates on the shared clock (src/lib/fyc-rotator.ts),
+ * The right column is never a scroller (the owner, 2026-12-13): the list is
+ * laid out at its full height, and the row is as tall as the taller column.
+ * The stage keeps its 16:9 at the top of its column. The copy reserves its
+ * longest form as ONE block (meta, 3-line title, clamped preview, actions),
+ * so the preview follows the headline directly and the list never moves
+ * when the rotation lands on a shorter piece. FYC-031: the list rotates on the shared clock (src/lib/fyc-rotator.ts),
  * at the 10s reading pace; it never plays a video and never moves while one
  * plays. HARD RULE 3: nothing from .fyc-cover-section down to the stage clips.
  */
@@ -315,7 +317,7 @@ const lead = pieces[0];
     display: grid;
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: clamp(calc(1.5 * var(--fr, 1rem)), 3vw, calc(2.75 * var(--fr, 1rem)));
-    align-items: stretch;
+    align-items: start;
   }
   .fyc-cover-visual {
     min-width: 0;
@@ -325,11 +327,10 @@ const lead = pieces[0];
     border-top: 2px solid var(--color-accent, #cc0000);
     background: #050506;
   }
-  /* FYC-022: the 16:9 frame is what sets the row's height. It grows only if
-     the right column's minimum (copy plus three list rows) is taller, and the
-     still covers it; a video letterboxes. */
+  /* The frame is always 16:9; a long list makes the right column the taller
+     one rather than stretching (and cropping) the still. */
   .fyc-cover-stage {
-    flex: 1 1 auto;
+    flex: none;
     aspect-ratio: 16 / 9;
   }
   .fyc-cover-img {
@@ -355,6 +356,18 @@ const lead = pieces[0];
     align-items: flex-start;
     gap: calc(0.7 * var(--fr, 1rem));
     flex: none;
+    /* The longest form, reserved as one block: meta, three title lines, the
+       clamped preview, the actions and the three gaps between them. The
+       slack collects under the actions, never between title and preview. */
+    --cover-title-size: clamp(calc(1.45 * var(--fr, 1rem)), 2vw, calc(2.2 * var(--fr, 1rem)));
+    --cover-preview-lines: 5;
+    min-height: calc(
+      var(--fyc-meta-h, calc(1.4 * var(--fr, 1rem)))
+      + 3 * 1.14 * var(--cover-title-size)
+      + var(--cover-preview-lines) * 1.6 * 0.95 * var(--fr, 1rem)
+      + calc(44 * var(--fp, 1px))
+      + 3 * calc(0.7 * var(--fr, 1rem))
+    );
   }
   .fyc-cover-editorial [hidden] {
     display: none;
@@ -367,12 +380,10 @@ const lead = pieces[0];
     font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
     font-weight: 700;
     font-style: normal;
-    font-size: clamp(calc(1.45 * var(--fr, 1rem)), 2vw, calc(2.2 * var(--fr, 1rem)));
+    font-size: var(--cover-title-size);
     line-height: 1.14;
     letter-spacing: 0.04em;
     color: #ffffff;
-    /* Three lines are reserved, so a shorter headline does not move the list. */
-    min-height: calc(3em * 1.14);
   }
   .fyc-cover-preview {
     --lines: 5;
@@ -385,7 +396,7 @@ const lead = pieces[0];
   .fyc-cover-actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: stretch;
     align-content: flex-start;
     gap: calc(0.75 * var(--fr, 1rem)) calc(1.25 * var(--fr, 1rem));
   }
@@ -400,22 +411,26 @@ const lead = pieces[0];
   }
   .fyc-cover-companion {
     width: 100%;
-    flex: 1 1 auto;
+    flex: none;
     display: flex;
     flex-direction: column;
-    min-height: 0;
     padding-top: calc(0.6 * var(--fr, 1rem));
     border-top: 1px solid var(--fyc-rule);
   }
-  /* Out of the row's sizing; at least three rows tall, scrolls past that. */
-  .fyc-cover-companion__list {
-    flex: 1 1 auto;
-    contain: size;
-    min-height: calc(186 * var(--fp, 1px));
+  /* Every row visible, at every width: never a scroll container. */
+  /* Three classes deep: the page's shared .fyc-page .fyc-pick-list makes
+     every pick list a scroller, and this one must win at every width. */
+  .fyc-cover-editorial .fyc-cover-companion .fyc-cover-companion__list {
+    flex: none;
+    overflow: visible;
+    max-height: none;
   }
   @media (max-width: 1199px) {
     .fyc-cover-preview {
       --lines: 4;
+    }
+    .fyc-cover-copy {
+      --cover-preview-lines: 4;
     }
   }
   @media (max-width: 959px) {
@@ -425,25 +440,15 @@ const lead = pieces[0];
     .fyc-cover-stage {
       flex: none;
     }
-    .fyc-cover-title {
-      font-size: clamp(calc(1.3 * var(--fr, 1rem)), 5.6vw, calc(1.85 * var(--fr, 1rem)));
+    .fyc-cover-copy {
+      --cover-title-size: clamp(calc(1.3 * var(--fr, 1rem)), 5.6vw, calc(1.85 * var(--fr, 1rem)));
     }
     .fyc-cover-preview {
       --lines: 3;
     }
-    /* FYC-034 stacked: the copy sets its own height here, so it reserves its
-       longest form as one block (meta, 2-line title, 3-line preview, the
-       button) and the button still follows the text directly. */
-    .fyc-cover-title {
-      min-height: 0;
-    }
+    /* Stacked: the same one-block reservation, with the 3-line preview. */
     .fyc-cover-copy {
-      min-height: calc(var(--fyc-meta-h, calc(1.4 * var(--fr, 1rem))) + 3.42 * clamp(calc(1.3 * var(--fr, 1rem)), 5.6vw, calc(1.85 * var(--fr, 1rem))) + calc(4.56 * var(--fr, 1rem)) + calc(44 * var(--fp, 1px)) + 3 * calc(0.7 * var(--fr, 1rem)));
-    }
-    .fyc-cover-companion__list {
-      contain: none;
-      min-height: 0;
-      max-height: none;
+      --cover-preview-lines: 3;
     }
   }
 </style>
