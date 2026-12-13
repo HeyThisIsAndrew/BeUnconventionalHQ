@@ -977,7 +977,10 @@ test('hub badge: a real link on every surface with a picture, inline only where 
   // button the same size as Watch / Read, to its right.
   const home = read('src/components/home/HeroAccordionPanel.astro');
   assert.ok(!/<HubBadges/.test(home), 'no corner badge on the homepage banner');
-  assert.match(home, /<div class="acc-cta-row">[\s\S]*?acc-cta--hub[\s\S]*?href=\{b\.href\}/, 'the homepage banner carries hub buttons beside its CTA');
+  // The homepage carousel (the owner, 2026-12-13): a red metadata chip just
+  // before the date, not a button beside Watch / Read.
+  assert.match(home, /<p class="acc-chips">[\s\S]*?story\.kicker[\s\S]*?acc-chip--hub[\s\S]*?href=\{b\.href\}[\s\S]*?story\.displayDate[\s\S]*?<\/p>/, 'the homepage banner carries the hub badge as a chip before the date');
+  assert.ok(!/acc-cta--hub/.test(home), 'no hub button beside the banner CTA');
   for (const p of ['src/components/EventFeatured.astro', 'src/components/EventAnnouncement.astro', 'src/pages/featured/[slug].astro']) {
     const src = read(p);
     assert.ok(!/<HubBadges/.test(src), `${p}: no corner badge on a stage pane`);

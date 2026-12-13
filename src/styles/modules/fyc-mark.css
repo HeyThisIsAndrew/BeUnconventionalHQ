@@ -76,5 +76,6 @@ a.fyc-mark--page:focus-visible {
   outline-offset: 2px;
 }
 
-/* The homepage hero carries no corner badge: its hub links are buttons
-   beside Watch/Read (home.css .acc-cta--hub, the owner 2026-12-13). */
+/* The homepage hero carries no corner badge: its hub link is a red
+   metadata chip before the date (home.css .acc-chip--hub, the owner
+   2026-12-13). */

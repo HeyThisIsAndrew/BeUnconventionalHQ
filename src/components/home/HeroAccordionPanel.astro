@@ -134,6 +134,14 @@ const brand = fyc?.studioLabel ? fyc.studioLabel.toUpperCase() : story.brand;
         <span class="acc-chip acc-chip--brand" aria-hidden="true">{panel.label}</span>
       )}
       {story.kicker && <span class="acc-chip">{story.kicker}</span>}
+      {/* A hub badge on the banner is a metadata chip, red, just before the
+          date (the owner, 2026-12-13: on this carousel only; the button
+          beside Watch/Read read as the panel's main action, and on a phone
+          it was the only button). Still its own link to its hub, FYC
+          deep-linked to the title, above the headline's stretched link. */}
+      {badges.map((b) => (
+        <a class:list={['acc-chip', 'acc-chip--hub', `acc-chip--${b.kind}`, 'card-brand-link']} href={b.href} data-hub-badge={b.key}>{b.label}<span class="sr-only">{b.name}</span></a>
+      ))}
       {story.displayDate && <span class="acc-chip">{story.displayDate}</span>}
     </p>
 
@@ -162,10 +170,6 @@ const brand = fyc?.studioLabel ? fyc.studioLabel.toUpperCase() : story.brand;
           deep-links to /feed). An article's is a label the headline's
           stretched link already covers, so it is not a second control:
           it used to be a <button> with no handler, which did nothing. */}
-      {/* The hub buttons (the owner, 2026-12-13): on the banner a hub badge
-          is NOT a corner chip, it is a button the same size as Watch/Read,
-          to its right. Each one is its own link to its hub (FYC deep-linked
-          to the title), above the headline's stretched link. */}
       <div class="acc-cta-row">
         {isVideo ? (
           <button type="button" class="acc-cta cta-button-primary" data-play-video={story.videoId}>
@@ -176,11 +180,6 @@ const brand = fyc?.studioLabel ? fyc.studioLabel.toUpperCase() : story.brand;
             {story.ctaLabel ?? `Read${story.readTime ? ` · ${story.readTime}` : ''}`}
           </span>
         )}
-        {badges.map((b) => (
-          <a class:list={['acc-cta', 'cta-button-primary', 'acc-cta--hub', `acc-cta--${b.kind}`]} href={b.href} data-hub-badge={b.key}>
-            {b.label}<span class="sr-only">{b.name}</span>
-          </a>
-        ))}
       </div>
     </div>
   </div>

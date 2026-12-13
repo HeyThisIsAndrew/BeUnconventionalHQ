@@ -102,10 +102,32 @@ const first = entries[0] ?? null;
               <span class="cinematic-play-button" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
             </button>
           </div>
-          <div class="fyc-behind-stage-bar">
-            <p class="fyc-stage-note" data-behind-note hidden>
-              YouTube will not play this video in an embedded player. Watch it on YouTube instead.
-            </p>
+        </div>
+
+        <div class="fyc-behind-lead__copy fyc-swap" data-behind-copy aria-live="polite">
+          <FycMeta meta={first.meta} id="fyc-behind-meta" />
+          <h3 class="fyc-behind-lead__title fyc-clamp" data-behind-title>{first.title}</h3>
+          <p class="fyc-behind-lead__deck fyc-clamp" data-behind-deck hidden={!first.deck}>{first.deck}</p>
+          <div class="fyc-behind-actions">
+            <button type="button" class="fyc-ed-cta" data-behind-play-cta hidden={!first.isVideo}>
+              <span data-cta-label>Watch the Dispatch</span>
+              <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
+            </button>
+            <a
+              href={first.href}
+              class="fyc-ed-cta"
+              data-behind-read
+              hidden={first.isVideo}
+              {...(first.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              <span>Read the Dispatch</span>
+              <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg></span>
+            </a>
+            <!-- The way out (hard rule 11) sits in the action row beside
+                 Watch the Dispatch, as in the Cover Story and the hero card
+                 (the owner, 2026-12-13): on its own bar under the stage it
+                 read as the section's only control, a lone box under the
+                 video. -->
             <a
               class="fyc-stage-watch"
               data-behind-watch
@@ -115,26 +137,9 @@ const first = entries[0] ?? null;
               hidden={!first.isVideo}
             ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
           </div>
-        </div>
-
-        <div class="fyc-behind-lead__copy fyc-swap" data-behind-copy aria-live="polite">
-          <FycMeta meta={first.meta} id="fyc-behind-meta" />
-          <h3 class="fyc-behind-lead__title fyc-clamp" data-behind-title>{first.title}</h3>
-          <p class="fyc-behind-lead__deck fyc-clamp" data-behind-deck hidden={!first.deck}>{first.deck}</p>
-          <button type="button" class="fyc-ed-cta" data-behind-play-cta hidden={!first.isVideo}>
-            <span data-cta-label>Watch the Dispatch</span>
-            <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
-          </button>
-          <a
-            href={first.href}
-            class="fyc-ed-cta"
-            data-behind-read
-            hidden={first.isVideo}
-            {...(first.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-          >
-            <span>Read the Dispatch</span>
-            <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg></span>
-          </a>
+          <p class="fyc-stage-note" data-behind-note hidden>
+            YouTube will not play this video in an embedded player. Watch it on YouTube instead.
+          </p>
         </div>
       </div>
 
@@ -374,27 +379,19 @@ const first = entries[0] ?? null;
   .fyc-behind-stage__img[hidden] {
     display: none;
   }
-  .fyc-behind-stage-bar {
+  .fyc-behind-actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: calc(0.25 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
-    padding: 0 calc(0.9 * var(--fr, 1rem));
-    border-top: 1px solid var(--fyc-rule);
-    min-height: calc(44 * var(--fp, 1px));
+    align-items: stretch;
+    gap: calc(0.75 * var(--fr, 1rem)) calc(1.25 * var(--fr, 1rem));
   }
-  .fyc-behind-stage-bar:not(:has(> :not([hidden]))) {
-    display: none;
-  }
-  /* FYC-034: when the carousel mixes articles and videos, an article keeps the
-     bar's row (empty and invisible), so stepping onto a video never pushes the
-     page down by the Watch on YouTube row. */
-  .fyc-ed-section:has([data-behind-video]) .fyc-behind-stage-bar:not(:has(> :not([hidden]))) {
-    display: flex;
-    visibility: hidden;
-    /* the 44px link plus the 1px rule a filled bar measures */
-    min-height: calc(44 * var(--fp, 1px) + 1px);
+  /* Under 380px a video's two controls wrap to two rows; when the carousel
+     holds a video every piece keeps that height, so stepping onto one never
+     pushes the page (as in the Cover Story). */
+  @media (max-width: 379px) {
+    .fyc-ed-section:has([data-behind-video]) .fyc-behind-actions {
+      min-height: calc(88 * var(--fp, 1px) + 0.75 * var(--fr, 1rem));
+    }
   }
   .fyc-behind-lead__copy {
     grid-area: copy;

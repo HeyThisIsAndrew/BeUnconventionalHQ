@@ -1040,43 +1040,34 @@
   box-shadow: 0 0 30px rgba(204, 0, 0, 0.4);
 }
 
-/* ─── HUB BUTTONS BESIDE WATCH / READ (the owner, 2026-12-13) ─────────────
-   On the banner an FYC (or Harry Potter) link is not a corner chip: it is a
-   button the SAME SIZE as the panel's own CTA, to its right. It takes every
-   metric from .acc-cta at every breakpoint (padding, margin, type) and
-   differs only in colour: black with the FYC red rule, so the panel's one
-   red call to action stays the primary. A real link, above the headline's
-   stretched link (.acc-cta's own z-index). */
+/* Watch / Read sits alone in its row; the hub badge moved to the chips. */
 .home-v4 .acc-cta-row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   column-gap: 0.75rem;
 }
-.home-v4 .acc-cta--hub {
-  align-items: center;
-  justify-content: center;
-  background: #0a0a0a;
+
+/* ─── THE HUB CHIP (the owner, 2026-12-13) ───────────────────────────────
+   On this carousel the FYC badge is a metadata chip like the others, just
+   before the date, in red. Same metrics as .acc-chip (the row is one chip
+   tall and clips, see .acc-chips); only the colour differs. A link to the
+   hub, so it takes .card-brand-link's stacking but not its underline. */
+.home-v4 .acc-chip--hub {
+  background: rgba(204, 0, 0, 0.88);
   border-color: #e60000;
   color: #fff;
-}
-.home-v4 .acc-panel.is-open:hover .acc-cta--hub {
-  background: #0a0a0a;
-  box-shadow: none;
+  text-decoration: none;
 }
 @media (hover: hover) {
-  .home-v4 .acc-panel.is-open .acc-cta--hub:hover {
+  .home-v4 .acc-chip--hub:hover {
     background: #e60000;
+    text-decoration: none;
   }
 }
-.home-v4 .acc-cta--hub:focus-visible {
+.home-v4 .acc-chip--hub:focus-visible {
   outline: 2px solid #fff;
-  outline-offset: 3px;
-}
-.home-v4 .acc-panel:not(.is-open) .acc-cta--hub,
-.home-v4 .acc-panel.is-playing .acc-cta--hub {
-  visibility: hidden;
-  pointer-events: none;
+  outline-offset: 2px;
 }
 
 
@@ -1340,12 +1331,6 @@
   .home-v4 .acc-cta,
   .home-v4 .acc-panel.is-playing .acc-player-bar {
     display: none;
-  }
-  /* The hub button stays: on a phone the play overlay replaces Watch, but
-     nothing else on the banner reaches the FYC hub. 44px tall to tap. */
-  .home-v4 .acc-cta.acc-cta--hub {
-    display: inline-flex;
-    min-height: 44px;
   }
   .home-v4 .acc-panel.is-open .acc-body {
     padding-bottom: 1.2rem;
