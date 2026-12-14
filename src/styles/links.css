@@ -89,17 +89,6 @@
   /* Hard Rule 6: no filter: drop-shadow on <img>. */
 }
 
-.links-title {
-  margin: 0.25rem 0 0;
-  font-family: var(--font-display, 'Syne', sans-serif);
-  font-size: clamp(0.95rem, 4.1vw, 1.35rem);
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  line-height: 1.15;
-  text-transform: uppercase;
-  color: var(--color-white);
-}
-
 .links-tagline {
   margin: 0;
   font-family: var(--font-body, 'Inter', sans-serif);
