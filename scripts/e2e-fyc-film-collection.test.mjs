@@ -60,7 +60,7 @@ function audit() {
     const meta = row.querySelector('.fyc-cov__meta');
     const title = row.querySelector('.fyc-cov__title');
     const icon = row.querySelector('.fyc-cov__icon svg');
-    const isVideo = row.tagName === 'BUTTON';
+    const isVideo = row.dataset.kind === 'video';
     const label = title?.textContent?.trim().slice(0, 40) ?? '?';
     if (cs.textAlign !== 'left' && cs.textAlign !== 'start') problems.push(`${label}: text-align ${cs.textAlign}`);
     if (cs.display !== 'grid') problems.push(`${label}: display ${cs.display}`);
@@ -244,7 +244,7 @@ async function run() {
       const filmWithVideo = heights.findIndex((h) => h.videos > 0);
       if (filmWithVideo >= 0) {
         await selectFilm(page, filmWithVideo);
-        await page.evaluate(() => document.querySelector('#film-collection [data-collection-panel].is-current button.fyc-cov')?.click());
+        await page.evaluate(() => document.querySelector('#film-collection [data-collection-panel].is-current button.fyc-cov[data-kind="video"]')?.click());
         await new Promise((r) => setTimeout(r, 600));
         const framed = await page.evaluate(() => {
           const f = document.querySelector('#film-collection iframe.fyc-stage-iframe');

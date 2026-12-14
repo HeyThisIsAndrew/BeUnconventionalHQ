@@ -905,8 +905,9 @@ test('Film Collection: one render path, every film server-rendered, the script b
   assert.match(src, /data-collection-panel/, 'each film has its own server-rendered panel');
   assert.match(src, /<FycCoverageRow/, 'rows come from the one shared component');
   const row = readFileSync(join(ROOT, 'src/components/fyc/FycCoverageRow.astro'), 'utf8');
-  assert.match(row, /<button[^>]*class="fyc-cov"/, 'a video row is a button');
-  assert.match(row, /<a[^>]*class="fyc-cov"/, 'an article row is a link');
+  assert.match(row, /<button[^>]*data-kind="video"/, 'a video row is a button');
+  assert.match(row, /<button[^>]*data-kind="article"/, 'a pick article row is a button');
+  assert.match(row, /aria-pressed/, 'a pick row says whether it is showing');
   assert.ok(!/[\u25B6\u2192\u279C\u27A1]/.test(row + src), 'no glyph icons: the site SVGs only');
 });
 
@@ -1066,7 +1067,6 @@ test('hub badge: a real link on every surface with a picture, inline only where 
   walk('src');
   const INLINE_OK = new Set([
     'src/pages/intel/[slug].astro',
-    'src/components/RelatedArticleList.astro',
     'src/layouts/Layout.astro',
     'src/styles/modules/hub-badge.css',
   ]);
@@ -1265,11 +1265,12 @@ test('discovery: an in-season FYC link in the navbar, an Awards Season rail on /
   assert.match(feed, /rails\.splice\(at \+ 1, 0, \{ id: 'fyc', title: fycSeason\.title \|\| 'Awards Season', items: fycItems, href: fycSeason\.href \}\)/);
 });
 
-test('Feed condensed tile: the shared card, format then FYC badge top left, words on the art', () => {
-  // The owner, 2026-12-14. A modifier on ContentCard (every context="feed"
-  // card), never a second tile component.
+test('condensed tile: the content tile everywhere, format then FYC badge top left, words on the art', () => {
+  // The owner, 2026-12-14: the Feed's tile became the global standard. Every
+  // ContentCard but the magazine hero, never a second tile component.
   const card = readFileSync(join(ROOT, 'src/components/ContentCard.astro'), 'utf8');
-  assert.match(card, /const isCondensed = isCinematic && context === 'feed';/);
+  assert.match(card, /const isCinematic = variant !== 'hero';/);
+  assert.match(card, /const isCondensed = isCinematic;/);
   assert.match(card, /isCondensed \? ' content-card--condensed' : ''/);
   // A badged tile carries its format label INSIDE the badge row, so the
   // FYC chip sits immediately to its right; otherwise it stays on the art.
@@ -1313,4 +1314,27 @@ test('the ARTICLE / VIDEO label is square everywhere, like the FYC chip', () => 
     if (r) assert.equal(r[1].trim(), '0', `${sel.trim()} must not round the label`);
   }
   assert.match(css, /\.content-card--cinematic \.content-card-format \{[^}]*border-radius: 0;/);
+});
+
+test('related reading on the article page is the shared content tile, not a text list', () => {
+  const list = readFileSync(join(ROOT, 'src/components/RelatedArticleList.astro'), 'utf8');
+  assert.match(list, /import ContentCard from '\.\/ContentCard\.astro';/);
+  assert.match(list, /<ContentCard item=\{item\} index=\{index\} imageSizes=\{SIZES\} \/>/);
+  assert.ok(!/article-related-item|article-related-title/.test(list), 'no text-row markup left');
+  assert.match(readFileSync(join(ROOT, 'src/components/ArticleSupportRail.astro'), 'utf8'), /<RelatedArticleList items=\{related\} layout="rail" \/>/);
+});
+
+test('Film Collection: an article row puts the article on the frame, it never leaves the page', () => {
+  const src = readFileSync(join(ROOT, 'src/components/fyc/FycFilmCollection.astro'), 'utf8');
+  const rows = src.match(/<FycCoverageRow[\s\S]*?\/>/g) || [];
+  assert.equal(rows.length, 2, 'the flagship rows and the grid cell rows');
+  for (const r of rows) {
+    assert.match(r, /\bpick\b/, 'every Film Collection row is a pick row');
+    assert.match(r, /'collection-entry'/, 'every row, article or video, carries its entry key');
+  }
+  assert.match(src, /const showArticle = \(d: number, i: number\)/);
+  assert.match(src, /else showArticle\(d, i\)/, 'an article row is shown on the frame, not followed');
+  assert.match(src, /setFycLink\(read, p\.href, p\.external\)/, 'Read the Dispatch points at the picked article');
+  const page = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
+  assert.match(page, /\.fyc-cov--pick\.is-active \{[^}]*border-left-color/, 'the row on the frame is marked like .fyc-pick');
 });

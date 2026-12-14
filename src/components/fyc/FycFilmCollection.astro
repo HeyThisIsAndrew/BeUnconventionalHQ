@@ -70,6 +70,9 @@ const films = dossiers.map((d, idx) => {
   const art = d.image ? getCardImageSources(d.image) : null;
   const entries = d.items.map((item) => {
     const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
+    /* An article picked from the list shows its own cover on the frame
+       (else the film's art); a video plays over the film's art. */
+    const cover = !isVideo && item.image ? getCardImageSources(item.image) : null;
     return {
       id: item.id,
       isVideo,
@@ -78,6 +81,8 @@ const films = dossiers.map((d, idx) => {
       meta: fycCoverageMeta(item),
       href: item.href,
       external: Boolean(item.external),
+      imgSrc: cover?.src || '',
+      imgSrcset: cover?.srcset || '',
     };
   });
   return {
@@ -109,7 +114,7 @@ const clientData = {
     filmTitle: f.filmTitle,
     imgSrc: f.imgSrc,
     imgSrcset: f.imgSrcset,
-    entries: f.entries.map((e) => ({ id: e.id, isVideo: e.isVideo, youtubeId: e.youtubeId, title: e.title, href: e.href, external: e.external })),
+    entries: f.entries.map((e) => ({ id: e.id, isVideo: e.isVideo, youtubeId: e.youtubeId, title: e.title, href: e.href, external: e.external, imgSrc: e.imgSrc, imgSrcset: e.imgSrcset })),
   })),
 };
 ---
@@ -208,7 +213,9 @@ const clientData = {
                     isVideo={e.isVideo}
                     href={e.href}
                     external={e.external}
-                    data={e.isVideo ? { 'collection-play': `${film.index}:${i}` } : {}}
+                    pick
+                    active={film.index === lead && i === 0}
+                    data={{ 'collection-entry': `${film.index}:${i}` }}
                   />
                 ))}
                 {film.entries.length === 0 && (
@@ -271,7 +278,9 @@ const clientData = {
                       isVideo={e.isVideo}
                       href={e.href}
                       external={e.external}
-                      data={e.isVideo ? { 'dossier-play': `${film.index}:${i}` } : {}}
+                      pick
+                      active={film.index === lead && i === 0}
+                      data={{ 'collection-entry': `${film.index}:${i}` }}
                     />
                   ))}
                   <li class="fyc-cov-row">
@@ -302,6 +311,8 @@ const clientData = {
     title: string;
     href: string;
     external: boolean;
+    imgSrc: string;
+    imgSrcset: string;
   }
   interface Film {
     filmKey: string;
@@ -345,11 +356,22 @@ const clientData = {
     const artLink = q<HTMLAnchorElement>('[data-collection-art-link]');
     const restPlay = q<HTMLButtonElement>('[data-collection-rest-play]');
 
-    /* The frame at rest stands for the film's lead piece: an article opens
-       from its art and its Read the Dispatch; a video plays from its art,
-       with Watch on YouTube under the frame. */
-    const showRest = (f: Film | undefined) => {
-      const p = f?.entries[0];
+    /* The frame stands for ONE piece of the film's coverage: the lead piece
+       at rest, or the row the reader picked. An article opens from its art
+       and its Read the Dispatch; a video plays from its art, with Watch on
+       YouTube under the frame. Picking a row never leaves the page (the
+       owner, 2026-12-14): it is a selection, like every other /fyc list. */
+    let currentEntry = 0;
+    const markEntry = (d: number, i: number) => {
+      currentEntry = i;
+      for (const r of entryRows) {
+        const on = r.dataset.collectionEntry === `${d}:${i}`;
+        r.classList.toggle('is-active', on);
+        r.setAttribute('aria-pressed', String(on));
+      }
+    };
+    const showRest = (f: Film | undefined, i = 0) => {
+      const p = f?.entries[i];
       const article = Boolean(p && !p.isVideo);
       if (read) read.hidden = !article;
       if (artLink) artLink.hidden = !article;
@@ -364,6 +386,7 @@ const clientData = {
       setFycWatchLink(watch, p?.isVideo ? p.youtubeId : '');
     };
     const panels = [...section.querySelectorAll<HTMLElement>('[data-collection-panel]')];
+    const entryRows = [...section.querySelectorAll<HTMLElement>('[data-collection-entry]')];
     const progressSlot = q<HTMLElement>('[data-collection-progress]');
     const cells = [...section.querySelectorAll<HTMLElement>('[data-dossier-index]')];
     const heads = cells
@@ -383,6 +406,7 @@ const clientData = {
         if (videoCopy) videoCopy.hidden = true;
         for (const p of panels) p.classList.toggle('is-current', p === panel);
       });
+      markEntry(index, 0);
       for (const c of cells) {
         const on = Number(c.dataset.dossierIndex) === index;
         c.classList.toggle('is-featured', on);
@@ -393,9 +417,27 @@ const clientData = {
       rotator?.place();
     };
 
+    /* An article row: its cover (else the film's art) on the frame, its
+       title named on the frame, Read the Dispatch under it. Nothing plays
+       and the page stays put. */
+    const showArticle = (d: number, i: number) => {
+      const f = films[d];
+      const e = f?.entries[i];
+      if (!f || !e || e.isVideo) return;
+      stage.stop();
+      swapFade([img, videoCopy], () => {
+        swapImage(img, e.imgSrc || f.imgSrc, e.imgSrc ? e.imgSrcset : f.imgSrcset, e.title);
+        showRest(f, i);
+        if (videoTitle) videoTitle.textContent = e.title;
+        if (videoCopy) videoCopy.hidden = false;
+      });
+      markEntry(d, i);
+    };
+
     const playEntry = (d: number, i: number) => {
       const e = films[d]?.entries[i];
       if (!e?.isVideo) return;
+      markEntry(d, i);
       /* A video in the frame: its way out is the one button. */
       if (read) read.hidden = true;
       if (artLink) artLink.hidden = true;
@@ -418,11 +460,10 @@ const clientData = {
       const target = ev.target as HTMLElement;
       const more = target.closest<HTMLElement>('[data-dossier-more]');
       const sel = target.closest<HTMLElement>('[data-dossier-select]');
-      const cellPlay = target.closest<HTMLElement>('[data-dossier-play]');
-      const flagPlay = target.closest<HTMLElement>('[data-collection-play]');
+      const entry = target.closest<HTMLElement>('[data-collection-entry]');
       if (target.closest('[data-collection-rest-play]')) {
         rotator?.manual(featured);
-        playEntry(featured, 0);
+        playEntry(featured, currentEntry);
       } else if (more) {
         openInArchive(more.dataset.dossierMore || films[featured]?.filmKey || '');
       } else if (sel) {
@@ -434,13 +475,18 @@ const clientData = {
         const idx = Number(sel.dataset.dossierSelect);
         rotator?.manual(idx);
         feature(idx);
-      } else if (cellPlay || flagPlay) {
-        const key = cellPlay?.dataset.dossierPlay ?? flagPlay?.dataset.collectionPlay ?? '';
-        const [d, i] = key.split(':').map(Number);
+      } else if (entry) {
+        /* A row: a video plays in place, an article goes on the frame with
+           Read the Dispatch under it. A row in a grid cell first brings
+           its film to the flagship, then the flagship into view. */
+        const [d, i] = (entry.dataset.collectionEntry || '').split(':').map(Number);
+        const e = films[d]?.entries[i];
+        if (!e) return;
         rotator?.manual(d);
         if (featured !== d) feature(d);
-        playEntry(d, i);
-        if (cellPlay) bringFlagship();
+        if (e.isVideo) playEntry(d, i);
+        else showArticle(d, i);
+        if (!entry.closest('[data-collection-panel]')) bringFlagship();
       }
     });
 
@@ -453,7 +499,8 @@ const clientData = {
       const i = films[d].entries.findIndex((e) => e.id === id);
       rotator?.manual(d);
       if (featured !== d) feature(d);
-      playEntry(d, i);
+      if (films[d].entries[i]?.isVideo) playEntry(d, i);
+      else showArticle(d, i);
       if (scroll) flagshipEl?.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
     });
 

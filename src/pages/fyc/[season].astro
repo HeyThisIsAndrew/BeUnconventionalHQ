@@ -1528,6 +1528,28 @@ const description = fitDescription(
     outline: 2px solid var(--color-accent, #cc0000);
     outline-offset: 2px;
   }
+  /* A pick row (the Film Collection): it chooses what is on the frame, so it
+     reads as a selection list, the same way .fyc-pick does in every other
+     section: a red rule and a lifted surface on the row that is showing, a
+     faint lift under the pointer (the owner, 2026-12-14: the rows did not
+     look like buttons). */
+  .fyc-page .fyc-cov--pick {
+    padding-inline: calc(0.6 * var(--fr, 1rem));
+    border-left: 2px solid transparent;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .fyc-page .fyc-cov--pick.is-active {
+    border-left-color: var(--color-accent, #cc0000);
+    background: var(--color-surface-2, #1a1a1a);
+  }
+  .fyc-page .fyc-cov--pick:focus-visible {
+    outline-offset: -2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-page .fyc-cov--pick:not(.is-active):hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+  }
   .fyc-page .fyc-cov-list__none {
     padding: calc(0.85 * var(--fr, 1rem)) 0;
     font-family: var(--font-body, 'Inter', sans-serif);
