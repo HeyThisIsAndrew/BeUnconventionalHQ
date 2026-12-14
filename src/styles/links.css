@@ -121,7 +121,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-top: 1px solid rgba(204, 0, 0, 0.55);
   color: var(--color-white);
-  font-family: var(--font-display, 'Saira Condensed', sans-serif);
+  font-family: var(--font-display, 'Syne', sans-serif);
   font-size: max(1.05rem, 16px);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -473,7 +473,7 @@
 
 .links-tile-title {
   margin: 0;
-  font-family: var(--font-story, var(--font-display, 'Saira Condensed', sans-serif));
+  font-family: var(--font-story, var(--font-display, 'Syne', sans-serif));
   font-weight: var(--font-story-weight, 600);
   font-size: max(0.92rem, 14px);
   line-height: 1.28;
@@ -675,7 +675,7 @@
   margin: 0;
   padding: 0.1rem 0 0.1rem 1rem;
   border-left: 2px solid var(--color-accent, #cc0000);
-  font-family: var(--font-headline, var(--font-display, 'Saira Condensed', sans-serif));
+  font-family: var(--font-headline, var(--font-display, 'Syne', sans-serif));
   font-size: min(1.35rem, 4.5vw);
   font-weight: 700;
   line-height: 1.2;
@@ -847,7 +847,7 @@
 
 .qr-title {
   margin: 0;
-  font-family: var(--font-display, 'Saira Condensed', sans-serif);
+  font-family: var(--font-display, 'Syne', sans-serif);
   font-size: 1.65rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -875,7 +875,7 @@
   align-items: center;
   min-height: 44px;
   padding: 0.45rem 0.75rem;
-  font-family: var(--font-display, 'Saira Condensed', sans-serif);
+  font-family: var(--font-display, 'Syne', sans-serif);
   font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: 0.08em;

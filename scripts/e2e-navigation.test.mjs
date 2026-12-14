@@ -8,6 +8,9 @@ import { activeSeason } from '../src/lib/fyc.ts';
    active (Navbar.astro). The site is built today, so today decides. */
 const fycConfig = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8'));
 const NAV_COUNT = 5 + (activeSeason(fycConfig.seasons) ? 1 : 0);
+/* The phone and short-landscape menu leads with its own Home (2026-12-14):
+   HOME beside the logo is hidden there, so the menu carries it. */
+const MENU_COUNT = NAV_COUNT + 1;
 
 async function runTests() {
   console.log('Starting Astro preview server for Navigation E2E...');
@@ -171,7 +174,7 @@ async function runTests() {
       const identity = document.getElementById('nav-identity');
       return identity && window.getComputedStyle(identity).opacity === '1';
     });
-    assert.ok(isScrolled, 'Navbar identity should become visible after scrolling down');
+    assert.ok(isScrolled, 'HOME (#nav-identity) must be visible after scrolling down');
 
     // Test landscape phone dropdown
     await page.setViewport({ width: 844, height: 390 });
@@ -188,8 +191,8 @@ async function runTests() {
         allVisible: rects.every((r) => r.width > 0 && r.height > 0 && r.bottom <= window.innerHeight),
       };
     });
-    assert.ok(landscapeCheck.open && landscapeCheck.count === NAV_COUNT && landscapeCheck.allVisible,
-      `All ${NAV_COUNT} nav links must fit visibly in landscape dropdown: ${JSON.stringify(landscapeCheck)}`);
+    assert.ok(landscapeCheck.open && landscapeCheck.count === MENU_COUNT && landscapeCheck.allVisible,
+      `All ${MENU_COUNT} menu links (Home + ${NAV_COUNT}) must fit visibly in landscape dropdown: ${JSON.stringify(landscapeCheck)}`);
 
     // Mobile portrait footer overlap: #floating-page-nav must paint above footer.site-footer
     await page.setViewport({ width: 390, height: 844 });

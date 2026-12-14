@@ -40,7 +40,7 @@
      those pages are the reference for a cinematic homepage). Syne ships
      600-800 and Inter 400-600 (astro.config.mjs `fonts`), so every weight
      below stays inside those ranges rather than asking for a synthesised one. */
-  --font-headline: var(--font-display), 'Saira Condensed', system-ui, sans-serif;
+  --font-headline: var(--font-display), 'Syne', system-ui, sans-serif;
   --font-home: var(--font-body), 'Inter', system-ui, sans-serif;
 
   background: var(--home-bg);

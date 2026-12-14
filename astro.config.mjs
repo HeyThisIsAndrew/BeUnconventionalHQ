@@ -689,24 +689,25 @@ export default defineConfig({
     defaultStrategy: 'tap',
   },
 
-  // Astro Fonts API: Declares Syne and Inter with fallback metric overrides
+  // Astro Fonts API: Declares Syne, Oswald, Inter and JetBrains Mono with fallback metric overrides
   // to eliminate Cumulative Layout Shift (CLS) on font swap, serving existing
   // repository font files via fontProviders.local() for fully offline builds.
   fonts: [
     {
-      name: 'Saira Condensed',
+      // The EDITORIAL face (Direction C, owner 2026-12-14): global navigation,
+      // the HOME mark, brand statements and Syne-set editorial headings. Saira
+      // Condensed held this token for one preview and was retired: the
+      // cinematic condensed voice is Oswald (--font-story) alone, so one
+      // condensed family is loaded, not two. See "Typography roles" in
+      // src/styles/global-base.css.
+      name: 'Syne',
       cssVariable: '--font-display',
       provider: fontProviders.local(),
-      weights: [600, 700],
+      weights: [600, 700, 800],
       options: {
         variants: [
           {
-            src: ['./public/fonts/saira-condensed-600-latin.woff2'],
-            weight: 600,
-          },
-          {
-            src: ['./public/fonts/saira-condensed-700-latin.woff2'],
-            weight: 700,
+            src: ['./public/fonts/syne.woff2'],
           },
         ],
       },
@@ -753,22 +754,6 @@ export default defineConfig({
           {
             src: ['./public/fonts/jetbrains-mono-latin.woff2'],
             weight: '400 700',
-          },
-        ],
-      },
-    },
-    {
-      // Dedicated wide cinematic brand mark face for FYC/26 (--font-cinema-wide).
-      // Kept separate from --font-display (Saira Condensed) so SVG lockups tuned
-      // to Syne 800 proportions and alignment match production exactly.
-      name: 'Syne',
-      cssVariable: '--font-syne',
-      provider: fontProviders.local(),
-      weights: [600, 700, 800],
-      options: {
-        variants: [
-          {
-            src: ['./public/fonts/syne.woff2'],
           },
         ],
       },

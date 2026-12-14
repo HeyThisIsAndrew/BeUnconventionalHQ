@@ -31,7 +31,7 @@
   background: var(--color-accent, #cc0000);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #ffffff;
-  font-family: var(--font-display, 'Saira Condensed', sans-serif);
+  font-family: var(--font-display, 'Syne', sans-serif);
   font-size: clamp(0.95rem, 3.6vw, 1.15rem);
   font-weight: 700;
   letter-spacing: 0.08em;
