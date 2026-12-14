@@ -434,6 +434,16 @@ test('the edition on live data: Hexed covers, every title is in the Film Collect
   assert.equal(edition.coverStory?.id, 'article:hexed-how-walt-disney-animation-studios');
   assert.equal(edition.coverStory?.filmKey, 'hexed');
   assert.notEqual(edition.behindTheFilm.lead?.filmKey, 'hexed', 'Behind the Film must not lead with the cover film');
+  // Inside Awards Season holds up to five (the owner, 2026-12-14): the
+  // behind-the-scenes pieces first, then other coverage, never the Cover
+  // Story's own piece, never a piece twice.
+  {
+    const b = edition.behindTheFilm;
+    const ids = [b.lead?.id, ...b.dispatches.map((d) => d.item.id)].filter(Boolean);
+    assert.ok(ids.length <= 5, `Inside Awards Season lists ${ids.length} pieces (max 5)`);
+    assert.equal(new Set(ids).size, ids.length, 'no piece twice in Inside Awards Season');
+    assert.ok(!ids.includes(edition.coverStory?.id), 'the Cover Story piece does not repeat in Inside Awards Season');
+  }
   /* Every title, A to Z (a leading "The" ignored), each once. */
   assert.deepEqual(edition.filmCollection.map((d) => d.filmTitle), ['Coyote vs. Acme', 'Dune: Part Three', 'Hexed', 'The Invite']);
   assert.notEqual(edition.filmCollection[edition.filmLeadIndex].filmKey, 'hexed', 'the flagship is not the cover film');

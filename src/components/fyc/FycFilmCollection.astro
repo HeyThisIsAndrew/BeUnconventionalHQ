@@ -95,6 +95,12 @@ const films = dossiers.map((d, idx) => {
 });
 const lead = Math.min(Math.max(0, leadIndex), Math.max(0, films.length - 1));
 const flagship = films[lead] ?? null;
+/* The frame at rest stands for the film's LEAD piece (its first entry), the
+   same way every other /fyc frame stands for one piece (the owner,
+   2026-12-14): an article's art opens it and Read the Dispatch sits under
+   the frame; a video's art plays it in place and Watch on YouTube sits
+   under the frame. */
+const restPiece = flagship?.entries[0] ?? null;
 /* The script needs only what it swaps (the artwork) and what it plays. */
 const clientData = {
   lead,
@@ -103,7 +109,7 @@ const clientData = {
     filmTitle: f.filmTitle,
     imgSrc: f.imgSrc,
     imgSrcset: f.imgSrcset,
-    entries: f.entries.map((e) => ({ id: e.id, isVideo: e.isVideo, youtubeId: e.youtubeId, title: e.title })),
+    entries: f.entries.map((e) => ({ id: e.id, isVideo: e.isVideo, youtubeId: e.youtubeId, title: e.title, href: e.href, external: e.external })),
   })),
 };
 ---
@@ -136,6 +142,25 @@ const clientData = {
                 hidden={!flagship.imgSrc}
               />
               <span class="fyc-ov__scrim" aria-hidden="true"></span>
+              {/* An article's art opens the article, as its button does. */}
+              <a
+                class="fyc-ov__art-link"
+                data-collection-art-link
+                href={restPiece && !restPiece.isVideo ? restPiece.href : '#film-collection'}
+                aria-hidden="true"
+                tabindex="-1"
+                hidden={!restPiece || restPiece.isVideo}
+                {...(restPiece?.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              ></a>
+              <button
+                type="button"
+                class="fyc-stage-play play-button-wrapper"
+                data-collection-rest-play
+                aria-label={restPiece?.isVideo ? `Play video: ${restPiece.title}` : 'Play video'}
+                hidden={!restPiece?.isVideo}
+              >
+                <span class="cinematic-play-button" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
+              </button>
             </div>
             <!-- The video a reader chose, named ON the frame as on the hero;
                  its way out (hard rule 11) under the frame. Both hidden
@@ -147,12 +172,22 @@ const clientData = {
           </div>
           <div class="fyc-ov__actions">
             <a
+              class="fyc-ov__action fyc-ov__action--primary"
+              data-collection-read
+              href={restPiece && !restPiece.isVideo ? restPiece.href : '#film-collection'}
+              hidden={!restPiece || restPiece.isVideo}
+              {...(restPiece?.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              <span>Read the Dispatch</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+            </a>
+            <a
               class="fyc-stage-watch fyc-ov__action"
               data-collection-watch
-              href="https://www.youtube.com/"
+              href={restPiece?.isVideo ? `https://www.youtube.com/watch?v=${encodeURIComponent(restPiece.youtubeId)}` : 'https://www.youtube.com/'}
               target="_blank"
               rel="noopener noreferrer"
-              hidden
+              hidden={!restPiece?.isVideo}
             ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
           </div>
           <p class="fyc-stage-note" data-collection-note hidden>
@@ -257,7 +292,7 @@ const clientData = {
 )}
 
 <script>
-  import { createFycStage, setFycWatchLink, swapFade, swapImage } from '../../lib/fyc-stage';
+  import { createFycStage, setFycLink, setFycWatchLink, swapFade, swapImage } from '../../lib/fyc-stage';
   import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
 
   interface FilmEntry {
@@ -265,6 +300,8 @@ const clientData = {
     isVideo: boolean;
     youtubeId: string;
     title: string;
+    href: string;
+    external: boolean;
   }
   interface Film {
     filmKey: string;
@@ -304,6 +341,28 @@ const clientData = {
     const watch = q<HTMLAnchorElement>('[data-collection-watch]');
     const videoCopy = q<HTMLElement>('[data-collection-copy]');
     const videoTitle = q<HTMLElement>('[data-collection-video-title]');
+    const read = q<HTMLAnchorElement>('[data-collection-read]');
+    const artLink = q<HTMLAnchorElement>('[data-collection-art-link]');
+    const restPlay = q<HTMLButtonElement>('[data-collection-rest-play]');
+
+    /* The frame at rest stands for the film's lead piece: an article opens
+       from its art and its Read the Dispatch; a video plays from its art,
+       with Watch on YouTube under the frame. */
+    const showRest = (f: Film | undefined) => {
+      const p = f?.entries[0];
+      const article = Boolean(p && !p.isVideo);
+      if (read) read.hidden = !article;
+      if (artLink) artLink.hidden = !article;
+      if (article && p) {
+        setFycLink(read, p.href, p.external);
+        setFycLink(artLink, p.href, p.external);
+      }
+      if (restPlay) {
+        restPlay.hidden = !p?.isVideo;
+        if (p?.isVideo) restPlay.setAttribute('aria-label', `Play video: ${p.title}`);
+      }
+      setFycWatchLink(watch, p?.isVideo ? p.youtubeId : '');
+    };
     const panels = [...section.querySelectorAll<HTMLElement>('[data-collection-panel]')];
     const progressSlot = q<HTMLElement>('[data-collection-progress]');
     const cells = [...section.querySelectorAll<HTMLElement>('[data-dossier-index]')];
@@ -320,7 +379,7 @@ const clientData = {
       stage.stop();
       swapFade([img, panel], () => {
         swapImage(img, f.imgSrc, f.imgSrcset, f.filmTitle);
-        setFycWatchLink(watch, '');
+        showRest(f);
         if (videoCopy) videoCopy.hidden = true;
         for (const p of panels) p.classList.toggle('is-current', p === panel);
       });
@@ -337,6 +396,9 @@ const clientData = {
     const playEntry = (d: number, i: number) => {
       const e = films[d]?.entries[i];
       if (!e?.isVideo) return;
+      /* A video in the frame: its way out is the one button. */
+      if (read) read.hidden = true;
+      if (artLink) artLink.hidden = true;
       setFycWatchLink(watch, e.youtubeId);
       if (videoTitle) videoTitle.textContent = e.title;
       if (videoCopy) videoCopy.hidden = false;
@@ -358,7 +420,10 @@ const clientData = {
       const sel = target.closest<HTMLElement>('[data-dossier-select]');
       const cellPlay = target.closest<HTMLElement>('[data-dossier-play]');
       const flagPlay = target.closest<HTMLElement>('[data-collection-play]');
-      if (more) {
+      if (target.closest('[data-collection-rest-play]')) {
+        rotator?.manual(featured);
+        playEntry(featured, 0);
+      } else if (more) {
         openInArchive(more.dataset.dossierMore || films[featured]?.filmKey || '');
       } else if (sel) {
         /* A pick updates the flagship IN PLACE: the page never moves (the
@@ -488,6 +553,13 @@ const clientData = {
   /* No scrim until a video is chosen: the key art stands clear. */
   .fyc-dossier-frame:has(> .fyc-ov__copy[hidden]) .fyc-ov__scrim {
     display: none;
+  }
+  /* The button row keeps its height even for a title with no coverage
+     yet, so the rotation never moves the page. */
+  .fyc-dossier-flagship__media .fyc-ov__actions:not(:has(> :not([hidden]))) {
+    display: block;
+    min-height: 44px;
+    visibility: hidden;
   }
   /* Every film's body is server-rendered as a panel; one is shown. At EVERY
      width the panels share ONE grid cell, so the body is always as tall as

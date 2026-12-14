@@ -980,8 +980,15 @@ export function buildEditorialEdition(
     (i) => i.filmKey,
   );
 
-  // IV. Behind the Film (Q&As, panels, studio visits, exhibition reporting)
-  const behindCandidates = ordered.filter((i) => i.isBehindTheFilm);
+  // IV. Behind the Film (Q&As, panels, studio visits, exhibition reporting).
+  // Up to BEHIND_MAX pieces (the owner, 2026-12-14: "it could have 5"):
+  // the behind-the-scenes pieces first, then the season's other coverage,
+  // newest first, so the section is never short while coverage exists. The
+  // Cover Story's own piece is left out (it leads its own section).
+  const BEHIND_MAX = 5;
+  const behindOwn = ordered.filter((i) => i.isBehindTheFilm);
+  const behindFill = ordered.filter((i) => !i.isBehindTheFilm && i.id !== coverStory?.id);
+  const behindCandidates = [...behindOwn, ...behindFill].slice(0, BEHIND_MAX);
   const behindPool = otherFilmFirst(behindCandidates, (i) => i.filmKey);
   const behindLead =
     behindPool.find((i) => (i.filmKey || '') !== coverFilm && /q&a|interview|screening/i.test(i.typeLabel)) ??
