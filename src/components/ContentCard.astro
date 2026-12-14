@@ -646,10 +646,12 @@ if (isVideo && item.youtubeId) {
     )}
 
     {isSpotlight && (
-      /* The spotlight's metadata and headline, on the art (see isSpotlight).
-         Before the play mark in the DOM so the mark paints over it, and
-         click-through, so a tap on the words does what a tap on the art does. */
-      <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} class="tile-overlay content-card-spotlight-head" overlay />
+      /* THE INTEL SPOTLIGHT'S LAYOUT (the owner, 2026-12-14): only the grey
+         metadata on the art, over the same lower-half gradient
+         (`.tile-overlay` / `.tile-meta`, as `.intel-feature-overlay`); the
+         headline, description and CTA beneath. Before the play mark in the
+         DOM so the mark paints over it. */
+      <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} class="tile-overlay content-card-spotlight-head" part="meta" />
     )}
 
     {isVideo && (isHeroPlayer ? (
@@ -695,6 +697,7 @@ if (isVideo && item.youtubeId) {
       collision was.
     */}
     {!isSpotlight && <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} />}
+    {isSpotlight && <CardHeadline slots={tagSlots} title={item.title} class="content-card-spotlight-title" part="title" />}
 
     {isSpotlight && (
       /* Always rendered, empty or not, and reserved at two lines, so every
@@ -791,15 +794,17 @@ if (isVideo && item.youtubeId) {
     background: var(--bg-surface-elevated, #1a1a1a);
   }
 
-  /* The approved bottom gradient (the Feed tile's, `.tile-scrim` in
-     home-cards.css): the spotlight's metadata and headline sit on it. */
+  /* The approved bottom gradient over the LOWER HALF of the art, exactly
+     as the Intel spotlight lays it (`.intel-feature-image`,
+     `--tile-scrim-top: 50%`): only the metadata sits on it, so the
+     picture's top half stays untouched. */
   .variant-hero :global(.content-card-media)::after {
     content: '';
     position: absolute;
     bottom: 0;
     left: 0;
     width: 100%;
-    height: 100%;
+    height: 50%;
     background: linear-gradient(
       to top,
       rgba(0, 0, 0, 0.94) 0%,
@@ -811,8 +816,8 @@ if (isVideo && item.youtubeId) {
     pointer-events: none;
     z-index: 1; /* Below play button (z-index 2), above iframe (z-index 0) */
   }
-  /* While the muted preview plays the words are still on the art, so the
-     gradient under them stays too (the global rule below drops it for every
+  /* While the muted preview plays the metadata is still on the art, so the
+     gradient under it stays too (the global rule below drops it for every
      other card). It goes with them once the reader presses play. */
   .variant-hero :global(.content-card-media.is-playing-inline:not(.is-user-activated))::after {
     opacity: 1 !important;

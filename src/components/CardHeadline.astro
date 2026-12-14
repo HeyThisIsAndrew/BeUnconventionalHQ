@@ -6,8 +6,9 @@
  * One block, rendered by ContentCard in ONE of two places: in the card body
  * (every tile, where `.content-card--condensed` then lays the body over the
  * art), or inside the artwork itself for the homepage Featured spotlight
- * (`variant="hero"`), whose description and Watch / Read Now stay in a
- * compact body beneath. A component rather than the same markup written out
+ * (`variant="hero"`), which splits it like the Intel spotlight: the
+ * metadata on the art, the headline with the description and Watch / Read
+ * Now beneath (`part`). A component rather than the same markup written out
  * twice in ContentCard, so the two placements cannot drift apart.
  */
 interface Props {
@@ -16,15 +17,19 @@ interface Props {
   /** The studio's FYC hub page, when the brand slot should be a link. */
   brandHref?: string | null;
   class?: string;
-  /** On the artwork (the spotlight): the headline takes the Feed tile's
-      `.tile-title` setting. */
+  /** On the artwork: the headline takes the Feed tile's `.tile-title`
+      setting. */
   overlay?: boolean;
+  /** Which half to render. The Featured spotlight splits the block the way
+      the Intel spotlight does: the metadata on the art ('meta'), the
+      headline under it ('title'). Default: both, in that order. */
+  part?: 'both' | 'meta' | 'title';
 }
-const { slots, title, brandHref = null, class: className = '', overlay = false } = Astro.props;
+const { slots, title, brandHref = null, class: className = '', overlay = false, part = 'both' } = Astro.props;
 const hasTags = Boolean(slots.brand || slots.type || slots.extra);
 ---
 <div class:list={['content-card-title-wrapper', className]}>
-  {hasTags && (
+  {part !== 'title' && hasTags && (
     <div class="content-card-dynamic-tags">
       {slots.brand && (brandHref
         ? <a class="card-brand-link" data-slot="brand" href={brandHref}>{slots.brand}<span class="sr-only">: see this studio on the awards season hub</span></a>
@@ -35,5 +40,5 @@ const hasTags = Boolean(slots.brand || slots.type || slots.extra);
       {slots.extra && <span data-slot="extra">{slots.extra}</span>}
     </div>
   )}
-  <h3 class:list={['content-card-title', { 'tile-title': overlay }]}>{title}</h3>
+  {part !== 'meta' && <h3 class:list={['content-card-title', { 'tile-title': overlay }]}>{title}</h3>}
 </div>

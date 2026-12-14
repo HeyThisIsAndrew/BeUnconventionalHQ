@@ -337,25 +337,41 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     artwork, with the words over the gradient (`.tile-*`) and the badge row,
     the button's sibling, over the top left corner.
   */
+  /*
+    THE CELL HAS A DEFINITE SIZE AT EVERY WIDTH, and is a size container at
+    every width. It used to become one only from 768px, with the phone tile
+    sized by its content (a 16:9 button in a flex cell). Rotating a phone
+    crosses 768px, so the containment switched on and off again, and a
+    phone turned to landscape and back could come home with the row of
+    tiles under the spotlight gone: size containment reports a zero content
+    height, and a cell sized by its content has nothing to fall back on.
+    Nothing toggles now: the phone cell is 260 x 146.25 (16:9) outright,
+    the desktop cell is its share of the column, and the button fills
+    whichever it gets.
+  */
   .fh-cell {
     position: relative;
+    display: block;
     flex: 0 0 260px; /* Carousel fixed sizing */
+    width: 260px;
+    height: calc(260px * 9 / 16);
     scroll-snap-align: start;
-    display: flex;
     min-width: 0;
+    container: fh-cell / size;
   }
 
   @media (min-width: 768px) {
     .fh-cell {
       /* Stretch rows to evenly fill height on desktop. The floor keeps a
          category and a two-line headline on the art if the spotlight is
-         ever shorter than four of these. */
+         ever shorter than four of these. The ROW's own height decides
+         what it carries (below): the four rows share the spotlight's
+         height, which is ~80px a row at 768. */
       flex: 1 1 0;
+      width: auto;
+      height: auto;
       min-height: 5rem;
       scroll-snap-align: none;
-      /* The ROW's own height decides what it carries (below): the four
-         rows share the spotlight's height, which is ~80px a row at 768. */
-      container: fh-cell / size;
     }
   }
 
@@ -383,25 +399,24 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     position: relative;
     display: block;
     width: 100%;
-    aspect-ratio: 16 / 9;
+    height: 100%;
     padding: 0;
     overflow: hidden;
     background: #111;
     border: 1px solid rgba(255, 255, 255, 0.05);
-    /* See --shadow-tile in global-base.css. `transition: all` below already
+    /* See --shadow-tile in global-base.css. The transition below already
        picks this up; only the resting value was missing. */
     box-shadow: var(--shadow-tile);
     text-align: left;
     cursor: pointer;
     color: var(--color-white, #ffffff);
-    transition: all 0.4s ease;
-  }
-
-  @media (min-width: 768px) {
-    .fh-row {
-      aspect-ratio: auto;
-      height: 100%;
-    }
+    /* Paint only, never `all`: an orientation change resizes every tile,
+       and a transition on its geometry animates the row through sizes it
+       was never meant to have. */
+    transition:
+      border-color 0.4s ease,
+      box-shadow 0.4s ease,
+      background-color 0.4s ease;
   }
 
   /* The still fills the tile, under the gradient (`.tile-scrim::after`). */
