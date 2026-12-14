@@ -302,17 +302,25 @@ const CardWrapper = hasHubLinks ? 'div' : (isPlayable || context === 'feed' ? 'd
 const isCinematic = variant !== 'hero';
 
 /*
-  ─── THE FEED'S CONDENSED TILE (the owner, 2026-12-14) ──────────────────────
+  ─── THE CONDENSED TILE IS THE SITE'S CONTENT TILE (the owner, 2026-12-14) ───
 
-  On the Feed (every `context="feed"` card: /feed, its article and video
-  feeds, and the category feeds) the slate loses its tray. The format label
-  moves to the artwork's top-left with the FYC badge immediately to its
-  right, and the metadata and headline sit on the art over a bottom
-  gradient. No description, no play glyph: the tile is still the button
-  that promotes it into the hero above. A MODIFIER on this component, not a
-  second one; the rules are `.content-card--condensed` in home-cards.css.
+  It shipped on the Feed first ("I love the new condensed tile design ... I
+  want this design to become the global standard"), and now every card this
+  component draws except the magazine hero is one: the Feed and category
+  feeds, HQ Is Watching, the Intel grids, hub and event coverage, the
+  coverage overflow pages, author pages and the article page's related
+  reading. The format label sits at the artwork's top left with the FYC badge
+  immediately to its right; the metadata and headline sit on the art over a
+  bottom gradient; no description, no play glyph. Sizes differ by where a
+  tile sits (`variant`), never its design. A new caller inherits it by
+  rendering a ContentCard. The rules are `.content-card--condensed` in
+  home-cards.css.
+
+  A condensed tile never plays in place: on the Feed it promotes into the
+  hero, on a hub or event page it drives the stage, elsewhere a video opens
+  the video modal. Only the hero variant plays inline, and it is not one.
 */
-const isCondensed = isCinematic && context === 'feed';
+const isCondensed = isCinematic;
 
 /*
   A `sizes` is a CLAIM ABOUT THE CSS, so each variant needs its own. Getting it

@@ -685,13 +685,28 @@
   color: var(--color-white);
   border-left-color: var(--color-accent);
 }
+/* Related reading is the site's content tile (RelatedArticleList.astro):
+   two-up in the column above 640px, one column in the 19rem rail. */
 .article-related-list {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+}
+@media (min-width: 641px) {
+  .article-related-list--grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+.article-related-tile {
+  display: flex;
+  min-width: 0;
+}
+.article-related-tile > * {
+  width: 100%;
 }
 
 /* Spacing between the two rail blocks. `More From` leads, so the support
@@ -714,36 +729,6 @@
   margin-bottom: 1.25rem;
 }
 
-.article-related-item {
-  display: block;
-  padding: 0.85rem 0;
-  text-decoration: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.article-related-meta {
-  display: block;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-white-muted);
-  margin-bottom: 0.3rem;
-}
-
-.article-related-title {
-  display: block;
-  font-family: var(--font-story, var(--font-display));
-  font-size: 0.92rem;
-  font-weight: var(--font-story-weight, 700);
-  line-height: 1.4;
-  color: var(--color-white);
-  transition: color 0.25s ease;
-}
-
-.article-related-item:hover .article-related-title {
-  color: var(--color-accent-text);
-}
 
 /* ── Taxonomy tags in the eyebrow ───────────────────────────────────────── */
 
@@ -976,17 +961,6 @@
 /* ── Hub badges on the article page (the linking brief, 2026-12-13) ───────
    Every badge is its own link (modules/hub-badge.css). In a related row it
    sits beside the title link, never inside it. */
-.article-related-row {
-  position: relative;
-}
-.article-related-row.has-badges .article-related-item {
-  padding-right: 3.75rem;
-}
-.article-related-badges {
-  position: absolute;
-  top: 0.55rem;
-  right: 0;
-}
 .article-eyebrow-badges {
   margin-inline: 0.15rem;
 }

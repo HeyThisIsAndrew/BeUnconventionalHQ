@@ -84,7 +84,7 @@ const { related = [], brand = null, event = null, awards = null } = Astro.props;
     {related.length > 0 && (
       <div class="article-rail-related article-rail-more">
         <p class="article-rail-head">More From {ARTICLE_SECTION.name}</p>
-        <RelatedArticleList items={related} />
+        <RelatedArticleList items={related} layout="rail" />
       </div>
     )}
 

@@ -1,36 +1,48 @@
 ---
 /**
- * The article page's related lists ("Suggested Reading" in the column and
- * "More From Intel" in the rail), written once so both carry the same hub
- * badges (the linking brief, 2026-12-13). The row's title is one link to
- * the article; each badge is its OWN link to its hub, a sibling of the
- * title link and never inside it (axe nested-interactive).
+ * The article page's related reading ("Suggested Reading" in the column and
+ * "More From Intel" in the rail), written once so both lists stay the same.
+ *
+ * Each piece is the site's content tile (ContentCard, the condensed tile the
+ * owner made the global standard on 2026-12-14): the art, ARTICLE top left
+ * with the FYC badge beside it, the metadata and headline on the art. It used
+ * to be a text row with its badges beside the title; ContentCard carries the
+ * same badges as their OWN links (never inside the tile's link, axe
+ * nested-interactive), so nothing is lost.
+ *
+ * `layout`: 'grid' is the column's two-up grid, 'rail' the 19rem rail's
+ * single column. Only the image `sizes` and the grid differ.
  */
-import HubBadges from './HubBadges.astro';
-import { getItemHubLinks, tagSlotsFor } from '../lib/hub-badges';
-import { ARTICLE_SECTION } from '../data/sections.js';
+import ContentCard from './ContentCard.astro';
+import { articleHref, isExternalArticle } from '../lib/articles';
 import type { ArticleRecord } from '../lib/articles';
 
 interface Props {
   items: ArticleRecord[];
+  layout?: 'grid' | 'rail';
 }
-const { items = [] } = Astro.props;
-const rows = await Promise.all(
-  items.map(async (item) => {
-    const { badges, fyc } = await getItemHubLinks(item);
-    const s = tagSlotsFor(item, fyc);
-    return { item, badges, tags: [s.brand, s.type, s.extra].filter(Boolean) };
-  }),
-);
+const { items = [], layout = 'grid' } = Astro.props;
+
+/* The Feed's article shape (src/lib/feed-items.ts getArticleItems), so the
+   tile reads exactly what it reads everywhere else. */
+const cards = items.map((a) => ({
+  ...a,
+  link: articleHref(a),
+  isExternal: isExternalArticle(a),
+  type: 'article' as const,
+}));
+
+/* A claim about the CSS below (CLAUDE.md: measure `sizes` from the box). The
+   column is at most 56rem, two-up above 640px; the rail is 19rem and only
+   shows at 1200px and up. */
+const SIZES = layout === 'rail'
+  ? '(max-width: 1199px) 92vw, 320px'
+  : '(max-width: 640px) 92vw, (max-width: 1199px) 46vw, 460px';
 ---
-<ul class="article-related-list">
-  {rows.map(({ item, badges, tags }) => (
-    <li class:list={['article-related-row', { 'has-badges': badges.length > 0 }]}>
-      <a href={`${ARTICLE_SECTION.path}/${item.slug}`} class="article-related-item">
-        {tags.length > 0 && <span class="article-related-meta">{tags.join(' | ')}</span>}
-        <span class="article-related-title">{item.title}</span>
-      </a>
-      <HubBadges badges={badges} variant="inline" class="article-related-badges" />
+<ul class:list={['article-related-list', `article-related-list--${layout}`]}>
+  {cards.map((item, index) => (
+    <li class="article-related-tile">
+      <ContentCard item={item} index={index} imageSizes={SIZES} />
     </li>
   ))}
 </ul>

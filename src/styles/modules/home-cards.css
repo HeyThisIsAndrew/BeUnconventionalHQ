@@ -1008,8 +1008,12 @@
 /* ===========================================================================
    THE FEED'S CONDENSED TILE  (the owner, 2026-12-14)
    ---------------------------------------------------------------------------
-   `.content-card--condensed` is the slate above on a `context="feed"` card,
-   with its tray laid over the artwork: the tile IS the 16:9 still.
+   The site's content tile. It shipped on the Feed and the owner made it the
+   global standard the same day, so `.content-card--condensed` is now on every
+   ContentCard except the magazine hero (Feed, category feeds, HQ Is Watching,
+   Intel, hub and event coverage, author pages, related reading). It is the
+   slate above with its tray laid over the artwork: the tile IS the 16:9
+   still.
    - Top left: ARTICLE / VIDEO, then the FYC badge immediately to its right
      (same chip height, a 0.3rem gap). ContentCard puts the label inside the
      HubBadges row when a badge exists, so the two can never drift apart.
@@ -1177,8 +1181,12 @@
   filter: brightness(1.05);
 }
 
+/* Should a tile ever play in place, every overlay stands down until the
+   player closes, so nothing sits over YouTube's own controls. */
 .content-card.content-card--condensed .is-playing-inline::after,
-.content-card.content-card--condensed:has(.is-playing-inline) .content-card-body {
+.content-card.content-card--condensed:has(.is-playing-inline) .content-card-body,
+.content-card.content-card--condensed:has(.is-playing-inline) .content-card-format,
+.content-card.content-card--condensed:has(.is-playing-inline) .hub-badges--overlay {
   opacity: 0;
   visibility: hidden;
 }
@@ -1192,4 +1200,11 @@
   .content-card.content-card--condensed:focus-within .content-card-media img {
     transform: none;
   }
+}
+
+/* A tile with no artwork shows the brand mark alone: its headline is already
+   on the tile, over the gradient, so the fallback panel's own copy of the
+   title would print it twice. */
+.content-card.content-card--condensed .article-thumb-fallback .article-thumb-fallback-title {
+  display: none;
 }
