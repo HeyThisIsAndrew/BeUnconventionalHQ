@@ -1383,3 +1383,40 @@
   opacity: 0;
   visibility: hidden;
 }
+
+/*
+  ─── THE SPOTLIGHT'S RED "WATCH ON YOUTUBE" BAR (owner, 2026-12-14) ───────
+  Full width, flush under the 16:9 media, replacing the "Watch now" button.
+  White on #cc0000 is 5.9:1. Square, no glow: the rest of the card is.
+  `a:has(> .yt-mark)` (global-base.css) already sets inline-flex and the gap;
+  `display: flex` here makes it the card's full width.
+*/
+.content-card.variant-hero .spotlight-yt-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6em;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.7rem 1rem;
+  background: var(--color-accent, #cc0000);
+  color: #fff;
+  font-family: var(--type-ui, var(--font-body));
+  font-size: var(--fs-button, 0.85rem);
+  font-weight: 700;
+  letter-spacing: var(--ls-label, 0.08em);
+  text-transform: uppercase;
+  text-decoration: none;
+  position: relative;
+  z-index: 3;
+  transition: background-color 0.2s ease;
+}
+@media (hover: hover) {
+  .content-card.variant-hero .spotlight-yt-bar:hover {
+    background: #e00000;
+  }
+}
+.content-card.variant-hero .spotlight-yt-bar:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}

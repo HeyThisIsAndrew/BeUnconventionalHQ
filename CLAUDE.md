@@ -97,8 +97,10 @@ features unless the owner asks.
    seventh: it opened `#video-modal` until 2026-10 and now plays in place
    (the owner is retiring the modal on desktop), through `playWhenReady`,
    with its "Watch on YouTube" link rendered under the tile from the start. FeaturedHighlights (the homepage Featured box) went
-   without one until the site-wide audit: its door is the lead card's own
-   "Watch now" (with the YouTube mark), a real link to the video on YouTube.
+   without one until the site-wide audit: its door is the spotlight's
+   full-width red "Watch on YouTube" bar directly under the media (owner,
+   2026-12-14; it replaced the card's "Watch now"), a real link to the video
+   on YouTube, rendered always.
    A link cannot sit in a `role="button"` (axe nested-interactive), so a hero
    video card (`isHeroPlayer` in ContentCard) is NOT the button: its play
    mark is a real `<button>` and the card's inline-play handler ignores

@@ -338,19 +338,23 @@ test('parseVideoId recognises the host this site actually embeds from', () => {
   );
 });
 
-test('the homepage Featured box (FeaturedHighlights) has its way out: the card\'s own Watch now', () => {
-  /* The lead card's "Watch now" (with the YouTube mark) is a real link to the
-     video on YouTube. It cannot sit inside a role="button" (axe nested-
-     interactive), so a hero video card is not one: its play mark is the
-     <button>. A second link under the card duplicated it, and was removed. */
+test('the homepage Featured box (FeaturedHighlights) has its way out: the red Watch on YouTube bar', () => {
+  /* The spotlight's full-width red bar under the media (owner, 2026-12-14;
+     it replaced the card's "Watch now") is a real link to the video on
+     YouTube, rendered for every hero video and never gated on a failure. It
+     cannot sit inside a role="button" (axe nested-interactive), so a hero
+     video card is not one: its play mark is the <button>. */
   const CARD = code(read('src/components/ContentCard.astro'));
   const FH = code(read('src/components/FeaturedHighlights.astro'));
   assert.match(CARD, /const isHeroPlayer = variant === 'hero' && isPlayable/);
   assert.match(CARD, /isHeroPlayer \? \{\} : \{ role: 'button'/, 'a hero video card must not be role=button');
-  const link = CARD.match(/<a\s+class="watch-now-btn"[\s\S]*?>/)?.[0] ?? '';
-  assert.match(link, /href=\{`https:\/\/www\.youtube\.com\/watch\?v=/, 'Watch now must link to the video on YouTube');
+  assert.match(CARD, /\{isHeroPlayer && \(\s*<a\s+class="spotlight-yt-bar"/, 'the bar renders for every hero video, ungated');
+  const link = CARD.match(/<a\s+class="spotlight-yt-bar"[\s\S]*?<\/a>/)?.[0] ?? '';
+  assert.match(link, /href=\{`https:\/\/www\.youtube\.com\/watch\?v=/, 'the bar must link to the video on YouTube');
   assert.match(link, /target="_blank"/);
   assert.match(link, /rel="noopener noreferrer"/);
+  assert.match(link, /<span class="yt-mark"[^>]*\/><span>Watch on YouTube<\/span>/, 'the bar leads with the YouTube mark');
+  assert.ok(!/isHeroPlayer && \(\s*<a\s+class="watch-now-btn"/.test(CARD), 'the hero must not also carry a Watch now link');
   assert.match(CARD, /<button type="button" class="play-button-wrapper play-button-wrapper--control"/, 'the play mark must be a real button');
   assert.ok(!/fh-watch-yt/.test(FH), 'the duplicate link under the card is back');
   assert.match(FH, /closest\?\.\('a\[href\]'\)\) return;/, 'the inline player must let the link navigate');

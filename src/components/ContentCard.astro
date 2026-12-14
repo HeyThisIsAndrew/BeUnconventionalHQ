@@ -10,6 +10,7 @@ import {
   FEATURED_CARD_IMAGE_SIZES,
 } from '../lib/card-images';
 import { LABELS } from '../data/content.js';
+import { SOCIAL_ICONS } from '../data/icons.js';
 import { CATEGORY_TAG_ALIASES, categoryTagAliases } from '../data/constants.js';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor } from '../lib/local-content';
 import { resolveEntity } from '../lib/entity-resolver';
@@ -673,6 +674,23 @@ if (isVideo && item.youtubeId) {
     ))}
   </div>
 
+  {/*
+    ─── THE SPOTLIGHT VIDEO'S WAY OUT (owner, 2026-12-14) ──────────────────
+    A full-width red bar directly under the media, in place of the old
+    "Watch now" button: the player's door to YouTube (hard rule 11), rendered
+    always and never gated on detecting a refused embed. A real link, outside
+    the media box, so it never sits over YouTube's controls, and the
+    inline-play handler ignores clicks on links.
+  */}
+  {isHeroPlayer && (
+    <a
+      class="spotlight-yt-bar"
+      href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId!)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+    ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
+  )}
+
   <div class="content-card-body">
     {/*
       ─── METADATA, THEN TITLE, THEN DESCRIPTION ───────────────────────────────
@@ -714,21 +732,6 @@ if (isVideo && item.youtubeId) {
       It stays everywhere else, where the card is a link in a grid and the words
       are the affordance.
     */}
-    {!isCinematic && isHeroPlayer && (
-    <a
-      class="watch-now-btn"
-      style="margin-top: auto;"
-      href={`https://www.youtube.com/watch?v=${encodeURIComponent(videoId!)}`}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {LABELS.watchNow}<span class="sr-only"> on YouTube</span>
-      <svg class="youtube-icon" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
-        <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/>
-      </svg>
-      <span class="btn-underline" />
-    </a>
-    )}
     {!isCinematic && !isHeroPlayer && (
     <span class="watch-now-btn" style="margin-top: auto;">
       {isVideo ? LABELS.watchNow : LABELS.readNow}

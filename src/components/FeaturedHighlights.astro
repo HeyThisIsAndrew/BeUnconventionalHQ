@@ -1060,7 +1060,7 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
            branch could never run; and pausing on an outbound click belongs to
            src/lib/embed-pause.ts, which does it for every target=_blank link.) */
 
-        /* The card's "Watch now" is a real link to YouTube (the player's way
+        /* The spotlight's red "Watch on YouTube" bar is a real link (the player's way
            out, hard rule 11; see isHeroPlayer in ContentCard): let it
            navigate, and do not start the inline player behind it. */
         if ((e.target as Element | null)?.closest?.('a[href]')) return;
