@@ -35,9 +35,24 @@ async function settle(page) {
     root.classList.remove('splash-armed', 'splash-lifting', 'splash-dropping');
     window.__hqScrollLock?.release?.();
     await new Promise((r) => setTimeout(r, 50));
-    /* Past 100px so #nav-identity is revealed and interactive. */
-    window.scrollTo(0, 600);
-    await new Promise((r) => setTimeout(r, 500));
+    /* Past 100px so #nav-identity is revealed and interactive.
+
+       INSTANT, then wait for the position to hold. The page sets
+       `scroll-behavior: smooth`, so a bare scrollTo() ANIMATES, and a fixed
+       500ms was not always enough on a loaded CI runner: the click then landed
+       while that smooth scroll was still in flight, and CI read the page at
+       1px instead of 0 (flaky since 3783ee80; it never reproduced on an idle
+       machine). The assertion below is unchanged: the page must end at 0. */
+    window.scrollTo({ top: 600, behavior: 'instant' });
+    const deadline = Date.now() + 3000;
+    let stable = 0;
+    let last = -1;
+    while (Date.now() < deadline && stable < 4) {
+      await new Promise((r) => setTimeout(r, 50));
+      stable = window.scrollY === last ? stable + 1 : 0;
+      last = window.scrollY;
+    }
+    await new Promise((r) => setTimeout(r, 150));
   });
 }
 

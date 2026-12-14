@@ -207,6 +207,20 @@ features unless the owner asks.
    Reference X: the video modal's `.modal-close` and the newsletter's
    `.nl-dialog-x`. `scripts/close-x.test.mjs` checks every `<dialog>`.
 
+15. **No `viewport-fit=cover`, anywhere outside `/lab`.** With it, iPhone
+   Safari in landscape exposes the notch inset (~62px) and YouTube's
+   cross-origin inline iframe paints shifted right with a black strip down its
+   left edge. It is NOT clipping (an earlier note blamed `overflow`), it is not
+   Brave (Brave never showed it), and it is not the Featured component: on a
+   physical iPhone on 2026-12-14, every `/lab/player-test` configuration WITH
+   cover failed and the same configurations WITHOUT it passed
+   (`scripts/ios-player-investigation.md`). It arrived silently once already,
+   in PR #299, for one Instagram overlay. Without cover Safari letterboxes the
+   page and every `env(safe-area-inset-*)` reads 0, which is safe because all
+   of them are written as `max(<fixed>, env(...))` or with a fallback. Keep
+   them that way. `scripts/viewport-fit.test.mjs` guards it; `/lab/player-test`
+   keeps cover deliberately, as the control that reproduces the bug.
+
 ## Data flow
 
 **Architecture pivot (in progress):** video/short/live/event/featuredBrand content
@@ -613,6 +627,7 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   wrangler is pinned to ~4.127, or `wrangler dev` refuses to start.
 
 ## Conventions
+
 
 - **The global QA sweep (`npm run test:dist`, `scripts/e2e-global-qa-sweep.test.mjs`)
   runs over the BUILT site**, in CI straight after the build and again in

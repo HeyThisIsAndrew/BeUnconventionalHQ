@@ -1958,24 +1958,7 @@
    The plate is wide (the frame is widescreen), so it meets the copy
    instead of leaving a gap. */
 @media (min-width: 768px), (orientation: landscape) and (max-height: 500px) {
-  .home-v4 .inside-hq {
-  position: relative;
-  overflow-x: clip;
-}
-.home-v4 .inside-hq::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 24% 100%, rgba(230, 0, 0, 0.22) 0%, transparent 56%);
-  opacity: 0.75;
-}
-.home-v4 .inside-hq .home-container {
-  position: relative;
-  z-index: 1;
-}
-.home-v4 .ihq-grid {
+  .home-v4 .ihq-grid {
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
     grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
@@ -2039,24 +2022,7 @@
     padding-left: max(var(--home-gutter), env(safe-area-inset-left));
     padding-right: max(var(--home-gutter), env(safe-area-inset-right));
   }
-  .home-v4 .inside-hq {
-  position: relative;
-  overflow-x: clip;
-}
-.home-v4 .inside-hq::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 24% 100%, rgba(230, 0, 0, 0.22) 0%, transparent 56%);
-  opacity: 0.75;
-}
-.home-v4 .inside-hq .home-container {
-  position: relative;
-  z-index: 1;
-}
-.home-v4 .ihq-grid {
+  .home-v4 .ihq-grid {
     row-gap: 0.75rem;
   }
   .home-v4 .ihq-portrait {
