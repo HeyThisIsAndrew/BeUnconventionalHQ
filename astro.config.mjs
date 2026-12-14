@@ -811,6 +811,17 @@ export default defineConfig({
 
   build: {
     assets: 'assets',
+    // 'always', MEASURED (2026-12-14). 'auto' was tried: it moves 175-260 KB
+    // of CSS per page into shared hashed /assets/*.css files (immutable for
+    // a year), cutting the brotli HTML by ~40 KB. On a throttled phone
+    // (150ms RTT, 1.6 Mbps, CPU x4, production-shaped brotli + cache
+    // headers, median of 7) it made EVERY first visit slower to paint:
+    // FCP +272ms on /, +220ms on /fyc/oscars-2026, +308ms on /intel, because
+    // the stylesheet is one more render-blocking round trip after the HTML.
+    // A second page saved ~25 KB and was faster only when all of its CSS was
+    // already cached (/intel -96ms) and slower when it was not (/fyc +124ms).
+    // Most visits here are one page from search or social, so the cold case
+    // decides. Measure again before changing this (scripts/home-lcp-budget).
     inlineStylesheets: 'always',
   },
   vite: {
