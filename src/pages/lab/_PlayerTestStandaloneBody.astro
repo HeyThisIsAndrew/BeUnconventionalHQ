@@ -23,6 +23,7 @@ const {
     <meta charset="utf-8" />
     <meta name="viewport" content={viewport} />
     <meta name="robots" content="noindex, nofollow" />
+    {import.meta.env.PUBLIC_BUILD_SHA && <meta name="build-sha" content={import.meta.env.PUBLIC_BUILD_SHA} />}
     <meta name="theme-color" content="#000000" />
     <title>{title}</title>
     <meta name="description" content={description} />

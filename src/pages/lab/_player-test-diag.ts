@@ -126,6 +126,8 @@ export function initPlayerTest(): (() => void) | undefined {
   let playerState = config.embed === 'site' ? 'none' : 'unstarted (no jsapi)';
   let currentTime = 0;
   let hasFirstPlayingSnapshot = false;
+  let settleTimer: number | undefined;
+  let pendingRotation = false;
   let ioLine = 'pending';
   let ioObservedTarget: Element | null = null;
   const log: string[] = [];
@@ -408,9 +410,14 @@ export function initPlayerTest(): (() => void) | undefined {
 
   const onLayout = (what: string, isRotation = false) => {
     note(what);
+    if (isRotation) pendingRotation = true;
     render();
-    window.setTimeout(() => {
-      if (isRotation && playerState === 'playing') {
+    if (settleTimer !== undefined) window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => {
+      settleTimer = undefined;
+      const wasRotation = pendingRotation;
+      pendingRotation = false;
+      if (wasRotation && (playerState === 'playing' || (config.embed !== 'site' && frame !== null))) {
         captureSnapshot('auto-rotate-while-playing');
       } else {
         render();
@@ -476,6 +483,10 @@ export function initPlayerTest(): (() => void) | undefined {
   }
 
   return () => {
+    if (settleTimer !== undefined) {
+      window.clearTimeout(settleTimer);
+      settleTimer = undefined;
+    }
     stop('page left');
     observer?.disconnect();
     observer = null;
