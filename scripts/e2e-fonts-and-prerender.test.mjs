@@ -66,7 +66,7 @@ async function runTests() {
       });
 
       assert.ok(fontMetrics.fontDisplay.length > 0, `${route.name} must declare --font-display`);
-      assert.ok(fontMetrics.fontDisplay.includes('Syne'), `${route.name} --font-display must include Syne family`);
+      assert.ok(fontMetrics.fontDisplay.includes('Saira Condensed'), `${route.name} --font-display must include Saira Condensed family`);
       assert.ok(fontMetrics.fontBody.length > 0, `${route.name} must declare --font-body`);
       assert.ok(fontMetrics.hasSizeAdjust, `${route.name} must have @font-face fallback with size-adjust override`);
       console.log(`  ✓ ${route.name}: --font-display and --font-body verified with size-adjust fallback`);

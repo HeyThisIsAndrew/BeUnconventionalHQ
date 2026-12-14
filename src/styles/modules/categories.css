@@ -21,9 +21,11 @@
 }
 
 .section-kicker {
+  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
   color: var(--color-accent-text);
   font-size: 0.7rem; /* Slightly smaller for premium feel */
-  letter-spacing: 0.4em; /* Increased tracking */
+  font-weight: 600;
+  letter-spacing: 0.26em; /* Crisp technical mono tracking */
   text-transform: uppercase;
   margin-bottom: 1.25rem;
   text-align: center;
@@ -32,7 +34,9 @@
 .section-title {
   font-family: var(--font-display);
   font-size: clamp(2.2rem, calc(1.1rem + 2.5vw), 4rem); /* Slightly larger for clearer hierarchy */
-  font-weight: 800;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   color: var(--color-white);
   text-align: center;
   margin-bottom: 0; /* Reset margin; gap handled by section-header */

@@ -694,14 +694,19 @@ export default defineConfig({
   // repository font files via fontProviders.local() for fully offline builds.
   fonts: [
     {
-      name: 'Syne',
+      name: 'Saira Condensed',
       cssVariable: '--font-display',
       provider: fontProviders.local(),
-      weights: [600, 700, 800],
+      weights: [600, 700],
       options: {
         variants: [
           {
-            src: ['./public/fonts/syne.woff2'],
+            src: ['./public/fonts/saira-condensed-600-latin.woff2'],
+            weight: 600,
+          },
+          {
+            src: ['./public/fonts/saira-condensed-700-latin.woff2'],
+            weight: 700,
           },
         ],
       },
@@ -734,6 +739,20 @@ export default defineConfig({
         variants: [
           {
             src: ['./public/fonts/inter.woff2'],
+          },
+        ],
+      },
+    },
+    {
+      name: 'JetBrains Mono',
+      cssVariable: '--font-mono',
+      provider: fontProviders.local(),
+      weights: [400, 500, 600, 700],
+      options: {
+        variants: [
+          {
+            src: ['./public/fonts/jetbrains-mono-latin.woff2'],
+            weight: '400 700',
           },
         ],
       },
