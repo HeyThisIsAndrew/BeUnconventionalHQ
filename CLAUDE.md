@@ -100,7 +100,12 @@ features unless the owner asks.
    without one until the site-wide audit: its door is the spotlight's
    full-width red "Watch on YouTube" bar directly under the media (owner,
    2026-12-14; it replaced the card's "Watch now"), a real link to the video
-   on YouTube, rendered always.
+   on YouTube, rendered always. A press on Featured plays IN THE BOX and never
+   opens `#video-modal`, even when YT.Player has not reported `onReady` (after
+   a ClientRouter return it may not: GTM's YouTube trigger rebinds jsapi
+   frames on the history change). `startInPlace()` starts the frame through
+   `playWhenReady` (`alreadyLoaded`, `unmute`), which follows the frame's own
+   YouTube host; `scripts/featured-player-frame.test.mjs`.
    A link cannot sit in a `role="button"` (axe nested-interactive), so a hero
    video card (`isHeroPlayer` in ContentCard) is NOT the button: its play
    mark is a real `<button>` and the card's inline-play handler ignores

@@ -83,5 +83,34 @@ test('no autoplay=1, and the frame can go fullscreen (hard rule 11)', () => {
   assert.match(script, /allowFullscreen = true/);
 });
 
+/*
+  Reported 2026-12-14: home, then /feed, then home again, and a press on
+  Featured opened the site's modal instead of playing in the box. The press
+  went to the modal whenever YT.Player had not reported onReady, which after
+  a client-side navigation it may not. Featured plays in place, always.
+*/
+test('a press plays in the box even when the player is not ready (never the modal)', () => {
+  const handler = script.slice(script.indexOf("const inlineVideoButtons"), script.indexOf('NO RE-MEASURE ON ROTATION'));
+  assert.ok(handler.length > 200, 'could not find the inline-video handler');
+  assert.doesNotMatch(handler, /if \(!player \|\| !playerReady[^)]*\)\s*\{[\s\S]{0,200}hqOpenVideo/,
+    'an unready player must not send the press to the modal');
+  assert.match(handler, /startInPlace\(videoId, mediaContainer\)/, 'the unready path must start the video in place');
+  const modalCalls = handler.match(/hqOpenVideo/g) || [];
+  assert.ok(modalCalls.length <= 2, 'the modal is only for a card with no media box (or no frame at all)');
+  assert.match(handler, /if \(!mediaContainer \|\| !videoId\)/, 'the modal guard must be the missing media box only');
+});
+
+test('startInPlace drives the frame through playWhenReady, with sound, and adopts it later', () => {
+  assert.match(script, /import \{ playWhenReady \} from '\.\.\/lib\/youtube-start'/);
+  const fn = script.slice(script.indexOf('function startInPlace('), script.indexOf('function stopInPlace('));
+  assert.match(fn, /playWhenReady\(frame, \{ alreadyLoaded, unmute: true \}\)/, 'the press must unmute and wait for the player');
+  assert.match(fn, /buildPlayerFrame\(videoId\)/, 'with no frame yet, one is built in the box');
+  const create = script.slice(script.indexOf('function createPlayer('), script.indexOf('function showVideo('));
+  assert.match(create, /querySelector\('iframe\.fh-player-frame'\)/, 'createPlayer must adopt a frame a press already built, not add a second');
+  assert.match(create, /if \(startedInPlace\) return;/, 'a late onReady must not restart or re-mute the reader\'s video');
+  assert.match(script, /function resetInlineState\(\) \{\s*stopInPlace\(\);/, 'a slide change must stop an in-place video');
+  assert.match(script, /if \(startedInPlace\) \{[\s\S]{0,200}createPlayer\(playerVideoId\)/, 'the API arriving after a press must not re-run the slide');
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

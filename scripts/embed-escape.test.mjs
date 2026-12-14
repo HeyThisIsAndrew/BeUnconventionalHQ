@@ -177,11 +177,15 @@ for (const player of PLAYERS) {
     );
     assert.match(
       H,
-      /postMessage\([\s\S]{0,200}?(PLAYER_ORIGIN|'https:\/\/www\.youtube-nocookie\.com')/,
+      /postMessage\([\s\S]{0,200}?(PLAYER_ORIGIN|playerOrigin|'https:\/\/www\.youtube-nocookie\.com')/,
       'the handshake must be targeted at the player origin, never "*"',
     );
     if (H !== SRC) {
       assert.match(H, /const PLAYER_ORIGIN = 'https:\/\/www\.youtube-nocookie\.com'/);
+      /* The starter follows the frame's own host, but only ever one of
+         YouTube's two embed hosts: anything else falls back to nocookie. */
+      assert.match(H, /const YOUTUBE_ORIGINS = new Set\(\['https:\/\/www\.youtube-nocookie\.com', 'https:\/\/www\.youtube\.com'\]\)/);
+      assert.match(H, /if \(YOUTUBE_ORIGINS\.has\(origin\)\) return origin;[\s\S]{0,200}return PLAYER_ORIGIN;/);
     }
   });
 
@@ -516,7 +520,8 @@ test('the stage starts playback through the jsapi, so dropping autoplay costs no
 */
 test('the shared starter waits for the player to be ready before playVideo', () => {
   const S = code(read('src/lib/youtube-start.ts'));
-  assert.match(S, /event\.origin !== PLAYER_ORIGIN/, 'messages must come from the player origin');
+  assert.match(S, /event\.origin !== playerOrigin/, 'messages must come from the player origin');
+  assert.match(S, /const playerOrigin = originOf\(frame\)/, 'the origin is the frame\'s own YouTube host');
   assert.match(S, /event\.source !== frame\.contentWindow/, 'and from THIS frame');
   assert.match(S, /payload\.event === 'onReady'/, 'playVideo waits for onReady');
   assert.ok(!/autoplay=1/.test(S), 'the starter never uses autoplay=1');

@@ -560,6 +560,7 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
   /* Never trust an existing onYouTubeIframeAPIReady as a load in flight: GTM
      defines one on production and waits for US (src/lib/youtube-iframe-api.ts). */
   import { loadYouTubeAPI } from '../lib/youtube-iframe-api';
+  import { playWhenReady } from '../lib/youtube-start';
 
   function initFeaturedHighlights() {
     const section = document.querySelector('.featured-highlights') as HTMLElement;
@@ -627,6 +628,13 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     let playerMedia: HTMLElement | null = null;
     let playerVideoId = '';
     let playerLayer: HTMLElement | null = null;
+    /*
+      Set while the reader's video was started IN PLACE without the API
+      object (see startInPlace): the cancel for that start, so a slide change
+      or teardown can stop it.
+    */
+    let cancelInPlace: (() => void) | null = null;
+    let startedInPlace = false;
     let fadeInTimer: ReturnType<typeof setTimeout> | null = null;
     /* Bumped on every slide change, so a fade scheduled for one slide can
        never land on the next. */
@@ -695,6 +703,7 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
        muted preview, which is the bug that pair of classes exists to
        prevent. */
     function resetInlineState() {
+      stopInPlace();
       if (fadeInTimer) {
         clearTimeout(fadeInTimer);
         fadeInTimer = null;
@@ -823,13 +832,20 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
       const win = window as any;
       const layer = ensurePlayerLayer();
       if (!layer) return;
-      const frame = buildPlayerFrame(videoId);
-      layer.appendChild(frame);
+      /* A frame startInPlace() already built for a press is adopted, never
+         doubled: two frames in the layer would be two players. */
+      const existing = layer.querySelector('iframe.fh-player-frame') as HTMLIFrameElement | null;
+      const frame = existing || buildPlayerFrame(videoId);
+      if (!existing) layer.appendChild(frame);
       player = new win.YT.Player(frame, {
         events: {
           onReady: (e: any) => {
             playerReady = true;
             stripFrameSize(e.target.getIframe?.());
+            /* The reader's own press already started this frame, with sound
+               (startInPlace). Restarting it, or marking it a background
+               preview, would undo that. */
+            if (startedInPlace) return;
             /* The slide may have moved on while the player was loading: to
                another video (load that one), or to an article (stay idle). */
             if (!playerMedia || !playerVideoId) return;
@@ -873,6 +889,66 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
       player.mute?.();
       player.loadVideoById(videoId);
       markPreview();
+    }
+
+    /*
+      THE PRESS NEVER OPENS THE MODAL WHILE THIS SHELF CAN PLAY IN PLACE.
+
+      Reported on the preview (2026-12-14): load the homepage, go to /feed,
+      come back, press play on Featured, and the video opened in the site's
+      modal instead of in the box. A fresh load played in the box. The click
+      handler opened the modal whenever YT.Player had not reported onReady,
+      and after a client-side navigation it can fail to (or report late):
+      the API script is already on the page, and GTM's YouTube trigger,
+      which binds jsapi players on every production page, rescans on the
+      history change, so two listeners compete for the one frame. The
+      player object is a convenience, not a requirement: the frame itself
+      answers YouTube's postMessage protocol, which is what
+      src/lib/youtube-start.ts (`playWhenReady`) speaks. So a press starts
+      the frame in place through it, building the frame first if there is
+      none, and the modal is left only for a card with no media box at all.
+    */
+    function startInPlace(videoId: string, mediaContainer: HTMLElement): HTMLIFrameElement | null {
+      const layer = ensurePlayerLayer();
+      if (!layer) return null;
+      let frame = layer.querySelector('iframe.fh-player-frame') as HTMLIFrameElement | null;
+      let alreadyLoaded = false;
+      if (frame && playerVideoId === videoId && frame.src.includes(`/embed/${encodeURIComponent(videoId)}`)) {
+        /* This slide's preview frame: it may well have loaded already, in
+           which case its load event will not fire again. */
+        alreadyLoaded = true;
+      } else if (frame) {
+        frame.src = buildPlayerFrame(videoId).src;
+      } else {
+        frame = buildPlayerFrame(videoId);
+        layer.appendChild(frame);
+      }
+      playerMedia = mediaContainer;
+      playerVideoId = videoId;
+      mediaContainer.closest('.content-card')?.classList.add('has-player');
+      cancelInPlace?.();
+      startedInPlace = true;
+      cancelInPlace = playWhenReady(frame, { alreadyLoaded, unmute: true });
+      return frame;
+    }
+
+    /* A slide change (or teardown) after an in-place start: stop that video,
+       by the same protocol, since there may be no player object to ask. */
+    function stopInPlace() {
+      if (!startedInPlace) return;
+      startedInPlace = false;
+      cancelInPlace?.();
+      cancelInPlace = null;
+      const frame = playerLayer?.querySelector('iframe.fh-player-frame') as HTMLIFrameElement | null;
+      try {
+        const origin = new URL(frame?.src || '').origin;
+        frame?.contentWindow?.postMessage(
+          JSON.stringify({ event: 'command', func: 'pauseVideo', args: [], id: 1, channel: 'widget' }),
+          origin,
+        );
+      } catch {
+        /* no frame, or about:blank: nothing is playing */
+      }
     }
 
     /* The active slide is not a playable video: stop the player (not just
@@ -1070,31 +1146,42 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
 
         /*
           No preview player to unmute: YouTube's API was blocked (an ad
-          blocker, a privacy extension) or has not loaded yet, which the
-          static-carousel fallback below calls a supported state. This click
-          used to be swallowed right here and the tap did nothing at all, on
-          the lead card's image, title and play mark alike. It opens the
-          site's video modal instead: the same video, one tap, and the
-          modal carries its own "Watch on YouTube" door (hard rule 11).
+          blocker, a privacy extension), has not loaded yet, or has not
+          reported ready after a client-side navigation. This click used to
+          be swallowed here (the tap did nothing), then it opened the site's
+          video modal, which the owner reported as a bug: Featured plays IN
+          THE BOX, always. startInPlace() does that without the API object.
+          The spotlight's red bar is the door out (hard rule 11).
         */
         const mediaContainer = (button.querySelector('.content-card-media') || button.closest('.content-card')?.querySelector('.content-card-media')) as HTMLElement | null;
 
-        /* The player must be ready AND showing this card's video; otherwise
-           the modal plays it (the same fallback as a blocked API). */
-        if (!player || !playerReady || typeof player.unMute !== 'function' || !mediaContainer || playerMedia !== mediaContainer) {
-          const videoId = button.getAttribute('data-video-id');
+        const videoId = button.getAttribute('data-video-id') || '';
+        /* No media box to play in at all: only then does the modal play it. */
+        if (!mediaContainer || !videoId) {
           if (videoId) window.hqOpenVideo?.(videoId);
           return;
         }
 
         {
-          player.unMute();
-          player.setVolume(100);
-          player.playVideo();
+          let frame: HTMLIFrameElement | null = null;
+          if (player && playerReady && typeof player.unMute === 'function' && playerMedia === mediaContainer && playerVideoId === videoId) {
+            player.unMute();
+            player.setVolume(100);
+            player.playVideo();
+            frame = player.getIframe?.() || null;
+          } else {
+            /* Not ready, not loaded, blocked, or showing another video: start
+               THIS video in the box anyway (see startInPlace). */
+            frame = startInPlace(videoId, mediaContainer);
+          }
+          if (!frame) {
+            window.hqOpenVideo?.(videoId);
+            return;
+          }
 
           /* The reader started this one, so it is no longer a background
              preview: embed-pause must not resume it on its own. */
-          player.getIframe?.()?.removeAttribute('data-embed-ambient');
+          frame.removeAttribute('data-embed-ambient');
 
           /*
             Hand the pointer to YouTube only NOW. Until this click the frame
@@ -1205,6 +1292,14 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     const startPlayers = () => {
       loadYouTubeAPI().then(() => {
         if (!section.isConnected) return;
+        /* The reader already pressed play in place before the API arrived:
+           re-running the slide would stop their video. Give the frame its
+           player object instead. */
+        if (startedInPlace) {
+          const win = window as any;
+          if (!player && win.YT && win.YT.Player) createPlayer(playerVideoId);
+          return;
+        }
         activateIndex(currentIndex);
         startAutoPlay();
       });
