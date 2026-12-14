@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   formatClock, formatMilestoneTimes, timelinePhaseOf, timeZoneShort,
   zonedStamp, milestoneSpan, scheduleState, buildLedger, formatMilestoneDates, nextMilestoneLine,
-  buildSeasonTimeline, timeZoneLabel, SEASON_PHASE_KICKER,
+  buildSeasonTimeline, timeZoneLabel, SEASON_PHASE_KICKER, publicSchedule,
 } from '../src/lib/awards-schedule.ts';
 
 const fyc = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8'));
@@ -229,6 +229,24 @@ t('timeline: verified clock times, three phases by kind, last stage and progress
   assert.equal(tl.progress.total, tl.bar.length);
   assert.equal(tl.progress.done, tl.bar.filter((s) => s.state === 'done').length);
   assert.equal(buildSeasonTimeline(schedule, la('2000-01-01T12:00')).last, null);
+});
+
+t('the browser copy drops working notes and keeps the sources', () => {
+  assert.ok(schedule.verificationNote, 'fixture: the stored schedule carries a verification note');
+  assert.ok(schedule.milestones.some((m) => m.note), 'fixture: and milestone notes');
+  const pub = publicSchedule(schedule);
+  const json = JSON.stringify(pub);
+  assert.ok(!('verificationNote' in pub));
+  assert.ok(pub.milestones.every((m) => !('note' in m)));
+  assert.ok(!json.includes(schedule.verificationNote.slice(0, 40)));
+  assert.deepEqual(pub.sources, schedule.sources, 'source attribution is preserved');
+  assert.equal(pub.milestones.length, schedule.milestones.length);
+  // Same timeline from either copy: the notes never fed it.
+  const at = new Date('2026-12-14T20:00:00Z');
+  assert.deepEqual(buildSeasonTimeline(pub, at), buildSeasonTimeline(schedule, at));
+  assert.equal(publicSchedule(null), null);
+  const tracker = readFileSync(new URL('../src/components/fyc/FycSeasonTracker.astro', import.meta.url), 'utf8');
+  assert.match(tracker, /data-tracker-schedule set:html=\{JSON\.stringify\(publicSchedule\(schedule\)\)\}/);
 });
 
 console.log(`awards-schedule: ${n} passed`);

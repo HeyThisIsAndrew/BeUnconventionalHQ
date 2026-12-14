@@ -27,7 +27,7 @@
  * Do not add `overflow: hidden` here: the hero holds a YouTube stage
  * (hard rule 3), and the sheet scrolls its own list instead of locking the page.
  */
-import { buildSeasonTimeline, SEASON_PHASE_KICKER, TIMELINE_PHASES, type AwardsSchedule, type TimelinePhase } from '../../lib/awards-schedule.ts';
+import { buildSeasonTimeline, publicSchedule, SEASON_PHASE_KICKER, TIMELINE_PHASES, type AwardsSchedule, type TimelinePhase } from '../../lib/awards-schedule.ts';
 
 interface Props {
   schedule: AwardsSchedule | null | undefined;
@@ -115,7 +115,7 @@ const progressLine = (p: { done: number; total: number }) => `${p.done} of ${p.t
       <span class="fyc-tracker__detail-when" data-detail-when hidden={!nextLine.when}>{nextLine.when}</span>
     </p>
 
-    <script type="application/json" data-tracker-schedule set:html={JSON.stringify(schedule ?? null)} />
+    <script type="application/json" data-tracker-schedule set:html={JSON.stringify(publicSchedule(schedule))} />
 
     <dialog class="fyc-timeline" id={uid} aria-labelledby={`${uid}-title`} data-tracker-dialog tabindex="-1">
       <div class="fyc-timeline__panel">
