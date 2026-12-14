@@ -1,7 +1,5 @@
 # BE Unconventional HQ — agent guide
 
-> **READ FIRST: `ANTIGRAVITY-HANDOFF.md` (repo root) is an open work order for the `feat/condensed-tiles-intel-featured` branch. Read all of it before doing any work on that branch. Delete this line together with that file when its work is done.**
-
 Cinematic entertainment-media site. Astro 7 (static output + `@astrojs/cloudflare`),
 Tailwind v4 (via `@tailwindcss/vite`). Video/short/live/event/featuredBrand content
 is a local JSON store (`src/data/videos.json`) — see "Data flow" below for the
@@ -777,6 +775,15 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `data-story-font="off"` puts a page back exactly: both /featured pages carry
   it (the owner keeps their fonts). Oswald is the one preloaded font now (it
   is the hero headline face; see Layout.astro and home-lcp-budget.test.mjs).
+- **The rest of the type scale is tokens (owner-approved Direction C,
+  2026-12-14).** `--type-cinematic` (Oswald), `--type-editorial` (Syne: nav,
+  section headings, brand), `--type-ui` (Inter: metadata, badges, buttons,
+  hero descriptions, search, footer) and the `--fs-*` steps in
+  `global-base.css`, each defined twice (100% root, then the 80% desktop
+  root) so a rem value lands on the same pixel target. Read a token rather
+  than typing a size. Hero descriptions are Inter sentence case, never
+  tracked capitals. JetBrains Mono is NOT a label face (it no longer loads
+  on any public page); Cinzel stays the FYC serif.
 - `docs/` is **gitignored** — put operator docs in `scripts/*.md`.
 - Offline test suites live in `scripts/*.test.mjs`, run by plain `node`
   (Node 22 native type-stripping; src/lib imports use explicit `.ts`

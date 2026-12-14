@@ -1865,7 +1865,7 @@
 /* Pixel floors here and below: the root size scales down on a short
    landscape phone (12.8px at 844x390), and 0.64rem came to 7.7px. */
 .home-v4 .ihq-founder-role {
-  font: 600 max(0.64rem, 10.5px)/1.45 var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font: 600 max(0.64rem, 10.5px)/1.45 var(--type-ui);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.76);

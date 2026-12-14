@@ -639,6 +639,13 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
            above the canvas width, so any viewport that cannot fit the paper
            gets the fluid layout instead. */
         @media screen and (max-width: 820px) {
+            /* The print sheet keeps titles on one line (nowrap, above); a
+               phone does not have the column for it. At 320px "PRODUCTION
+               SERVICES" ran 30px past its column and was clipped by the
+               page. On screen at this width they wrap instead. */
+            .section-title {
+                white-space: normal;
+            }
             .page {
                 width: 100%;
                 height: auto;

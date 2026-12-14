@@ -91,7 +91,7 @@
 
 .links-tagline {
   margin: 0;
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.74rem, 11.5px);
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -227,7 +227,7 @@
 }
 
 .links-fyc-eyebrow {
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.68rem, 11px);
   font-weight: 700;
   letter-spacing: 0.2em;
@@ -236,7 +236,7 @@
 }
 
 .links-fyc-season {
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.68rem, 11px);
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -298,7 +298,7 @@
   padding: 0.45rem 0.8rem;
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(0, 0, 0, 0.55);
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.68rem, 11px);
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -336,7 +336,7 @@
 
 .links-section-heading {
   margin: 0 0 0.85rem;
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.68rem, 11px);
   font-weight: 700;
   letter-spacing: 0.22em;
@@ -451,7 +451,7 @@
   padding: 0.2em 0.5em;
   background: var(--color-accent, #cc0000);
   color: #ffffff;
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.62rem, 10px);
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -460,7 +460,7 @@
 }
 
 .links-tile-cat {
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.66rem, 10.5px);
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -512,7 +512,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.03);
   color: var(--color-white);
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.7rem, 11px);
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -564,7 +564,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-top: 1px solid rgba(204, 0, 0, 0.45);
   color: var(--color-white);
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.7rem, 11px);
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -636,7 +636,7 @@
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: rgba(255, 255, 255, 0.82);
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.68rem, 11px);
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -837,7 +837,7 @@
 
 .qr-kicker {
   margin: 0;
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   font-size: max(0.68rem, 11px);
   font-weight: 700;
   letter-spacing: 0.2em;

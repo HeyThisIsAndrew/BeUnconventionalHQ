@@ -181,7 +181,7 @@
 
 .stat-label {
   display: block;
-  font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  font-family: var(--type-ui);
   color: var(--color-accent-text);
   font-size: 0.7rem;
   font-weight: 600;

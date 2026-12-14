@@ -223,7 +223,12 @@ const fallbackMark = await getImage({
     <Font cssVariable="--font-story" preload={true} />
     <Font cssVariable="--font-display" preload={false} />
     <Font cssVariable="--font-body" preload={false} />
-    <Font cssVariable="--font-mono" preload={false} />
+    {/* No --font-mono here (typography brief P3 font audit, 2026-12-14):
+        JetBrains Mono had become a LABEL face on /links, /about and the
+        author page, and those labels are Inter now. Nothing public renders
+        it, so its @font-face no longer ships in every page's head.
+        `--type-data` falls back to the system monospace if a data value
+        ever needs one. */}
     {/*
       The hashed URL of the fallback brand mark, handed to CSS. A stylesheet
       cannot read Astro frontmatter, and the filename carries a content hash,
