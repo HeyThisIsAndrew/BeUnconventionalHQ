@@ -61,7 +61,14 @@ const {
     carries 4 and scored 95%, and the three pages with none scored 97-98%.
   */
   preconnect = [],
-  viewport = 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content',
+  /*
+    viewport-fit=cover is omitted by default (confirmed on physical iPhone
+    Safari, 2026-12-14, scripts/ios-player-investigation.md): exposing the notch
+    inset in Safari landscape causes YouTube's cross-origin inline iframe to
+    shift right with a black left strip (configs A/B/C/D/E all failed with it,
+    while A0/C0 passed without it). Lab pages can still override via `viewport`.
+  */
+  viewport = 'width=device-width, initial-scale=1, interactive-widget=resizes-content',
 } = Astro.props;
 
 // Self-referential canonical URL: absolute, no trailing slash (except root)

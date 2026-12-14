@@ -1,6 +1,6 @@
 # iPhone Safari Inline Player Investigation
 
-**Status:** Root cause confirmed on physical hardware (2026-12-14). Awaiting owner decision on `viewport-fit=cover` trade-off (PR #299) before any production layout change or Featured inline-player re-enablement.
+**Status:** Root cause confirmed and default viewport fix applied on `feat/condensed-tiles-intel-featured` (2026-12-14). Awaiting owner physical iPhone Safari confirmation on `/` (Featured) and an article Instagram embed.
 
 > **Validation rule:** Chromium, Playwright, and Puppeteer cannot reproduce or validate this WebKit/iPhone Safari issue. Never claim a fix or root cause from Chromium test results. Never ship production UA sniffing, resize timers, iframe offsets, or compensating transforms.
 
@@ -32,10 +32,14 @@ Only directly observed facts belong here:
 7. **Lab pages remain excluded from indexing and the sitemap.**
    - All lab routes carry `<meta name="robots" content="noindex, nofollow" />`, are excluded from `sitemap` in `astro.config.mjs`, and are linked only from each other's config switcher (with `data-astro-reload` so every switch performs a full page load with a fresh iframe mount).
 
-## Next Decision (Owner Input)
+## Applied Fix and Acceptance Check
 
-- **Whether to drop `viewport-fit=cover` from `Layout.astro`'s default viewport meta** (leaving safe-area handling / notch inset behavior on article Instagram embeds from PR #299 `576c9bbc` to be verified on iPhone if `viewport-fit=cover` is removed globally or restricted away from pages with YouTube embeds).
-- **Featured (`FeaturedHighlights`) stays untouched** until the owner approves the `viewport-fit=cover` decision and validates Featured separately on physical iPhone Safari.
+- **`Layout.astro` default `viewport` updated (2026-12-14):** Removed `viewport-fit=cover` from the default `viewport` prop in `src/layouts/Layout.astro` (`width=device-width, initial-scale=1, interactive-widget=resizes-content`).
+- **`/lab/player-test` (`A`/`B`) keeps `SITE_VIEWPORT` (`viewport-fit=cover`) explicitly** so the reproduction control remains testable in the lab matrix.
+- **Owner acceptance check on physical iPhone Safari:**
+  1. Test the homepage Featured player (`/`) in Safari landscape (Dynamic Island left and right) to confirm the black left strip is gone.
+  2. Test an article page with an Instagram embed (from PR #299 `576c9bbc`) in Safari landscape to confirm its overlay still behaves well without `viewport-fit=cover`.
+  3. Keep `FeaturedHighlights` architecture untouched until verified on device.
 
 ## Evaluated Hypotheses (Historical Reference)
 
