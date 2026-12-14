@@ -397,7 +397,13 @@ test('no other file writes an iframe the list above does not cover', () => {
     fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) =>
       d.isDirectory() ? walk(path.join(dir, d.name)) : /\.(astro|ts|tsx)$/.test(d.name) ? [path.join(dir, d.name)] : [],
     );
-  const writers = walk('src').filter((rel) => /<iframe\b|createElement\('iframe'\)/.test(code(read(rel))));
+  /* GTM's <noscript> ns.html frame is not a player: the per-file check above
+     already drops it, and the standalone print documents' GTM component
+     (analytics/GtmStandalone.astro) writes nothing else. */
+  const writesPlayer = (src) =>
+    /createElement\('iframe'\)/.test(src) ||
+    (src.match(/<iframe\b[\s\S]*?>/g) ?? []).some((t) => !/googletagmanager/.test(t));
+  const writers = walk('src').filter((rel) => writesPlayer(code(read(rel))));
   /* articles-transform READS Substack's iframes (a regex) and replaces them;
      it writes none. */
   const READERS = ['src/lib/articles-transform.ts'];

@@ -51,6 +51,7 @@ const compactFormatter = new Intl.NumberFormat('en-US', {
 });
 
 import socialStats from '../data/cache/social-stats.json';
+import GtmStandalone from '../components/analytics/GtmStandalone.astro';
 
 const igFollowers = sanityStats?.instagram?.followerCount || socialStats.instagram?.followerCount || 337;
 const tiktokFollowers = sanityStats?.tiktok?.followerCount || socialStats.tiktok?.followerCount || 534;
@@ -89,6 +90,8 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
          noindex as a share-only print document; /collaborations/press-kit
          now canonicalises here. -->
     <link rel="canonical" href={new URL('/media-kit', Astro.site).href}>
+    <!-- GTM: this document has no <Layout>, so it loads the container itself. -->
+    <GtmStandalone />
     <Font cssVariable="--font-display" preload={true} />
     <style is:global>
         /* CSS reset and print setup */
@@ -783,6 +786,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
     </style>
 </head>
 <body class="mk-body" style={`--bgUrl: url('${optimizedBg.src}')`}>
+    <GtmStandalone noscript />
     <div class="page">
         <div class="container">
         

@@ -24,6 +24,7 @@ const optimizedBg = await getImage({ src: logoImage, format: 'webp', width: 400 
 // sheet follows. Still fully static - categories.js is a local module of
 // static asset imports, no fetch of any kind.
 import { categories } from '../../data/categories.js';
+import GtmStandalone from '../../components/analytics/GtmStandalone.astro';
 const categoryBySlug = Object.fromEntries(categories.map((cat) => [cat.slug, cat]));
 const [filmArt, tvArt, gamesArt] = await Promise.all(
   ['film', 'tv', 'games'].map((slug) =>
@@ -38,15 +39,20 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BE Unconventional HQ - Digital Press Kit</title>
     <meta name="description" content="The BE Unconventional HQ press kit: who we are, what we cover across film, TV, games and events, our editorial standards and press contact details.">
-    <!-- Canonical to /media-kit (owner's call, 2026-12), which is the one
-         indexable sales document. No noindex: Google reads noindex plus a
-         cross-page canonical as contradictory signals. -->
-    <link rel="canonical" href={new URL('/media-kit', Astro.site).href}>
+    <!-- Canonical to ITSELF (2026-12-14). It pointed at /media-kit from
+         2026-12, but the two are different documents (this one: coverage,
+         beats, editorial standards and press contact; the media kit:
+         audience reach and partnership services). A canonical across
+         non-duplicates is a hint Google discards, and it kept the press kit
+         out of search entirely. Indexable, self-canonical, in the sitemap. -->
+    <link rel="canonical" href={new URL('/collaborations/press-kit', Astro.site).href}>
+    <!-- GTM: this document has no <Layout>, so it loads the container itself. -->
+    <GtmStandalone />
     <!-- The same share card as /media-kit (owner, 2026-12): it had none. -->
     <meta property="og:title" content="BE Unconventional HQ - Digital Press Kit">
     <meta property="og:description" content="The BE Unconventional HQ press kit: who we are, what we cover across film, TV, games and events, our editorial standards and press contact details.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content={new URL('/media-kit', Astro.site).href}>
+    <meta property="og:url" content={new URL('/collaborations/press-kit', Astro.site).href}>
     <meta property="og:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>
     <meta name="twitter:card" content="summary_large_image">
     <Font cssVariable="--font-display" preload={true} />
@@ -760,6 +766,7 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
     </style>
 </head>
 <body class="mk-body" style={`--bgUrl: url('${optimizedBg.src}')`}>
+    <GtmStandalone noscript />
     <div class="page">
         <div class="container">
         

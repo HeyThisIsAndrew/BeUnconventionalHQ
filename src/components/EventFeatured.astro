@@ -507,11 +507,19 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                 land where the mark would have, not as a browser-default 2em
                 block that moves everything under it.
               */}
+              {/* The heading's NAME is the sr-only text ("The Oscars 2027
+                  Event Guide", the same words as the page title): the mark
+                  alone named it "The Oscars", with no year and nothing to say
+                  what the page is. The image is aria-hidden so the name is not
+                  read twice; its alt stays, because alt text is what paints if
+                  the mark fails to load. */}
               <h1 class="hero-title-lockup">
+                <span class="sr-only">{buildEventPageTitleName(event)}</span>
                 <span class="hero-logo-wrap">
                   <img
                     src={resolvedLogoSrc}
                     alt={resolvedLabel}
+                    aria-hidden="true"
                     width={resolvedLogoBox?.width}
                     height={resolvedLogoBox?.height}
                     class="hero-logo"

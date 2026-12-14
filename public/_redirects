@@ -10,3 +10,18 @@
 # @astrojs/sitemap writes /sitemap-index.xml (which robots.txt names), so
 # the conventional URL forwards there in one permanent hop.
 /sitemap.xml            /sitemap-index.xml       301
+
+# /press-media: two production reviews reached this address and it answered
+# the site's 404. It never existed in this repository (no commit mentions it),
+# so it is most likely an old outside link to the press pages. It forwards to
+# /collaborations, the press and partnerships page, in one permanent hop.
+/press-media            /collaborations          301
+/press-media/           /collaborations          301
+
+# EVERY OTHER TRAILING SLASH, in one permanent hop. Workers assets'
+# drop-trailing-slash answers each of them 307 (temporary): /fyc/oscars-2026/,
+# /intel/, /about/ and every other page did, which is the redirect error
+# Search Console reported for /events/ above. This rule goes LAST of the
+# hand-written ones so a specific rule above always wins, and the root "/"
+# never matches it (the pattern needs a character between two slashes).
+/*/                     /:splat                  301

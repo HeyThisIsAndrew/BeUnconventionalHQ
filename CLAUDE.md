@@ -563,6 +563,8 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   `/nlsh` is the gateway's path, excluded from the Worker in
   `public/_routes.json`: never redirect, route or 404 it. Pages push
   `{ event: 'page_view' }` on `astro:page-load`. Local dev loads no GTM.
+  The two print documents (`/media-kit`, `/collaborations/press-kit`) have
+  no Layout and load the same container through `GtmStandalone.astro`.
   `scripts/gtm-single-loader.test.mjs` guards it.
   **GTM's YouTube trigger defines `window.onYouTubeIframeAPIReady` on every
   production page and then waits for a jsapi player to appear.** A loader that
@@ -659,7 +661,11 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   them freely. PageSpeed's mobile simulation and a real throttled phone
   disagree about two tempting changes, measured both ways: removing BOTH font
   preloads and externalising the inlined CSS each look better in one and worse
-  in the other. Neither was done.
+  in the other. Neither was done. `inlineStylesheets: 'auto'` was measured
+  again on 2026-12-14 (throttled phone, brotli and the production cache
+  headers, median of 7): every first visit painted 220-310ms LATER, and only a
+  second page whose CSS was already cached got faster. It stays `'always'`;
+  the numbers are in astro.config.mjs.
 - **A card's image does what the card does.** A user test found readers
   tapping the art on heroes, cards and stage panes and getting nothing,
   because only the small title or button was live. Now every card and hero
@@ -704,8 +710,16 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   "Restricted Access" message in prod), `/media-kit` and
   `/collaborations/press-kit` (standalone print/sales documents that do not
   use `<Layout>`; since 2026-12, owner's call, `/media-kit` is INDEXABLE,
-  self-canonical and in the sitemap, and the press kit has no noindex but
-  canonicalises to `/media-kit` and stays out of the sitemap).
+  self-canonical and in the sitemap; since 2026-12-14 the press kit is too.
+  It canonicalised to `/media-kit` for two weeks, but the two are different
+  documents, and a canonical across non-duplicates is a hint Google discards).
+  Neither renders `<Layout>`, so each loads GTM itself through
+  `src/components/analytics/GtmStandalone.astro` (one loader, one
+  page_view); until then both sent GA4 nothing.
+- **Every trailing slash is ONE 301**, from the last hand-written rule in
+  `public/_redirects` (`/*/  /:splat  301`). Workers assets'
+  drop-trailing-slash answers 307 otherwise. Rules above it win; `/` never
+  matches it. `scripts/seo-routing.test.mjs`.
 - The muted-grey text palette is a deliberate design trade-off; don't "fix" it
   without the owner. It does NOT, however, fail WCAG the way this note used to
   claim: an automated pass over six routes found zero failures at rest.

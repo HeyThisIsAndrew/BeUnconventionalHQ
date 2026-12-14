@@ -1,0 +1,70 @@
+---
+/*
+  GTM FOR A STANDALONE DOCUMENT: one that does not render <Layout>.
+
+  Layout.astro loads the container for every page that uses it (CLAUDE.md,
+  "Google Tag Manager is loaded ONCE, by Layout.astro"). The press kit is a
+  print/sales document with its own <html>, so it got no GTM at all and its
+  visits never reached GA4. This is the same guarded loader for that case:
+  the same container (PUBLIC_GTM_ID), first party from /nlsh on the
+  production host and www.googletagmanager.com on previews, and it refuses
+  to load a second copy if a gtm.js script or google_tag_manager[id] is
+  already there. Never render it on a page that also renders <Layout>.
+
+  The GA4 tag inside the container fires on the `page_view` event, which
+  Layout pushes on astro:page-load. A standalone document has no
+  ClientRouter and so no astro:page-load: it pushes its one page_view after
+  the container is requested. scripts/gtm-single-loader.test.mjs guards it.
+
+  Put the component in <head>; the <noscript> fallback is a separate slot,
+  rendered from <body> with `noscript`.
+*/
+interface Props {
+  noscript?: boolean;
+}
+const { noscript = false } = Astro.props;
+const disableAnalytics = import.meta.env.PUBLIC_DISABLE_ANALYTICS === 'true';
+const gtmId = disableAnalytics ? undefined : import.meta.env.PUBLIC_GTM_ID;
+---
+{gtmId && noscript && (
+  <noscript>
+    <iframe
+      src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
+      height="0"
+      width="0"
+      style="display:none;visibility:hidden"
+      title="Google Tag Manager"
+    />
+  </noscript>
+)}
+{gtmId && !noscript && (
+  <script is:inline data-gtm-id={gtmId}>
+    (function () {
+      if (window.__hqGtmStandalone) return;
+      window.__hqGtmStandalone = true;
+      window.dataLayer = window.dataLayer || [];
+      var gtmId = (document.currentScript && document.currentScript.getAttribute('data-gtm-id')) || '';
+      // After load, as in Layout: the pixels in the container must not
+      // compete with the page's own first paint.
+      window.addEventListener('load', function () {
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+        if (!gtmId) return;
+        var loaded = document.querySelector('script[src*="gtm.js?id=' + gtmId + '"]') ||
+          (window.google_tag_manager && window.google_tag_manager[gtmId]);
+        if (!loaded) {
+          var firstParty = /(^|\.)beunconventionalhq\.com$/.test(location.hostname);
+          var tag = document.createElement('script');
+          tag.async = true;
+          tag.src = (firstParty ? '/nlsh/gtm.js?id=' : 'https://www.googletagmanager.com/gtm.js?id=') + gtmId;
+          document.head.appendChild(tag);
+        }
+        window.dataLayer.push({
+          event: 'page_view',
+          page_location: window.location.href,
+          page_path: window.location.pathname,
+          page_title: document.title,
+        });
+      });
+    })();
+  </script>
+)}

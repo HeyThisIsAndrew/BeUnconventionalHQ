@@ -862,10 +862,9 @@ export default defineConfig({
       // a CMS interface must never be advertised to search engines.
       // /local-cms is the dev-only Local CMS admin route — same reasoning.
       // /media-kit IS in the sitemap: indexable and self-canonical since
-      // 2026-12 (owner's call). /collaborations/press-kit canonicalises to
-      // /media-kit, so it must not be advertised as a separate canonical
-      // destination. The '/press-kit' test matches both it and the
-      // legacy /press-kit redirect stub, neither of which belongs here.
+      // 2026-12 (owner's call). So is /collaborations/press-kit since
+      // 2026-12-14: it is a different document and canonicalises to itself.
+      // '/press-kit' is the legacy redirect stub, never a destination.
       filter: (page) => {
         const url = new URL(page);
         const path = url.pathname.replace(/\/$/, '');
@@ -876,7 +875,6 @@ export default defineConfig({
           '/admin',
           '/local-cms',
           '/press-kit',
-          '/collaborations/press-kit',
           '/articles',
           '/videos',
           '/events-new',
