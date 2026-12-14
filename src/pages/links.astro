@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
 import SubscribeCTA from '../components/SubscribeCTA.astro';
 import OfficialSocials from '../components/OfficialSocials.astro';
+import HomeSpotlightBar from '../components/HomeSpotlightBar.astro';
 import HubBadges from '../components/HubBadges.astro';
 import logoMark from '../assets/logo-mark.webp';
 import fycConfig from '../data/fyc.json';
@@ -136,6 +137,15 @@ const compactLinks = [
           </OfficialSocials>
         </section>
 
+        {/* Under the channels: the compact rotating spotlight, the homepage band's own slides and
+            clock, in a card sized for this column. */}
+        <HomeSpotlightBar
+          variant="compact"
+          label="Spotlight"
+          kinds={['event', 'series']}
+          events={3}
+          class="links-spotlight"
+        />
       </div>
 
       <div class="links-col links-col--editorial">

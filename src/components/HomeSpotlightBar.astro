@@ -93,10 +93,21 @@ interface Slide {
   logo?: OptimizedImage | null;
   /** Concept 3 inline season monogram (the season's heroMark) + live HTML subline, replacing the text title like `logo`. */
   fycMonogram?: { subline: string; mark: string; left: string; right: string } | null;
+  /** One short factual line under the title (an event's venue). Only the
+      compact card prints it; the bands have no room for a third line. */
+  detail?: string;
 }
 
+type SlideKind = 'event' | 'latest' | 'fyc' | 'series' | 'subscribe';
+
 interface Props {
-  variant?: 'panel' | 'banner';
+  /**
+   * 'compact' is the /links card (2026-12-14): the same slides and the same
+   * clock, drawn as a framed 16:9 card for a narrow column, art across the
+   * whole card and the controls along its lower edge. Not the band shrunk:
+   * the band is a strip, and a 540px strip would be a sliver.
+   */
+  variant?: 'panel' | 'banner' | 'compact';
   /** Distinguishes the two instances for a screen reader. */
   label?: string;
   /**
@@ -116,9 +127,35 @@ interface Props {
    * advertises what the HQ is covering next.
    */
   lead?: 'latest' | 'event';
+  /**
+   * Which kinds of slide this instance may show. Unset means every kind, which
+   * is the homepage. /links passes ['event', 'series']: the page already
+   * carries its own FYC banner, its own latest coverage and its own newsletter
+   * form, so those three slides would only repeat what sits beside the card.
+   * Asking for 'event' lists events even without `lead="event"`.
+   */
+  kinds?: SlideKind[];
+  /** How many live or upcoming events to rotate through (default 1, the
+      homepage's "next event"). Never a finished or cancelled one. */
+  events?: number;
+  class?: string;
 }
 
-const { variant = 'banner', label = 'Highlights', exclude = [], lead = 'latest' } = Astro.props;
+const {
+  variant = 'banner',
+  label = 'Highlights',
+  exclude = [],
+  lead = 'latest',
+  kinds,
+  events: eventCount = 1,
+  class: className,
+} = Astro.props;
+const wants = (kind: SlideKind) => !kinds || kinds.includes(kind);
+const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+/* When this instance carries no FYC slide, the page shows the season itself
+   (the /links banner does), so the season's own event (the Oscars) is not
+   promoted a second time as a plain event. */
+const fycEventHref = !wants('fyc') && fycSeason?.eventHref ? fycSeason.eventHref : null;
 
 const items = await getAllFeedItems();
 const shown = new Set(exclude);
@@ -241,31 +278,34 @@ const slides: Slide[] = [];
   cancelled and finished events are skipped, and a live one beats the soonest
   upcoming. Decided at build time, like /events: a deploy refreshes it.
 */
-const nextEvent = lead === 'event'
-  ? (() => {
-      const open = getEventsLocal()
-        .filter((e: any) => e?.startDate && e?.slug?.current)
-        .map((e: any) => ({ e, status: getEventStatus(e) }))
-        .filter(({ status }) => status === 'live' || status === 'upcoming')
-        .sort((a, b) =>
-          a.status === b.status
-            ? String(a.e.startDate).localeCompare(String(b.e.startDate))
-            : a.status === 'live' ? -1 : 1,
-        );
-      return open[0] ?? null;
-    })()
-  : null;
+const openEvents = lead === 'event' || (kinds?.includes('event') ?? false)
+  ? getEventsLocal()
+      .filter((e: any) => e?.startDate && e?.slug?.current)
+      .filter((e: any) => `/events/${e.slug.current}` !== fycEventHref)
+      .map((e: any) => ({ e, status: getEventStatus(e) }))
+      .filter(({ status }) => status === 'live' || status === 'upcoming')
+      .sort((a, b) =>
+        a.status === b.status
+          ? String(a.e.startDate).localeCompare(String(b.e.startDate))
+          : a.status === 'live' ? -1 : 1,
+      )
+  : [];
+const nextEvent = openEvents[0] ?? null;
 
-if (nextEvent) {
-  const { e: event, status } = nextEvent;
+let namedNext = false;
+if (wants('event')) openEvents.slice(0, Math.max(0, eventCount)).forEach(({ e: event, status }, i) => {
   const when = formatEventDateRange(event.startDate, event.endDate);
   /* The whole key art, never cropped: the thumbnail treatment shows the
      picture entire at the band's edge over a blurred fill, which matters
      here because event art often sets the event's name across its width. */
   const hero = buildImageSet(event.heroImage, { widths: [480, 800, 1200, 1600] });
+  /* The status is the event's own, from getEventStatus: never "now" for one
+     that has not started. Only the first upcoming event is the NEXT one. */
+  const state = status === 'live' ? 'Happening now' : namedNext ? 'Upcoming event' : 'Next event';
+  if (status !== 'live') namedNext = true;
   slides.push({
-    key: 'event',
-    eyebrow: status === 'live' ? `Happening now · ${when}` : `Next event · ${when}`,
+    key: i === 0 ? 'event' : `event-${i + 1}`,
+    eyebrow: `${state} · ${when}`,
     title: event.title,
     href: `/events/${event.slug.current}`,
     cta: 'Event details',
@@ -273,10 +313,11 @@ if (nextEvent) {
     artFocus: 'thumbnail',
     accent: null,
     external: false,
+    detail: typeof event.location === 'string' ? event.location.trim() : undefined,
   });
-}
+});
 
-if (newest && !nextEvent) {
+if (newest && !nextEvent && wants('latest')) {
   const { src, srcset } = getCardImageSources(newest.image);
   const link = typeof newest.link === 'string' ? newest.link : '';
   const isVideo = newest.type === 'video';
@@ -305,8 +346,7 @@ if (newest && !nextEvent) {
   });
 }
 
-const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
-if (fycSeason) {
+if (fycSeason && wants('fyc')) {
   const fycInfo = seasonInfo(fycSeason);
   const [fycMarkLeft, fycMarkRight = ''] = fycInfo.heroMark.split('/');
   slides.push({
@@ -324,7 +364,7 @@ if (fycSeason) {
   });
 }
 
-if (featured) {
+if (featured && wants('series')) {
   slides.push({
     key: 'series',
     eyebrow: 'Featured series',
@@ -356,7 +396,7 @@ if (featured) {
 const markData = await getImage({ src: logoMark, height: 100, format: 'webp', quality: 80 });
 const markObj = { src: markData.src, width: markData.attributes.width, height: markData.attributes.height };
 
-slides.push({
+if (wants('subscribe')) slides.push({
   key: 'subscribe',
   eyebrow: 'The HQ',
   title: 'Get new coverage as it lands',
@@ -391,7 +431,14 @@ const rotates = slides.length > 1;
   browser that does not understand a function in `sizes` discards the whole
   attribute and falls back to 100vw, and that failure is silent.
 */
-const artSizes = variant === 'banner' ? '100vw' : '(min-width: 2737px) 2600px, 95vw';
+/* The compact card fills the /links column: 540px beside its twin from 960,
+   the 560px single column below that, the phone's width under 600. */
+const artSizes =
+  variant === 'banner'
+    ? '100vw'
+    : variant === 'compact'
+      ? '(min-width: 960px) 540px, (min-width: 600px) 560px, 100vw'
+      : '(min-width: 2737px) 2600px, 95vw';
 /* A banner slide shown in THUMBNAIL focus draws its art whole, beside the
    copy: full width on a phone, a fixed 400px box from 768 up (measured at
    768, 1440, 1920 and 2560). At '100vw' it asked for a 1600px file for that
@@ -419,7 +466,11 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     : { 'data-defer-src': img.src, 'data-defer-srcset': img.srcset || undefined };
 ---
 
-<section class:list={['spotlight', `spotlight--${variant}`]} aria-label={label} data-spotlight>
+{/* No eligible slide renders NOTHING: never an empty frame, and never a
+    finished event kept on to fill the space. Only /links can reach this; the
+    homepage always has its subscribe slide. */}
+{slides.length > 0 && (
+<section class:list={['spotlight', `spotlight--${variant}`, { 'spotlight--static': !rotates }, className]} aria-label={label} data-spotlight>
   <div class="spotlight-frame">
     {/*
         ─── THE FIRST SLIDE SHIPS VISIBLE, FROM THE SERVER ───────────────────
@@ -498,7 +549,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
             sizes={sizesFor(slide)}
             alt=""
             aria-hidden="true"
-            loading={variant === 'banner' ? 'lazy' : 'eager'}
+            loading="lazy"
             fetchpriority="low"
             decoding="async"
           />
@@ -509,7 +560,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
             {...artSources(slide.art, index)}
             sizes={sizesFor(slide)}
             alt=""
-            loading={variant === 'banner' ? 'lazy' : 'eager'}
+            loading={variant === 'panel' ? 'eager' : 'lazy'}
             fetchpriority={variant === 'panel' && index === 0 ? 'high' : 'low'}
             decoding="async"
           />
@@ -580,12 +631,15 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
                 width={slide.logo.width}
                 height={slide.logo.height}
                 alt={slide.title}
-                loading={variant === 'banner' ? 'lazy' : 'eager'}
+                loading={variant === 'panel' ? 'eager' : 'lazy'}
                 fetchpriority={index === 0 && variant === 'panel' ? 'high' : 'low'}
                 decoding="async"
               />
             ) : (
               <span class="spotlight-title">{slide.title}</span>
+            )}
+            {variant === 'compact' && slide.detail && (
+              <span class="spotlight-detail">{slide.detail}</span>
             )}
           </span>
 
@@ -600,7 +654,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
               height={slide.mark.height}
               alt=""
               aria-hidden="true"
-              loading={variant === 'banner' ? 'lazy' : 'eager'}
+              loading={variant === 'panel' ? 'eager' : 'lazy'}
               decoding="async"
             />
           )}
@@ -656,6 +710,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     </div>
   )}
 </section>
+)}
 
 <style>
   /*
@@ -1383,6 +1438,179 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     belt and braces rather than the whole implementation: a reader who has
     asked for less motion gets slide one and a band that stays put.
   */
+  /* ━━━ COMPACT: the /links card ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+     A framed 16:9 card: the art spans all of it, a restrained scrim darkens
+     the left (copy) and the foot (controls) and leaves the right of the
+     picture clear, and the controls ride the lower edge over the art. The
+     card's size is fixed by the column, never by a slide, so nothing moves as
+     it rotates. It frames, so it clips (like the band); there is no YouTube
+     frame anywhere in it (hard rule 3 is about players). */
+  .spotlight--compact {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    min-height: 236px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-top: 2px solid var(--color-accent, #cc0000);
+    background: #0d0d0d;
+    box-shadow: var(--shadow-tile);
+    isolation: isolate;
+  }
+
+  .spotlight--compact .spotlight-frame {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+
+  .spotlight--compact .spotlight-slide {
+    /* Clear the controls row along the foot. A static card has none. */
+    padding-block: 1rem 3.4rem;
+  }
+
+  .spotlight--compact.spotlight--static .spotlight-slide {
+    padding-bottom: 1.1rem;
+  }
+
+  .spotlight--compact .spotlight-inner {
+    max-width: none;
+    padding-inline: clamp(1rem, 0.75rem + 1vw, 1.4rem);
+    gap: 0.85rem;
+  }
+
+  .spotlight--compact .spotlight-body {
+    gap: 0.4rem;
+    max-width: 72%;
+  }
+
+  /* The subject sits to the right of most key art; keep it in frame. */
+  .spotlight--compact .spotlight-art {
+    object-position: 72% center;
+  }
+
+  .spotlight--compact [data-art-focus='keyart'] .spotlight-art {
+    object-position: center 53%;
+  }
+
+  .spotlight--compact .spotlight-scrim {
+    background:
+      linear-gradient(
+        to right,
+        rgba(10, 10, 10, 0.86) 0%,
+        rgba(10, 10, 10, 0.55) 36%,
+        rgba(10, 10, 10, 0.12) 68%,
+        transparent 100%
+      ),
+      linear-gradient(to top, rgba(10, 10, 10, 0.88) 0%, rgba(10, 10, 10, 0.3) 34%, transparent 58%);
+  }
+
+  .spotlight--compact .spotlight-title {
+    font-size: clamp(1.15rem, 0.95rem + 0.8vw, 1.6rem);
+    letter-spacing: 0.04em;
+    line-height: 1.12;
+  }
+
+  .spotlight--compact .spotlight-detail {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: max(0.74rem, 12px);
+    line-height: 1.35;
+    color: rgba(255, 255, 255, 0.74);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .spotlight--compact .spotlight-cta {
+    align-self: flex-end;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.62rem;
+  }
+
+  .spotlight--compact .spotlight-controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    margin: 0;
+    max-width: none;
+    padding: 0 clamp(1rem, 0.75rem + 1vw, 1.4rem) 0.8rem;
+    gap: 0.5rem;
+  }
+
+  .spotlight--compact .spotlight-pause,
+  .spotlight--compact .spotlight-nav {
+    width: 30px;
+    height: 30px;
+    background: rgba(0, 0, 0, 0.45);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: rgba(255, 255, 255, 0.82);
+  }
+
+  .spotlight--compact .spotlight-progress {
+    margin-left: 0.35rem;
+    background: rgba(255, 255, 255, 0.16);
+  }
+
+  /* A finger needs more than a pointer does. */
+  @media (pointer: coarse) {
+    .spotlight--compact .spotlight-pause,
+    .spotlight--compact .spotlight-nav {
+      width: 40px;
+      height: 40px;
+    }
+
+    .spotlight--compact .spotlight-slide {
+      padding-bottom: 3.9rem;
+    }
+  }
+
+  /* A narrow phone: the copy takes the width and the CTA sits under it, with
+     its label (the band hides the label below 600; this card has the room). */
+  @media (max-width: 599px) {
+    .spotlight--compact .spotlight-cta-label {
+      display: inline;
+    }
+
+    .spotlight--compact .spotlight-cta {
+      padding: 0.5rem 0.8rem;
+    }
+  }
+
+  @media (max-width: 479px) {
+    /* Taller than 16:9 on a phone: the copy stacks here, and the extra
+       height is what keeps the top of the picture clear of it. */
+    .spotlight--compact {
+      min-height: 296px;
+    }
+
+    .spotlight--compact .spotlight-scrim {
+      background:
+        linear-gradient(
+          to right,
+          rgba(10, 10, 10, 0.7) 0%,
+          rgba(10, 10, 10, 0.3) 60%,
+          transparent 100%
+        ),
+        linear-gradient(to top, rgba(10, 10, 10, 0.94) 0%, rgba(10, 10, 10, 0.62) 42%, transparent 72%);
+    }
+
+    .spotlight--compact .spotlight-inner {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-end;
+      gap: 0.7rem;
+    }
+
+    .spotlight--compact .spotlight-body {
+      max-width: 100%;
+    }
+
+    .spotlight--compact .spotlight-cta {
+      align-self: flex-start;
+      margin-left: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .spotlight-slide,
     .spotlight-cta {
@@ -1543,9 +1771,14 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
       */
       let userPaused = false;
       let hoverPaused = false;
+      /* Nobody is watching: the band is scrolled away or the tab is in the
+         background. Held like a hover, so it resumes where it stopped and a
+         reader never comes back to a band that moved on without them. */
+      let offscreen = false;
+      let tabHidden = document.hidden;
 
       const apply = () => {
-        const held = userPaused || hoverPaused;
+        const held = userPaused || hoverPaused || offscreen || tabHidden;
         controls.classList.toggle('is-paused', held);
         if (pause) {
           pause.dataset.paused = String(userPaused);
@@ -1575,6 +1808,20 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         }
       });
 
+      const onVisibility = () => { tabHidden = document.hidden; apply(); };
+      document.addEventListener('visibilitychange', onVisibility);
+      const io = 'IntersectionObserver' in window
+        ? new IntersectionObserver(([entry]) => { offscreen = !entry.isIntersecting; apply(); })
+        : null;
+      io?.observe(root);
+      /* The listeners live on document and the observer outlives a client-side
+         navigation, so both go with the page they belong to. */
+      document.addEventListener('astro:before-swap', () => {
+        document.removeEventListener('visibilitychange', onVisibility);
+        io?.disconnect();
+      }, { once: true });
+
+      apply();
       lap();
     });
   }

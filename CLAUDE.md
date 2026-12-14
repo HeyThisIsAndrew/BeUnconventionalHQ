@@ -634,6 +634,14 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `layout="stacked"` (icon above name) on /about, `layout="inline"` (icon
   beside name) on /links. Never a second hand-typed list, and never the
   founder's personal accounts (`scripts/socials.test.mjs`).
+- **The /links spotlight is HomeSpotlightBar `variant="compact"`**, not a
+  second promotion system: the same slides, eligibility and CSS clock, drawn
+  as a framed 16:9 card. /links asks for `kinds={['event', 'series']}`
+  because the page already shows the FYC banner, the latest coverage and the
+  newsletter; the FYC season's own event (the Oscars) is skipped for the same
+  reason. Only live or upcoming events, by `getEventStatus`. No eligible slide
+  renders nothing, one renders a static card with no controls. Every bar
+  pauses when scrolled off screen or the tab is hidden.
 
 - **The global QA sweep (`npm run test:dist`, `scripts/e2e-global-qa-sweep.test.mjs`)
   runs over the BUILT site**, in CI straight after the build and again in
