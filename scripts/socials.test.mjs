@@ -57,6 +57,10 @@ const sharedSrc = stripComments(read('src/components/OfficialSocials.astro'));
 assert.match(sharedSrc, /site\.socials\.youtubeSubscribe/, 'OfficialSocials: must render YouTube subscribe CTA');
 assert.match(sharedSrc, /OFFICIAL_SOCIALS\.filter\(\s*\(s\)\s*=>\s*s\.key\s*!==\s*'youtube'\s*\)/, 'OfficialSocials: grid must render the other 8 OFFICIAL_SOCIALS');
 assert.match(sharedSrc, /\byt-mark\b/, 'OfficialSocials: the YouTube CTA starts with the YouTube mark');
+// Owner, 2026-12-14: YouTube's own button, the mark and one word, on one line.
+assert.match(sharedSrc, /<span class="hq-yt-cta-label">Subscribe<\/span>/, 'OfficialSocials: the YouTube CTA reads "Subscribe"');
+assert.match(sharedSrc, /aria-label="Subscribe on YouTube"/, 'OfficialSocials: the CTA names its destination for screen readers');
+assert.doesNotMatch(sharedSrc, /Watch &amp; Subscribe/, 'OfficialSocials: the two-line label is back');
 const linksSrc = stripComments(read('src/pages/links.astro'));
 assert.match(linksSrc, /<OfficialSocials[^>]*layout="inline"/, 'links.astro: must render OfficialSocials inline (icon beside name)');
 const aboutSocialsSrc = stripComments(read('src/components/SocialsSection.astro'));

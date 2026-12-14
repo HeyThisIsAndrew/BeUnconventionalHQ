@@ -47,12 +47,13 @@ const gridSocials = OFFICIAL_SOCIALS.filter((s) => s.key !== 'youtube');
       target="_blank"
       rel="noopener noreferrer"
       class="hq-yt-cta"
+      aria-label="Subscribe on YouTube"
     >
+      {/* The owner's call (2026-12-14): YouTube's own button, the play mark
+          and one word. "Watch & Subscribe on YouTube" ran to two lines on a
+          phone, and the mark already says where it goes. */}
       <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />
-      <span class="hq-yt-cta-label">Watch &amp; Subscribe on YouTube</span>
-      <svg class="hq-yt-cta-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-        <path d="M5 12h14M12 5l7 7-7 7" />
-      </svg>
+      <span class="hq-yt-cta-label">Subscribe</span>
     </a>
   )}
 

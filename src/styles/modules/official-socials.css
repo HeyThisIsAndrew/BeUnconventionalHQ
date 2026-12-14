@@ -19,42 +19,36 @@
 /* ── YouTube: the primary platform, full width, in HQ red ───────────────── */
 
 .hq-yt-cta {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   width: 100%;
   min-height: 52px;
-  /* Room for the arrow on the right so a centred label never runs into it. */
-  padding: 0.9rem 2.75rem;
+  padding: 0.85rem 1.25rem;
+  /* Square, like every HQ button. HQ red rather than YouTube's #ff0000:
+     white on #ff0000 is 4.0:1, under AA at this size; #cc0000 is 5.9:1. */
+  border-radius: 0;
   background: var(--color-accent, #cc0000);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #ffffff;
-  font-family: var(--font-display, 'Syne', sans-serif);
-  font-size: clamp(0.95rem, 3.6vw, 1.15rem);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.15;
-  text-transform: uppercase;
+  /* YouTube's own Subscribe: one word, sentence case, a plain sans. */
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-transform: none;
   text-decoration: none;
-  text-align: center;
+  white-space: nowrap;
   box-shadow: var(--shadow-tile);
-  transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .hq-yt-cta .yt-mark {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   flex: none;
-}
-
-.hq-yt-cta-arrow {
-  position: absolute;
-  right: 1rem;
-  top: 50%;
-  translate: 0 -50%;
-  transition: transform 0.25s ease;
 }
 
 .hq-yt-cta:focus-visible {
@@ -62,29 +56,10 @@
   outline-offset: 3px;
 }
 
-/* The narrowest phones: keep the label on one line. */
-@media (max-width: 359px) {
-  .hq-yt-cta {
-    padding-inline: 2.1rem;
-    gap: 0.5rem;
-    font-size: 0.82rem;
-    letter-spacing: 0.04em;
-  }
-
-  .hq-yt-cta-arrow {
-    right: 0.7rem;
-  }
-}
-
 @media (hover: hover) {
   .hq-yt-cta:hover {
     background: #b00000;
     box-shadow: 0 0 24px rgba(204, 0, 0, 0.45);
-    transform: translateY(-1px);
-  }
-
-  .hq-yt-cta:hover .hq-yt-cta-arrow {
-    transform: translateX(3px);
   }
 }
 
@@ -264,7 +239,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hq-yt-cta,
-  .hq-yt-cta-arrow,
   .hq-social-card,
   .hq-social-card::before,
   .hq-social-icon {
