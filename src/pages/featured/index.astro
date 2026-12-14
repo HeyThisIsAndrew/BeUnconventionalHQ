@@ -1983,39 +1983,85 @@ ${activeFonts
     Files are the homepage slide's own (FYC_HOME_ART in src/lib/fyc.ts),
     picked by width: a phone never fetches the desktop file.
   */
-  .accordion-section[data-category='fyc'] .accordion-header-bg {
+  /*
+    THE BANNER'S ART IS ITS OWN LAYER (the owner's bug report, 2026-12-14).
+
+    The art used to be this box's `background-image`. The generic hover rule
+    above sets the `background` SHORTHAND at a higher specificity, so hovering
+    Awards Season swapped the studio wall for the plain red gradient (the
+    "darkening") and `transition: background` slid background-position from
+    "center, right 48.6%" to "0% 0%" and back on hover, on leave, and again on
+    selection when `.collapsed` dropped (the "scrolling"). One cause, three
+    symptoms. Now the box stays a flat #050505 in every state and transitions
+    nothing; the art is ::before and the grade is ::after, which no
+    `background` rule reaches.
+
+    The motion is a slow zoom OUT: the wall rests slightly pushed in and eases
+    back to its full frame (scale 1, the intended position) on hover and while
+    the row is open, then eases back in on leave. Transform only, so it is
+    composited and interruptible: rapid hovering reverses smoothly from
+    wherever it is. The box clips the scaled art itself; it is a sibling of
+    the row's stage, never an ancestor of an iframe (hard rule 3).
+  */
+  .accordion-section[data-category='fyc'] .accordion-header-bg,
+  .accordion-section[data-category='fyc'].collapsed:hover .accordion-header-bg,
+  .accordion-section[data-category='fyc'].expanded .accordion-header-bg {
     opacity: 1;
-    background-color: #050505;
-    background-image:
-      linear-gradient(to right, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 26%, rgba(60, 0, 0, 0.55) 58%, rgba(155, 0, 0, 0.5) 100%),
-      url('/assets/fyc/fyc-home-780.webp');
-    background-size: cover, cover;
-    /* The wall is a diagonal grid, so any band crosses logos. 48.6% centres the
-       bar on the Warner Bros. / Paramount row; because the art is always 3:1 and
-       the bar ~64px, that offset lands on the same row at every width. */
-    background-position: center, right 48.6%;
+    background: #050505;
+    filter: none;
+    overflow: hidden;
+    transition: none;
+  }
+  .accordion-section[data-category='fyc'] .accordion-header-bg::before,
+  .accordion-section[data-category='fyc'] .accordion-header-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .accordion-section[data-category='fyc'] .accordion-header-bg::before {
+    background-image: url('/assets/fyc/fyc-home-780.webp');
+    background-size: cover;
+    /* The wall is a diagonal grid, so any band crosses logos. 48.6% centres
+       the bar on the Warner Bros. / Paramount row; because the art is always
+       3:1 and the bar ~64px, that offset lands on the same row at every
+       width. Files are the homepage slide's own (FYC_HOME_ART in
+       src/lib/fyc.ts), picked by width: a phone never fetches the desktop
+       file. */
+    background-position: right 48.6%;
     background-repeat: no-repeat;
+    transform: scale(1.12);
+    transform-origin: right 48.6%;
+    transition: transform 2.8s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .accordion-section[data-category='fyc'] .accordion-header-bg::after {
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 26%, rgba(60, 0, 0, 0.55) 58%, rgba(155, 0, 0, 0.5) 100%);
   }
   @media (min-width: 768px) {
-    .accordion-section[data-category='fyc'] .accordion-header-bg {
-      background-image:
-        linear-gradient(to right, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 26%, rgba(60, 0, 0, 0.55) 58%, rgba(155, 0, 0, 0.5) 100%),
-        url('/assets/fyc/fyc-home-1920.webp');
+    .accordion-section[data-category='fyc'] .accordion-header-bg::before {
+      background-image: url('/assets/fyc/fyc-home-1920.webp');
     }
   }
   @media (min-width: 1921px) {
-    .accordion-section[data-category='fyc'] .accordion-header-bg {
-      background-image:
-        linear-gradient(to right, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 26%, rgba(60, 0, 0, 0.55) 58%, rgba(155, 0, 0, 0.5) 100%),
-        url('/assets/fyc/fyc-home-2880.webp');
+    .accordion-section[data-category='fyc'] .accordion-header-bg::before {
+      background-image: url('/assets/fyc/fyc-home-2880.webp');
     }
   }
-  .accordion-section[data-category='fyc'].collapsed:hover .accordion-header-bg {
-    opacity: 1;
-    filter: brightness(1.18);
+  /* Open, the bar rests at the full frame. On a pointer that can hover, so
+     does a hovered closed row; a phone keeps :hover stuck after a tap, so
+     there the open state alone does it. */
+  .accordion-section[data-category='fyc'].expanded .accordion-header-bg::before {
+    transform: scale(1);
   }
-  .accordion-section[data-category='fyc'].expanded .accordion-header-bg {
-    opacity: 1;
+  @media (hover: hover) {
+    .accordion-section[data-category='fyc'].collapsed:hover .accordion-header-bg::before {
+      transform: scale(1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .accordion-section[data-category='fyc'] .accordion-header-bg::before {
+      transition: none;
+    }
   }
   .accordion-section[data-category='fyc'] .accordion-title {
     white-space: nowrap;

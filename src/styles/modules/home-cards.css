@@ -881,7 +881,9 @@
   z-index: 2;
   padding: 2px 8px;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 2px;
+  /* Square, like the FYC chip beside it (the owner, 2026-12-14: "square the
+     ARTICLE label everywhere too"). */
+  border-radius: 0;
   background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);

@@ -647,10 +647,33 @@ test('FYC-019/020: /featured labels the row "Awards Season" on one line over the
   assert.ok(/fyc: 'Awards Season'/.test(featured), 'the row label is Awards Season');
   assert.ok(/<span class="accordion-title-short">\{categoryLabels\.fyc\}<\/span>/.test(featured), 'shown as the title, not aria-hidden');
   assert.ok(!/aria-hidden="true">FYC<\/span>/.test(featured), 'no visible "FYC" label left');
-  const rule = featured.match(/\.accordion-section\[data-category='fyc'\] \.accordion-header-bg \{[\s\S]*?\}/)?.[0] ?? '';
-  assert.ok(/fyc-home-\d+\.webp/.test(rule), 'the heading bar carries the clean studio wall');
-  assert.ok(/rgba\(0, 0, 0, 0\.9\d\)/.test(rule) && /rgba\(155, 0, 0/.test(rule), 'black-to-red grade');
-  assert.ok(!/fyc-featured-\d+\.webp/.test(rule), 'not the lettered card art');
+  // The art and the grade are their own layers (::before, ::after), so the
+  // generic row-hover `background` shorthand can never replace them.
+  const art = featured.match(/\.accordion-section\[data-category='fyc'\] \.accordion-header-bg::before \{[\s\S]*?\}/)?.[0] ?? '';
+  const grade = [...featured.matchAll(/\.accordion-section\[data-category='fyc'\] \.accordion-header-bg::after \{[^}]*\}/g)].map((m) => m[0]).join('\n');
+  assert.ok(/fyc-home-\d+\.webp/.test(art), 'the heading bar carries the clean studio wall');
+  assert.ok(/rgba\(0, 0, 0, 0\.9\d\)/.test(grade) && /rgba\(155, 0, 0/.test(grade), 'black-to-red grade');
+  assert.ok(!/fyc-featured-\d+\.webp/.test(art), 'not the lettered card art');
+});
+
+test('/featured Awards Season banner: no darkening, no sliding, a slow zoom-out (owner bug report 2026-12-14)', () => {
+  const featured = readFileSync(join(ROOT, 'src/pages/featured/index.astro'), 'utf8');
+  // The box itself is flat in EVERY state, at a specificity above the generic
+  // `.accordion-section.collapsed:hover .accordion-header-bg`, and animates
+  // nothing: that rule's `background` + `transition: background` was the
+  // darkening and the background-position slide.
+  const box = featured.match(/\.accordion-section\[data-category='fyc'\] \.accordion-header-bg,\s*\.accordion-section\[data-category='fyc'\]\.collapsed:hover \.accordion-header-bg,\s*\.accordion-section\[data-category='fyc'\]\.expanded \.accordion-header-bg \{([^}]*)\}/)?.[1] ?? '';
+  assert.match(box, /background: #050505;/);
+  assert.match(box, /transition: none;/);
+  assert.match(box, /filter: none;/);
+  assert.match(box, /overflow: hidden;/);
+  // The art zooms OUT on a slow transform to scale(1), never a background move.
+  const art = featured.match(/\.accordion-section\[data-category='fyc'\] \.accordion-header-bg::before \{([^}]*)\}/)?.[1] ?? '';
+  assert.match(art, /transform: scale\(1\.\d+\);/);
+  const dur = Number(art.match(/transition: transform ([\d.]+)s/)?.[1]);
+  assert.ok(dur >= 2, `the zoom stays slow (${dur}s)`);
+  assert.match(featured, /\.accordion-section\[data-category='fyc'\]\.expanded \.accordion-header-bg::before \{\s*transform: scale\(1\);/);
+  assert.match(featured, /@media \(hover: hover\) \{\s*\.accordion-section\[data-category='fyc'\]\.collapsed:hover \.accordion-header-bg::before \{\s*transform: scale\(1\);/);
 });
 
 test('fyc magazine hub renders its editorial components on dark HQ palette with upright Cinzel temporary display face and preserves hero/filter locks', () => {
@@ -1279,4 +1302,15 @@ test('Film Collection header: NOW SHOWING, studio | date, title as three rows th
   // margins climbing into the label above).
   assert.match(src, /\.fyc-dossier-cell__meta :global\(\.fyc-dossier-cell__line\) \{[^}]*min-height: var\(--row-h\);[^}]*align-items: center;/);
   assert.match(src, /\.fyc-dossier-cell__meta :global\(\.fyc-dossier-cell__line \.fyc-meta__mark\) \{[^}]*margin-block: 0;[^}]*max-height: var\(--row-h\);/);
+});
+
+test('the ARTICLE / VIDEO label is square everywhere, like the FYC chip', () => {
+  const css = readFileSync(join(ROOT, 'src/styles/modules/home-cards.css'), 'utf8');
+  const rules = [...css.matchAll(/([^{}]*content-card-format[^{}]*)\{([^}]*)\}/g)];
+  assert.ok(rules.length > 0);
+  for (const [, sel, body] of rules) {
+    const r = body.match(/border-radius:\s*([^;]+);/);
+    if (r) assert.equal(r[1].trim(), '0', `${sel.trim()} must not round the label`);
+  }
+  assert.match(css, /\.content-card--cinematic \.content-card-format \{[^}]*border-radius: 0;/);
 });
