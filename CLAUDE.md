@@ -79,7 +79,11 @@ features unless the owner asks.
 11. **There is more than one YouTube player, and a fix to one is not a fix to
    the site.** They are `#video-modal` (Layout.astro, opened by a card),
    `#hero-iframe` (FeedSpotlightHero, the /feed hero stage), FeaturedHighlights
-   (homepage shelf, via the IFrame API, ONE player reused across every slide),
+   (homepage shelf, via the IFrame API, ONE player reused across every slide;
+   its frame is built by the shelf with NO width/height attributes and placed
+   by CSS, never `setSize()` or script positioning, because attributes that
+   disagree with the box are the iOS landscape black band;
+   `scripts/featured-player-frame.test.mjs`),
    and the event/hub stages.
    A reader trapped by a YouTube sign-in wall on /feed was "fixed" in the modal
    alone, which was the one player he was not using. Fixing that then covered

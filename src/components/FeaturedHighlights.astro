@@ -185,6 +185,27 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     Nothing between the frame and the document clips it (hard rule 3): the
     layer's only ancestors are this column and the shelf, and the card that
     used to be its clipping parent is no longer an ancestor at all.
+
+    ─── THE FRAME IS SIZED BY CSS ALONE (iOS landscape band, 2026-12-14) ──
+    The picture shoved right with a black band down the left, on an iPhone
+    in landscape, is YouTube laying its video out for a canvas WIDER than
+    the frame it is in. The frame itself sits exactly on its box (YouTube's
+    own pause button and title bar line up with it in the owner's
+    screenshot); only the picture inside moves. On 2026-08-16 it was
+    measured on an iPhone 17 Pro Max as the frame's width/height
+    ATTRIBUTES (640x360, the YT.Player default) disagreeing with its
+    rendered 471x265. Every fix since then kept those attributes and tried
+    to keep them right: a size at birth, a setSize() on a settle timer, a
+    setSize() on ready that was later removed. Each covers one moment, and
+    the band came back at the moments none of them covered.
+    So the attributes are gone, not corrected. The shelf builds its own
+    <iframe> with no width or height (as the /feed hero's #hero-iframe, the
+    player that does not band, always has), hands THAT to YT.Player, and
+    never calls setSize(). The layer is placed by CSS too, not measured by
+    script: the active card's media box is always the card's full width
+    inside its 1px border, at 16:9, from the top (measured at every width
+    from 320 to 1920, phone and landscape included). No transform on the
+    frame. `scripts/featured-player-frame.test.mjs` guards all of it.
   */
   .fh-left {
     position: relative;
@@ -192,6 +213,11 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
 
   .fh-left :global(.fh-player-layer) {
     position: absolute;
+    /* The card's border is 1px (ContentCard); the media box is inside it. */
+    top: 1px;
+    left: 1px;
+    width: calc(100% - 2px);
+    aspect-ratio: 16 / 9;
     z-index: 1;
     pointer-events: none;
   }
@@ -204,7 +230,6 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     margin: 0;
     padding: 0;
     border: 0;
-    transform: translateZ(0);
     /* Transparent while it fades up; `color-scheme` stops the embedded
        document defaulting to a white canvas on iOS Safari. */
     background: transparent;
@@ -700,26 +725,47 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
       if (!host) return null;
       playerLayer = document.createElement('div');
       playerLayer.className = 'fh-player-layer';
-      const target = document.createElement('div');
-      target.className = 'fh-player-target';
-      playerLayer.appendChild(target);
       host.appendChild(playerLayer);
       return playerLayer;
     }
 
-    /* Lay the player exactly over the active card's media box. Measured
-       rather than assumed: the hero card's media is not the same shape at
-       every width. */
-    function placePlayerLayer() {
-      if (!playerLayer || !playerMedia) return;
-      const host = playerLayer.parentElement as HTMLElement;
-      const hostRect = host.getBoundingClientRect();
-      const mediaRect = playerMedia.getBoundingClientRect();
-      if (!(mediaRect.width > 0 && mediaRect.height > 0)) return;
-      playerLayer.style.left = `${mediaRect.left - hostRect.left}px`;
-      playerLayer.style.top = `${mediaRect.top - hostRect.top}px`;
-      playerLayer.style.width = `${mediaRect.width}px`;
-      playerLayer.style.height = `${mediaRect.height}px`;
+    /*
+      The frame, built here rather than by YT.Player, so it never carries a
+      width or height attribute: CSS is its only size (see "THE FRAME IS
+      SIZED BY CSS ALONE" in the styles). The player options that YT.Player
+      would have put in the URL are written into it directly. No
+      `autoplay=1` (hard rule 11): onReady starts it, muted, by command.
+    */
+    function buildPlayerFrame(videoId: string): HTMLIFrameElement {
+      const params = new URLSearchParams({
+        enablejsapi: '1',
+        origin: window.location.origin,
+        controls: '0',
+        mute: '1',
+        modestbranding: '1',
+        playsinline: '1',
+        cc_load_policy: '0',
+        iv_load_policy: '3',
+        rel: '0',
+        disablekb: '1',
+      });
+      const frame = document.createElement('iframe');
+      frame.className = 'fh-player-frame';
+      frame.title = 'Featured video preview';
+      frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen');
+      frame.allowFullscreen = true;
+      frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      frame.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
+      return frame;
+    }
+
+    /* YT.Player writes width/height onto a frame it is handed in some
+       builds. Strip them whenever they appear, so the frame's size can only
+       ever be the CSS one. */
+    function stripFrameSize(frame: HTMLIFrameElement | null | undefined) {
+      if (!frame) return;
+      frame.removeAttribute('width');
+      frame.removeAttribute('height');
     }
 
     /* A background preview: embed-pause pauses it when it leaves the
@@ -742,7 +788,6 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
         fadeInTimer = setTimeout(() => {
           fadeInTimer = null;
           if (token !== slideToken || playerMedia !== media) return;
-          placePlayerLayer();
           /* Instant: it is behind the poster, which does the fading (see
              "THE PREVIEW FADES IN" in the styles). */
           playerLayer?.classList.add('is-visible', 'is-instant');
@@ -777,34 +822,14 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     function createPlayer(videoId: string) {
       const win = window as any;
       const layer = ensurePlayerLayer();
-      const target = layer?.querySelector('.fh-player-target');
-      if (!layer || !target) return;
-      placePlayerLayer();
-      /* Real dimensions at birth: YT.Player defaults to 640x360 when given
-         none, and computes its first internal layout for that canvas (the
-         iOS black band down the left, measured on an iPhone 17 Pro Max).
-         CSS still owns the rendered size. */
-      const rect = layer.getBoundingClientRect();
-      player = new win.YT.Player(target, {
-        width: rect.width > 0 ? Math.round(rect.width) : '100%',
-        height: rect.height > 0 ? Math.round(rect.height) : '100%',
-        videoId,
-        /* No `autoplay: 1`: an embed that starts itself is what YouTube's
-           bot check looks for (CLAUDE.md hard rule 11). onReady starts it,
-           muted, by command. */
-        playerVars: {
-          controls: 0,
-          mute: 1,
-          modestbranding: 1,
-          playsinline: 1,
-          cc_load_policy: 0,
-          iv_load_policy: 3,
-          rel: 0,
-          disablekb: 1
-        },
+      if (!layer) return;
+      const frame = buildPlayerFrame(videoId);
+      layer.appendChild(frame);
+      player = new win.YT.Player(frame, {
         events: {
           onReady: (e: any) => {
             playerReady = true;
+            stripFrameSize(e.target.getIframe?.());
             /* The slide may have moved on while the player was loading: to
                another video (load that one), or to an article (stay idle). */
             if (!playerMedia || !playerVideoId) return;
@@ -815,6 +840,7 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
           onStateChange: onPlayerStateChange
         }
       });
+      stripFrameSize(frame);
     }
 
     /* Point the one player at this slide's video, creating it on first use. */
@@ -828,7 +854,6 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
       */
       mediaContainer.closest('.content-card')?.classList.add('has-player');
       ensurePlayerLayer();
-      placePlayerLayer();
 
       if (!player) {
         /*
@@ -1079,7 +1104,6 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
             YouTube's own click-to-pause works (see the styles).
           */
           mediaContainer.classList.add('is-user-activated');
-          placePlayerLayer();
           /* Snap instantly on manual play. */
           playerLayer?.classList.add('is-visible', 'is-user-activated', 'is-instant');
 
@@ -1102,80 +1126,14 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     });
 
     /*
-      ─── RE-MEASURE ON THE SETTLED FRAME, NEVER MID-ROTATION ───────────────
-
-      CSS OWNS THE GEOMETRY. The iframe is `position: absolute; inset: 0;
-      width: 100%; height: 100%`, and a stylesheet `width` beats the width
-      CONTENT ATTRIBUTE that the API writes — attributes are only
-      presentational hints. So `setSize()` can never move or resize the
-      iframe; the fluid layout is always in charge. Its one job here is to
-      hand the cross-origin player a number so it re-runs its own internal
-      centring, which CSS cannot reach into.
-
-      That distinction is what makes the previous version wrong. It batched
-      on `requestAnimationFrame` LEADING-edge — first callback of a burst
-      wins, every later one is dropped while a frame is pending. iOS Safari
-      animates a rotation over many frames, so the value that survived was an
-      early, unsettled rect measured before the safe-area insets and the
-      final flex pass had been applied. The player was then centring on a
-      canvas wider than the one it ended up in.
-
-      Inverted here to a TRAILING-edge settle: every resize restarts the
-      timer, and only the final one — after the burst stops — is acted on.
-      That guarantees the settled rect rather than guaranteeing the stale one.
-      `orientationchange` is listened to as well because iOS can finish the
-      visual rotation without a further size change on the observed box, and
-      a rect read in that handler is still mid-animation, so it too goes
-      through the same settle rather than measuring immediately.
-
-      Rounded, and skipped when unchanged: the API takes integers, and a
-      burst that settles on the size it started at should post nothing.
+      ─── NO RE-MEASURE ON ROTATION ─────────────────────────────────────────
+      There used to be a ResizeObserver here, settling 250ms after a rotation
+      and then moving the layer and calling setSize(). Both are gone: the
+      layer is placed by CSS and the frame has no size attributes, so a
+      rotation resizes the frame the way it resizes any box, and YouTube's
+      player re-lays itself out from its own document's resize, as it does
+      in the /feed hero. See "THE FRAME IS SIZED BY CSS ALONE" in the styles.
     */
-    if ('ResizeObserver' in window) {
-      let settleTimer: ReturnType<typeof setTimeout> | null = null;
-      let lastSize = '';
-
-      /* Long enough to outlast an iOS rotation animation, short enough to be
-         invisible against a correction the reader is not looking for. */
-      const SETTLE_MS = 250;
-
-      function remeasureWhenSettled() {
-        /* The LAYER follows the box every frame: it is our element, and a
-           frame spent over the wrong rect would show. Only the player's
-           internal re-centring waits for the settle. */
-        placePlayerLayer();
-        if (settleTimer) clearTimeout(settleTimer);
-        settleTimer = setTimeout(() => {
-          settleTimer = null;
-          placePlayerLayer();
-          if (!player || !playerReady || typeof player.setSize !== 'function') return;
-          if (!playerMedia) return;
-
-          const { width, height } = playerMedia.getBoundingClientRect();
-          if (!(width > 0 && height > 0)) return;
-
-          const w = Math.round(width);
-          const h = Math.round(height);
-          const key = `${w}x${h}`;
-          if (key === lastSize) return;
-          lastSize = key;
-
-          player.setSize(w, h);
-        }, SETTLE_MS);
-      }
-
-      const resizeObserver = new ResizeObserver(remeasureWhenSettled);
-      section.querySelectorAll('.content-card-media').forEach((box) => resizeObserver.observe(box));
-      /* The layer is positioned against `.fh-left`, so a change there (the
-         column resizing, or content above the media box moving) matters too. */
-      const leftColumn = section.querySelector('.fh-left');
-      if (leftColumn) resizeObserver.observe(leftColumn);
-
-      window.addEventListener('orientationchange', remeasureWhenSettled);
-      /* `resize` covers the desktop case and the iOS builds that report a
-         rotation only as a viewport change. Passive: it never preventDefaults. */
-      window.addEventListener('resize', remeasureWhenSettled, { passive: true });
-    }
 
     /*
       Scrolled out of view: stop the CAROUSEL ROTATION; back in view: restart
