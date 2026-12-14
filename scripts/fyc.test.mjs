@@ -1265,3 +1265,18 @@ test('Feed condensed tile: the shared card, format then FYC badge top left, word
   // The format chip is squared like the FYC chip beside it.
   assert.match(block, /\.content-card\.content-card--condensed \.content-card-format \{[^}]*border-radius: 0;/);
 });
+
+test('Film Collection header: NOW SHOWING, studio | date, title as three rows that never overlap', () => {
+  // The owner, 2026-12-14: the label collided with the studio logo and read
+  // as one word.
+  const src = readFileSync(join(ROOT, 'src/components/fyc/FycFilmCollection.astro'), 'utf8');
+  assert.match(src, /\.fyc-dossier-cell__meta \{[^}]*flex-direction: column;[^}]*gap: clamp\(6px, calc\(7 \* var\(--fp, 1px\)\), 8px\);/);
+  const now = src.slice(src.indexOf('.fyc-dossier-cell__now {'), src.indexOf('.fyc-dossier-cell__title {'));
+  assert.match(now, /letter-spacing: 0\.1em;/);
+  assert.match(now, /word-spacing: 0\.3em;/);
+  assert.match(now, /text-transform: uppercase;/);
+  // The mark is capped at its row and takes its real height (no negative
+  // margins climbing into the label above).
+  assert.match(src, /\.fyc-dossier-cell__meta :global\(\.fyc-dossier-cell__line\) \{[^}]*min-height: var\(--row-h\);[^}]*align-items: center;/);
+  assert.match(src, /\.fyc-dossier-cell__meta :global\(\.fyc-dossier-cell__line \.fyc-meta__mark\) \{[^}]*margin-block: 0;[^}]*max-height: var\(--row-h\);/);
+});
