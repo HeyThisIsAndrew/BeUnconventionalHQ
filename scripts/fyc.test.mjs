@@ -1241,3 +1241,27 @@ test('discovery: an in-season FYC link in the navbar, an Awards Season rail on /
   assert.match(feed, /if \(await isOnFycHub\(item\)\) fycItems\.push\(item\);/, 'rail membership is the badge test');
   assert.match(feed, /rails\.splice\(at \+ 1, 0, \{ id: 'fyc', title: fycSeason\.title \|\| 'Awards Season', items: fycItems, href: fycSeason\.href \}\)/);
 });
+
+test('Feed condensed tile: the shared card, format then FYC badge top left, words on the art', () => {
+  // The owner, 2026-12-14. A modifier on ContentCard (every context="feed"
+  // card), never a second tile component.
+  const card = readFileSync(join(ROOT, 'src/components/ContentCard.astro'), 'utf8');
+  assert.match(card, /const isCondensed = isCinematic && context === 'feed';/);
+  assert.match(card, /isCondensed \? ' content-card--condensed' : ''/);
+  // A badged tile carries its format label INSIDE the badge row, so the
+  // FYC chip sits immediately to its right; otherwise it stays on the art.
+  assert.match(card, /<HubBadges badges=\{hubBadges\} variant="overlay"><span class="content-card-format" aria-hidden="true">/);
+  assert.match(card, /isCinematic && !\(isCondensed && hasHubLinks\) &&/);
+  const badges = readFileSync(join(ROOT, 'src/components/HubBadges.astro'), 'utf8');
+  assert.match(badges, /<slot \/>\s*\{badges\.map/);
+  const css = readFileSync(join(ROOT, 'src/styles/modules/home-cards.css'), 'utf8');
+  const block = css.slice(css.indexOf("THE FEED'S CONDENSED TILE"));
+  assert.ok(block.length > 100, 'the condensed block exists');
+  // Words over the art, a two-line reserve, no play glyph, no description.
+  assert.match(block, /\.content-card\.content-card--condensed \.content-card-body \{[^}]*position: absolute;[^}]*bottom: 0;/);
+  assert.match(block, /--cc-lines: 2;[^}]*min-height: calc\(var\(--cc-lines\) \* 1\.15em\);/);
+  assert.match(block, /\.content-card\.content-card--condensed \.play-button-wrapper \{\s*display: none;/);
+  assert.match(card, /\{variant === 'hero' && excerpt && \(/, 'only the hero variant renders a description');
+  // The format chip is squared like the FYC chip beside it.
+  assert.match(block, /\.content-card\.content-card--condensed \.content-card-format \{[^}]*border-radius: 0;/);
+});

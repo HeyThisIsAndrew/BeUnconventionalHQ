@@ -302,6 +302,19 @@ const CardWrapper = hasHubLinks ? 'div' : (isPlayable || context === 'feed' ? 'd
 const isCinematic = variant !== 'hero';
 
 /*
+  ─── THE FEED'S CONDENSED TILE (the owner, 2026-12-14) ──────────────────────
+
+  On the Feed (every `context="feed"` card: /feed, its article and video
+  feeds, and the category feeds) the slate loses its tray. The format label
+  moves to the artwork's top-left with the FYC badge immediately to its
+  right, and the metadata and headline sit on the art over a bottom
+  gradient. No description, no play glyph: the tile is still the button
+  that promotes it into the hero above. A MODIFIER on this component, not a
+  second one; the rules are `.content-card--condensed` in home-cards.css.
+*/
+const isCondensed = isCinematic && context === 'feed';
+
+/*
   A `sizes` is a CLAIM ABOUT THE CSS, so each variant needs its own. Getting it
   from a ternary is how the featured shelf ended up describing itself with the
   320px grid's numbers while rendering 560px wide, and fetching a 360px
@@ -334,7 +347,7 @@ const heroLogoOverride = (item as any).customHeroLogo
 const heroLabelOverride = (item as any).customHeroBrandLabel || null;
 
 const baseProps = {
-  class: `reveal video-card-home content-card w-full variant-${variant}${isCinematic ? ' content-card--cinematic' : ''}`,
+  class: `reveal video-card-home content-card w-full variant-${variant}${isCinematic ? ' content-card--cinematic' : ''}${isCondensed ? ' content-card--condensed' : ''}`,
   'data-categories': filterAttr,
   'data-type': isVideo ? 'video' : 'article',
   'data-delay': index * 100,
@@ -532,7 +545,11 @@ if (isVideo && item.youtubeId) {
   ) : (
     <a class="card-hit" href={cardHref} {...externalLinkProps}><span class="sr-only">{item.title}</span></a>
   ))}
-  {hasHubLinks && <HubBadges badges={hubBadges} variant="overlay" />}
+  {hasHubLinks && (isCondensed ? (
+    <HubBadges badges={hubBadges} variant="overlay"><span class="content-card-format" aria-hidden="true">{isVideo ? 'VIDEO' : 'ARTICLE'}</span></HubBadges>
+  ) : (
+    <HubBadges badges={hubBadges} variant="overlay" />
+  ))}
   {/*
     Every style here is a class, not an inline `style` attribute.
 
@@ -561,7 +578,7 @@ if (isVideo && item.youtubeId) {
     thumbnails use, and reads as deliberate.
   */}
   <div class="content-card-media">
-    {isCinematic && (
+    {isCinematic && !(isCondensed && hasHubLinks) && (
       /* The format, stated once, on the artwork. It replaces the CTA row the
          tile no longer has, and sits over the image because that is the only
          surface a borderless tile still owns. aria-hidden: the card's own

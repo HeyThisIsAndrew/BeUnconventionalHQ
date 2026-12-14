@@ -1002,3 +1002,192 @@
     transform: none;
   }
 }
+
+/* ===========================================================================
+   THE FEED'S CONDENSED TILE  (the owner, 2026-12-14)
+   ---------------------------------------------------------------------------
+   `.content-card--condensed` is the slate above on a `context="feed"` card,
+   with its tray laid over the artwork: the tile IS the 16:9 still.
+   - Top left: ARTICLE / VIDEO, then the FYC badge immediately to its right
+     (same chip height, a 0.3rem gap). ContentCard puts the label inside the
+     HubBadges row when a badge exists, so the two can never drift apart.
+   - Bottom: metadata (the HQ pipe line), then the headline in the story face,
+     over a gradient that only darkens the lower part of the art.
+   - Two headline lines are RESERVED, not just clamped, so the metadata sits at
+     the same height on every tile in a row. The featured shelf's 560px tiles
+     take three from 768px up.
+   Three-class selectors, because the base card's <=560px row layout
+   (`.content-card .content-card-body`) is two.
+   A feed tile never plays in place (it promotes to the hero), so nothing here
+   can sit over a player's controls; the overlay still stands down under
+   `.is-playing-inline` should one ever do so.
+   ========================================================================== */
+
+.content-card.content-card--condensed {
+  position: relative;
+  min-height: 0;
+}
+
+.content-card.content-card--condensed .content-card-media {
+  /* The tile is the still. `width: 100%` with the ratio fixes the height, so
+     every tile in a rail is the same box whatever its headline. */
+  flex: 0 0 auto;
+}
+
+/* The gradient: the lower part of the art only. Dense where the words are,
+   gone by just over half way, so the picture keeps its top half untouched. */
+.content-card.content-card--condensed .content-card-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(0, 0, 0, 0.86) 25%,
+    rgba(0, 0, 0, 0.64) 42%,
+    rgba(0, 0, 0, 0.26) 56%,
+    rgba(0, 0, 0, 0) 68%
+  );
+  transition: opacity 0.2s ease;
+}
+
+/* The words, on the art. No z-index on the box itself: its children are
+   z-index 1 (`.content-card-body > *`) under `.card-hit` (2), so a tap on a
+   headline still does what the tile does, and the studio link (3) stays its
+   own target. */
+.content-card.content-card--condensed .content-card-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 0.85rem 0.75rem;
+  background: none;
+  border-top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The studio link keeps a 24px touch height on a phone through padding
+   that a negative margin hands back, so a badged tile's metadata sits at the
+   same height as its neighbours'. */
+.content-card.content-card--condensed .content-card-body .card-brand-link {
+  pointer-events: auto;
+  min-height: 0;
+  padding: 6px 0;
+  margin: -6px 0;
+}
+
+.content-card.content-card--condensed .content-card-title-wrapper {
+  gap: 0.3rem;
+  min-height: 0;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.content-card.content-card--condensed .content-card-dynamic-tags {
+  color: rgba(255, 255, 255, 0.86);
+  min-height: 0;
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.content-card.content-card--condensed .content-card-title {
+  --cc-lines: 2;
+  font-family: var(--font-story, var(--font-display));
+  font-weight: var(--font-story-weight, 700);
+  letter-spacing: var(--font-story-tracking, 0);
+  font-size: 1.28rem;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  -webkit-line-clamp: var(--cc-lines);
+  line-clamp: var(--cc-lines);
+  min-height: calc(var(--cc-lines) * 1.15em);
+  max-height: calc(var(--cc-lines) * 1.15em);
+}
+
+@media (min-width: 768px) {
+  .content-card.content-card--condensed.variant-featured .content-card-title {
+    --cc-lines: 3;
+    font-size: 1.7rem;
+  }
+  .content-card.content-card--condensed.variant-featured .content-card-body {
+    padding: 0 1.1rem 1rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .content-card.content-card--condensed .content-card-body {
+    padding: 0 0.75rem 0.65rem;
+  }
+  .content-card.content-card--condensed .content-card-title {
+    font-size: 1.05rem;
+    min-height: calc(var(--cc-lines) * 1.15em);
+  }
+}
+
+/* The format label: top left now, the same chip as the FYC badge beside it. */
+.content-card.content-card--condensed .content-card-format {
+  top: 0.5rem;
+  bottom: auto;
+  left: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  line-height: 1.5;
+  border-radius: 0;
+}
+
+/* Inside the badge row (a tile with an FYC badge) it is a flex item, and the
+   badge link's own top/left padding lines the two chips up. */
+.content-card.content-card--condensed .hub-badges--overlay {
+  pointer-events: none;
+}
+.content-card.content-card--condensed .hub-badges--overlay .hub-badge {
+  pointer-events: auto;
+}
+.content-card.content-card--condensed .hub-badges .content-card-format {
+  position: static;
+  flex: none;
+  margin: 0.5rem 0 0 0.5rem;
+}
+.content-card.content-card--condensed .hub-badges--overlay .content-card-format + .hub-badge {
+  padding-left: 0.3rem;
+}
+
+/* No play glyph on a Feed tile: the VIDEO label says what it is and the tile
+   is the control. */
+.content-card.content-card--condensed .play-button-wrapper {
+  display: none;
+}
+
+/* Hover: quieter than the slate's, and nothing appears or moves in the
+   layout. The art barely brightens, so the gradient keeps the words legible
+   on a bright thumbnail. */
+.content-card.content-card--condensed:hover,
+.content-card.content-card--condensed:focus-within {
+  transform: translateY(-3px);
+}
+.content-card.content-card--condensed:hover .content-card-media img,
+.content-card.content-card--condensed:focus-within .content-card-media img {
+  transform: scale(1.04);
+  filter: brightness(1.05);
+}
+
+.content-card.content-card--condensed .is-playing-inline::after,
+.content-card.content-card--condensed:has(.is-playing-inline) .content-card-body {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content-card.content-card--condensed:hover,
+  .content-card.content-card--condensed:focus-within {
+    transform: none;
+  }
+  .content-card.content-card--condensed:hover .content-card-media img,
+  .content-card.content-card--condensed:focus-within .content-card-media img {
+    transform: none;
+  }
+}

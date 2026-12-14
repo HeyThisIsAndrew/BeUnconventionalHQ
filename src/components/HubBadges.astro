@@ -26,6 +26,9 @@ const { badges = [], variant = 'overlay', class: className = '' } = Astro.props;
 ---
 {badges.length > 0 && (
   <span class:list={['hub-badges', `hub-badges--${variant}`, className]} data-hub-badges-slot>
+    {/* A caller's lead chip (the Feed tile's ARTICLE / VIDEO label), so the
+        badge sits immediately to its right in one row. */}
+    <slot />
     {badges.map((b) => (
       <a class:list={['hub-badge', `hub-badge--${b.kind}`]} href={b.href} data-hub-badge={b.key}>
         <span class="hub-badge-chip">{b.label}</span><span class="sr-only">{b.name}</span>
