@@ -1,5 +1,7 @@
 # BE Unconventional HQ — agent guide
 
+> **READ FIRST: `ANTIGRAVITY-HANDOFF.md` (repo root) is an open work order for the `feat/condensed-tiles-intel-featured` branch. Read all of it before doing any work on that branch. Delete this line together with that file when its work is done.**
+
 Cinematic entertainment-media site. Astro 7 (static output + `@astrojs/cloudflare`),
 Tailwind v4 (via `@tailwindcss/vite`). Video/short/live/event/featuredBrand content
 is a local JSON store (`src/data/videos.json`) — see "Data flow" below for the

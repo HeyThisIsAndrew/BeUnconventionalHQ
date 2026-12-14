@@ -1,3 +1,5 @@
+> **READ FIRST: `ANTIGRAVITY-HANDOFF.md` (repo root) is an open work order for the `feat/condensed-tiles-intel-featured` branch. Read all of it before doing any work on that branch. Delete this line together with that file when its work is done.**
+
 # Workspace Rules
 
 - **Clean up after yourself**: Do not leave any lingering scratch files, `.log` files, temporary Node scripts, or any other temporary artifacts in the workspace at the end of development runs or after resolving issues. Explicitly delete them before completing your task. If a scratch file must be preserved temporarily for your own internal context, store it exclusively in the Antigravity `scratch/` directory within the artifacts folder, never in the project workspace.
