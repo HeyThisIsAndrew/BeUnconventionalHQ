@@ -587,8 +587,15 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     min-height: calc(20 * var(--fp, 1px));
     align-self: center;
   }
+  .fyc-archive-row__studio-mark {
+    min-width: 0;
+  }
+  /* Never wider than its column: the Walt Disney Studios mark (6.16:1)
+     filled it and sat 5px from the headline at every desktop width (the
+     owner's iPad Pro report, 2026-12-14). */
   .fyc-archive-row__studio-mark :global(.fyc-archive-row__logo) {
     --mark-base: calc(18 * var(--fp, 1px));
+    max-width: min(calc(var(--mark-base) * 7.5), 100%);
   }
   .fyc-archive-row__studio-name {
     font-family: var(--font-body, 'Inter', sans-serif);
@@ -670,6 +677,37 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     text-align: center;
     letter-spacing: 0;
     color: rgba(255, 255, 255, 0.45);
+  }
+
+  /* Desktop and iPad Pro (1024px and up): ONE line per piece, the studio
+     mark on the left, the headline in the middle, the facts pushed to the
+     right edge (the owner, 2026-12-14: the row sat in the left half with up
+     to 820px of the ledger empty to its right). The headline and the facts
+     become the row's own grid items (`display: contents` on their wrapper),
+     so this is grid placement, not a second copy of the markup (hard
+     rule 7). The facts never wrap here: a right-aligned line that wrapped
+     would start its second line on a separator. Below 1024px the facts
+     stay under the headline, as before. */
+  @media (min-width: 1024px) {
+    .fyc-archive-row__link {
+      grid-template-columns: calc(10 * var(--fr, 1rem)) minmax(0, 1fr) auto;
+      column-gap: calc(2 * var(--fr, 1rem));
+      align-items: center;
+      padding-right: calc(0.75 * var(--fr, 1rem));
+    }
+    .fyc-archive-row__main {
+      display: contents;
+    }
+    .fyc-archive-row__title {
+      grid-column: 2;
+    }
+    .fyc-archive-row__meta {
+      grid-column: 3;
+      justify-self: end;
+    }
+    .fyc-archive-row__facts {
+      flex-wrap: nowrap;
+    }
   }
 
   @media (max-width: 1023px) {

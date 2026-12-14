@@ -813,11 +813,18 @@ const progressLine = (p: { done: number; total: number }) => `${p.done} of ${p.t
   .fyc-timeline__step {
     position: relative;
   }
+  /* --tl-inset keeps every dot clear of the NEXT step's red rule (the
+     step's own left border): with no inset the rule touched the red square
+     and its glow ran over it (the owner, 2026-12-14). Every step takes the
+     same inset, so the dots and the spine stay on one straight line. */
+  .fyc-timeline__list {
+    --tl-inset: 0.6rem;
+  }
   .fyc-timeline__list .fyc-timeline__step {
     display: grid;
     grid-template-columns: 0.75rem minmax(0, 1fr);
     column-gap: 0.8rem;
-    padding: calc(var(--tl-gap) * 0.42) 0.5rem calc(var(--tl-gap) * 0.42) 0;
+    padding: calc(var(--tl-gap) * 0.42) 0.5rem calc(var(--tl-gap) * 0.42) var(--tl-inset);
     border-left: 2px solid transparent;
     margin-left: -2px;
   }
@@ -825,7 +832,7 @@ const progressLine = (p: { done: number; total: number }) => `${p.done} of ${p.t
   .fyc-timeline__list .fyc-timeline__step::before {
     content: '';
     position: absolute;
-    left: calc(0.375rem - 0.5px);
+    left: calc(var(--tl-inset) + 0.375rem - 0.5px);
     top: 0;
     bottom: 0;
     width: 1px;
