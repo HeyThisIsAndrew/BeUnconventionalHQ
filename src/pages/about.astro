@@ -127,15 +127,15 @@ const aboutSchema = {
             From breaking down the cinematography of a new film or show to exploring game design, covering live events, and diving into the filmmaking process, our goal is to slow down, appreciate the details, and have genuine conversations.
           </p>
           <p>
-            No clickbait, no artificial outrage, just unfiltered honesty and expertise-driven industry analysis.
+            No clickbait and no artificial outrage. Just unfiltered honesty and informed industry analysis.
           </p>
           <p>
-            If you're passionate about Movies, TV, Games, and Events you're in the right place.
+            If you're passionate about movies, television, games, and live events, you're in the right place.
           </p>
           <p class="about-motto">
-            BE YOURSELF. <br />
-            BE PASSIONATE. <br />
-            BE UNCONVENTIONAL.
+            <span>BE YOURSELF.</span><br />
+            <span>BE PASSIONATE.</span><br />
+            <span class="about-motto-accent">BE UNCONVENTIONAL.</span>
           </p>
         </div>
       </div>
@@ -199,6 +199,10 @@ const aboutSchema = {
             <p>
               He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. That background informs the coverage: not access, but a working knowledge of how these products are built, tested, and shipped, and what that means for the people who play and watch them. He founded BE Unconventional HQ in 2026 and edits its film, television, and games coverage.
             </p>
+          </div>
+          <div class="masthead-links">
+            <a href="/author/andrew-baxter" class="masthead-link">Full Author Profile</a>
+            <a href="/ethics" class="masthead-link">Editorial Standards</a>
           </div>
         </div>
       </div>
@@ -323,19 +327,17 @@ const aboutSchema = {
 
   .about-motto {
     font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
-    color: var(--color-accent-text);
+    color: var(--color-white);
     font-size: clamp(0.72rem, calc(0.45rem + 0.65vw), 0.9rem);
     font-weight: 700;
     letter-spacing: 0.22em;
+    line-height: 1.65;
     text-transform: uppercase;
     margin-top: 2.25rem;
-    /* Do not force nowrap so it can wrap on mobile gracefully */
   }
 
-  @media (min-width: 769px) {
-    .about-motto br {
-      display: none;
-    }
+  .about-motto-accent {
+    color: var(--color-accent-text);
   }
 
   /* "FILM · TV · GAMES" cannot ride the numeric `.stat-value` scale without
@@ -524,6 +526,45 @@ const aboutSchema = {
     margin-bottom: 1rem;
   }
 
+  .masthead-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+
+  .masthead-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.95rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.03);
+    font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-white);
+    text-decoration: none;
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    .masthead-link:hover {
+      border-color: var(--border-rim-hover);
+      background: rgba(204, 0, 0, 0.08);
+      color: var(--color-accent-text);
+    }
+  }
+
+  .masthead-link:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+    border-color: var(--border-rim-hover);
+    color: var(--color-accent-text);
+  }
+
   /*
     The flip affordance.
 
@@ -681,6 +722,9 @@ const aboutSchema = {
     }
     .founder-text p {
       font-size: 0.95rem;
+    }
+    .masthead-links {
+      justify-content: center;
     }
     .flip-card-back p {
       font-size: 0.9rem;
