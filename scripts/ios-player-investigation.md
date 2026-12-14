@@ -1,6 +1,6 @@
 # iPhone Safari Inline Player Investigation
 
-**Status:** Active investigation. Physical iPhone Safari testing by the owner is the ONLY valid test for this symptom.
+**Status:** Root cause confirmed on physical hardware (2026-12-14). Awaiting owner decision on `viewport-fit=cover` trade-off (PR #299) before any production layout change or Featured inline-player re-enablement.
 
 > **Validation rule:** Chromium, Playwright, and Puppeteer cannot reproduce or validate this WebKit/iPhone Safari issue. Never claim a fix or root cause from Chromium test results. Never ship production UA sniffing, resize timers, iframe offsets, or compensating transforms.
 
@@ -8,31 +8,40 @@
 
 On a physical iPhone in **Safari landscape**, playing an inline YouTube embed causes the video picture to shift right, leaving a black vertical strip on the left side of the player box. **Brave** on the same iPhone does not exhibit the strip.
 
-## CONFIRMED Facts (Code, Git History, and Diagnostic Bug)
+## CONFIRMED Facts (Code, Git History, Diagnostic Bug, and Device Matrix)
 
 Only directly observed facts belong here:
 
-1. **Prior `safe area 0px` reading was a diagnostic bug (fixed in `1c26563f`).**
+1. **Physical iPhone Safari matrix confirmed `viewport-fit=cover` as the isolating cause (2026-12-14, preview `fd3c4ae1`).**
+   - **PASSED (no black strip):** `A0` (`/lab/player-test-nocover`, full site `Layout` + `#app-wrapper { overflow-x: clip }` + site player, without `viewport-fit=cover`) and `C0` (`/lab/player-test-standalone-nocover`, standalone doc without `viewport-fit=cover`).
+   - **FAILED (black left strip reproduced):** `A`, `B` (`#app-wrapper` `overflow: visible`), `C` (standalone + `viewport-fit=cover`), `D` (bare `youtube.com/embed/KYrCx3vYPsY` + `viewport-fit=cover`), and `E` (`D` + `playsinline=1` + `viewport-fit=cover`).
+   - **Disproven hypotheses on device:**
+     - Hypothesis (b) (`#app-wrapper { overflow-x: clip }`) is **disproven**: `B` (visible overflow) still failed, while `A0` (`#app-wrapper { overflow-x: clip }` intact, without `viewport-fit=cover`) passed.
+     - Hypothesis (c) (site `Layout`, global CSS, site scripts, `youtube-nocookie.com`, `playWhenReady`, `enablejsapi=1`) is **disproven**: `C`, `D`, and `E` (standalone HTML + bare `youtube.com/embed/` with no site scripts) all failed when `viewport-fit=cover` was present, and `A0` (full site `Layout` + scripts) passed without `viewport-fit=cover`.
+2. **Prior `safe area 0px` reading was a diagnostic bug (fixed in `1c26563f`).**
    - In `src/pages/lab/player-test.astro`, the script created `.pt-probe` via `document.createElement('div')`. Because Astro's scoped `<style>` adds `[data-astro-cid-*]` selectors, a dynamically created element without that attribute never matched the scoped `.pt-probe` rule, causing `getComputedStyle(probe).padding*` to read `0px`.
    - `1c26563f` moved the safe-area padding into inline `probe.style.cssText`. `_player-test-diag.ts` preserves this inline-style probe.
-2. **Stage geometry in the first iPhone report pointed to a ~62px left inset.**
-   - With `--pt-gutter-l: max(16px, env(safe-area-inset-left))`, the first device report recorded stage `x = 62.0`, matching an exposed ~62px safe-area left inset in Safari landscape (pending confirmation with the fixed inline probe).
-3. **`#app-wrapper` carries `overflow-x: clip` (moved from `html`/`body` in `eaf7b198`).**
+3. **Stage geometry in the first iPhone report pointed to a ~62px left inset.**
+   - With `--pt-gutter-l: max(16px, env(safe-area-inset-left))`, the first device report recorded stage `x = 62.0`, matching an exposed ~62px safe-area left inset in Safari landscape.
+4. **`#app-wrapper` carries `overflow-x: clip` (moved from `html`/`body` in `eaf7b198`).**
    - `eaf7b198` (2026-09-18, Safari anchor jumping fix) removed `overflow-x: clip` from `html` and `body` in `src/styles/global-base.css` and placed `overflow-x: clip` on `#app-wrapper`.
-4. **Owner's `195414fd` ("FINAL PASSING STATE", 2026-08-18) differed on both root clip and `viewport-fit=cover`.**
+5. **Owner's `195414fd` ("FINAL PASSING STATE", 2026-08-18) differed on both root clip and `viewport-fit=cover`.**
    - At `195414fd`, `html` and `body` carried `overflow-x: clip`, and `src/layouts/Layout.astro` had `content="width=device-width, initial-scale=1"` (without `viewport-fit=cover`).
-5. **`viewport-fit=cover` returned in `576c9bbc` (2026-11-04, PR #299) and ships on every page today.**
+6. **`viewport-fit=cover` returned in `576c9bbc` (2026-11-04, PR #299) and ships on every page today.**
    - `src/layouts/Layout.astro` defaults `viewport` to `width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content`.
-6. **Lab pages remain excluded from indexing and the sitemap.**
+7. **Lab pages remain excluded from indexing and the sitemap.**
    - All lab routes carry `<meta name="robots" content="noindex, nofollow" />`, are excluded from `sitemap` in `astro.config.mjs`, and are linked only from each other's config switcher (with `data-astro-reload` so every switch performs a full page load with a fresh iframe mount).
 
-## HYPOTHESES (Unconfirmed Until Physical iPhone Testing)
+## Next Decision (Owner Input)
 
-These are hypotheses only and MUST NOT be treated as proven until isolated by the single-variable lab matrix:
+- **Whether to drop `viewport-fit=cover` from `Layout.astro`'s default viewport meta** (leaving safe-area handling / notch inset behavior on article Instagram embeds from PR #299 `576c9bbc` to be verified on iPhone if `viewport-fit=cover` is removed globally or restricted away from pages with YouTube embeds).
+- **Featured (`FeaturedHighlights`) stays untouched** until the owner approves the `viewport-fit=cover` decision and validates Featured separately on physical iPhone Safari.
 
-- **Hypothesis (a) `viewport-fit=cover` + cross-origin YouTube inset shift:** `viewport-fit=cover` exposes the notch / Dynamic Island safe-area inset to the viewport, and YouTube's internal player inside the cross-origin `<iframe>` shifts its video layer by that inset (referenced third-party report: `github.com/steasdal/gridtube/pull/21`, not verified on our device).
-- **Hypothesis (b) `#app-wrapper { overflow-x: clip }` compositing / clipping interaction:** `overflow-x: clip` on `#app-wrapper` in `global-base.css` affects how Safari composites or offsets the cross-origin iframe layer in landscape.
-- **Hypothesis (c) Site Layout / global CSS / site scripts interaction:** Something in `Layout.astro`, `global-base.css` / `global.css`, `ClientRouter`, `embed-pause`, `viewport-anchor`, or `youtube-nocookie.com` / `playWhenReady` triggers or contributes to the shift compared to a minimal standalone document or a bare `youtube.com/embed/` iframe.
+## Evaluated Hypotheses (Historical Reference)
+
+- **Hypothesis (a) `viewport-fit=cover` + cross-origin YouTube inset shift — CONFIRMED by `A0` / `C0` passing while `A` / `B` / `C` / `D` / `E` all failed:** `viewport-fit=cover` exposes the notch / Dynamic Island safe-area inset to the viewport, and YouTube's internal player inside the cross-origin `<iframe>` shifts its video layer by that inset (matching third-party report `github.com/steasdal/gridtube/pull/21`).
+- **Hypothesis (b) `#app-wrapper { overflow-x: clip }` — DISPROVEN** (`B` failed; `A0` passed).
+- **Hypothesis (c) Site `Layout` / global CSS / site scripts — DISPROVEN** (`C`, `D`, `E` failed; `A0` passed).
 
 ## Lab Configurations and Isolated Variables
 
