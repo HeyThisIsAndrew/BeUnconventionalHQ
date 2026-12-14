@@ -165,14 +165,46 @@ const profileSchema = {
   }
 
   .masthead-container {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 3rem;
-    background: rgba(25, 25, 25, 0.5);
+    background: var(--color-surface-elevated, #111112);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 3px solid var(--color-accent);
     padding: 3rem;
     border-radius: 0;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .masthead-container::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--surface-uplight-red);
+    opacity: 0.75;
+    transition: opacity 0.4s ease;
+  }
+
+  .masthead-container > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (hover: hover) {
+    .masthead-container:hover {
+      border-color: var(--border-rim-hover);
+      border-left-color: var(--color-accent-text);
+      box-shadow: var(--glow-crimson-hover);
+    }
+
+    .masthead-container:hover::before {
+      opacity: 1;
+    }
   }
 
   @media (min-width: 768px) {
@@ -206,8 +238,11 @@ const profileSchema = {
   }
 
   .founder-name {
-    font-size: 2rem;
-    font-weight: 800;
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
     color: var(--color-white);
     margin-bottom: 0.25rem;
   }
@@ -222,10 +257,12 @@ const profileSchema = {
   }
 
   .founder-title {
-    font-size: 1rem;
+    font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+    font-size: 0.85rem;
+    font-weight: 600;
     color: var(--color-accent-text);
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.16em;
     margin-bottom: 1rem;
   }
 

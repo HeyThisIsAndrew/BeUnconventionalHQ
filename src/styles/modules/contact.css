@@ -32,8 +32,11 @@
 }
 
 .contact-social-card {
-  background: var(--color-surface);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-elevated, #111112);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(204, 0, 0, 0.45);
   padding: 2rem;
   text-decoration: none;
   display: flex;
@@ -44,7 +47,24 @@
   transition:
     border-color 0.3s ease,
     background-color 0.3s ease,
+    box-shadow 0.3s ease,
     transform 0.3s ease;
+}
+
+.contact-social-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: var(--surface-uplight-red);
+  opacity: 0.6;
+  transition: opacity 0.4s ease;
+}
+
+.contact-social-card > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* GEMINI-CLI CHANGE
@@ -55,11 +75,18 @@
    - reason: Parity with other HQ cards; reinforces interactive feedback.
    - revert: Remove box-shadow and text-shadow from hover
 */
-.contact-social-card:hover {
-  border-color: var(--color-accent);
+.contact-social-card:hover,
+.contact-social-card:focus-visible {
+  border-color: var(--border-rim-hover);
+  border-top-color: var(--color-accent-text);
   background-color: var(--color-surface-2);
   transform: translateY(-5px);
-  box-shadow: 0 8px 30px rgba(204, 0, 0, 0.1);
+  box-shadow: var(--glow-crimson-hover);
+}
+
+.contact-social-card:hover::before,
+.contact-social-card:focus-visible::before {
+  opacity: 1;
 }
 
 .contact-social-card:hover .contact-social-icon-wrapper {

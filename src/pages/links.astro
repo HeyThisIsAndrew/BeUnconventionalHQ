@@ -96,43 +96,23 @@ const compactLinks = [
                 </div>
 
                 <div class="links-fyc-lockup">
-                  <svg
-                    class="links-fyc-svg"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 712 142"
-                    role="img"
-                    aria-label={fycInfo.heroMark}
-                  >
-                    <text
-                      x="404"
-                      y="112"
-                      fill="#FFFFFF"
-                      font-family="var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif))"
-                      font-size="112"
-                      font-weight="800"
-                      letter-spacing="4"
-                      text-anchor="end"
-                    >
-                      {fycMarkLeft}
-                    </text>
+                  <p class="links-fyc-mark" aria-label={fycInfo.heroMark}>
+                    <span class="links-fyc-mark-word" aria-hidden="true">{fycMarkLeft}</span>
                     {fycMarkRight && (
                       <>
-                        <polygon points="434,12 448,12 421,128 407,128" fill="#E60000" />
-                        <text
-                          x="458"
-                          y="112"
-                          fill="#FFFFFF"
-                          font-family="var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif))"
-                          font-size="112"
-                          font-weight="800"
-                          letter-spacing="3"
-                          text-anchor="start"
+                        <svg
+                          class="links-fyc-slash"
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 28 64"
+                          aria-hidden="true"
+                          focusable="false"
                         >
-                          {fycMarkRight}
-                        </text>
+                          <polygon points="18,2 25,2 10,62 3,62" fill="#E60000" />
+                        </svg>
+                        <span class="links-fyc-mark-word" aria-hidden="true">{fycMarkRight}</span>
                       </>
                     )}
-                  </svg>
+                  </p>
                   <p class="links-fyc-award">{fycInfo.awardName}</p>
                 </div>
 

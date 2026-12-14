@@ -40,7 +40,7 @@
      those pages are the reference for a cinematic homepage). Syne ships
      600-800 and Inter 400-600 (astro.config.mjs `fonts`), so every weight
      below stays inside those ranges rather than asking for a synthesised one. */
-  --font-headline: var(--font-display), 'Syne', system-ui, sans-serif;
+  --font-headline: var(--font-display), 'Saira Condensed', system-ui, sans-serif;
   --font-home: var(--font-body), 'Inter', system-ui, sans-serif;
 
   background: var(--home-bg);
@@ -1761,6 +1761,23 @@
                       safe-area insets and pixel floors on the type
    Square corners, no glow, no frame, no tape, no filter on the photo
    (hard rule 6: the dissolve is a gradient layer over it). */
+.home-v4 .inside-hq {
+  position: relative;
+  overflow-x: clip;
+}
+.home-v4 .inside-hq::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 24% 100%, rgba(230, 0, 0, 0.22) 0%, transparent 56%);
+  opacity: 0.75;
+}
+.home-v4 .inside-hq .home-container {
+  position: relative;
+  z-index: 1;
+}
 .home-v4 .ihq-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1828,8 +1845,8 @@
 }
 .home-v4 .ihq-founder-name {
   align-self: flex-start;
-  font: 800 max(0.95rem, 14px)/1.1 var(--font-headline);
-  letter-spacing: 0.1em;
+  font: 700 max(1.05rem, 15px)/1.1 var(--font-headline);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #fff;
   text-decoration: none;
@@ -1842,8 +1859,8 @@
 /* Pixel floors here and below: the root size scales down on a short
    landscape phone (12.8px at 844x390), and 0.64rem came to 7.7px. */
 .home-v4 .ihq-founder-role {
-  font: 600 max(0.64rem, 10.5px)/1.45 var(--font-home);
-  letter-spacing: 0.16em;
+  font: 600 max(0.64rem, 10.5px)/1.45 var(--font-mono, ui-monospace, 'SF Mono', monospace);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.76);
 }
@@ -1884,8 +1901,8 @@
   margin: 0;
   padding: 0.1rem 0 0.1rem 1rem;
   border-left: 2px solid var(--home-crimson);
-  font: 800 min(1.25rem, 4.2vw) / 1.2 var(--font-headline);
-  letter-spacing: 0.05em;
+  font: 700 min(1.35rem, 4.5vw) / 1.15 var(--font-headline);
+  letter-spacing: 0.04em;
   color: #fff;
 }
 .home-v4 .ihq-motto span {
@@ -1941,7 +1958,24 @@
    The plate is wide (the frame is widescreen), so it meets the copy
    instead of leaving a gap. */
 @media (min-width: 768px), (orientation: landscape) and (max-height: 500px) {
-  .home-v4 .ihq-grid {
+  .home-v4 .inside-hq {
+  position: relative;
+  overflow-x: clip;
+}
+.home-v4 .inside-hq::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 24% 100%, rgba(230, 0, 0, 0.22) 0%, transparent 56%);
+  opacity: 0.75;
+}
+.home-v4 .inside-hq .home-container {
+  position: relative;
+  z-index: 1;
+}
+.home-v4 .ihq-grid {
     grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
     grid-template-rows: auto auto auto 1fr;
     grid-template-areas:
@@ -2005,7 +2039,24 @@
     padding-left: max(var(--home-gutter), env(safe-area-inset-left));
     padding-right: max(var(--home-gutter), env(safe-area-inset-right));
   }
-  .home-v4 .ihq-grid {
+  .home-v4 .inside-hq {
+  position: relative;
+  overflow-x: clip;
+}
+.home-v4 .inside-hq::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 24% 100%, rgba(230, 0, 0, 0.22) 0%, transparent 56%);
+  opacity: 0.75;
+}
+.home-v4 .inside-hq .home-container {
+  position: relative;
+  z-index: 1;
+}
+.home-v4 .ihq-grid {
     row-gap: 0.75rem;
   }
   .home-v4 .ihq-portrait {

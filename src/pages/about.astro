@@ -279,23 +279,27 @@ const aboutSchema = {
   }
 
   .about-kicker {
+    font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
     color: var(--color-accent-text);
-    font-size: clamp(0.75rem, calc(0.375rem + 0.9vw), 1.1rem);
-    letter-spacing: 0.3em;
+    font-size: clamp(0.72rem, calc(0.375rem + 0.8vw), 0.95rem);
+    font-weight: 600;
+    letter-spacing: 0.28em;
     text-transform: uppercase;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.1rem;
     text-align: center;
   }
 
   .about-story h1.about-title-main {
     text-align: center;
     text-wrap: balance;
-    font-size: clamp(1.2rem, calc(0.75rem + 1.2vw), 2.2rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, calc(1rem + 2vw), 3.1rem);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
     color: var(--color-white);
-    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-    line-height: 1.2;
+    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.75);
+    line-height: 1.04;
     /* NOT `white-space: nowrap`. See the grid note in about.css: nowrap made
        this heading's min-content width the hero's column sizer and starved
        the logo beside it. `text-wrap: balance` above splits it evenly when it
@@ -304,10 +308,12 @@ const aboutSchema = {
   }
 
   .about-title-sub {
+    font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
     text-align: center;
-    color: rgba(255, 255, 255, 0.9);
-    font-size: clamp(0.6rem, calc(0.4rem + 1vw), 1rem);
-    letter-spacing: 0.3em;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: clamp(0.68rem, calc(0.45rem + 0.65vw), 0.9rem);
+    font-weight: 500;
+    letter-spacing: 0.26em;
     text-transform: uppercase;
     text-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
     margin-top: 0.5rem;
@@ -316,12 +322,13 @@ const aboutSchema = {
   }
 
   .about-motto {
-    color: rgba(255, 255, 255, 0.9);
-    font-size: clamp(0.6rem, calc(0.4rem + 1vw), 1rem);
-    letter-spacing: 0.3em;
+    font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+    color: var(--color-accent-text);
+    font-size: clamp(0.72rem, calc(0.45rem + 0.65vw), 0.9rem);
+    font-weight: 700;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
-    text-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
-    margin-top: 2.5rem;
+    margin-top: 2.25rem;
     /* Do not force nowrap so it can wrap on mobile gracefully */
   }
 
@@ -355,14 +362,46 @@ const aboutSchema = {
   }
 
   .masthead-container {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 3rem;
-    background: rgba(25, 25, 25, 0.5);
+    background: var(--color-surface-elevated, #111112);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 3px solid var(--color-accent);
     padding: 3rem;
     border-radius: 0;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .masthead-container::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--surface-uplight-red);
+    opacity: 0.75;
+    transition: opacity 0.4s ease;
+  }
+
+  .masthead-container > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (hover: hover) {
+    .masthead-container:hover {
+      border-color: var(--border-rim-hover);
+      border-left-color: var(--color-accent-text);
+      box-shadow: var(--glow-crimson-hover);
+    }
+
+    .masthead-container:hover::before {
+      opacity: 1;
+    }
   }
 
   @media (min-width: 768px) {
@@ -397,8 +436,11 @@ const aboutSchema = {
   }
 
   .founder-name {
-    font-size: 2rem;
-    font-weight: 800;
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
     color: var(--color-white);
     margin-bottom: 0.25rem;
   }
@@ -413,10 +455,12 @@ const aboutSchema = {
   }
 
   .founder-title {
-    font-size: 1rem;
+    font-family: var(--font-mono, ui-monospace, 'SF Mono', monospace);
+    font-size: 0.85rem;
+    font-weight: 600;
     color: var(--color-accent-text);
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.16em;
     margin-bottom: 1rem;
   }
 
@@ -492,15 +536,20 @@ const aboutSchema = {
     position: absolute;
     right: 0.85rem;
     bottom: 0.85rem;
+    z-index: 2;
     display: inline-flex;
-    color: var(--color-white-muted);
-    opacity: 0.45;
-    transition: opacity 0.3s ease, color 0.3s ease;
+    color: rgba(255, 255, 255, 0.78);
+    background: rgba(10, 10, 10, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 0.2rem 0.35rem;
+    opacity: 0.72;
+    transition: opacity 0.3s ease, color 0.3s ease, border-color 0.3s ease;
   }
 
   .flip-card:hover .flip-hint,
   .flip-card:focus-visible .flip-hint {
     color: var(--color-accent-text);
+    border-color: var(--border-rim-hover);
     opacity: 1;
   }
 
@@ -566,25 +615,54 @@ const aboutSchema = {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    background: var(--color-surface);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: var(--color-surface-elevated, #111112);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(204, 0, 0, 0.55);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
   }
 
   .flip-card:hover .flip-card-front,
-  .flip-card:hover .flip-card-back {
-    border-color: var(--color-accent);
-    box-shadow: 0 8px 30px rgba(204, 0, 0, 0.1);
+  .flip-card:hover .flip-card-back,
+  .flip-card:focus-visible .flip-card-front,
+  .flip-card:focus-visible .flip-card-back,
+  .flip-card:focus-within .flip-card-front,
+  .flip-card:focus-within .flip-card-back {
+    border-color: var(--border-rim-hover);
+    border-top-color: var(--color-accent-text);
+    box-shadow: var(--glow-crimson-hover);
   }
 
   /* The front needs position relative to dictate the total height of the container */
   .flip-card-front {
-    position: relative; 
+    position: relative;
+    overflow: hidden;
+  }
+
+  .flip-card-front::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--surface-uplight-red);
+    opacity: 0.75;
+    transition: opacity 0.4s ease;
+  }
+
+  .flip-card-front > *:not(.flip-hint) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .flip-card:hover .flip-card-front::before,
+  .flip-card:focus-visible .flip-card-front::before,
+  .flip-card:focus-within .flip-card-front::before {
+    opacity: 1;
   }
 
   .flip-card-back {
     transform: rotateY(180deg);
-    background: rgba(25, 25, 25, 0.95);
+    background: var(--surface-back-crimson);
     text-align: center;
   }
 
@@ -599,7 +677,7 @@ const aboutSchema = {
 
   @media (max-width: 768px) {
     .about-story h1.about-title-main {
-      font-size: clamp(1.2rem, calc(0.5rem + 3vw), 1.6rem);
+      font-size: clamp(1.5rem, calc(0.75rem + 3vw), 2.1rem);
       text-align: center;
     }
     .masthead-container {
