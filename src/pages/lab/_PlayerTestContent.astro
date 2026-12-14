@@ -1,0 +1,505 @@
+---
+import { getVideosUnified } from '../../lib/videos-source';
+import { getCardImageSources } from '../../lib/card-images.js';
+import { SOCIAL_ICONS } from '../../data/icons.js';
+import { PT_CONFIGS, PT_VIDEO_ID, type PtRouteKind } from './_player-test-configs';
+
+interface Props {
+  routeKind: PtRouteKind;
+  standalone?: boolean;
+}
+
+const { routeKind, standalone = false } = Astro.props;
+
+const videos = await getVideosUnified();
+const video = videos.find((v) => v.youtubeId === PT_VIDEO_ID);
+const title = video?.title ?? 'Spider-Man: Beyond the Spider-Verse Is the First Animated Film Designed for IMAX';
+const thumb = video?.thumbnail ?? `https://i.ytimg.com/vi/${PT_VIDEO_ID}/maxresdefault.jpg`;
+const img = getCardImageSources(thumb);
+const watchUrl = `https://www.youtube.com/watch?v=${PT_VIDEO_ID}`;
+
+const secs = Number(video?.durationSeconds) || 0;
+const duration = secs ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : '';
+const date = video?.publishedAt
+  ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' })
+      .format(new Date(video.publishedAt))
+      .toUpperCase()
+  : '';
+const meta = ['VIDEO', duration, date].filter(Boolean);
+const rawDesc = String(video?.description ?? '').split(/\n+/)[0] ?? '';
+const desc = rawDesc.length > 220 ? `${rawDesc.slice(0, 217).replace(/\s+\S*$/, '')}...` : rawDesc;
+
+const SIZES = '(max-width: 767px) 100vw, (orientation: landscape) and (max-height: 500px) 66vw, 60vw';
+const tiles = [1, 2, 3, 4];
+---
+
+<main class:list={['pt-page', { 'pt-page--standalone': standalone }]}>
+  <h1 class="pt-h1">Player test</h1>
+  <p class="pt-note">
+    One video, one player. Press the artwork (or YouTube's play button on D and E) to play, then
+    rotate, scroll, pause, seek and go fullscreen. If a black strip ever appears beside the picture,
+    press Freeze snapshot and then Copy report.
+  </p>
+
+  <p class="pt-active-config" data-pt-active-config>Loading configuration...</p>
+
+  <nav class="pt-configs" aria-label="Test configurations">
+    {PT_CONFIGS.map((c) => (
+      <a
+        href={c.href}
+        class="pt-config-link"
+        data-pt-config-link={c.key}
+        data-astro-reload
+      >
+        {c.shortLabel}
+      </a>
+    ))}
+  </nav>
+
+  <div class="pt-layout">
+    <section class="pt-spot" aria-label="Spotlight">
+      <div
+        class="pt-stage"
+        data-pt-stage
+        data-pt-route={routeKind}
+        data-video-id={PT_VIDEO_ID}
+        data-title={title}
+      >
+        <button type="button" class="pt-art" data-pt-art aria-label={`Play video: ${title}`}>
+          <img
+            class="pt-art-img"
+            src={img.src || thumb}
+            srcset={img.srcset || undefined}
+            sizes={img.srcset ? SIZES : undefined}
+            alt=""
+            width="1280"
+            height="720"
+            decoding="async"
+          />
+          <span class="pt-chip">VIDEO</span>
+          <span class="pt-art-meta" aria-hidden="true">
+            {meta.map((part, i) => (
+              <>{i > 0 && <span class="pt-sep"> | </span>}<span>{part}</span></>
+            ))}
+          </span>
+          <span class="pt-play" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+          </span>
+        </button>
+      </div>
+
+      <a class="pt-watch" href={watchUrl} target="_blank" rel="noopener noreferrer">
+        <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />
+        <span>Watch on YouTube</span>
+      </a>
+
+      <h2 class="pt-title">{title}</h2>
+      {desc && <p class="pt-desc">{desc}</p>}
+      <button type="button" class="pt-stop" data-pt-stop hidden>Stop video</button>
+    </section>
+
+    <section class="pt-rail" aria-label="Controls and selections">
+      <div class="pt-rail-actions">
+        <button type="button" class="pt-freeze" data-pt-freeze>Freeze snapshot</button>
+        <span class="pt-freeze-status" data-pt-freeze-status aria-live="polite"></span>
+      </div>
+      {tiles.map((n) => (
+        <button type="button" class="pt-tile" data-pt-tile aria-pressed={n === 1 ? 'true' : 'false'}>
+          <img
+            class="pt-tile-img"
+            src={img.src || thumb}
+            alt=""
+            width="160"
+            height="90"
+            loading="lazy"
+            decoding="async"
+          />
+          <span class="pt-tile-label">Selection {n}</span>
+        </button>
+      ))}
+      <p class="pt-rail-note">Selecting a tile stops the player, as a selection change in Featured would.</p>
+    </section>
+  </div>
+
+  <section class="pt-diag" aria-labelledby="pt-diag-h">
+    <h2 id="pt-diag-h" class="pt-diag-h">Readout</h2>
+    <p class="pt-diag-note">
+      Our side of the box. If every delta reads 0 and the strip still shows, the offset is inside
+      YouTube's player, not in our layout.
+    </p>
+    <pre class="pt-readout" data-pt-readout aria-live="off">Loading...</pre>
+    <button type="button" class="pt-copy" data-pt-copy>Copy report</button>
+
+    <h2 class="pt-diag-h">Checklist (iPhone, Safari)</h2>
+    <ol class="pt-checklist">
+      <li>Portrait: press the art (or YouTube's play button on D/E). Picture fills the box, no strip.</li>
+      <li>Rotate to landscape while playing. Auto snapshot captures post-rotation geometry.</li>
+      <li>Rotate back and forth five times while playing. Note whether the Dynamic Island sits left or right.</li>
+      <li>Scroll so the Safari toolbar collapses, then expands. No strip.</li>
+      <li>Pause, seek with the scrubber, resume. No strip.</li>
+      <li>YouTube's fullscreen button, then exit fullscreen in both orientations. No strip after exit.</li>
+      <li>Stop video, then press the art again. Same checks once more.</li>
+      <li>Watch on YouTube opens the video on YouTube.</li>
+    </ol>
+  </section>
+</main>
+
+<style>
+  .pt-page {
+    --pt-gutter-l: max(16px, env(safe-area-inset-left));
+    --pt-gutter-r: max(16px, env(safe-area-inset-right));
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 6.5rem var(--pt-gutter-r) 4rem var(--pt-gutter-l);
+    color: #fff;
+  }
+  .pt-page--standalone {
+    padding-top: max(1.5rem, env(safe-area-inset-top));
+  }
+  .pt-h1 {
+    font-family: var(--font-heading, 'Syne', sans-serif);
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    margin: 0 0 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .pt-note,
+  .pt-diag-note,
+  .pt-rail-note {
+    color: var(--color-white-muted, #9a9a9a);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    max-width: 66ch;
+    margin: 0 0 1rem;
+  }
+  .pt-active-config {
+    margin: 0 0 0.75rem;
+    font: 600 0.82rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #e5e5e5;
+  }
+  .pt-configs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1.5rem;
+  }
+  .pt-config-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: #111;
+    color: #eee;
+    text-decoration: none;
+    font: 600 0.72rem/1.2 var(--font-body, 'Inter', sans-serif);
+    letter-spacing: 0.06em;
+  }
+  .pt-config-link[aria-current='page'] {
+    border-color: #e60000;
+    background: rgba(155, 0, 0, 0.55);
+    color: #fff;
+  }
+  .pt-config-link:focus-visible,
+  .pt-freeze:focus-visible,
+  .pt-stop:focus-visible,
+  .pt-copy:focus-visible,
+  .pt-tile:focus-visible,
+  .pt-watch:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+
+  /* ONE column by default; side by side only where the spotlight keeps a
+     usable width. No grid ancestor clips, transforms or contains. */
+  .pt-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .pt-layout {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+  }
+  /* Landscape phone: side by side where the spotlight column stays over
+     about 480px, the stage capped so it and the bar fit the short screen. */
+  @media (orientation: landscape) and (max-height: 500px) and (min-width: 740px) {
+    .pt-layout {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      gap: 1rem;
+    }
+    .pt-spot {
+      max-width: calc((100svh - 44px - 1.5rem) * 16 / 9);
+    }
+  }
+
+  /* The reserved media box. Nothing on it clips, transforms, filters or
+     contains: hard rule 3. Its size is the aspect ratio and nothing else. */
+  .pt-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+  }
+  .pt-stage :global(.pt-frame) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #000;
+  }
+
+  .pt-art {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: #000;
+    cursor: pointer;
+    color: #fff;
+    text-align: left;
+  }
+  .pt-art-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .pt-art::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 30%;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.8) 0%, transparent 100%);
+    pointer-events: none;
+  }
+  .pt-chip {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 1;
+    padding: 0.3rem 0.55rem;
+    background: rgba(0, 0, 0, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    font: 700 0.62rem/1 var(--font-body, 'Inter', sans-serif);
+    letter-spacing: 0.16em;
+  }
+  .pt-art-meta {
+    position: absolute;
+    left: 0.85rem;
+    bottom: 0.75rem;
+    z-index: 1;
+    font: 700 0.7rem/1.2 var(--font-body, 'Inter', sans-serif);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
+    white-space: pre;
+  }
+  .pt-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+  }
+  .pt-art:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -4px;
+  }
+
+  /* The full-width red bar, the FYC page's primary action. */
+  .pt-watch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid #e60000;
+    background: rgba(155, 0, 0, 0.55);
+    color: #fff;
+    text-decoration: none;
+    font: 700 0.66rem/1 var(--font-body, 'Inter', sans-serif);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .pt-watch :global(.yt-mark svg) {
+    width: 16px;
+    height: 16px;
+    color: var(--color-accent-text, #ef4444);
+  }
+  @media (hover: hover) {
+    .pt-watch:hover {
+      background: #e60000;
+    }
+    .pt-watch:hover :global(.yt-mark svg) {
+      color: #fff;
+    }
+  }
+  @media (max-width: 767px) {
+    .pt-watch {
+      font-size: 0.6rem;
+      letter-spacing: 0.1em;
+      padding: 0 0.5rem;
+    }
+  }
+
+  .pt-title {
+    font-family: var(--font-story, 'Oswald', sans-serif);
+    font-weight: var(--font-story-weight, 600);
+    font-size: clamp(1.1rem, 2vw, 1.5rem);
+    line-height: 1.2;
+    margin: 1rem 0 0.5rem;
+  }
+  .pt-desc {
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 0.92rem;
+    line-height: 1.5;
+    margin: 0 0 1rem;
+  }
+  .pt-stop,
+  .pt-copy,
+  .pt-freeze {
+    min-height: 44px;
+    padding: 0 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: #111;
+    color: #fff;
+    font: 700 0.66rem/1 var(--font-body, 'Inter', sans-serif);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .pt-freeze {
+    border-color: #ef4444;
+    background: #1c0808;
+  }
+  .pt-freeze-status {
+    font: 500 0.78rem/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #d4d4d4;
+  }
+  .pt-stop[hidden] {
+    display: none;
+  }
+
+  .pt-rail {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+  @media (min-width: 1024px), (orientation: landscape) and (max-height: 500px) and (min-width: 740px) {
+    .pt-rail {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .pt-rail-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .pt-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    padding: 0.4rem;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: #111;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+    font: 700 0.7rem/1.2 var(--font-body, 'Inter', sans-serif);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .pt-tile[aria-pressed='true'] {
+    border-color: #e60000;
+  }
+  .pt-tile-img {
+    width: 80px;
+    height: 45px;
+    object-fit: cover;
+    flex: none;
+  }
+  .pt-rail-note {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.8rem;
+  }
+
+  .pt-diag {
+    margin-top: 2.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding-top: 1.5rem;
+  }
+  .pt-diag-h {
+    font-family: var(--font-heading, 'Syne', sans-serif);
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin: 1.5rem 0 0.5rem;
+  }
+  .pt-readout {
+    background: #0b0b0b;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 0.75rem;
+    font: 0.72rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #ddd;
+    margin: 0 0 0.75rem;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .pt-checklist {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    padding-left: 1.25rem;
+  }
+</style>
+
+<script>
+  import { initPlayerTest } from './_player-test-diag';
+
+  let teardown: (() => void) | undefined;
+  let activeStage: Element | null = null;
+
+  const mount = () => {
+    const stage = document.querySelector('[data-pt-stage]');
+    if (!stage || stage === activeStage) return;
+    teardown?.();
+    activeStage = stage;
+    teardown = initPlayerTest();
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mount, { once: true });
+  } else {
+    mount();
+  }
+  document.addEventListener('astro:page-load', mount);
+  document.addEventListener('astro:before-swap', () => {
+    teardown?.();
+    teardown = undefined;
+    activeStage = null;
+  });
+</script>

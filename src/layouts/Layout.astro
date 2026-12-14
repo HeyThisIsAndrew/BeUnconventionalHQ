@@ -61,6 +61,7 @@ const {
     carries 4 and scored 95%, and the three pages with none scored 97-98%.
   */
   preconnect = [],
+  viewport = 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content',
 } = Astro.props;
 
 // Self-referential canonical URL: absolute, no trailing slash (except root)
@@ -172,7 +173,7 @@ const fallbackMark = await getImage({
       Keep this above the seed script. Everything that measures the viewport
       before first paint depends on it.
     */}
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="viewport" content={viewport} />
     {/*
       NO `fetchpriority` HERE. Astro's <Font> destructures exactly
       `{ cssVariable, preload }` (node_modules/astro/components/Font.astro) and

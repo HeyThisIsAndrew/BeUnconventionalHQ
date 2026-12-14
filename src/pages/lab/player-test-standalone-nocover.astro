@@ -1,0 +1,15 @@
+---
+/*
+  /lab/player-test-standalone-nocover: config C0 (standalone document without
+  viewport-fit=cover). noindex, out of sitemap, linked only from the lab switcher.
+*/
+import PlayerTestStandaloneBody from './_PlayerTestStandaloneBody.astro';
+import { SITE_VIEWPORT_NO_COVER } from './_player-test-configs';
+---
+
+<PlayerTestStandaloneBody
+  title="Player test standalone (no cover) | BE Unconventional HQ"
+  description="Internal standalone playback test page for config C0 without viewport-fit=cover."
+  viewport={SITE_VIEWPORT_NO_COVER}
+  routeKind="standalone-nocover"
+/>

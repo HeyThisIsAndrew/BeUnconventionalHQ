@@ -1,0 +1,50 @@
+---
+import PlayerTestContent from './_PlayerTestContent.astro';
+import { SITE_VIEWPORT, type PtRouteKind } from './_player-test-configs';
+
+interface Props {
+  title?: string;
+  description?: string;
+  viewport?: string;
+  routeKind?: PtRouteKind;
+}
+
+const {
+  title = 'Player test standalone | BE Unconventional HQ',
+  description = 'Internal standalone YouTube player test page.',
+  viewport = SITE_VIEWPORT,
+  routeKind = 'standalone',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content={viewport} />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#000000" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32" />
+  </head>
+  <body class="pt-standalone-body">
+    <PlayerTestContent routeKind={routeKind} standalone={true} />
+  </body>
+</html>
+
+<style>
+  :global(html),
+  :global(body.pt-standalone-body) {
+    margin: 0;
+    padding: 0;
+    background: #000;
+    color: #fff;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  :global(*),
+  :global(*::before),
+  :global(*::after) {
+    box-sizing: border-box;
+  }
+</style>

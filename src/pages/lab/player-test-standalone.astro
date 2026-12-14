@@ -1,0 +1,16 @@
+---
+/*
+  /lab/player-test-standalone: configs C, D, E in a standalone HTML document
+  (no Layout, no #app-wrapper, no global CSS, no site scripts).
+  noindex, out of sitemap, linked only from the lab switcher.
+*/
+import PlayerTestStandaloneBody from './_PlayerTestStandaloneBody.astro';
+import { SITE_VIEWPORT } from './_player-test-configs';
+---
+
+<PlayerTestStandaloneBody
+  title="Player test standalone | BE Unconventional HQ"
+  description="Internal standalone playback test page for configs C, D and E."
+  viewport={SITE_VIEWPORT}
+  routeKind="standalone"
+/>

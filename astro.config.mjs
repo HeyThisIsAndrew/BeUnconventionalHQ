@@ -891,6 +891,9 @@ export default defineConfig({
           '/events-new',
           // The Featured V2 player test: an iPhone acceptance page, not content.
           '/lab/player-test',
+          '/lab/player-test-nocover',
+          '/lab/player-test-standalone',
+          '/lab/player-test-standalone-nocover',
           // The legacy /feed/<category> paths now redirect to /category/<slug>
           // (see `redirects` above). A redirect must never be advertised as a
           // canonical destination, which is the whole reason the four entries
