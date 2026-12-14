@@ -7,10 +7,10 @@ a full-bleed rotating slide inside the homepage `HomeSpotlightBar` carousel).
 | Where | What |
 |---|---|
 | `/fyc` | Forwards to the running season, or to `/fyc/archive` outside one. |
-| `/fyc/oscars-2026` | The 2026–2027 awards-season hub (the slug and its tag `FYC Oscars 2026` are kept for stable URLs; the eligibility year is 2026). Dark palette, HQ red the only accent, upright `Cinzel` via `--font-fyc-display`. Hero: `OSCARS 2027`, `2026–2027 SEASON`, eyebrow THE ROAD TO THE OSCARS, the owner's deck, CTAs, and the season tracker (current stage, a segmented bar of every dated stage, the full timeline in a sheet) read from the season's schedule. Then, in order: studio carousel, Cover Story (`FycCoverStory.astro`), Best Picture Race and Major Categories (both `FycAwardsDesk.astro`, each only when it has something honest to show; Category Spotlights was removed on 2026-12-12, owner's call, and its approved entries stay in `fyc.json`), Inside Awards Season (`FycBehindTheFilm.astro`, anchor `#behind-the-film` kept), Film Collection (`FycFilmCollection.astro`), Season Archive (`FycSeasonArchive.astro`, with film, category and type filters), Press & Publicity (`FycPressDesk.astro`), then the closing bridge to `/events/oscars-2027`. |
+| `/fyc/oscars-2026` | The 2026–2027 awards-season hub (the slug and its tag `FYC Oscars 2026` are kept for stable URLs; the eligibility year is 2026). Dark palette, HQ red the only accent, upright `Cinzel` via `--font-fyc-display`. Hero: `OSCARS 2026`, `2026–2027 SEASON`, eyebrow THE ROAD TO THE OSCARS, the owner's deck, CTAs, and the season tracker (current stage, a segmented bar of every dated stage, the full timeline in a sheet) read from the season's schedule. Then, in order: studio carousel, Cover Story (`FycCoverStory.astro`), Best Picture Race and Major Categories (both `FycAwardsDesk.astro`, each only when it has something honest to show; Category Spotlights was removed on 2026-12-12, owner's call, and its approved entries stay in `fyc.json`), Inside Awards Season (`FycBehindTheFilm.astro`, anchor `#behind-the-film` kept), Film Collection (`FycFilmCollection.astro`), Season Archive (`FycSeasonArchive.astro`, with film, category and type filters), Press & Publicity (`FycPressDesk.astro`), then the closing bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
-| `/featured` | While a season runs, the top `Awards Season` row (labelled `FYC` until 2026-12-12, the owner renamed it) opens on a full-width 16:9 `Hexed` key-art card with Concept 3 season mark (`heroMark`, `FYC/27`) centerpiece and links to `/fyc/<season>`. |
-| Homepage carousel | While a season runs, the FYC/27 slide rotates inside `HomeSpotlightBar` alongside Lanterns and the other featured tiles using the exact same full-bleed `keyart` slide treatment (`Hexed` background, inline Concept 3 monogram from `heroMark`, and outlined `See the coverage` button). No separate FYC bar or strip. |
+| `/featured` | While a season runs, the top `Awards Season` row (labelled `FYC` until 2026-12-12, the owner renamed it) opens on a full-width 16:9 `Hexed` key-art card with Concept 3 season mark (`heroMark`, `FYC/26`) centerpiece and links to `/fyc/<season>`. |
+| Homepage carousel | While a season runs, the FYC/26 slide rotates inside `HomeSpotlightBar` alongside Lanterns and the other featured tiles using the exact same full-bleed `keyart` slide treatment (`Hexed` background, inline Concept 3 monogram from `heroMark`, and outlined `See the coverage` button). No separate FYC bar or strip. |
 
 Config: `src/data/fyc.json`. Logic: `src/lib/fyc.ts`. Open editorial decisions and the press readiness assessment: `scripts/fyc-editorial-review.md`. Brand marks: `public/assets/fyc/*.svg` (`Syne` via `--font-cinema-wide`). Self-hosted monochrome white SVG outlet marks: `public/logos/fyc/*.svg`. Tests: `scripts/fyc.test.mjs`.
 
@@ -34,7 +34,7 @@ Either of these, per piece:
    an article slug (`hexed-how-walt-disney-animation-studios`) or a YouTube id
    (`hKdEutqFLT0`). This is also the only way a Short gets in.
 
-A season can also list `tagAliases` (for Oscars 2027: `FYC 2026`,
+A season can also list `tagAliases` (for FYC Oscars 2026: `FYC 2026`,
 `Oscars 99`), other exact tags the owner already uses for the same season;
 they compare the same way as the main tag.
 

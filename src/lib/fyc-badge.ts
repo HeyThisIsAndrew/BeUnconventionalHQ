@@ -28,7 +28,7 @@ export interface FycBadgeSeason {
   keys: Set<string>;
   /** Film and studio per piece, for the deep links (src/lib/fyc.ts). */
   index: FycBadgeIndex;
-  /** The season's display name, e.g. "FYC Oscars 2027". */
+  /** The season's display name, e.g. "FYC Oscars 2026". */
   title: string;
   /** The ceremony, e.g. "99th Academy Awards". */
   awardName: string;

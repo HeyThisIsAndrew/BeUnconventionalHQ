@@ -7,7 +7,12 @@ change the existing URL slug without Andrew's explicit written approval").
 
 ## Why it comes up
 
-The visible branding now names the ceremony year (FYC/27, "FYC Oscars 2027",
+Update 2026-12-14: the owner put the branding back on the FILM year
+(FYC/26, "FYC Oscars 2026", OSCARS 2026), which matches the address, so the
+mismatch below no longer exists and this proposal has no reason to run. The
+original reasoning is kept for the record.
+
+The visible branding named the ceremony year (FYC/27, "FYC Oscars 2027",
 OSCARS 2027, the 99th Academy Awards, March 2027), while the address still
 names the year the season began. That mismatch is cosmetic for readers and
 search engines; the address is not shown on the page. The coverage tag

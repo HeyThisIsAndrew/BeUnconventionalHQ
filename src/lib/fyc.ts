@@ -140,7 +140,7 @@ export interface FycNewsletterConfig {
  * FYC-057: the season's words and dates, worked out ONCE. The /fyc hero and
  * bottom band, the homepage FYC slide, the /featured FYC row, the credential
  * badge and THE HQ DISPATCH's FYC module all read this, so the terminology
- * ("OSCARS 2027", "2026–2027 SEASON", "The Road to the Oscars") and the
+ * ("OSCARS 2026", "2026–2027 SEASON", "The Road to the Oscars") and the
  * Academy dates (the season's `schedule`) cannot drift between them.
  */
 export interface FycSeasonInfo {
