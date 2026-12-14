@@ -8,7 +8,7 @@ import Navbar from '../components/Navbar.astro';
 import BrandGlow from '../components/BrandGlow.astro';
 import VideoDebugOverlay from '../components/VideoDebugOverlay.astro';
 import InAppEscape from '../components/InAppEscape.astro';
-import { site } from '../data/site.js';
+import { site, OFFICIAL_SOCIALS } from '../data/site.js';
 import { ClientRouter } from 'astro:transitions';
 import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
 import logoImage from '../assets/logo.webp';
@@ -93,16 +93,7 @@ const structuredData = {
       url: site.url,
       logo: new URL(organizationLogoSrc, site.url).toString(),
       description: site.description,
-      sameAs: [
-        site.socials.youtube,
-        site.socials.instagram,
-        site.socials.tiktok,
-        site.socials.threads,
-        site.socials.facebook,
-        site.socials.twitter,
-        site.socials.letterboxd,
-        site.socials.substack,
-      ].filter(Boolean),
+      sameAs: OFFICIAL_SOCIALS.map((s) => s.href).filter(Boolean),
     },
     {
       '@type': 'WebSite',

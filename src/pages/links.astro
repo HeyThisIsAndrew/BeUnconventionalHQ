@@ -2,7 +2,7 @@
 import { getCardImageSources } from '../lib/card-images.js';
 import { META, pageTitle } from '../data/content.js';
 import Layout from '../layouts/Layout.astro';
-import { site } from '../data/site.js';
+import { site, OFFICIAL_SOCIALS } from '../data/site.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
 import { getArticleItems } from '../lib/feed-items';
 import { getVideosUnified } from '../lib/videos-source';
@@ -31,16 +31,9 @@ const mainLinks = [
    This page used to carry its own copy of the whole set. */
 const socialIcons = SOCIAL_ICONS;
 
-const socialLinks = [
-  { label: 'YouTube', href: site.socials.youtube },
-  { label: 'Instagram', href: site.socials.instagram },
-  { label: 'TikTok', href: site.socials.tiktok },
-  { label: 'Threads', href: site.socials.threads },
-  { label: 'Twitter', href: site.socials.twitter },
-  { label: 'Facebook', href: site.socials.facebook },
-  { label: 'Substack', href: site.socials.substack },
-  { label: 'Letterboxd', href: site.socials.letterboxd },
-];
+/* The official accounts, from the ONE list in src/data/site.js. This page
+   had its own eight-item copy and was missing Bluesky. */
+const socialLinks = OFFICIAL_SOCIALS;
 ---
 
 {/* noindex: /links is a bio/entry utility route, reached by direct URL — not a
@@ -106,7 +99,7 @@ const socialLinks = [
                 rel="noopener noreferrer"
                 class="links-social-icon"
                 aria-label={social.label}
-                set:html={socialIcons[social.label]}
+                set:html={socialIcons[social.icon]}
               />
             ))
           }

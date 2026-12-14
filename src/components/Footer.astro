@@ -1,25 +1,13 @@
 ---
 import { Image } from 'astro:assets';
 import logoImage from '../assets/logo-mark.webp';
-import { site } from '../data/site.js';
+import { site, OFFICIAL_SOCIALS } from '../data/site.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
 
-/* Platform marks come from the shared icon library — src/data/icons.js.
-   This object used to be pasted into three files (here, SocialsSection.astro
-   and pages/links.astro), each with slightly different attributes. */
+/* Platform marks come from the shared icon library (src/data/icons.js) and
+   the accounts from the ONE ordered list in src/data/site.js. The footer
+   had its own nine-item copy while /links had eight: never again. */
 const socialIcons = SOCIAL_ICONS;
-
-const socialLinks = [
-  { label: 'YouTube', href: site.socials.youtube },
-  { label: 'Instagram', href: site.socials.instagram },
-  { label: 'TikTok', href: site.socials.tiktok },
-  { label: 'Threads', href: site.socials.threads },
-  { label: 'Letterboxd', href: site.socials.letterboxd },
-  { label: 'Substack', href: site.socials.substack },
-  { label: 'Bluesky', href: site.socials.bluesky },
-  { label: 'Facebook', href: site.socials.facebook },
-  { label: 'Twitter', href: site.socials.twitter },
-];
 ---
 
 <footer class="site-footer" transition:name="footer" transition:animate="none">
@@ -113,7 +101,7 @@ const socialLinks = [
       <p class="footer-nav-label">Follow</p>
       <ul class="footer-socials">
         {
-          socialLinks.map((social) => (
+          OFFICIAL_SOCIALS.map((social) => (
             <li>
               <a
                 href={social.href}
@@ -121,7 +109,7 @@ const socialLinks = [
                 rel="noopener noreferrer"
                 class="footer-social-link"
                 aria-label={social.label}
-                set:html={socialIcons[social.label]}
+                set:html={socialIcons[social.icon]}
               />
             </li>
           ))
