@@ -62,6 +62,12 @@ const tiles = [1, 2, 3, 4];
       Copy report.
     </p>
 
+    <p class="pt-note">
+      Configuration:
+      <a href="/lab/player-test?config=A" data-astro-reload>A, existing app wrapper</a> |
+      <a href="/lab/player-test?config=B" data-astro-reload>B, app wrapper overflow visible</a>
+    </p>
+
     <div class="pt-layout">
       <section class="pt-spot" aria-label="Spotlight">
         <div class="pt-stage" data-pt-stage data-video-id={VIDEO_ID} data-title={title}>
@@ -462,6 +468,17 @@ const tiles = [1, 2, 3, 4];
     const probe = document.createElement('div');
     probe.className = 'pt-probe';
     probe.setAttribute('aria-hidden', 'true');
+    /* Inline, not the scoped .pt-probe rule: a script-made element has no
+       data-astro-cid attribute, so the scoped rule never matched and the
+       safe area always read 0px (the first iPhone report, 2026-12-14). */
+    probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+
+    /* Config B: the identical player with #app-wrapper overflow visible on
+       both axes. Applied before any frame exists; switching configs is a
+       full page load, so no compositing state carries over. */
+    const config = new URLSearchParams(location.search).get('config') === 'B' ? 'B' : 'A';
+    const wrapper = document.getElementById('app-wrapper');
+    if (config === 'B' && wrapper) wrapper.style.overflow = 'visible';
     document.body.appendChild(probe);
 
     const note = (msg: string) => {
@@ -480,7 +497,7 @@ const tiles = [1, 2, 3, 4];
       f.allowFullscreen = true;
       f.referrerPolicy = 'strict-origin-when-cross-origin';
       f.src = `${getYouTubeEmbedUrl(encodeURIComponent(videoId), true)}&origin=${encodeURIComponent(window.location.origin)}`;
-      f.addEventListener('load', () => note('frame load'), { signal });
+      f.addEventListener('load', () => note(`frame load | stage ${r(stage.getBoundingClientRect())}`), { signal });
       // Mutually exclusive states: the art leaves the DOM before the frame enters it.
       art.remove();
       stage.appendChild(f);
@@ -537,7 +554,9 @@ const tiles = [1, 2, 3, 4];
         const name = STATE_NAMES[next] ?? String(next);
         if (name !== playerState) {
           playerState = name;
-          note(`state ${name}`);
+          const sr = stage.getBoundingClientRect();
+          const fr = frame.getBoundingClientRect();
+          note(`state ${name} | stage ${r(sr)} | frame ${r(fr)} | scrollY ${scrollY.toFixed(1)}`);
         }
       }
     }, { signal });
@@ -570,7 +589,10 @@ const tiles = [1, 2, 3, 4];
       const ps = getComputedStyle(probe);
       const orient = (screen.orientation && screen.orientation.type) || (matchMedia('(orientation: landscape)').matches ? 'landscape' : 'portrait');
       const sRect = stage.getBoundingClientRect();
+      const wcs = wrapper ? getComputedStyle(wrapper) : null;
       const lines = [
+        `config     ${config === 'B' ? 'B: app wrapper overflow visible' : 'A: existing app wrapper'}  (#app-wrapper overflow ${wcs ? `${wcs.overflowX}/${wcs.overflowY}` : 'n/a'})`,
+        `scroll     x ${scrollX.toFixed(1)}  y ${scrollY.toFixed(1)}`,
         `viewport   ${innerWidth} x ${innerHeight}  dpr ${devicePixelRatio}  ${orient}`,
         vv ? `visual vp  ${vv.width.toFixed(1)} x ${vv.height.toFixed(1)}  offsetTop ${vv.offsetTop.toFixed(1)}  scale ${vv.scale.toFixed(2)}` : 'visual vp  n/a',
         `safe area  t ${ps.paddingTop}  r ${ps.paddingRight}  b ${ps.paddingBottom}  l ${ps.paddingLeft}`,
