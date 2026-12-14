@@ -49,7 +49,6 @@ import CategoryOverlay from './CategoryOverlay.astro';
 import { CATEGORIES } from '../data/constants.js';
 import { ARTICLE_SECTION } from '../data/sections.js';
 import { topicPath } from '../lib/articles';
-import { getFycBadgeSeason } from '../lib/fyc-badge';
 
 interface Props {
   /** The active category label, or null when nothing is filtered. */
@@ -66,12 +65,10 @@ const filterCategories = CATEGORIES.filter((category) => category !== 'General')
    (which uses #hash links and filters client-side) these are real routes, so
    the active one links back to the unfiltered section — same click-to-toggle
    behaviour as the desktop row. */
-/* The FYC chip (the linking brief, 2026-12-13): while an awards season
-   runs, the last button is the season hub, which IS the FYC-filtered view of
-   the HQ's coverage. Gone the build after the season ends (null). */
-const fycSeason = await getFycBadgeSeason();
-const fycChip = fycSeason ? { label: 'FYC', href: fycSeason.href, name: fycSeason.title } : null;
-
+/* No FYC button here (the owner, 2026-12-14). It was added on 2026-12-13
+   as a link to the season hub and removed the next day: Intel filters by
+   topic only. The hub is still reached from every FYC badge, the nav and
+   the article page's awards card. */
 const overlayItems = [
   ...filterCategories.map((category) => ({
     label: category.toUpperCase(),
@@ -79,7 +76,6 @@ const overlayItems = [
     slug: category.toLowerCase(),
     active: active === category,
   })),
-  ...(fycChip ? [{ label: fycChip.label, href: fycChip.href, slug: 'fyc', active: false }] : []),
 ];
 ---
 
@@ -111,14 +107,6 @@ const overlayItems = [
         );
       })
     }
-    {fycChip && (
-      <a
-        href={fycChip.href}
-        class="quadrant-btn cat-btn intel-compact-btn intel-fyc-btn"
-        data-category="fyc"
-        aria-label={`FYC: ${fycChip.name} awards season hub`}
-      >FYC</a>
-    )}
   </div>
 </div>
 
@@ -151,18 +139,6 @@ const overlayItems = [
     padding: 0.85rem 0.5rem;
     font-size: 0.85rem;
     letter-spacing: 0.1em;
-  }
-
-  /* The FYC chip wears the FYC mark's red, so it reads as the season's
-     hub rather than as one more topic. */
-  .intel-fyc-btn {
-    border-color: #e60000;
-    color: #fff;
-  }
-  @media (hover: hover) {
-    .intel-fyc-btn:hover {
-      background: #e60000;
-    }
   }
 
   /* Below 768px the inline row is replaced by <CategoryOverlay />'s single

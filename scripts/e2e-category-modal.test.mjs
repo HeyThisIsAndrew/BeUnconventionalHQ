@@ -1,13 +1,6 @@
 import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { activeSeason } from '../src/lib/fyc.ts';
-
-/* The season hub /intel links to while an FYC season is active (built today). */
-const fycSeasons = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8')).seasons;
-const FYC_SEASON = activeSeason(fycSeasons);
-const FYC_HUB = FYC_SEASON ? `/fyc/${FYC_SEASON.slug}` : null;
 
 async function runTests() {
   console.log('Starting Astro preview server for Category Dropdown E2E...');
@@ -100,12 +93,9 @@ async function runTests() {
         );
       }
       assert.equal(openState.buttonCount, 4, `${route}: all 4 categories must render`);
-      /* /intel carries the season hub while a season is active, nowhere else. */
-      assert.deepEqual(
-        openState.fycHrefs,
-        route === '/intel' && FYC_HUB ? [FYC_HUB] : [],
-        `${route}: the FYC season link appears on /intel only, and only in season`,
-      );
+      /* No category menu carries an FYC link (the owner removed it from
+         /intel, 2026-12-14). */
+      assert.deepEqual(openState.fycHrefs, [], `${route}: no FYC link in the category menu`);
       assert.ok(openState.allOnScreen && openState.fycOnScreen, `${route}: all category links must sit on screen with >=44px height`);
       console.log(`  ✓ ${route}: anchored overlapping dropdown opens cleanly without shifting layout or locking scroll`);
 
