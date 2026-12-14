@@ -27,6 +27,14 @@ const { author } = Astro.props;
 
 // Use 4 items instead of 5 so they form a perfect single row on desktop (which is a 4-column grid).
 const latestArticles = getArticleFeedItems().slice(0, 4);
+/* The critic's portfolio (typography brief P2, review discoverability,
+   2026-12-14): the film and TV REVIEWS, as Substack's tags classify them
+   (contentType 'Review'), newest first. Real pieces only; the section is not
+   rendered at all if there are none. A review already in Latest Articles is
+   kept: this list answers "what has he reviewed", that one "what is new". */
+const reviews = getArticleFeedItems()
+  .filter((a: any) => a.contentType === 'Review' && (a.category === 'Film' || a.category === 'TV'))
+  .slice(0, 8);
 const latestVideos = (await getVideoItems()).slice(0, 4);
 
 const founderSocials = [
@@ -136,6 +144,17 @@ const profileSchema = {
         <SectionHeading title="LATEST ARTICLES" />
         <CardGrid columns={4}>
           {latestArticles.map((item: any, index: number) => (
+            <ContentCard item={item} index={index} />
+          ))}
+        </CardGrid>
+      </section>
+    )}
+
+    {reviews.length > 0 && (
+      <section class="highlights-section" id="film-tv-reviews" data-contents="Film & TV Reviews">
+        <SectionHeading title="FILM & TV REVIEWS" />
+        <CardGrid columns={4}>
+          {reviews.map((item: any, index: number) => (
             <ContentCard item={item} index={index} />
           ))}
         </CardGrid>
