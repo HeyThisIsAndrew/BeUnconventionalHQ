@@ -1439,14 +1439,38 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     asked for less motion gets slide one and a band that stays put.
   */
   /* ━━━ COMPACT: the /links card ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-     A framed 16:9 card: the art spans all of it, a restrained scrim darkens
-     the left (copy) and the foot (controls) and leaves the right of the
-     picture clear, and the controls ride the lower edge over the art. The
-     card's size is fixed by the column, never by a slide, so nothing moves as
-     it rotates. It frames, so it clips (like the band); there is no YouTube
-     frame anywhere in it (hard rule 3 is about players). */
+     A framed 16:9 card in THREE areas (owner, 2026-12-14), never stacked on
+     top of each other by offsets:
+
+       A  the art, across the whole card (the frame spans both grid rows);
+       B  the copy: eyebrow, headline (2 lines at most), detail (1 line);
+       C  a RESERVED control row along the foot: prev, pause, next, progress
+          and, on the right, the slide's CTA.
+
+     C is a real grid row with an explicit height, and B's slide padding ends
+     where C begins, so the copy cannot reach the buttons whatever a title or
+     the art does. The controls used to be absolutely positioned over the
+     slide with a padding guess beneath the copy; reported overlapping the
+     metadata and headline.
+
+     The art cross-fades as it always has; the COPY does not. Measured on the
+     built page, 220ms into a change both headlines were on screen (0.32 and
+     0.68 opacity) in the same place. Now the outgoing copy is gone in 180ms
+     and the incoming copy starts at 320ms, so at most one is ever legible.
+
+     The card's size is fixed by the column, never by a slide. It frames, so
+     it clips; there is no YouTube frame anywhere in it (hard rule 3 is about
+     players). */
   .spotlight--compact {
+    --spot-pad-x: clamp(1rem, 0.75rem + 1vw, 1.4rem);
+    --spot-ctl: 30px;
+    --spot-ctl-row: calc(var(--spot-ctl) + 22px);
+    --spot-cta-w: 11.25rem;
+    --spot-gap: 0.55rem;
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) var(--spot-ctl-row);
     aspect-ratio: 16 / 9;
     min-height: 236px;
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1456,30 +1480,37 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     isolation: isolate;
   }
 
+  /* Area A: the frame spans both rows, so the picture runs under C too. */
   .spotlight--compact .spotlight-frame {
-    position: absolute;
-    inset: 0;
+    grid-area: 1 / 1 / 3 / 2;
+    position: relative;
     height: auto;
+    min-height: 0;
   }
 
+  /* Area B ends where row C begins, with a gap. */
   .spotlight--compact .spotlight-slide {
-    /* Clear the controls row along the foot. A static card has none. */
-    padding-block: 1rem 3.4rem;
-  }
-
-  .spotlight--compact.spotlight--static .spotlight-slide {
-    padding-bottom: 1.1rem;
+    padding-block: 1rem calc(var(--spot-ctl-row) + var(--spot-gap));
   }
 
   .spotlight--compact .spotlight-inner {
     max-width: none;
-    padding-inline: clamp(1rem, 0.75rem + 1vw, 1.4rem);
-    gap: 0.85rem;
+    padding-inline: var(--spot-pad-x);
+    gap: 0;
+    /* Copy transition, separate from the art's (see the block comment). */
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+
+  .spotlight--compact .spotlight-slide.is-current .spotlight-inner {
+    opacity: 1;
+    transition: opacity 0.3s ease 0.32s;
   }
 
   .spotlight--compact .spotlight-body {
     gap: 0.4rem;
-    max-width: 72%;
+    max-width: min(82%, 30rem);
+    min-width: 0;
   }
 
   /* The subject sits to the right of most key art; keep it in frame. */
@@ -1500,18 +1531,37 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         rgba(10, 10, 10, 0.12) 68%,
         transparent 100%
       ),
-      linear-gradient(to top, rgba(10, 10, 10, 0.88) 0%, rgba(10, 10, 10, 0.3) 34%, transparent 58%);
+      linear-gradient(to top, rgba(10, 10, 10, 0.9) 0%, rgba(10, 10, 10, 0.4) 38%, transparent 62%);
+  }
+
+  /* Fixed line allocation: the eyebrow and detail take one line each and the
+     headline two, at a fixed size. Nothing shrinks to fit a longer title. */
+  .spotlight--compact .spotlight-eyebrow {
+    display: block;
+    font-size: var(--fs-meta, 12px);
+    letter-spacing: var(--ls-label, 0.08em);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .spotlight--compact .spotlight-title {
-    font-size: clamp(1.15rem, 0.95rem + 0.8vw, 1.6rem);
-    letter-spacing: 0.04em;
-    line-height: 1.12;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-family: var(--type-cinematic, var(--font-display, sans-serif));
+    font-weight: 600;
+    font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.85rem);
+    letter-spacing: 0.01em;
+    line-height: 1.08;
   }
 
   .spotlight--compact .spotlight-detail {
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: max(0.74rem, 12px);
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: var(--fs-meta, 12px);
     line-height: 1.35;
     color: rgba(255, 255, 255, 0.74);
     white-space: nowrap;
@@ -1519,68 +1569,102 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     text-overflow: ellipsis;
   }
 
+  /* The CTA belongs to its slide (so its label and href always match the
+     copy on screen) but is SEATED in row C, on the right, at a fixed size.
+     Its containing block is .spotlight-inner, whose bottom is row C's top
+     minus the gap, so the offset below lands it in the middle of row C. */
   .spotlight--compact .spotlight-cta {
-    align-self: flex-end;
-    padding: 0.5rem 0.8rem;
-    font-size: 0.62rem;
+    position: absolute;
+    right: var(--spot-pad-x);
+    bottom: calc(-1 * (var(--spot-gap) + (var(--spot-ctl-row) + var(--spot-ctl)) / 2));
+    width: var(--spot-cta-w);
+    height: var(--spot-ctl);
+    margin: 0;
+    padding: 0 0.7rem;
+    justify-content: center;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: max(0.66rem, 11px);
+    letter-spacing: var(--ls-label, 0.08em);
+    white-space: nowrap;
   }
 
+  .spotlight--compact .spotlight-cta-label {
+    display: inline;
+  }
+
+  /* Area C: a real row, its own space. The right padding is the CTA's seat. */
   .spotlight--compact .spotlight-controls {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    grid-area: 2 / 1 / 3 / 2;
+    position: relative;
     z-index: 3;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
     margin: 0;
     max-width: none;
-    padding: 0 clamp(1rem, 0.75rem + 1vw, 1.4rem) 0.8rem;
+    height: var(--spot-ctl-row);
+    padding: 0 calc(var(--spot-pad-x) + var(--spot-cta-w) + 0.9rem) 0 var(--spot-pad-x);
     gap: 0.5rem;
+    /* The row's box covers the CTA's seat; only the buttons take a click, so
+       the CTA (in the slide beneath) and the card's own link stay live. */
+    pointer-events: none;
+  }
+
+  .spotlight--compact .spotlight-controls > * {
+    pointer-events: auto;
   }
 
   .spotlight--compact .spotlight-pause,
   .spotlight--compact .spotlight-nav {
-    width: 30px;
-    height: 30px;
+    flex: none;
+    width: var(--spot-ctl);
+    height: var(--spot-ctl);
     background: rgba(0, 0, 0, 0.45);
     border-color: rgba(255, 255, 255, 0.24);
     color: rgba(255, 255, 255, 0.82);
   }
 
   .spotlight--compact .spotlight-progress {
+    flex: 1 1 auto;
+    min-width: 2rem;
     margin-left: 0.35rem;
     background: rgba(255, 255, 255, 0.16);
   }
 
   /* A finger needs more than a pointer does. */
   @media (pointer: coarse) {
-    .spotlight--compact .spotlight-pause,
-    .spotlight--compact .spotlight-nav {
-      width: 40px;
-      height: 40px;
+    .spotlight--compact {
+      --spot-ctl: 40px;
+    }
+  }
+
+  /* A narrow card: the CTA cannot share row C with the controls and a
+     readable progress bar, so it takes its own reserved row above C, left
+     aligned under the copy. Row C then spans the full width. */
+  @media (max-width: 479px) {
+    .spotlight--compact {
+      min-height: 304px;
+      --spot-cta-row: calc(var(--spot-ctl) + 10px);
     }
 
     .spotlight--compact .spotlight-slide {
-      padding-bottom: 3.9rem;
-    }
-  }
-
-  /* A narrow phone: the copy takes the width and the CTA sits under it, with
-     its label (the band hides the label below 600; this card has the room). */
-  @media (max-width: 599px) {
-    .spotlight--compact .spotlight-cta-label {
-      display: inline;
+      padding-bottom: calc(var(--spot-ctl-row) + var(--spot-cta-row) + var(--spot-gap));
     }
 
     .spotlight--compact .spotlight-cta {
-      padding: 0.5rem 0.8rem;
+      right: auto;
+      left: var(--spot-pad-x);
+      bottom: calc(-1 * (var(--spot-gap) + var(--spot-cta-row) - 2px));
+      width: auto;
+      min-width: var(--spot-cta-w);
     }
-  }
 
-  @media (max-width: 479px) {
-    /* Taller than 16:9 on a phone: the copy stacks here, and the extra
-       height is what keeps the top of the picture clear of it. */
-    .spotlight--compact {
-      min-height: 296px;
+    .spotlight--compact .spotlight-controls {
+      padding-right: var(--spot-pad-x);
+    }
+
+    .spotlight--compact .spotlight-body {
+      max-width: 100%;
     }
 
     .spotlight--compact .spotlight-scrim {
@@ -1591,29 +1675,15 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
           rgba(10, 10, 10, 0.3) 60%,
           transparent 100%
         ),
-        linear-gradient(to top, rgba(10, 10, 10, 0.94) 0%, rgba(10, 10, 10, 0.62) 42%, transparent 72%);
-    }
-
-    .spotlight--compact .spotlight-inner {
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: flex-end;
-      gap: 0.7rem;
-    }
-
-    .spotlight--compact .spotlight-body {
-      max-width: 100%;
-    }
-
-    .spotlight--compact .spotlight-cta {
-      align-self: flex-start;
-      margin-left: 0;
+        linear-gradient(to top, rgba(10, 10, 10, 0.95) 0%, rgba(10, 10, 10, 0.66) 48%, transparent 78%);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .spotlight-slide,
-    .spotlight-cta {
+    .spotlight-cta,
+    .spotlight--compact .spotlight-inner,
+    .spotlight--compact .spotlight-slide.is-current .spotlight-inner {
       transition: none;
     }
     .spotlight-progress.is-running::after {

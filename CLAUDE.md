@@ -642,6 +642,12 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   reason. Only live or upcoming events, by `getEventStatus`. No eligible slide
   renders nothing, one renders a static card with no controls. Every bar
   pauses when scrolled off screen or the tab is hidden.
+  The compact card is three areas: art under everything, the copy, and a
+  RESERVED control row (a real grid row, never absolutely positioned over
+  the copy) with the slide's CTA seated on its right; below 480px the CTA
+  takes its own row above it. The art cross-fades, the copy does not (out in
+  180ms, in from 320ms), so two headlines are never legible at once.
+  `scripts/e2e-links-spotlight.test.mjs` checks it with bounding rects.
 
 - **The global QA sweep (`npm run test:dist`, `scripts/e2e-global-qa-sweep.test.mjs`)
   runs over the BUILT site**, in CI straight after the build and again in
