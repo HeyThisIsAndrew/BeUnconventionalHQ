@@ -746,3 +746,44 @@ test('a click outranks geometry until the reader takes the page back', () => {
   assert.ok(!/addEventListener\('scroll', releasePin/.test(nav),
     'a scroll listener would clear the pin on the click\'s own jump');
 });
+
+/*
+  Behaviour, not shape: the inline script's route functions are pulled out of
+  Layout.astro and run. Every route outside the nav used to share one index
+  past the end, so Privacy -> Ethics and Ethics -> Privacy both slid forward,
+  trailing slashes broke the same-page check, and '/events-new' counted as
+  "inside" /events because it starts with the same letters.
+*/
+test('the slide direction follows the nav order on every route', () => {
+  const layout = read('src', 'layouts', 'Layout.astro');
+  const start = layout.indexOf("var NAV_ORDER = ");
+  const end = layout.indexOf("document.addEventListener('astro:before-preparation'", start);
+  assert.ok(start > 0 && end > start, 'the route functions must stay in one block');
+  const directionFor = new Function(`${layout.slice(start, end)}; return directionFor;`)();
+  const go = (a, b) => directionFor(a, b, '', '');
+  const cases = [
+    ['/', '/feed', 'slide-forward'],
+    ['/about', '/fyc/oscars-2026', 'slide-forward'],
+    ['/fyc/oscars-2026', '/intel', 'slide-backward'],
+    ['/fyc/oscars-2026', '/fyc/archive', 'slide-forward'],
+    ['/intel', '/intel/some-story', 'slide-forward'],
+    ['/intel/some-story', '/intel', 'slide-backward'],
+    ['/intel/some-story/', '/intel', 'slide-backward'],
+    ['/intel/', '/intel', 'none'],
+    ['/feed', '/category/film', 'slide-forward'],
+    ['/category/film', '/feed', 'slide-backward'],
+    ['/category/film', '/intel', 'slide-forward'],
+    ['/author/andrew-baxter', '/feed', 'slide-backward'],
+    ['/privacy', '/fyc/oscars-2026', 'slide-forward'],
+    ['/fyc/oscars-2026', '/privacy', 'slide-backward'],
+    ['/privacy', '/about', 'slide-backward'],
+    ['/about', '/collaborations', 'slide-forward'],
+    ['/events', '/events/2', 'page-rows'],
+    ['/events-new', '/events', 'slide-backward'],
+  ];
+  for (const [from, to, want] of cases) assert.equal(go(from, to), want, `${from} -> ${to}`);
+  for (const [from, to] of [['/privacy', '/ethics'], ['/intel/a', '/intel/b']]) {
+    assert.equal(go(from, to), 'slide-forward', `${from} -> ${to}: same depth carries on forward`);
+  }
+  assert.equal(directionFor('/', '/feed', '', '#film'), 'dive-down');
+});

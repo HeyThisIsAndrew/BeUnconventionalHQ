@@ -287,7 +287,14 @@ const first = entries[0] ?? null;
       select(idx);
       rotator?.external(idx);
     });
-    section.addEventListener('fyc:filter-change', () => rotator?.refresh());
+    /* A video the filter has taken off the page stops with it (the whole
+       section hidden, or the playing card filtered out): hidden, it played on
+       behind the filter. */
+    section.addEventListener('fyc:filter-change', () => {
+      const currentCard = cards.find((c) => Number(c.dataset.behindCard) === current);
+      if (section.hidden || Boolean(currentCard?.closest('[hidden]'))) stage.stop();
+      rotator?.refresh();
+    });
 
     if (cards.length > 1) {
       rotator = mountFycRotator({

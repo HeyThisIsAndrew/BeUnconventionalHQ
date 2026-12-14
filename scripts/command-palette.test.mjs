@@ -88,8 +88,26 @@ test('the mobile max-height override is declared BELOW the base rule it override
 /* `/` opens search (issue #263), but never while the reader is typing in a
    field, which would swallow the character they meant to type. */
 test('`/` opens the palette, except while typing', () => {
-  assert.match(paletteCode, /e\.key === '\/' && !e\.metaKey && !e\.ctrlKey && !e\.altKey && !dialog\.open/);
+  assert.match(paletteCode, /const isSlash = e\.key === '\/' && !e\.metaKey && !e\.ctrlKey && !e\.altKey;/);
   assert.match(paletteCode, /isContentEditable \|\| \/\^\(INPUT\|TEXTAREA\|SELECT\)\$\/\.test\(t\.tagName\)/);
+  assert.match(paletteCode, /if \(palette\.dialog\.open\) return;\s*e\.preventDefault\(\);\s*palette\.open\(\);/,
+    'never when the palette is already open, where `/` is a character to search for');
+});
+
+/*
+  The document listeners closed over the dialog their init found. When that
+  dialog was replaced instead of persisted, the old set stayed bound and ran
+  showModal() on a detached element (InvalidStateError) on every Cmd+K.
+*/
+test('document listeners are bound once and resolve the live dialog when they fire', () => {
+  const initStart = paletteCode.indexOf('function initCommandPalette()');
+  assert.ok(initStart > 0, 'initCommandPalette must exist');
+  const initBody = paletteCode.slice(initStart);
+  assert.doesNotMatch(initBody, /document\.addEventListener\('(keydown|click|astro:before-swap)'/,
+    'initCommandPalette runs on every astro:page-load; a document listener added there leaks per init');
+  assert.match(paletteCode, /__hqPaletteBound/, 'the once-only binding must be guarded on window');
+  assert.match(paletteCode, /document\.getElementById\('command-palette'\)[^;]*;\s*if \(!dialog \|\| !dialog\.isConnected\) return null;/,
+    'the trigger must look the dialog up when it fires and refuse a detached one');
 });
 
 test('the mobile panel is sized in dvh, never vh', () => {
@@ -122,7 +140,7 @@ test('every result row carries aria-selected, and the active one flips it', () =
 test('focus returns to whatever opened the palette', () => {
   assert.match(palette, /const openPalette = \(opener\?: HTMLElement \| null\) =>/,
     'openPalette must accept the opener explicitly — activeElement is <body> after a tap');
-  assert.match(palette, /openPalette\(trigger\)/,
+  assert.match(palette, /palette\.open\(trigger\)/,
     'the [data-action="open-search"] handler must pass the button it matched');
   assert.match(palette, /lastFocused\.focus\(\{ preventScroll: true \}\)/,
     'and the close listener must restore it, without scrolling the page to it');

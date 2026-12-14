@@ -191,6 +191,83 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
     }
   }
 
+  /*
+    THE DOCUMENT LISTENERS ARE BOUND ONCE AND FIND THE DIALOG WHEN THEY FIRE.
+
+    They used to be added inside initCommandPalette(), closing over the dialog
+    it found. Whenever that dialog was replaced rather than persisted (a page
+    rendered without it, then one with it), the next init bound a second set
+    for the new dialog and the first set stayed on `document`, still holding
+    the detached one: Cmd+K then ran showModal() on an element no longer in
+    the document, and threw InvalidStateError, once per stale set.
+
+    Now there is one keydown, one click and one before-swap listener for the
+    life of the document. Each looks up `#command-palette` at that moment and
+    acts only on a connected dialog, through the API its own init registered
+    in `paletteApi`. A dialog nobody has initialised yet is initialised on the
+    spot, so a trigger never depends on astro:page-load having run first.
+  */
+  type PaletteApi = { open: (opener?: HTMLElement | null) => void; close: () => void };
+  const paletteApi = new WeakMap<HTMLDialogElement, PaletteApi>();
+
+  function livePalette(): (PaletteApi & { dialog: HTMLDialogElement }) | null {
+    const dialog = document.getElementById('command-palette') as HTMLDialogElement | null;
+    if (!dialog || !dialog.isConnected) return null;
+    if (!paletteApi.has(dialog)) initCommandPalette();
+    const api = paletteApi.get(dialog);
+    return api ? { dialog, ...api } : null;
+  }
+
+  type PaletteWindow = Window & { __hqPaletteBound?: boolean };
+  if (typeof document !== 'undefined' && !(window as PaletteWindow).__hqPaletteBound) {
+    (window as PaletteWindow).__hqPaletteBound = true;
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      const isToggle = (e.metaKey || e.ctrlKey) && e.key === 'k';
+      /*
+        `/` opens search too, the convention on GitHub, YouTube and most
+        search-led sites. Never while the reader is typing (any input,
+        textarea, select or contenteditable, including the newsletter form),
+        never with a modifier, and never when the palette is already open,
+        where `/` is a character they may want to search for.
+      */
+      const isSlash = e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey;
+      if (!isToggle && !isSlash) return;
+      if (isSlash) {
+        const t = e.target as HTMLElement | null;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      }
+      const palette = livePalette();
+      if (!palette) return;
+      if (isToggle) {
+        e.preventDefault();
+        palette.dialog.open ? palette.close() : palette.open();
+        return;
+      }
+      if (palette.dialog.open) return;
+      e.preventDefault();
+      palette.open();
+    });
+
+    // Ensure it always closes on View Transition navigation
+    document.addEventListener('astro:before-swap', () => {
+      const palette = livePalette();
+      if (palette?.dialog.open) palette.close();
+    });
+
+    // Mobile search affordance trigger (any button with data-action="open-search")
+    document.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      const trigger = target.closest?.('[data-action="open-search"]') as HTMLElement | null;
+      if (!trigger) return;
+      const palette = livePalette();
+      if (!palette) return;
+      e.preventDefault();
+      palette.open(trigger);
+    });
+  }
+
   function initCommandPalette() {
     const dialog = document.getElementById('command-palette') as HTMLDialogElement;
     const input = document.getElementById('cmd-palette-input') as HTMLInputElement;
@@ -199,7 +276,7 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
     const closeBtn = dialog?.querySelector('.close-btn');
     
     if (!dialog || !input || !resultsContainer || !emptyState) return;
-    if (dialog.dataset.init === 'true') return;
+    if (paletteApi.has(dialog)) return;
     dialog.dataset.init = 'true';
 
     const clearBtn = document.getElementById('cmd-palette-clear') as HTMLButtonElement | null;
@@ -596,43 +673,7 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
       if (target.closest('.cmd-result-item')) closePalette();
     });
 
-    // Keyboard Shortcuts
-    document.addEventListener('keydown', (e) => {
-      // Cmd+K / Ctrl+K
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        dialog.open ? closePalette() : openPalette();
-        return;
-      }
-      /*
-        `/` opens search too, the convention on GitHub, YouTube and most
-        search-led sites. Never while the reader is typing (any input,
-        textarea, select or contenteditable, including the newsletter form),
-        never with a modifier, and never when the palette is already open,
-        where `/` is a character they may want to search for.
-      */
-      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !dialog.open) {
-        const t = e.target as HTMLElement | null;
-        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-        e.preventDefault();
-        openPalette();
-      }
-    });
-
-    // Ensure it always closes on View Transition navigation
-    document.addEventListener('astro:before-swap', () => {
-      if (dialog.open) closePalette();
-    });
-    
-    // Mobile search affordance trigger (any button with data-action="open-search")
-    document.addEventListener('click', (e) => {
-      const target = e.target as HTMLElement;
-      const trigger = target.closest('[data-action="open-search"]') as HTMLElement | null;
-      if (trigger) {
-        e.preventDefault();
-        openPalette(trigger);
-      }
-    });
+    paletteApi.set(dialog, { open: openPalette, close: closePalette });
 
     /*
       THE CLEAR BUTTON'S VISIBILITY IS DERIVED FROM THE INPUT, NEVER SET AD HOC.
