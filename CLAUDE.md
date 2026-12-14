@@ -634,6 +634,20 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `layout="stacked"` (icon above name) on /about, `layout="inline"` (icon
   beside name) on /links. Never a second hand-typed list, and never the
   founder's personal accounts (`scripts/socials.test.mjs`).
+- **The Contents menu is permanent and page-aware (owner, 2026-12-14).**
+  The navbar's `#nav-contents-btn` is never hidden, so the header has the
+  same shape on every Layout page. Layout renders ONE menu shell
+  (`<FloatingPageNav shell />`); its script fills it on every page load from
+  the page's own list (/feed and an article pass `entries`, rendered as JSON),
+  else the page's `data-contents="Label"` section markers in DOM order
+  (hidden, inert and nested markers are skipped; "Back to top" is appended),
+  else "Top of page" and "Footer". To add a section to the menu, put
+  `data-contents` on its real, visible section with a stable `id`; never list
+  a section the page does not render. Jumps keep `history.state` in
+  `replaceState`: a null state broke Back after a jump under ClientRouter.
+  /links hides the site header by design and the print documents have no
+  Layout, so none of the three has the button.
+  `scripts/e2e-contents-menu.test.mjs` guards it.
 - **The /links spotlight is HomeSpotlightBar `variant="compact"`**, not a
   second promotion system: the same slides, eligibility and CSS clock, drawn
   as a framed 16:9 card. /links asks for `kinds={['event', 'series']}`

@@ -191,6 +191,8 @@ const activeSlug = feature?.slug ?? '';
     <section
       class:list={['intel-magazine', { 'intel-magazine--compact': compact }]}
       aria-label="Featured articles"
+      id="intel-featured"
+      data-contents="Featured Articles"
       data-excerpt-chars={compact ? COMPACT_EXCERPT_CHARS : undefined}
     >
       <MagazineRail side="left" articles={leftRail} activeSlug={activeSlug} compact={compact} />

@@ -139,6 +139,8 @@ interface Props {
       homepage's "next event"). Never a finished or cancelled one. */
   events?: number;
   class?: string;
+  /** Label for the Contents menu (rendered only when the bar renders). */
+  contents?: string;
 }
 
 const {
@@ -149,6 +151,7 @@ const {
   kinds,
   events: eventCount = 1,
   class: className,
+  contents,
 } = Astro.props;
 const wants = (kind: SlideKind) => !kinds || kinds.includes(kind);
 const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
@@ -470,7 +473,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     finished event kept on to fill the space. Only /links can reach this; the
     homepage always has its subscribe slide. */}
 {slides.length > 0 && (
-<section class:list={['spotlight', `spotlight--${variant}`, { 'spotlight--static': !rotates }, className]} aria-label={label} data-spotlight>
+<section class:list={['spotlight', `spotlight--${variant}`, { 'spotlight--static': !rotates }, className]} aria-label={label} data-contents={contents} id={contents ? 'spotlight' : undefined} data-spotlight>
   <div class="spotlight-frame">
     {/*
         ─── THE FIRST SLIDE SHIPS VISIBLE, FROM THE SERVER ───────────────────

@@ -305,7 +305,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
         the event detail page. Follow up with: "Can you walk me through creating
         a reusable component for the hero section?" */}
     {/* Cinematic Hero */}
-    <section class="event-hero">
+    <section class="event-hero" id="hub-overview" data-contents="Overview">
       {/* Two layers (issue #22): the wrapper owns clipping/coverage and stays
           static; the inner layer owns the background image and the slow Ken
           Burns transform. Animating a single element caused edge slivers. */}
@@ -862,7 +862,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
           is left-aligned, full width, and cannot be picked up by a filter
           query.
         */
-        <section class="content-section" aria-labelledby="hub-upcoming-heading">
+        <section class="content-section" id="hub-upcoming" data-contents="Upcoming Events" aria-labelledby="hub-upcoming-heading">
           <SectionHeading title="Upcoming Events" id="hub-upcoming-heading" />
           <div class="hub-events-grid ">
             {associatedUpcomingEvents.map((e: any, index: number) => (
@@ -876,7 +876,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
         /* A series hub's schedule (src/lib/episode-guide.ts): air dates only,
            as the owner supplied them, and "Episode N" until a title is added.
            A list, not a filter: nothing here is a `.filter-btn`. */
-        <section class="content-section hub-episodes" aria-labelledby="hub-episodes-heading">
+        <section class="content-section hub-episodes" id="hub-episodes" data-contents="Episode Guide" aria-labelledby="hub-episodes-heading">
           <SectionHeading title="Episode Guide" id="hub-episodes-heading" />
           <p class="hub-episodes-summary">{episodeGuide.summary}</p>
           <ol class="hub-episodes-list">
@@ -895,7 +895,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
 
       {unifiedContent.length > 0 ? (
         <section class="content-section" data-coverage="hub">
-          <h2 class="sr-only">Event coverage</h2>
+          <h2 class="sr-only" id="hub-coverage" data-contents="Coverage">Event coverage</h2>
 
           {showFilters && (
             <div class="filter-controls ">

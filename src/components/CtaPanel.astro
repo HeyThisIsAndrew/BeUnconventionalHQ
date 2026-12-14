@@ -46,6 +46,9 @@ interface Props {
   stagger?: boolean;
   /** Extra classes on the <section>, for per-page spacing overrides. */
   class?: string;
+  /** Label for the Contents menu; leave unset to keep it out of the menu. */
+  contents?: string;
+  id?: string;
 }
 
 const {
@@ -55,10 +58,12 @@ const {
   description = '',
   stagger = true,
   class: className = '',
+  contents,
+  id,
 } = Astro.props;
 ---
 
-<section class:list={['press-kit-section', 'cta-panel', 'animate-on-scroll', className]}>
+<section class:list={['press-kit-section', 'cta-panel', 'animate-on-scroll', className]} id={id} data-contents={contents}>
   <div class="section-header cta-panel-header">
     <PageTitle
       kicker={kicker}

@@ -71,7 +71,7 @@ const art = Object.fromEntries(await Promise.all(panels.map(async (p) => [p.key,
 ---
 
 {panels.length > 0 && (
-  <section class="hero-acc" aria-labelledby="hero-acc-title" data-hero-acc>
+  <section class="hero-acc" id="top-stories" data-contents="Top Stories" aria-labelledby="hero-acc-title" data-hero-acc>
     <h2 id="hero-acc-title" class="sr-only">Top stories</h2>
 
     <div class="hero-acc-track">

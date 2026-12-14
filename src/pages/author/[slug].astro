@@ -75,7 +75,7 @@ const profileSchema = {
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(profileSchema)} />
   <main class="author-page">
 
-    <section class="masthead-section">
+    <section class="masthead-section" id="introduction" data-contents="Introduction">
       <div class="masthead-container">
         <div class="masthead-image">
           <div class="masthead-image-wrapper">
@@ -132,7 +132,7 @@ const profileSchema = {
     </section>
 
     {latestArticles.length > 0 && (
-      <section class="highlights-section">
+      <section class="highlights-section" id="latest-articles" data-contents="Latest Articles">
         <SectionHeading title="LATEST ARTICLES" />
         <CardGrid columns={4}>
           {latestArticles.map((item: any, index: number) => (
@@ -143,7 +143,7 @@ const profileSchema = {
     )}
 
     {latestVideos.length > 0 && (
-      <section class="highlights-section">
+      <section class="highlights-section" id="latest-videos" data-contents="Latest Videos">
         <SectionHeading title="LATEST VIDEOS" />
         <CardGrid columns={4}>
           {latestVideos.map((item: any, index: number) => (

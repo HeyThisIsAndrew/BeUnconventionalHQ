@@ -641,8 +641,14 @@ test('the contents rail tracks the section you jumped to', () => {
   );
   assert.match(
     nav,
-    /scrollIntoView\(\{ block: 'start', behavior: 'smooth' \}\)/,
+    /scrollIntoView\(\{ block: 'start', behavior \}\)/,
     'the cinematic scroll is the point; instant was the workaround',
+  );
+  /* Smooth for everyone except a reader who asked for reduced motion. */
+  assert.match(
+    nav,
+    /const behavior: ScrollBehavior = reducedMotion\(\) \? 'auto' : 'smooth';/,
+    'the jump is smooth unless prefers-reduced-motion is set',
   );
   assert.match(
     nav,
@@ -666,9 +672,13 @@ test('the contents rail tracks the section you jumped to', () => {
   );
   assert.match(
     nav,
-    /history\.replaceState\(null, '', `#\$\{id\}`\)/,
+    /history\.replaceState\(history\.state, '', `#\$\{id\}`\)/,
     'replaceState, not location.hash — the latter re-triggers the browser jump',
   );
+  /* And never with a null state: ClientRouter keeps its entry index in
+     history.state, and wiping it made Back from the next page change the URL
+     without swapping the page (found by e2e-contents-menu, 2026-12-14). */
+  assert.doesNotMatch(nav, /history\.replaceState\(null/, 'replaceState must keep the router state');
 });
 
 test('the contents rail resolves position in ONE place', () => {

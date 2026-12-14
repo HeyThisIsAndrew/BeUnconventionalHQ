@@ -75,7 +75,7 @@ const compactLinks = [
 
         {/* 3. Prominent FYC banner (active season only, no tracker or filters) */}
         {fycSeason && fycInfo && (
-          <section class="links-fyc-section" aria-label="For Your Consideration coverage hub">
+          <section class="links-fyc-section" id="links-fyc" data-contents="For Your Consideration" aria-label="For Your Consideration coverage hub">
             <a href={`/fyc/${fycSeason.slug}`} class="links-fyc-banner">
               <img
                 src={FYC_HOME_ART.src}
@@ -131,7 +131,7 @@ const compactLinks = [
         {/* 4 + 5. The YouTube call to action and the other eight official
             accounts, through the component /about shares (inline layout:
             icon beside name). */}
-        <section class="links-socials-section" aria-labelledby="links-socials-heading">
+        <section class="links-socials-section" id="links-channels" data-contents="Official Channels" aria-labelledby="links-socials-heading">
           <OfficialSocials layout="inline" listLabel="Official channels">
             <h2 slot="between" id="links-socials-heading" class="links-section-heading">Official Channels</h2>
           </OfficialSocials>
@@ -142,6 +142,7 @@ const compactLinks = [
         <HomeSpotlightBar
           variant="compact"
           label="Spotlight"
+          contents="Spotlight"
           kinds={['event', 'series']}
           events={3}
           class="links-spotlight"
@@ -150,7 +151,7 @@ const compactLinks = [
 
       <div class="links-col links-col--editorial">
         {/* 6. Latest coverage condensed tiles + View Feed */}
-        <section class="links-coverage-section" aria-labelledby="links-coverage-heading">
+        <section class="links-coverage-section" id="links-coverage" data-contents="Latest Coverage" aria-labelledby="links-coverage-heading">
           <h2 id="links-coverage-heading" class="links-section-heading">Latest Coverage</h2>
           <div class="links-coverage-list">
             {

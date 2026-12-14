@@ -3,6 +3,7 @@ import '../styles/global-base.css';
 import '../styles/global.css';
 import '../styles/theme-red.css';
 import CommandPalette from '../components/CommandPalette.astro';
+import FloatingPageNav from '../components/FloatingPageNav.astro';
 import Footer from '../components/Footer.astro';
 import Navbar from '../components/Navbar.astro';
 import BrandGlow from '../components/BrandGlow.astro';
@@ -836,6 +837,9 @@ const fallbackMark = await getImage({
       <Navbar />
       <div id="page-content" class="flex-1 w-full flex flex-col">
         <slot />
+        {/* The Contents menu every page fills: see FloatingPageNav. Inside
+            #page-content so global-base.css can lift it above the footer. */}
+        <FloatingPageNav shell />
       </div>
       <CommandPalette />
       <Footer />

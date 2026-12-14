@@ -30,7 +30,7 @@ const { articles } = Astro.props;
 ---
 
 {articles.length > 0 && (
-  <section class="home-section intel-spread" aria-labelledby="home-intel-title" data-magazine-scroll-anchor>
+  <section class="home-section intel-spread" id="home-intel" data-contents="Intel" aria-labelledby="home-intel-title" data-magazine-scroll-anchor>
     <div class="home-container">
       <HomeSectionHeader
         icon="intel"

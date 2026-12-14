@@ -147,6 +147,7 @@ const firstTab = tabs.find((t) => t.id === firstCat);
     class:list={['fyc-ed-section', `fyc-ed-section--${surface}`, 'fyc-awards-section', { 'has-strip': showTabs, 'is-compact': entries.length === 0, 'is-single': entries.length === 1, 'is-nominees': nomineeMode }]}
     style={nomineeMode ? `--reserve-sub:${entries.some((e) => e.sub) ? '1.4rem' : '0px'};--reserve-preview:${entries.some((e) => e.preview) ? '4.56rem' : '0px'}` : undefined}
     id={sectionId}
+    data-contents={heading}
     data-fyc-section={sectionKey}
     data-fyc-awards
     aria-labelledby={`fyc-folio-${uid}`}

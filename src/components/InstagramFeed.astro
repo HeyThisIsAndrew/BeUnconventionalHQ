@@ -59,7 +59,7 @@ const shouldRender = items.length >= minItems;
 ---
 
 {shouldRender && (
-  <section class="instagram-feed-section container" aria-labelledby="instagram-feed-heading">
+  <section class="instagram-feed-section container" id="field-dispatches" data-contents="Field Dispatches" aria-labelledby="instagram-feed-heading">
     {/* A page may supply its own header in the `header` slot (the homepage
         does, to use its section header system). It must carry
         id="instagram-feed-heading", which the section is labelled by. */}

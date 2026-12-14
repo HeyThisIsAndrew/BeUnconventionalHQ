@@ -103,7 +103,7 @@ const aboutSchema = {
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(aboutSchema)} />
   <main class="about-page">
 
-    <section class="about-hero">
+    <section class="about-hero" id="about-the-hq" data-contents="About the HQ">
       <div class="about-image-container ">
         <Image
           src={logoImage}
@@ -142,7 +142,7 @@ const aboutSchema = {
     </section>
 
     {/* The id is the /masthead redirect's target (astro.config.mjs). */}
-    <section id="masthead" class="masthead-section">
+    <section id="masthead" class="masthead-section" data-contents="Masthead">
       <SectionHeader class="about-section-header">
         <PageTitle
           kicker="MASTHEAD"
@@ -260,6 +260,8 @@ const aboutSchema = {
         the lockup's default tuck would run it through the line above. */}
     <CtaPanel
       class="press-inquiries-section"
+      id="press"
+      contents="Press & Editorial Inquiries"
       kicker="Media"
       primary="Press and"
       secondary="Editorial Inquiries"
