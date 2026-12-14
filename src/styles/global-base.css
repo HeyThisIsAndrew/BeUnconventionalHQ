@@ -556,6 +556,26 @@ body {
 
 /* Visually-hidden helper for screen-reader-only content (e.g. structural
    headings above card grids). Global so pages stop re-declaring it. */
+/* A page's own visible title where the page has no hero lockup
+   (FeedLayout hideHero: /intel, /category/*). One line, Syne 800, the
+   section-heading size; never a second competing heading. */
+.page-heading {
+  margin: 0 auto clamp(1rem, 2vw, 1.75rem);
+  text-align: center;
+  font-family: var(--type-editorial);
+  font-weight: 800;
+  font-size: var(--fs-section);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.feed-page.has-spotlight-hero .page-heading {
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

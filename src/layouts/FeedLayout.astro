@@ -41,6 +41,8 @@ interface Props {
   kicker?: string;
   titlePrimary?: string;
   titleSecondary?: string;
+  /** With hideHero: the visible compact h1. Defaults to "<titlePrimary> <titleSecondary>". */
+  heading?: string;
   /** Image to preload in the <head> for LCP optimization */
   /** Social image (og:image). Omitted: the site default. */
   image?: string;
@@ -111,6 +113,7 @@ const {
   hideHero = false,
   hasSpotlightHero = false,
   showFilters = true,
+  heading = '',
 } = Astro.props;
 ---
 
@@ -123,7 +126,15 @@ const {
           <PageTitle as="h1" kicker={kicker} primary={titlePrimary} secondary={titleSecondary} />
         </header>
       )}
-      {hideHero && <h1 class="sr-only">{titlePrimary} {titleSecondary}</h1>}
+      {/*
+        A VISIBLE PAGE TITLE, COMPACT (typography brief P0, 2026-12-14). The
+        big lockup stays gone (it was a screen of furniture above the
+        content), but the page name no longer hides: /intel and every
+        /category page opened on a filter row with nothing saying where the
+        reader was, and the category h1 read "The Feed" on /category/film.
+        One line of Syne in the band the fixed header already reserves.
+      */}
+      {hideHero && <h1 class="page-heading">{heading || `${titlePrimary} ${titleSecondary}`}</h1>}
 
       {showFilters && (
         <slot name="filters">

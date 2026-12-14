@@ -94,6 +94,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
     <!-- GTM: this document has no <Layout>, so it loads the container itself. -->
     <GtmStandalone />
     <Font cssVariable="--font-display" preload={true} />
+    <Font cssVariable="--font-body" preload={false} />
     <style is:global>
         /* CSS reset and print setup */
         * {
@@ -115,7 +116,10 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             --text-main: #f0f0f0;
             --text-muted: #888888;
             --accent-red: #cc0000;
-            --font-body: var(--font-display, 'Syne', sans-serif);
+            /* --font-body is Inter (its own <Font> above): body copy, labels and
+               buttons read in Inter; headings and values opt into Syne with
+               --font-display. It used to be redefined to Syne here, which set the
+               whole sheet, paragraphs included, in a wide display face. */
         }
 
         html, body {
@@ -218,15 +222,15 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             background-color: rgba(10, 10, 10, 0.85); /* Slight cinematic backing */
             color: #fff;
             padding: 1rem 1.5rem;
-            border-radius: 50px;
-            font-family: var(--font-display);
-            font-size: 0.75rem;
-            font-weight: 800;
+            border-radius: 0; /* square, like every HQ button (was a 50px pill) */
+            font-family: var(--font-body, 'Inter', sans-serif);
+            font-size: 0.85rem;
+            font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.1em;
+            letter-spacing: 0.06em;
             border: 1px solid var(--accent-red);
             cursor: pointer;
-            box-shadow: 0 0 15px rgba(204, 0, 0, 0.2);
+            box-shadow: none;
             transition: all 0.3s cubic-bezier(0.25, 0.8, 0.2, 1);
             text-decoration: none;
             text-align: center;
@@ -235,10 +239,10 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
         }
 
         .action-fab:hover {
-            transform: translateY(-2px);
+            
             background-color: var(--accent-red);
             color: #fff;
-            box-shadow: 0 0 30px rgba(204, 0, 0, 0.6);
+            box-shadow: none;
         }
 
         .container {
@@ -304,7 +308,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             font-size: 1.8rem;
             font-weight: 800;
             align-self: center;
-            margin-top: -0.7rem;
+            margin-top: 0.08rem; /* was -0.7rem: HQ sat on top of UNCONVENTIONAL */
             transform: translateX(3.6rem);
             color: var(--accent-red);
             filter: drop-shadow(0 0 10px rgba(204, 0, 0, 0.5));
@@ -374,7 +378,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
            2. Elevator Pitch
            ------------------------------------- */
         .pitch {
-            height: 1.4in; /* Match the photo's exact height */
+            min-height: 1.4in; /* grows with the copy; was a fixed height */ /* Match the photo's exact height */
             display: flex;
             flex-direction: column;
             justify-content: center; /* Vertically center the text */
@@ -383,14 +387,18 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             padding-left: 0.25in; /* Space between the line and the text */
             border-left: 1px solid rgba(255, 255, 255, 0.15); /* Subtle thin line */
 
-            font-family: var(--font-display);
-            font-size: 0.12in; 
-            line-height: 1.6;
-            font-weight: 600;
-            color: rgba(255, 255, 255, 0.9);
-            text-align: justify; /* Force text to be left and right justified evenly */
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
+            /* Readable body copy for publicists (typography brief, P0): Inter,
+               sentence case, no tracking, left aligned. It was Syne 600 in
+               uppercase at 0.1em, justified, which also printed the name as
+               BE UNCONVENTIONAL HQ. */
+            font-family: var(--font-body, 'Inter', sans-serif);
+            font-size: 0.17in; /* 16.3px */
+            line-height: 1.5;
+            font-weight: 400;
+            color: rgba(255, 255, 255, 0.92);
+            text-align: left;
+            text-transform: none;
+            letter-spacing: 0;
         }
 
         /* -------------------------------------
@@ -488,9 +496,9 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
         }
 
         .data-value {
-            font-family: var(--font-display);
-            font-weight: 800;
-            font-size: 0.11in;
+            font-family: var(--font-body, 'Inter', sans-serif);
+            font-weight: 700;
+            font-size: 0.125in;
             color: var(--accent-red);
             white-space: nowrap;
             text-align: right;
@@ -664,7 +672,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
 
             .word-hq {
                 font-size: clamp(0.85rem, 5.5vw, 1.25rem);
-                margin-top: -0.4rem;
+                margin-top: 0.05rem;
                 transform: translateX(0.9rem);
             }
 
@@ -689,7 +697,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
                 margin-left: 0;
                 padding-left: 0;
                 border-left: none;
-                font-size: 0.7rem;
+                font-size: 1rem;
                 text-align: left;
             }
 
@@ -785,8 +793,8 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             .fab-container .action-fab {
                 width: auto;
                 padding: 0.6rem 0.5rem;
-                font-size: 0.6rem;
-                border-radius: 8px;
+                font-size: 0.78rem;
+                border-radius: 0;
             }
         }
 
