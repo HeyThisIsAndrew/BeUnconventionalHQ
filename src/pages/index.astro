@@ -49,10 +49,6 @@ const featured = await getHomeFeatured();
 const featuredKeys = new Set((featured?.items ?? []).map(featuredKey));
 const feed = await getHomepageFeed(featuredKeys);
 const heroImage = feed.hero[0]?.story;
-/* Social card: the lead hero story's art at its LARGEST rendition (the
-   srcset's last candidate), made absolute because og:image must be. */
-const heroOgCandidate = (heroImage?.imageSrcset || '').split(',').map((s) => s.trim().split(/\s+/)[0]).filter(Boolean).pop() || heroImage?.image || '';
-const homeOgImage = heroOgCandidate ? new URL(heroOgCandidate, Astro.site).href : undefined;
 
 /* Hero and Featured avoid repeats. The Intel and Watching shelves each
    keep their newest content even when it also appears above. */
@@ -82,11 +78,15 @@ const railVideos = feed.rail.map((story) => videoById.get(story.videoId)).filter
   `crossorigin`; see the note in Layout.astro), because the socket it warmed
   was never the one the image used.
 */
+
+/* The homepage <title>, owner's exact wording (2026-12-11). Longer than the
+   60 characters the other pages are fitted to, by choice: it names the brand
+   AND what the site covers, and Google truncates the tail, not the brand. */
+const HOME_TITLE = `${site.name}: Where Nerd Culture Gets Cinematic | Film, TV, Games, and Live Events`;
 ---
 
 <Layout
-  title={site.name}
-  image={homeOgImage}
+  title={HOME_TITLE}
   preloadImage={heroImage?.image || undefined}
   preloadImageSrcset={heroImage?.imageSrcset || undefined}
   preloadImageSizes={heroImage?.imageSrcset ? HERO_SIZES : undefined}

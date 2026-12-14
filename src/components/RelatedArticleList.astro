@@ -1,0 +1,48 @@
+---
+/**
+ * The article page's related reading ("Suggested Reading" in the column and
+ * "More From Intel" in the rail), written once so both lists stay the same.
+ *
+ * Each piece is the site's content tile (ContentCard, the condensed tile the
+ * owner made the global standard on 2026-12-14): the art, ARTICLE top left
+ * with the FYC badge beside it, the metadata and headline on the art. It used
+ * to be a text row with its badges beside the title; ContentCard carries the
+ * same badges as their OWN links (never inside the tile's link, axe
+ * nested-interactive), so nothing is lost.
+ *
+ * `layout`: 'grid' is the column's two-up grid, 'rail' the 19rem rail's
+ * single column. Only the image `sizes` and the grid differ.
+ */
+import ContentCard from './ContentCard.astro';
+import { articleHref, isExternalArticle } from '../lib/articles';
+import type { ArticleRecord } from '../lib/articles';
+
+interface Props {
+  items: ArticleRecord[];
+  layout?: 'grid' | 'rail';
+}
+const { items = [], layout = 'grid' } = Astro.props;
+
+/* The Feed's article shape (src/lib/feed-items.ts getArticleItems), so the
+   tile reads exactly what it reads everywhere else. */
+const cards = items.map((a) => ({
+  ...a,
+  link: articleHref(a),
+  isExternal: isExternalArticle(a),
+  type: 'article' as const,
+}));
+
+/* A claim about the CSS below (CLAUDE.md: measure `sizes` from the box). The
+   column is at most 56rem, two-up above 640px; the rail is 19rem and only
+   shows at 1200px and up. */
+const SIZES = layout === 'rail'
+  ? '(max-width: 1199px) 92vw, 320px'
+  : '(max-width: 640px) 92vw, (max-width: 1199px) 46vw, 460px';
+---
+<ul class:list={['article-related-list', `article-related-list--${layout}`]}>
+  {cards.map((item, index) => (
+    <li class="article-related-tile">
+      <ContentCard item={item} index={index} imageSizes={SIZES} />
+    </li>
+  ))}
+</ul>

@@ -36,9 +36,9 @@
  * `.article-rail*` in src/styles/modules/article.css for the rail shell, and
  * `.referral-*` in src/styles/modules/referrals.css for the links.
  */
-import { getDisplayTags } from '../lib/tags';
 import ReferralLinks from './ReferralLinks.astro';
 import HubCard from './HubCard.astro';
+import RelatedArticleList from './RelatedArticleList.astro';
 import type { ArticleRecord } from '../lib/articles';
 import { ARTICLE_SECTION } from '../data/sections.js';
 import { REFERRAL_HEADING } from '../data/referrals.js';
@@ -58,9 +58,15 @@ interface Props {
    * COVERAGE grid lists the article.
    */
   event?: any;
+  /**
+   * The awards season this article is coverage of (the FYC hub), or null:
+   * the "Official Awards Hub" card beside the studio hub. Its words come
+   * from the season config (src/data/fyc.json).
+   */
+  awards?: { title: string; awardName: string; href: string } | null;
 }
 
-const { related = [], brand = null, event = null } = Astro.props;
+const { related = [], brand = null, event = null, awards = null } = Astro.props;
 ---
 
 <aside class="article-rail article-rail-right" aria-labelledby="article-rail-head">
@@ -78,16 +84,7 @@ const { related = [], brand = null, event = null } = Astro.props;
     {related.length > 0 && (
       <div class="article-rail-related article-rail-more">
         <p class="article-rail-head">More From {ARTICLE_SECTION.name}</p>
-        <ul class="article-related-list">
-          {related.map((item) => (
-            <li>
-              <a href={`${ARTICLE_SECTION.path}/${item.slug}`} class="article-related-item">
-                {getDisplayTags(item).length > 0 && <span class="article-related-meta">{getDisplayTags(item).join(' | ')}</span>}
-                <span class="article-related-title">{item.title}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
+        <RelatedArticleList items={related} layout="rail" />
       </div>
     )}
 
@@ -101,6 +98,18 @@ const { related = [], brand = null, event = null } = Astro.props;
         article reads "this belongs to Marvel, and to the Doomsday premiere"
         in one shape. Renders nothing for an article that covers no event. */}
     <HubCard brand={event} kind="event" />
+
+    {/* The awards season, beside the studio and event hubs: the same tile
+        (the linking brief, 2026-12-13). Renders nothing outside a season
+        or for a piece the season hub does not show. */}
+    {awards && (
+      <HubCard
+        kind="awards"
+        brand={{ title: awards.title, slug: { current: 'fyc' }, brandColor: '#CC0000' }}
+        href={awards.href}
+        copy={`Explore our coverage on the road to the ${awards.awardName}.`}
+      />
+    )}
 
     {/*
       The event template's equivalent is "Coverage Inquiry", which is about

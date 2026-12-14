@@ -1,6 +1,13 @@
 import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { activeSeason } from '../src/lib/fyc.ts';
+
+/* site.nav's five sections, plus the navbar's FYC link while a season is
+   active (Navbar.astro). The site is built today, so today decides. */
+const fycConfig = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8'));
+const NAV_COUNT = 5 + (activeSeason(fycConfig.seasons) ? 1 : 0);
 
 async function runTests() {
   console.log('Starting Astro preview server for Navigation E2E...');
@@ -181,8 +188,8 @@ async function runTests() {
         allVisible: rects.every((r) => r.width > 0 && r.height > 0 && r.bottom <= window.innerHeight),
       };
     });
-    assert.ok(landscapeCheck.open && landscapeCheck.count === 5 && landscapeCheck.allVisible,
-      `All 5 nav links must fit visibly in landscape dropdown: ${JSON.stringify(landscapeCheck)}`);
+    assert.ok(landscapeCheck.open && landscapeCheck.count === NAV_COUNT && landscapeCheck.allVisible,
+      `All ${NAV_COUNT} nav links must fit visibly in landscape dropdown: ${JSON.stringify(landscapeCheck)}`);
 
     // Mobile portrait footer overlap: #floating-page-nav must paint above footer.site-footer
     await page.setViewport({ width: 390, height: 844 });
@@ -285,7 +292,12 @@ async function runTests() {
       return id;
     });
     assert.ok(tocTarget, 'Expected a target section in Contents dropdown');
-    await new Promise(r => setTimeout(r, 900));
+    /* Wait for the jump instead of sleeping a fixed 900ms: headless Chromium
+       paints a 3840x2160 frame in 200-800ms, so a smooth scroll that starts
+       correctly can still be at scrollY 0 after 900ms (measured on /feed,
+       with and without the awards-season rail). The assertion below is
+       unchanged; a page that never scrolls still fails after 6s. */
+    await page.waitForFunction(() => window.scrollY > 100, { timeout: 6000 }).catch(() => {});
     const afterTocClick = await page.evaluate(() => ({
       contentsClosed: !document.getElementById('floating-page-nav')?.classList.contains('is-open'),
       scrollY: Math.round(window.scrollY),

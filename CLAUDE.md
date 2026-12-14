@@ -192,6 +192,21 @@ features unless the owner asks.
    (`src/lib/homepage-feed.ts`), never the data. Removing a pin also needs
    the owner's say-so.
 
+14. **Every close X is the site's X, and an off X is fixed on sight (owner's
+   standing rule, 2026-12-13).** A bare white × glyph, no box, border,
+   background, wash or glow in ANY state. Red on hover only under
+   `(hover: hover)` (a phone keeps :hover stuck after a tap). A tap or click
+   turns it a quarter turn AND red (`.is-turning`) and the dialog closes once
+   the turn has played: `turnThenClose()` in `src/lib/close-x.ts`
+   (`resetX()` before the next open). It is NEVER the first focus on open:
+   a dialog's automatic first focus counts as keyboard focus and paints a
+   ring round the X, which is the "square" the owner has reported on the
+   newsletter dialog, the calendar and the FYC season timeline in turn. Give
+   the dialog (or an inner container) `tabindex="-1"` and focus that.
+   Keyboard focus on the X itself shows a thin ring, `:focus-visible` only.
+   Reference X: the video modal's `.modal-close` and the newsletter's
+   `.nl-dialog-x`. `scripts/close-x.test.mjs` checks every `<dialog>`.
+
 ## Data flow
 
 **Architecture pivot (in progress):** video/short/live/event/featuredBrand content
@@ -519,17 +534,35 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   HTML comment in `email/hq-dispatch/template.html`** (Kit renders Liquid in
   comments too). The owner also chose: no X link in the newsletter, and a
   typed address instead of Kit's address tag.
-- **Google Tag Manager is injected by Cloudflare, not by this repo.** The
-  Google tag gateway adds GTM-PDDF3D6K to every production page and serves it
-  first-party from `/nlsh`. The repo only pushes `{ event: 'page_view' }` on
-  `astro:page-load` (Layout.astro), which every page-view tag in the container
-  triggers on. Partytown used to load a second copy, and the two ran at once
-  (TikTok "Duplicate Pixel ID"; the Partytown copy was served a stale
-  container through `/api/proxy`, so a GA4 fix never took effect). Never add a
-  gtm.js loader while the gateway is on, but DO keep the `gtm.js` start
-  event push beside the page_view listener: the gateway injects only the
-  loader, and without that push GA4 never loads (TikTok and Meta still fire,
-  so it looks fine). Local dev loads no GTM at all.
+- **The FYC season hub** (`/fyc`, `src/data/fyc.json`, runbook
+  `scripts/fyc.md`) is a COVERAGE hub, never a calendar: no FYC event dates,
+  screenings, venues, RSVPs or eligibility claims. Coverage is the season's
+  EXACT tag or the owner's `picks`; a company badge needs exactly one company
+  in the item's own tags. Never invent coverage, companies or dates, and never
+  add `picks` without the owner. The season switch is build-time, by date.
+  Academy dates live ONLY in the season's `schedule` (Los Angeles time,
+  `src/lib/awards-schedule.ts`) and stay `verified: false` until someone has
+  read oscars.org; an award status (`src/lib/awards.ts`) is never inferred
+  from a review or a tag, and only `approved` entries render. The newsletter
+  issue line is the ISO week of publication ("2027 | WEEK 01",
+  `src/lib/issue-week.ts`), never a send count.
+- **Google Tag Manager is loaded ONCE, by Layout.astro (since 2026-12-11).**
+  It used to be injected by Cloudflare's Google tag gateway and the repo
+  loaded nothing. Measured on 2026-12-11, the gateway still SERVES
+  `/nlsh/gtm.js?id=GTM-PDDF3D6K` (200) but no longer INJECTS the loader:
+  production pages carried only the noscript iframe, so GTM never ran and
+  GA4 property 538897774 (G-FWG8KL9Z5M, inside the container) read 0 users.
+  Layout now pushes the `gtm.js` start event and appends ONE loader on
+  `load`: first party from `/nlsh/gtm.js` on beunconventionalhq.com,
+  `www.googletagmanager.com` everywhere else (previews), and NOTHING if a
+  `gtm.js?id=` script or `google_tag_manager[id]` already exists, so a
+  gateway that resumes injecting cannot make a second copy. Never add
+  gtag.js beside it (the container already holds GA4, Meta and TikTok), and
+  never a second loader: Partytown once ran a copy alongside the gateway's
+  (TikTok "Duplicate Pixel ID", a stale container through `/api/proxy`).
+  `/nlsh` is the gateway's path, excluded from the Worker in
+  `public/_routes.json`: never redirect, route or 404 it. Pages push
+  `{ event: 'page_view' }` on `astro:page-load`. Local dev loads no GTM.
   `scripts/gtm-single-loader.test.mjs` guards it.
   **GTM's YouTube trigger defines `window.onYouTubeIframeAPIReady` on every
   production page and then waits for a jsapi player to appear.** A loader that

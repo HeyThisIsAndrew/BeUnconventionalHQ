@@ -1736,7 +1736,10 @@
       "disney"
     ],
     "requiresReview": false,
-    "manualTaxonomyOverride": false
+    "manualTaxonomyOverride": false,
+    "editorial": {
+      "fycFormat": "REVIEW"
+    }
   },
   {
     "_id": "youtube-Zupd7apoU70",
@@ -2326,7 +2329,10 @@
       "disney"
     ],
     "requiresReview": false,
-    "manualTaxonomyOverride": false
+    "manualTaxonomyOverride": false,
+    "editorial": {
+      "fycFormat": "Q&A"
+    }
   },
   {
     "_id": "youtube-kdQNPeIkXpg",
@@ -16980,7 +16986,43 @@
     },
     "logo": "image-9d25dc3344f326ac58297c6d8ac3c7af0d08e633-1080x1080-png",
     "heroImage": "image-216e66b79801e0c74badc3df0603bc4f0d187e52-1920x1080-jpg",
-    "trailerUrl": "https://www.youtube.com/watch?v=RIu4sFKGi6E"
+    "trailerUrl": "https://www.youtube.com/watch?v=RIu4sFKGi6E",
+    "episodeGuide": {
+      "episodes": [
+        {
+          "number": 1,
+          "airDate": "2026-12-25"
+        },
+        {
+          "number": 2,
+          "airDate": "2026-12-25"
+        },
+        {
+          "number": 3,
+          "airDate": "2027-01-03"
+        },
+        {
+          "number": 4,
+          "airDate": "2027-01-10"
+        },
+        {
+          "number": 5,
+          "airDate": "2027-01-17"
+        },
+        {
+          "number": 6,
+          "airDate": "2027-01-24"
+        },
+        {
+          "number": 7,
+          "airDate": "2027-01-31"
+        },
+        {
+          "number": 8,
+          "airDate": "2027-02-07"
+        }
+      ]
+    }
   },
   {
     "_id": "drafts.featuredBrand-disney",

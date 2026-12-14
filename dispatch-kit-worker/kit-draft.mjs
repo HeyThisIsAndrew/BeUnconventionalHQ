@@ -22,6 +22,9 @@
  *   - Dry run unless CREATE_DRAFTS is "true": the owner gets the would-be
  *     draft by email and Kit is not touched.
  */
+import { issueWeek } from '../src/lib/issue-week.ts';
+import { planFycModule } from '../src/lib/dispatch-fyc.ts';
+
 const DEFAULTS = { MAX_STORIES: 6, MAX_ALSO: 4, FIRST_WINDOW_DAYS: 7, PREVIEW_MAX: 140, NOTE_MAX: 600 };
 const KIT_API = 'https://api.kit.com/v4';
 /** Must match src/lib/dispatch-boxes.ts. */
@@ -91,22 +94,15 @@ export function previewText(subtitle, max = DEFAULTS.PREVIEW_MAX) {
 }
 
 /**
- * The week line: "Week of November 2, 2026", the Monday of the run's week in
- * the newsletter's time zone. Built from calendar parts, never by parsing a
- * date string (hard rule 1).
+ * The issue line: "2027 | WEEK 01" (NEWS-006/007), the ISO week of the
+ * issue's PUBLICATION date in the newsletter's time zone. One utility,
+ * src/lib/issue-week.ts, shared with the archive and the previews. It numbers
+ * weeks, not sends: a skipped week is a gap, never renumbered. `publishYmd`
+ * is the planned send day when it is not the day the draft is made.
  */
-export function weekOf(now, timeZone = 'America/Los_Angeles') {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
-    timeZone, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short',
-  }).formatToParts(new Date(now)).map((p) => [p.type, p.value]));
-  const back = (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(parts.weekday) + 7) % 7;
-  const monday = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day) - back));
-  return `Week of ${new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' }).format(monday)}`;
-}
-
-export function issueMarker(now, issueNumber, env = {}) {
-  const week = weekOf(now, env.NEWSLETTER_TIMEZONE || 'America/Los_Angeles');
-  return issueNumber ? `Issue ${issueNumber} | ${week}` : week;
+export function issueMarker(now, env = {}, publishYmd = '') {
+  const tz = env.NEWSLETTER_TIMEZONE || 'America/Los_Angeles';
+  return issueWeek(/^\d{4}-\d{2}-\d{2}$/.test(publishYmd) ? publishYmd : now, tz).label;
 }
 
 /** A feed without its pre-rendered boxes cannot make a draft: stop, never improvise markup. */
@@ -304,10 +300,10 @@ export function matchesPick(item, pick) {
 
 /**
  * The draft the feed calls for right now, or null when there is nothing new.
- *   issueNumber  from Kit's own list of past issues, or null (week alone)
  *   editorNote   the owner's note for this issue, or '' (no block at all)
+ *   publishYmd   the planned send day (YYYY-MM-DD, LA), or '' for the run's day
  */
-export function planDraft(feed, state, env, now, { issueNumber = null, editorNote = '', featuredPick = '' } = {}) {
+export function planDraft(feed, state, env, now, { editorNote = '', featuredPick = '', publishYmd = '' } = {}) {
   const maxStories = positive(env.MAX_STORIES, DEFAULTS.MAX_STORIES);
   const maxAlso = Number.isFinite(Number(env.MAX_ALSO)) && env.MAX_ALSO !== '' ? Math.max(0, Number(env.MAX_ALSO)) : DEFAULTS.MAX_ALSO;
   const since = state?.lastPubDate
@@ -348,7 +344,7 @@ export function planDraft(feed, state, env, now, { issueNumber = null, editorNot
   const subtitle = featured.newsletter?.subtitle ?? '';
   const preview = previewText(subtitle);
   if (!preview) missing.push({ title: featured.title, field: 'inbox preview text (no subtitle short enough)' });
-  const marker = issueMarker(now, issueNumber, env);
+  const marker = issueMarker(now, env, publishYmd);
   const note = String(editorNote ?? '').trim();
 
   const pieces = [];
@@ -361,6 +357,18 @@ export function planDraft(feed, state, env, now, { issueNumber = null, editorNot
   } else {
     pieces.push(joinBoxes(featured.featuredHtml, feed.latestHeadingHtml, latest.map((s) => s.latestHtml)));
   }
+  // THE FYC MODULE (src/lib/dispatch-fyc.ts): after the slots, while the
+  // season's editorial window is open. Same "since" as the rest of the issue,
+  // nothing already in the slots, nothing the last issue's module carried.
+  const fyc = planFycModule(feed.fyc, {
+    now,
+    publishYmd,
+    since,
+    usedLinks: stories.map((x) => x?.link).filter(Boolean),
+    previousIds: state?.fycIds ?? [],
+    timeZone: env.NEWSLETTER_TIMEZONE || 'America/Los_Angeles',
+  });
+  if (fyc.active) pieces.push(fyc.html);
   // ALSO THIS WEEK belongs to the classic layout; by topic, a duplicate is just not a candidate.
   const alsoRows = topicsLayout ? [] : also.map((a) => a.item.alsoHtml).filter(Boolean);
   if (alsoRows.length && feed.alsoHeadingHtml) pieces.push(feed.alsoHeadingHtml + alsoRows.join(''));
@@ -372,6 +380,7 @@ export function planDraft(feed, state, env, now, { issueNumber = null, editorNot
         personalized ? `Slots: per reader, from the "${env.KIT_TOPICS_FIELD || 'hq_topics'}" field` : 'Slots: one per topic, everyone gets the same']
       : stories.map((s, i) => `${i ? '-' : 'FEATURED:'} ${s.title}`)),
     ...(also.length ? [topicsLayout ? 'Left out as duplicates:' : 'Also this week:', ...also.map((a) => `- ${a.item.title} (${a.reason} as "${a.sameAs.title}")`)] : []),
+    ...(feed.fyc ? fyc.notes : []),
     ...(missing.length ? ['WRITE BEFORE SENDING:', ...missing.map((m) => `- ${m.title}: ${m.field}`)] : []),
     draftMarker(newest.guid),
   ].join('\n');
@@ -384,6 +393,7 @@ export function planDraft(feed, state, env, now, { issueNumber = null, editorNot
     left,
     missing,
     issueMarker: marker,
+    fyc,
     editorNote: note,
     newest,
     featuredPicked: Boolean(picked),
@@ -456,17 +466,6 @@ export async function findDraftByMarker(env, marker, opts) {
   return (await listBroadcasts(env, opts)).find((b) => String(b.description ?? '').includes(marker)) ?? null;
 }
 
-/**
- * The next issue number, counted from Kit itself: every broadcast this
- * Worker made carries the marker, so a deleted draft frees its number and
- * nothing local can drift. ISSUE_NUMBER_OFFSET covers issues sent before the
- * Worker existed (0 by default).
- */
-export function nextIssueNumber(broadcasts, env) {
-  const offset = Math.max(0, Number(env.ISSUE_NUMBER_OFFSET) || 0);
-  return offset + broadcasts.filter((b) => String(b.description ?? '').includes(MARKER_PREFIX)).length + 1;
-}
-
 /** The owner's note for the next issue, saved ahead with scripts/trigger-kit-draft.mjs --note. */
 export function validateNote(text) {
   const note = String(text ?? '').trim();
@@ -496,6 +495,9 @@ export async function runKitDraft(deps) {
   const state = await store.get('state');
   const editorNote = (await store.get('editorNote'))?.text ?? '';
   const featuredPick = (await store.get('featuredPick'))?.pick ?? '';
+  // The planned send day, when the owner set one ahead (YYYY-MM-DD, LA):
+  // the issue line follows the PUBLICATION week (src/lib/issue-week.ts).
+  const publishYmd = (await store.get('publishDate'))?.ymd ?? '';
 
   if (live) {
     if (!env.KIT_API_KEY) throw new Error('CREATE_DRAFTS is on but KIT_API_KEY is not set');
@@ -506,18 +508,16 @@ export async function runKitDraft(deps) {
   }
   // Nothing new: stop before asking Kit anything.
   if (!planDraft(feed, state, env, now())) return { action: 'nothing-new', since: state?.lastPubDate ?? null };
-  // Kit is READ (never written) in a dry run too when a key is set, so the
-  // preview shows the real issue number. Without a key it shows the week alone.
-  const broadcasts = env.KIT_API_KEY ? await listBroadcasts(env, opts) : null;
-  const plan = planDraft(feed, state, env, now(), {
-    issueNumber: broadcasts ? nextIssueNumber(broadcasts, env) : null,
-    editorNote,
-    featuredPick,
-  });
+  const plan = planDraft(feed, state, env, now(), { editorNote, featuredPick, publishYmd });
   if (!live) return { action: 'preview', plan };
+  // Kit is READ before any create: its own list is the duplicate check.
+  const broadcasts = await listBroadcasts(env, opts);
 
   const marker = draftMarker(plan.newest.guid);
-  const remember = (id) => store.put('state', { lastPubDate: plan.newest.pubDate, lastGuid: plan.newest.guid, broadcastId: id, at: new Date(now()).toISOString() });
+  const remember = (id) => store.put('state', {
+    lastPubDate: plan.newest.pubDate, lastGuid: plan.newest.guid, broadcastId: id, at: new Date(now()).toISOString(),
+    issueWeek: plan.issueMarker, fycIds: plan.fyc?.stories?.map((x) => x.id) ?? [],
+  });
   const existing = broadcasts.find((b) => String(b.description ?? '').includes(marker));
   if (existing) {
     await remember(existing.id);
@@ -552,6 +552,7 @@ export async function runKitDraft(deps) {
   // The note belonged to this issue. The next one starts without.
   if (plan.editorNote) await store.put('editorNote', null);
   if (featuredPick) await store.put('featuredPick', null);
+  if (publishYmd) await store.put('publishDate', null);
   return { action: 'created', plan, broadcastId: id, url: draftUrl(env, id) };
 }
 
@@ -581,7 +582,8 @@ export function buildNotice(result, env) {
   const pickLine = plan.pickNotFound
     ? `\nFEATURED pick "${plan.pickNotFound}" is not among this week's stories, so the newest leads.`
     : plan.featuredPicked ? '\nFEATURED: your pick.' : '';
-  const meta = `${plan.issueMarker}${pickLine}\nSubject: ${plan.subject}\nPreview text: ${plan.previewText || '(none, see below)'}\n${noteLine}\n\nStories:\n${list}${left}${also}${missing}`;
+  const fycLines = plan.fyc?.notes?.length && (plan.fyc.active || plan.fyc.reason !== 'no FYC season in the feed') ? `\n${plan.fyc.notes.join('\n')}` : '';
+  const meta = `${plan.issueMarker}${pickLine}\nSubject: ${plan.subject}\nPreview text: ${plan.previewText || '(none, see below)'}\n${noteLine}${fycLines}\n\nStories:\n${list}${left}${also}${missing}`;
   if (result.action === 'preview') {
     const note = 'Dry run: nothing was created in Kit. Drafts are switched on with CREATE_DRAFTS (scripts/hq-dispatch.md).';
     return {

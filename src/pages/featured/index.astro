@@ -3,6 +3,10 @@ import { pageTitle } from '../../data/content.js';
 import Layout from '../../layouts/Layout.astro';
 import { getFeaturedBrandsLocal, getHubBackdropOverride, urlFor, HUB_CATEGORY_LABELS } from '../../lib/local-content';
 import { parseVideoId } from '../../lib/platforms/youtube';
+import FycMonogram from '../../components/fyc/FycMonogram.astro';
+import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
+import fycConfig from '../../data/fyc.json';
+import { activeSeason, formatYmd, formatShortYmd, seasonInfo, FYC_FEATURED_ART, type FycSeason } from '../../lib/fyc.ts';
 
 /*
   `featuredBrand` docs are read out of src/data/videos.json, which is a frozen
@@ -13,8 +17,41 @@ import { parseVideoId } from '../../lib/platforms/youtube';
 */
 type Brand = any;
 
+/*
+  THE FYC ROW (scripts/fyc.md). While an FYC season is running it is the
+  first row: one card backed by the public awards event's editorial key art
+  that links to the season hub. Decided at build time; production rebuilds
+  daily just after midnight Los Angeles time, so the row leaves within
+  minutes of the end date.
+*/
+const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+/* FYC-057: every word and date on the row comes from seasonInfo(). */
+const fycInfo = fycSeason ? seasonInfo(fycSeason) : null;
+const fycRow: Brand[] = fycSeason && fycInfo ? [{
+  _id: `fyc-${fycSeason.slug}`,
+  slug: { current: `fyc-${fycSeason.slug}` },
+  title: fycSeason.title,
+  hubCategory: 'fyc',
+  heroImage: null,
+  description: [fycInfo.seasonLabel, fycInfo.awardName].filter(Boolean).join(' · '),
+  fyc: {
+    href: `/fyc/${fycSeason.slug}`,
+    until: formatYmd(fycSeason.endDate),
+    untilShort: formatShortYmd(fycSeason.endDate),
+    award: fycInfo.awardName,
+    credentialYear: fycInfo.credentialYear,
+    seasonLabel: fycInfo.seasonLabel,
+    nominations: fycInfo.nominationsWhen,
+    ceremony: fycInfo.ceremonyWhen,
+    mark: fycInfo.heroMark,
+    monogramSubline: fycInfo.monogramSubline,
+    heroSrc: FYC_FEATURED_ART.src,
+    heroSrcset: FYC_FEATURED_ART.srcset,
+  },
+}] : [];
+
 // getFeaturedBrandsLocal() is synchronous — it filters an imported JSON array.
-const brands: Brand[] = getFeaturedBrandsLocal();
+const brands: Brand[] = [...fycRow, ...getFeaturedBrandsLocal()];
 
 /*
   Which category a hub sits in is a FIELD ON THE HUB (`hubCategory`), edited in
@@ -28,7 +65,14 @@ const brands: Brand[] = getFeaturedBrandsLocal();
   Adding a hub is a data change; adding a CATEGORY is a design decision, which
   is why the ordering below stays in code.
 */
-const categoryLabels = HUB_CATEGORY_LABELS;
+const categoryLabels: Record<string, string> = {
+  ...HUB_CATEGORY_LABELS,
+  /* The FYC row reads "Awards Season" (the owner's call, 2026-12-12): it
+     was "FYC" (FYC-019), and before that "For Your Consideration", which
+     wrapped to three lines on a phone at the rows' wide tracking. The words
+     shown are the accessible name too, so there is no sr-only copy. */
+  ...(fycSeason ? { fyc: 'Awards Season' } : {}),
+};
 
 const groupedBrands = brands.reduce((acc: Record<string, Brand[]>, brand: Brand) => {
   const category = brand.hubCategory || 'other';
@@ -37,7 +81,7 @@ const groupedBrands = brands.reduce((acc: Record<string, Brand[]>, brand: Brand)
   return acc;
 }, {} as Record<string, Brand[]>);
 
-const desiredOrder = ['universes', 'streaming', 'studios', 'gaming'];
+const desiredOrder = ['fyc', 'universes', 'streaming', 'studios', 'gaming'];
 const sortedCategories = Object.keys(groupedBrands).sort((a, b) => {
   const indexA = desiredOrder.indexOf(a);
   const indexB = desiredOrder.indexOf(b);
@@ -78,9 +122,15 @@ const deckCardSources = (heroImage: any) => {
   return { src: regular, srcset: `${mobile} 600w, ${regular} 1200w, ${wide} 2400w`, sizes: DECK_CARD_SIZES };
 };
 
-const firstHero = sortedCategories.length > 0 ? deckCardSources(groupedBrands[sortedCategories[0]]?.[0]?.heroImage) : null;
+/* The FYC row's card is text, so the preload and the social card come from
+   the first row whose front card has key art. With the FYC row open there is
+   no image above the fold to preload, so none is (QA sweep rule 1). */
+const firstArtCategory = sortedCategories.find((c) => groupedBrands[c]?.[0]?.heroImage);
+const firstHero = sortedCategories.length > 0 && firstArtCategory === sortedCategories[0]
+  ? deckCardSources(groupedBrands[sortedCategories[0]]?.[0]?.heroImage)
+  : null;
 /* Social card: the first hub's key art (the same one the page opens on). */
-const leadHubRef = sortedCategories.length > 0 ? groupedBrands[sortedCategories[0]]?.[0]?.heroImage : null;
+const leadHubRef = firstArtCategory ? groupedBrands[firstArtCategory]?.[0]?.heroImage : null;
 const leadHubImage = leadHubRef ? urlFor(leadHubRef).width(1200).height(630).fit('crop').auto('format').url() : undefined;
 
 interface BrandMeta {
@@ -501,7 +551,9 @@ ${activeFonts
                   <span class="accordion-header-bg" aria-hidden="true"></span>
 
                   <span class="accordion-title" data-demo-font={DEMO_FONTS[index % DEMO_FONTS.length].id}>
-                    {categoryLabels[category] || category}
+                    {category === 'fyc' ? (
+                      <span class="accordion-title-short">{categoryLabels.fyc}</span>
+                    ) : (categoryLabels[category] || category)}
                     {IS_DEV && (
                       <span class="accordion-title-demo-label">
                         — {DEMO_FONTS[index % DEMO_FONTS.length].label}
@@ -542,7 +594,7 @@ ${activeFonts
                         return (
                           <a
                             class={`deck-card ${bIndex === 0 ? "active" : bIndex === 1 ? "next-1" : bIndex === 2 ? "next-2" : "hidden"}`}
-                            href={`/featured/${brand.slug?.current}`}
+                            href={brand.fyc ? brand.fyc.href : `/featured/${brand.slug?.current}`}
                             aria-label={`Enter the ${brand.title} hub`}
                             data-index={bIndex}
                             data-brand-rgb={metaCard.rgb}
@@ -565,7 +617,21 @@ ${activeFonts
                               must not open blank) but low priority, or four
                               "high" images split the bandwidth the LCP needs.
                             */}
-                            {heroUrl ? (
+                            {brand.fyc?.heroSrc ? (
+                              <>
+                                <img
+                                  src={brand.fyc.heroSrc}
+                                  srcset={brand.fyc.heroSrcset || undefined}
+                                  sizes="(max-width: 1024px) 100vw, 50vw"
+                                  alt=""
+                                  loading={bIndex === 0 ? 'eager' : 'lazy'}
+                                  fetchpriority={bIndex === 0 ? (isExpanded ? 'high' : 'low') : 'auto'}
+                                  decoding={bIndex === 0 ? 'sync' : 'async'}
+                                  class="deck-card-image fyc-deck-image"
+                                />
+                                <span class="fyc-deck-scrim" aria-hidden="true"></span>
+                              </>
+                            ) : heroUrl ? (
                               <img
                                 src={heroUrl}
                                 srcset={deckArt!.srcset}
@@ -576,6 +642,8 @@ ${activeFonts
                                 decoding={bIndex === 0 ? 'sync' : 'async'}
                                 class="deck-card-image"
                               />
+                            ) : brand.fyc ? (
+                              <div class="deck-card-empty fyc-deck-empty" aria-hidden="true"></div>
                             ) : (
                               /*
                                 NOT `.article-thumb-fallback`. That shared
@@ -590,6 +658,12 @@ ${activeFonts
                                 nothing more.
                               */
                               <div class="deck-card-empty" aria-hidden="true"></div>
+                            )}
+
+                            {brand.fyc && (
+                              <div class="fyc-deck-centerpiece" aria-hidden="true">
+                                <FycMonogram align="center" size="card" mark={brand.fyc.mark} subline={brand.fyc.monogramSubline} />
+                              </div>
                             )}
 
                             {/*
@@ -613,19 +687,21 @@ ${activeFonts
                             <span class="deck-card-scrim" aria-hidden="true"></span>
 
                             <span class="deck-card-plate" aria-hidden="true">
-                              {brand.logo ? (
-                                /* HARD RULE 6: the shadow is on the WRAPPER,
-                                   never on the <img>. */
-                                <span class="deck-card-logo-wrap">
-                                  <img
-                                    src={urlFor(brand.logo).height(120).auto('format').url()}
-                                    alt=""
-                                    class="deck-card-logo"
-                                    loading={bIndex === 0 ? 'eager' : 'lazy'}
-                                  />
-                                </span>
-                              ) : (
-                                <span class="deck-card-wordmark">{brand.title}</span>
+                              {!brand.fyc && (
+                                brand.logo ? (
+                                  /* HARD RULE 6: the shadow is on the WRAPPER,
+                                     never on the <img>. */
+                                  <span class="deck-card-logo-wrap">
+                                    <img
+                                      src={urlFor(brand.logo).height(120).auto('format').url()}
+                                      alt=""
+                                      class="deck-card-logo"
+                                      loading={bIndex === 0 ? 'eager' : 'lazy'}
+                                    />
+                                  </span>
+                                ) : (
+                                  <span class="deck-card-wordmark">{brand.title}</span>
+                                )
                               )}
                               <span class="deck-card-desc">{metaCard.desc}</span>
                             </span>
@@ -643,31 +719,47 @@ ${activeFonts
 
                     </div>
 
-                    <div class="deck-nav-track">
-                      {categoryBrands.map((brand: Brand, bIndex: number) => {
-                         const heroUrl = brand.heroImage ? urlFor(brand.heroImage).width(400).height(200).auto('format').quality(70).url() : null;
-                         return (
-                           <button
-                             type="button"
-                             class={`deck-nav-thumb ${bIndex === 0 ? 'active' : ''}`}
-                             data-index={bIndex}
-                             aria-label={`Show ${brand.title}`}
-                             aria-current={bIndex === 0 ? 'true' : 'false'}
-                           >
-                             
-                             {/* TOOLTIP. A <span>, not a <div>: a <button> may
-                                 only contain phrasing content. */}
-                             <span class="custom-tooltip">{brand.title}</span>
+                    {categoryBrands.length > 1 && (
+                      <div class="deck-nav-track">
+                        {categoryBrands.map((brand: Brand, bIndex: number) => {
+                           const heroUrl = brand.heroImage ? urlFor(brand.heroImage).width(400).height(200).auto('format').quality(70).url() : null;
+                           return (
+                             <button
+                               type="button"
+                               class={`deck-nav-thumb ${bIndex === 0 ? 'active' : ''}`}
+                               data-index={bIndex}
+                               aria-label={`Show ${brand.title}`}
+                               aria-current={bIndex === 0 ? 'true' : 'false'}
+                             >
+                               
+                               {/* TOOLTIP. A <span>, not a <div>: a <button> may
+                                   only contain phrasing content. */}
+                               <span class="custom-tooltip">{brand.title}</span>
 
-                             {heroUrl ? (
-                                <img src={heroUrl} alt="" loading="lazy" class="nav-thumb-img" />
-                             ) : (
-                                <span class="nav-thumb-fallback">{brand.title}</span>
-                             )}
-                           </button>
-                         );
-                      })}
-                    </div>
+                               {brand.fyc?.heroSrc ? (
+                              <>
+                                <img
+                                  src={brand.fyc.heroSrc}
+                                  srcset={brand.fyc.heroSrcset || undefined}
+                                  sizes="(max-width: 1024px) 100vw, 50vw"
+                                  alt=""
+                                  loading={bIndex === 0 ? 'eager' : 'lazy'}
+                                  fetchpriority={bIndex === 0 ? (isExpanded ? 'high' : 'low') : 'auto'}
+                                  decoding={bIndex === 0 ? 'sync' : 'async'}
+                                  class="deck-card-image fyc-deck-image"
+                                />
+                                <span class="fyc-deck-scrim" aria-hidden="true"></span>
+                              </>
+                            ) : heroUrl ? (
+                                  <img src={heroUrl} alt="" loading="lazy" class="nav-thumb-img" />
+                               ) : (
+                                  <span class="nav-thumb-fallback">{brand.title}</span>
+                               )}
+                             </button>
+                           );
+                        })}
+                      </div>
+                    )}
                   </div>
 
                   <div class="info-column">
@@ -710,7 +802,13 @@ ${activeFonts
                             <div class="large-trailer-card">
 
                               <div class="trailer-bg-wrapper">
-                                {backdrop ? (
+                                {brand.fyc?.heroSrc ? (
+                                  <div
+                                    class="backdrop-plate"
+                                    aria-hidden="true"
+                                    style={`background-image: url('${brand.fyc.heroSrc}');`}
+                                  ></div>
+                                ) : backdrop ? (
                                   /* Deliberately small: blurred past any detail,
                                      so 640px fills a 1000px panel losing nothing
                                      and weighing a tenth as much. */
@@ -754,7 +852,20 @@ ${activeFonts
                               */}
                               <div class="brand-stage" data-trailer={(trailerFile || trailerId) ?? undefined}>
                                 <div class="brand-stage-mark" aria-hidden="true">
-                                  {markUrl ? (
+                                  {brand.fyc ? (
+                                    <div class="fyc-stage-slate">
+                                      <FycCredentialBadge
+                                        tier="large"
+                                        yearLabel={brand.fyc.credentialYear}
+                                        eventLabel={brand.fyc.award.toUpperCase()}
+                                      />
+                                      <div class="fyc-stage-slate__dates">
+                                        <span>Nominations: {brand.fyc.nominations}</span>
+                                        <span>Ceremony: {brand.fyc.ceremony}</span>
+                                        {brand.fyc.seasonLabel && <span>{brand.fyc.seasonLabel}</span>}
+                                      </div>
+                                    </div>
+                                  ) : markUrl ? (
                                     /* HARD RULE 6: no filter on the <img>. The
                                        glow is on the wrapper. */
                                     <img src={markUrl} alt="" class="brand-stage-mark-img" loading="lazy" />
@@ -1862,6 +1973,102 @@ ${activeFonts
     pointer-events: none;
   }
 
+  /*
+    THE FYC HEADING BAR (FYC-020). The approved studio wall, clean (no
+    lettering: the row's own "FYC" is the only word on it), under a
+    black-to-red grade that keeps the left third black for the label and lets
+    the logos read through on the right. It is the same box as every other
+    row's bar (only its background changes), so height and alignment match,
+    and it stays on in both states, because the bar IS the FYC row's identity.
+    Files are the homepage slide's own (FYC_HOME_ART in src/lib/fyc.ts),
+    picked by width: a phone never fetches the desktop file.
+  */
+  /*
+    THE BANNER'S ART IS ITS OWN LAYER (the owner's bug report, 2026-12-14).
+
+    The art used to be this box's `background-image`. The generic hover rule
+    above sets the `background` SHORTHAND at a higher specificity, so hovering
+    Awards Season swapped the studio wall for the plain red gradient (the
+    "darkening") and `transition: background` slid background-position from
+    "center, right 48.6%" to "0% 0%" and back on hover, on leave, and again on
+    selection when `.collapsed` dropped (the "scrolling"). One cause, three
+    symptoms. Now the box stays a flat #050505 in every state and transitions
+    nothing; the art is ::before and the grade is ::after, which no
+    `background` rule reaches.
+
+    The motion is a slow zoom OUT: the wall rests slightly pushed in and eases
+    back to its full frame (scale 1, the intended position) on hover and while
+    the row is open, then eases back in on leave. Transform only, so it is
+    composited and interruptible: rapid hovering reverses smoothly from
+    wherever it is. The box clips the scaled art itself; it is a sibling of
+    the row's stage, never an ancestor of an iframe (hard rule 3).
+  */
+  .accordion-section[data-category='fyc'] .accordion-header-bg,
+  .accordion-section[data-category='fyc'].collapsed:hover .accordion-header-bg,
+  .accordion-section[data-category='fyc'].expanded .accordion-header-bg {
+    opacity: 1;
+    background: #050505;
+    filter: none;
+    overflow: hidden;
+    transition: none;
+  }
+  .accordion-section[data-category='fyc'] .accordion-header-bg::before,
+  .accordion-section[data-category='fyc'] .accordion-header-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .accordion-section[data-category='fyc'] .accordion-header-bg::before {
+    background-image: url('/assets/fyc/fyc-home-780.webp');
+    background-size: cover;
+    /* The wall is a diagonal grid, so any band crosses logos. 48.6% centres
+       the bar on the Warner Bros. / Paramount row; because the art is always
+       3:1 and the bar ~64px, that offset lands on the same row at every
+       width. Files are the homepage slide's own (FYC_HOME_ART in
+       src/lib/fyc.ts), picked by width: a phone never fetches the desktop
+       file. */
+    background-position: right 48.6%;
+    background-repeat: no-repeat;
+    transform: scale(1.12);
+    transform-origin: right 48.6%;
+    transition: transform 2.8s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .accordion-section[data-category='fyc'] .accordion-header-bg::after {
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 26%, rgba(60, 0, 0, 0.55) 58%, rgba(155, 0, 0, 0.5) 100%);
+  }
+  @media (min-width: 768px) {
+    .accordion-section[data-category='fyc'] .accordion-header-bg::before {
+      background-image: url('/assets/fyc/fyc-home-1920.webp');
+    }
+  }
+  @media (min-width: 1921px) {
+    .accordion-section[data-category='fyc'] .accordion-header-bg::before {
+      background-image: url('/assets/fyc/fyc-home-2880.webp');
+    }
+  }
+  /* Open, the bar rests at the full frame. On a pointer that can hover, so
+     does a hovered closed row; a phone keeps :hover stuck after a tap, so
+     there the open state alone does it. */
+  .accordion-section[data-category='fyc'].expanded .accordion-header-bg::before {
+    transform: scale(1);
+  }
+  @media (hover: hover) {
+    .accordion-section[data-category='fyc'].collapsed:hover .accordion-header-bg::before {
+      transform: scale(1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .accordion-section[data-category='fyc'] .accordion-header-bg::before {
+      transition: none;
+    }
+  }
+  .accordion-section[data-category='fyc'] .accordion-title {
+    white-space: nowrap;
+    position: relative;
+    z-index: 2;
+  }
+
 
   .accordion-heading {
     position: absolute;
@@ -2856,6 +3063,76 @@ ${activeFonts
     line-height: 1.15;
   }
 
+  .fyc-stage-slate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    border: 1px solid #6e6e6e;
+    border-top: 2px solid #e60000;
+    background: #0a0a0a;
+    text-align: center;
+  }
+  .fyc-stage-slate__dates {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #d4d4d4;
+  }
+
+  .fyc-deck-empty {
+    background: #0a0a0a !important;
+    border: 1px solid #6e6e6e;
+    border-top: 2px solid #e60000;
+    box-sizing: border-box;
+  }
+
+  .fyc-deck-image {
+    object-position: right center;
+  }
+
+  .fyc-deck-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    border: 1px solid #6e6e6e;
+    border-top: 2px solid #e60000;
+    /* The frame is baked with its marks cleared behind the centred lockup, so
+       this only grounds the caption and Enter. It was a flat 42-90% black over
+       the whole card, on top of .deck-card-scrim's own foot gradient. */
+    background: linear-gradient(to top, rgba(10, 10, 10, 0.85) 0%, rgba(10, 10, 10, 0.6) 10%, transparent 24%);
+  }
+
+  .fyc-deck-centerpiece {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 2rem 4.25rem;
+    pointer-events: none;
+    filter: drop-shadow(0 8px 28px rgba(0, 0, 0, 0.85));
+  }
+  @media (max-width: 767px) {
+    .fyc-deck-centerpiece {
+      padding: 1.25rem 1.5rem 3.5rem;
+    }
+    /* The lockup fills a phone's card, wider than the space the frame clears. */
+    .fyc-deck-scrim {
+      background:
+        radial-gradient(60% 34% at 50% 44%, rgba(10, 10, 10, 0.72) 0%, rgba(10, 10, 10, 0.64) 62%, transparent 100%),
+        linear-gradient(to top, rgba(10, 10, 10, 0.9) 0%, rgba(10, 10, 10, 0.75) 22%, transparent 36%);
+    }
+  }
+
   /*
     The trailer sits INSET, not full-bleed. Full-bleed is what put YouTube's
     centred play overlay and its auto-captions in the middle of the panel with
@@ -3780,6 +4057,12 @@ ${activeFonts
       margin-left: 0 !important;
       font-size: 0.65rem !important;
       margin-top: 0.15rem;
+    }
+    /* ...but not the FYC row's visible label, which IS the title (FYC-019). */
+    .accordion-title span.accordion-title-short {
+      display: inline;
+      font-size: inherit !important;
+      margin-top: 0;
     }
 
     /* Two clamped lines of tracked-out caps is 40px of the ~200px of card

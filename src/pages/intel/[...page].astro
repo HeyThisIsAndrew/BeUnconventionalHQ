@@ -20,6 +20,8 @@ import { ARTICLE_SECTION, MAGAZINE_SIZE } from '../../data/sections.js';
 import { MESSAGES } from '../../data/content.js';
 import { getArticleFeedItems } from '../../lib/articles';
 import { getVideoItems } from '../../lib/feed-items';
+import { withoutSunset, type PromotionConfig } from '../../lib/promotion';
+import promotionConfig from '../../data/promotion.json';
 import type { GetStaticPathsOptions } from 'astro';
 
 /**
@@ -37,7 +39,10 @@ export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
   // The magazine spread takes the newest MAGAZINE_SIZE articles, so the
   // paginated archive starts after them — otherwise page 1 would show the
   // same articles twice, once in the spread and again in the grid.
-  const archiveArticles = allArticles.slice(MAGAZINE_SIZE);
+  // A sunset series (src/data/promotion.json) never opens the spread; it
+  // moves down into the archive grid, where it is still listed.
+  const spread = new Set(withoutSunset(allArticles, promotionConfig as PromotionConfig).slice(0, MAGAZINE_SIZE));
+  const archiveArticles = allArticles.filter((a) => !spread.has(a));
 
   // pageSize 12 matches the Feed, so paging feels the same across the site.
   return paginate(archiveArticles, { pageSize: 12 });
@@ -48,8 +53,9 @@ const { page } = Astro.props;
 // The magazine and video strip are an opening statement — page 1 only.
 const isFirstPage = page.currentPage === 1;
 
-const magazineArticles = isFirstPage ? getArticleFeedItems().slice(0, MAGAZINE_SIZE) : [];
-const videos = isFirstPage ? (await getVideoItems()).slice(0, 4) : [];
+const promotion = promotionConfig as PromotionConfig;
+const magazineArticles = isFirstPage ? withoutSunset(getArticleFeedItems(), promotion).slice(0, MAGAZINE_SIZE) : [];
+const videos = isFirstPage ? withoutSunset(await getVideoItems(), promotion).slice(0, 4) : [];
 
 const pageSuffix = page.currentPage > 1 ? ` - Page ${page.currentPage}` : '';
 ---

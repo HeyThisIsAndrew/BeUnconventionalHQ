@@ -39,7 +39,11 @@ async function runTests() {
         const next = row?.nextElementSibling ?? document.querySelector('.intel-magazine, .feed-grid-section, .empty-state');
         const tr = trigger?.getBoundingClientRect();
         const pr = panel?.getBoundingClientRect();
-        const links = panel ? [...panel.querySelectorAll('a.cat-btn')] : [];
+        const allLinks = panel ? [...panel.querySelectorAll('a.cat-btn')] : [];
+        /* The season hub link (IntelFilters, while an FYC season runs) is not
+           a category; it is counted on its own below. */
+        const links = allLinks.filter((a) => a.dataset.category !== 'fyc');
+        const fycLinks = allLinks.filter((a) => a.dataset.category === 'fyc');
         return {
           position: panel ? getComputedStyle(panel).position : null,
           ariaHidden: panel?.getAttribute('aria-hidden'),
@@ -53,6 +57,11 @@ async function runTests() {
           widthDiff: tr && pr ? Math.abs(Math.round(pr.width - tr.width)) : null,
           siblingAfterTop: next ? Math.round(next.getBoundingClientRect().top) : null,
           buttonCount: links.length,
+          fycHrefs: fycLinks.map((a) => a.getAttribute('href')),
+          fycOnScreen: fycLinks.every((b) => {
+            const r = b.getBoundingClientRect();
+            return r.top >= 0 && r.bottom <= window.innerHeight && r.width > 0 && r.height >= 44;
+          }),
           allOnScreen: links.every((b) => {
             const r = b.getBoundingClientRect();
             return r.top >= 0 && r.bottom <= window.innerHeight && r.width > 0 && r.height >= 44;
@@ -84,7 +93,10 @@ async function runTests() {
         );
       }
       assert.equal(openState.buttonCount, 4, `${route}: all 4 categories must render`);
-      assert.ok(openState.allOnScreen, `${route}: all category links must sit on screen with >=44px height`);
+      /* No category menu carries an FYC link (the owner removed it from
+         /intel, 2026-12-14). */
+      assert.deepEqual(openState.fycHrefs, [], `${route}: no FYC link in the category menu`);
+      assert.ok(openState.allOnScreen && openState.fycOnScreen, `${route}: all category links must sit on screen with >=44px height`);
       console.log(`  ✓ ${route}: anchored overlapping dropdown opens cleanly without shifting layout or locking scroll`);
 
       /* ── 2. Escape closes and restores focus to trigger ──────────────────── */

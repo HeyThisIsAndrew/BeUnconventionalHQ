@@ -1,0 +1,10 @@
+{
+  "_readme": [
+    "Hubs whose pieces carry a clickable badge linking back to the hub, on every tile, hero, search result, the video modal and the article page (src/lib/hub-badges.ts). The FYC badge is separate: it comes from the active awards season (src/lib/fyc-badge.ts).",
+    "A piece belongs to a hub by the Feed's own matcher (src/lib/hub-match.ts): the sync's `hubs`, `relatedBrandSlug`, or the hub's own Tags. A hub with no tagged pieces shows no badge anywhere, so listing one costs nothing until its coverage exists.",
+    "label is the visible chip; name is what a screen reader hears after it."
+  ],
+  "hubs": [
+    { "slug": "harry-potter", "label": "Harry Potter", "name": "see the Harry Potter hub" }
+  ]
+}

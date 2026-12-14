@@ -358,7 +358,10 @@ async function runTests() {
           return {
             position: getComputedStyle(dropdown).position,
             topGap: Math.round(dr.top - tr.bottom),
-            items: items.length,
+            /* The in-season FYC link (data-category="fyc", /intel only) is a
+               hub link, not a category: the four are counted without it, and
+               allVisible still covers it. e2e-category-modal checks its href. */
+            items: dropdown.querySelectorAll('.cat-btn:not([data-category="fyc"])').length,
             allVisible: items.every((i) => i.top >= 0 && i.bottom <= window.innerHeight && i.width > 0),
             hasFullscreenClose: Boolean(document.querySelector('.close-fullscreen-btn')),
           };

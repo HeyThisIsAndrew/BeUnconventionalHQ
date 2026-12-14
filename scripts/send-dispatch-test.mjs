@@ -5,7 +5,7 @@
  * phone, before anything goes to Kit.
  *
  *   npm run build
- *   RESEND_API_KEY=... node scripts/send-dispatch-test.mjs [--subtitle "<slug>=<text>"] [--note-placeholder] [--issue 1]
+ *   RESEND_API_KEY=... node scripts/send-dispatch-test.mjs [--subtitle "<slug>=<text>"] [--note-placeholder] [--publish-date YYYY-MM-DD]
  *
  * Same options as scripts/dispatch-preview.mjs. The images travel inside the
  * email (Resend inline attachments, cid:), so the new masthead shows even
@@ -30,7 +30,7 @@ args.forEach((a, i) => {
 
 const { html, plan, attachments } = await buildPreview({
   subtitles, notePlaceholder: args.includes('--note-placeholder'),
-  issueNumber: value('--issue') ? Number(value('--issue')) : null, images: 'cid',
+  publishYmd: value('--publish-date') ?? '', images: 'cid',
 });
 const response = await fetch('https://api.resend.com/emails', {
   method: 'POST',

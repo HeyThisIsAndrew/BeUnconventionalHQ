@@ -96,7 +96,24 @@ const CHECKS = [
   // Other hubs of cards
   { name: '/intel feature image', route: '/intel', target: '.intel-feature-image', at: [0.5, 0.5], expect: ['nav'] },
   { name: '/intel card image', route: '/intel', target: '.video-card-home .content-card-media', at: [0.5, 0.5], expect: ['play', 'nav'] },
-  { name: '/featured deck card art', route: '/featured', target: '.deck-card-image', at: [0.5, 0.5], expect: ['nav'] },
+  { name: '/featured deck card art', route: '/featured#universes', target: '.deck-card-image', at: [0.5, 0.5], expect: ['nav'] },
+  /* FYC (scripts/fyc.md). The season card is text, not art, and goes to the
+     hub; the coverage card is one link however it is tapped. Both exist only
+     during a season, and the coverage card only once something is tagged, so
+     either can be reported skipped. */
+  { name: '/featured FYC season card opens the hub', route: '/featured', target: '[data-category="fyc"] .deck-card.active', at: [0.5, 0.4], expect: ['nav'] },
+  { name: '/fyc Cover Story CTA opens its piece', route: '/fyc/oscars-2026', target: '.fyc-cover-cta', at: [0.5, 0.5], expect: ['nav', 'tab'] },
+  /* An ARTICLE's art opens the article, as its Read the Dispatch button
+     does (the owner's spec, 2026-12-14). The Cover and the hero card both
+     lead with an article in this season. */
+  { name: '/fyc Cover Story article art opens its piece', route: '/fyc/oscars-2026', target: '[data-cover-stage]', at: [0.5, 0.3], expect: ['nav', 'tab'] },
+  { name: '/fyc hero card article art opens its piece', route: '/fyc/oscars-2026', target: '[data-hero-stage]', at: [0.5, 0.3], expect: ['nav', 'tab'] },
+  /* Every /fyc video plays IN PLACE (src/lib/fyc-stage.ts): `noModal` fails
+     the check if the #video-modal lightbox opened instead (FYC-007/008/010). */
+  { name: '/fyc Cover Story companion video plays in the cover frame', route: '/fyc/oscars-2026', target: '[data-cover-video]', at: [0.3, 0.5], expect: ['play'], noModal: true },
+  { name: '/fyc Inside Awards Season video card plays on the stage', route: '/fyc/oscars-2026', target: '[data-behind-video]', at: [0.5, 0.3], expect: ['play'], noModal: true },
+  { name: '/fyc Film Collection dossier moves onto the flagship', route: '/fyc/oscars-2026', target: '.fyc-dossier-cell:not(.is-featured):not([hidden]) .fyc-dossier-cell__head', at: [0.3, 0.5], expect: ['state'] },
+  { name: '/fyc archive video row plays in the Film Collection', route: '/fyc/oscars-2026', target: '.fyc-archive-row__link[data-archive-play]', at: [0.4, 0.5], expect: ['play'], noModal: true },
   { name: '/events hero art opens the event', route: '/events', target: '.event-hero--index', at: [0.75, 0.4], expect: ['nav'] },
   { name: 'event page stage pane runs its control', route: EVENT, setup: pickRailCard, target: '.hub-stage-item.active .hub-stage-item-still', at: [0.5, 0.35], expect: ['nav', 'play'] },
   { name: 'hub page stage pane runs its control', route: HUB, setup: pickRailCard, target: '.hub-stage-item.active .hub-stage-item-still', at: [0.5, 0.35], expect: ['nav', 'play'] },
@@ -206,7 +223,7 @@ async function runCheck(browser, viewport, check) {
     else if (tab) result = 'tab';
     else if (after.newFrame || after.srcChanged || after.modal) result = 'play';
     else if (after.mutations > 0) result = 'state';
-    return { result, note: `${navigation || after.nav || tab || ''} [hit ${hit}]`.trim() };
+    return { result, modal: after.modal, note: `${navigation || after.nav || tab || ''} [hit ${hit}]`.trim() };
   } finally {
     browser.off('targetcreated', onTarget);
     await page.close();
@@ -229,7 +246,7 @@ async function runTests() {
           console.log(`  - ${check.name}: skipped, no such page in this build`);
           continue;
         }
-        const { result, note } = await runCheck(browser, viewport, check);
+        const { result, note, modal } = await runCheck(browser, viewport, check);
         if (result === 'SKIP') {
           skipped++;
           console.log(`  - ${check.name}: skipped (${note})`);
@@ -237,6 +254,7 @@ async function runTests() {
         }
         try {
           assert.ok(check.expect.includes(result), `expected ${check.expect.join(' or ')}, got ${result}`);
+          if (check.noModal) assert.ok(!modal, 'played in the #video-modal lightbox, not in place');
           passed++;
           console.log(`  ✓ ${check.name} -> ${result} ${note}`);
         } catch (error) {

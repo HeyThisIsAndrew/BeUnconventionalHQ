@@ -5,3 +5,8 @@
 # drop-trailing-slash answers 307 (temporary), which Search Console reported
 # as a redirect error. One permanent hop, never a chain.
 /events/                /events                  301
+
+# /sitemap.xml is the conventional address and answered the site's 404.
+# @astrojs/sitemap writes /sitemap-index.xml (which robots.txt names), so
+# the conventional URL forwards there in one permanent hop.
+/sitemap.xml            /sitemap-index.xml       301

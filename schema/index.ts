@@ -6,5 +6,18 @@ import short from './short';
 import live from './live';
 import videoMetrics from './videoMetrics';
 import mediaKitStats from './mediaKitStats';
+import fycSeason from './fycSeason';
+import fycOutlet from './fycOutlet';
 
-export const schemaTypes = [event, featuredBrand, topic, video, short, live, videoMetrics, mediaKitStats];
+export const schemaTypes = [
+  event,
+  featuredBrand,
+  topic,
+  video,
+  short,
+  live,
+  videoMetrics,
+  mediaKitStats,
+  fycSeason,
+  fycOutlet,
+];

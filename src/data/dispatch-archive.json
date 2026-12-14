@@ -1,0 +1,4 @@
+{
+  "_readme": "THE HQ DISPATCH issue archive (NEWS-008). One record per issue Kit has actually SENT, added by hand after the send: {id, kitBroadcastId, status, sentAt, subject}. id is the ISO issue week ('2027-W01'), derived from sentAt in Los Angeles time and never renumbered. Drafts, tests and aborted sends may be recorded but are never public (src/lib/dispatch-archive.ts). Empty until the first issue goes out. Runbook: scripts/hq-dispatch.md.",
+  "issues": []
+}

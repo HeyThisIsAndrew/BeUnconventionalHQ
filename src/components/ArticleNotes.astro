@@ -1,0 +1,154 @@
+---
+/**
+ * Site-side additions to an /intel/ article: an editor's update ABOVE the
+ * synced body, or a "Keep reading" list AFTER it. The data is
+ * src/data/article-notes.json, keyed by slug.
+ *
+ * Why not edit bodyHtml: the body is the author's Substack copy and the
+ * article sync (mergeSnapshot) refreshes it on every run, so an edit there
+ * would be silently undone by the next sync. These blocks sit outside
+ * `.article-body` for the same reason ArticleOutro does: they are not the
+ * author's post, and the contents rail must not index them as headings of it.
+ */
+import notes from '../data/article-notes.json';
+
+type Segment = string | { href: string; text: string };
+type Paragraph = Segment[];
+interface Section { heading: string; paragraphs: Paragraph[] }
+interface Update {
+  label: string;
+  paragraphs: Paragraph[];
+  guide?: { heading: string; sections: Section[] };
+}
+interface Props { slug: string; part: 'update' | 'readNext' }
+
+const { slug, part } = Astro.props;
+const update = (notes.updates as Record<string, Update>)[slug];
+const readNext = (notes.readNext as Record<string, Array<{ href: string; text: string }>>)[slug];
+const external = (href: string) => /^https?:\/\//.test(href);
+---
+
+{part === 'update' && update && (
+  <aside class="article-note" aria-label="Update from the editor">
+    <p class="article-note-label">{update.label}</p>
+    {update.paragraphs.map((p) => (
+      <p class="article-note-copy">
+        {p.map((seg) =>
+          typeof seg === 'string' ? seg : external(seg.href)
+            ? <a href={seg.href} target="_blank" rel="noopener noreferrer">{seg.text}</a>
+            : <a href={seg.href}>{seg.text}</a>,
+        )}
+      </p>
+    ))}
+    {update.guide && (
+      <section class="article-note-guide" aria-labelledby={`note-guide-${slug}`}>
+        <h2 class="article-note-guide-title" id={`note-guide-${slug}`}>{update.guide.heading}</h2>
+        {update.guide.sections.map((section) => (
+          <div class="article-note-guide-section">
+            <h3>{section.heading}</h3>
+            {section.paragraphs.map((p) => (
+              <p class="article-note-copy">
+                {p.map((seg) =>
+                  typeof seg === 'string' ? seg : external(seg.href)
+                    ? <a href={seg.href} target="_blank" rel="noopener noreferrer">{seg.text}</a>
+                    : <a href={seg.href}>{seg.text}</a>,
+                )}
+              </p>
+            ))}
+          </div>
+        ))}
+        <p class="article-note-after">The original 2026 on-sale post follows below.</p>
+      </section>
+    )}
+  </aside>
+)}
+
+{part === 'readNext' && readNext && readNext.length > 0 && (
+  <nav class="article-read-next" aria-label="Keep reading">
+    <p class="article-note-label">Keep reading</p>
+    <ul>
+      {readNext.map((link) => (
+        <li><a href={link.href}>{link.text}</a></li>
+      ))}
+    </ul>
+  </nav>
+)}
+
+<style>
+  .article-note,
+  .article-read-next {
+    margin: 0 0 2rem;
+    padding: 1.1rem 1.25rem;
+    border-left: 3px solid var(--color-accent);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .article-read-next {
+    margin: 2rem 0;
+  }
+  .article-note-label {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-accent-text);
+  }
+  .article-note-copy {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--color-white);
+  }
+  .article-note-copy:last-child {
+    margin-bottom: 0;
+  }
+  .article-note a,
+  .article-read-next a {
+    color: var(--color-white);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 3px;
+  }
+  .article-note a:hover,
+  .article-read-next a:hover {
+    color: var(--color-accent-text);
+  }
+  .article-note-guide {
+    margin-top: 1.25rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .article-note-guide-title {
+    margin: 0 0 0.85rem;
+    font-family: var(--font-display);
+    font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+    line-height: 1.25;
+    color: var(--color-white);
+  }
+  .article-note-guide-section + .article-note-guide-section {
+    margin-top: 0.9rem;
+  }
+  .article-note-guide-section h3 {
+    margin: 0 0 0.3rem;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--color-white);
+  }
+  .article-note-after {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+    color: var(--color-white-muted);
+  }
+  .article-read-next ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.55rem;
+  }
+  .article-read-next li {
+    line-height: 1.45;
+  }
+</style>

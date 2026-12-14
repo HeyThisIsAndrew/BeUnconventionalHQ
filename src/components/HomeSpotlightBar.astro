@@ -50,7 +50,10 @@ import { getAllFeedItems } from '../lib/feed-items';
 import { cappedWidths, getEventsLocal, buildImageSet } from '../lib/local-content';
 import { getEventStatus, formatEventDateRange } from '../lib/events';
 import { getCardImageSources } from '../lib/card-images';
-import { selectCollections } from '../lib/feed-rails';
+import { featuredCollections, type PromotionConfig } from '../lib/promotion';
+import promotionConfig from '../data/promotion.json';
+import fycConfig from '../data/fyc.json';
+import { activeSeason, seasonInfo, FYC_HOME_ART, type FycSeason } from '../lib/fyc.ts';
 
 interface SlideArt {
   src: string;
@@ -88,6 +91,8 @@ interface Slide {
    * this slide, so it replaces the text rather than sitting beside it.
    */
   logo?: OptimizedImage | null;
+  /** Concept 3 inline season monogram (the season's heroMark) + live HTML subline, replacing the text title like `logo`. */
+  fycMonogram?: { subline: string; mark: string; left: string; right: string } | null;
 }
 
 interface Props {
@@ -127,7 +132,9 @@ const skippedNewest = !!items[0] && newest !== items[0];
   it from the same function rather than naming a show here is what stops this
   bar and the Feed's own shelf disagreeing about what is being featured.
 */
-const [featured] = selectCollections(items);
+/* Through promotion.json: no series slide while the Feed's featured row is
+   switched off, and never a sunset series (src/lib/promotion.ts). */
+const [featured] = featuredCollections(items, promotionConfig as PromotionConfig);
 
 const seriesSlug = (name: string) =>
   String(name)
@@ -298,6 +305,25 @@ if (newest && !nextEvent) {
   });
 }
 
+const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+if (fycSeason) {
+  const fycInfo = seasonInfo(fycSeason);
+  const [fycMarkLeft, fycMarkRight = ''] = fycInfo.heroMark.split('/');
+  slides.push({
+    key: 'fyc',
+    /* FYC-057: the season's own eyebrow ("The Road to the Oscars"). */
+    eyebrow: fycInfo.eyebrow || 'Awards Season',
+    title: fycSeason.title,
+    href: `/fyc/${fycSeason.slug}`,
+    cta: 'See the coverage',
+    art: { src: FYC_HOME_ART.src, srcset: FYC_HOME_ART.srcset },
+    artFocus: 'keyart',
+    accent: '#E60000',
+    external: false,
+    fycMonogram: { subline: fycInfo.monogramSubline, mark: fycInfo.heroMark, left: fycMarkLeft, right: fycMarkRight },
+  });
+}
+
 if (featured) {
   slides.push({
     key: 'series',
@@ -436,6 +462,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
           { 'is-current': index === 0 },
         ]}
         data-slide
+        data-slide-key={slide.key}
         data-art-focus={slide.artFocus}
         href={slide.href}
         style={slide.accent ? `--slide-accent: ${slide.accent};` : undefined}
@@ -509,7 +536,44 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
               hide it and the slide announces its eyebrow and its CTA and
               never says which series it is about.
             */}
-            {slide.logo ? (
+            {slide.fycMonogram ? (
+              <span class="spotlight-fyc">
+                <svg
+                  class="spotlight-fyc-svg"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 712 142"
+                  role="img"
+                  aria-label={slide.fycMonogram.mark}
+                >
+                  <text
+                    x="404"
+                    y="112"
+                    fill="#FFFFFF"
+                    font-family="var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif))"
+                    font-size="112"
+                    font-weight="800"
+                    letter-spacing="4"
+                    text-anchor="end"
+                  >
+                    {slide.fycMonogram.left}
+                  </text>
+                  <polygon points="434,12 448,12 421,128 407,128" fill="#E60000" />
+                  <text
+                    x="458"
+                    y="112"
+                    fill="#FFFFFF"
+                    font-family="var(--font-cinema-wide, var(--font-display, 'Syne', sans-serif))"
+                    font-size="112"
+                    font-weight="800"
+                    letter-spacing="3"
+                    text-anchor="start"
+                  >
+                    {slide.fycMonogram.right}
+                  </text>
+                </svg>
+                <span class="spotlight-fyc-subline">{slide.fycMonogram.subline}</span>
+              </span>
+            ) : slide.logo ? (
               <img
                 class="spotlight-logo"
                 {...artSources(slide.logo, index)}
@@ -895,6 +959,11 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     object-position: center 53%;
   }
 
+  /* The DVE wall sits on the right of its frame, away from the copy. */
+  [data-slide-key='fyc'] .spotlight-art {
+    object-position: right center;
+  }
+
   /*
     ─── THE BANNER NEVER ZOOMS A THUMBNAIL ────────────────────────────────────
     A YouTube thumbnail is 1280x720 at most. Covering a full-bleed band of
@@ -941,6 +1010,21 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         rgba(10, 10, 10, 0.2) 100%
       ),
       linear-gradient(to top, rgba(10, 10, 10, 0.75) 0%, transparent 60%);
+  }
+
+  /* The FYC frame is already dark where the copy sits, so the house scrim
+     (which never drops below 0.2 and buries the marks) is replaced: shade
+     under the words only. On a phone the words are at the foot. */
+  [data-slide-key='fyc'] .spotlight-scrim {
+    background: linear-gradient(to right, rgba(10, 10, 10, 0.9) 0%, rgba(10, 10, 10, 0.6) 24%, transparent 44%);
+  }
+  [data-slide-key='fyc'] .spotlight-cta {
+    background: rgba(10, 10, 10, 0.88);
+  }
+  @media (max-width: 767px) {
+    [data-slide-key='fyc'] .spotlight-scrim {
+      background: linear-gradient(to top, rgba(10, 10, 10, 0.97) 0%, rgba(10, 10, 10, 0.95) 40%, rgba(10, 10, 10, 0.4) 52%, transparent 66%);
+    }
   }
 
   /* The series slide lights in its own colour. Every other slide has no accent
@@ -1020,6 +1104,34 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     /* Optical, not layout: lines the wordmark's cap height up with where the
        text baseline sat under the eyebrow. */
     margin-top: 0.15rem;
+  }
+
+  .spotlight-fyc {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    max-width: 100%;
+    margin-top: 0.1rem;
+  }
+
+  .spotlight-fyc-svg {
+    display: block;
+    height: clamp(32px, 3.5vw, 48px);
+    width: auto;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .spotlight-fyc-subline {
+    display: block;
+    font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
+    font-size: clamp(11px, 0.72vw, 13px);
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    line-height: 1.25;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
   }
 
   .spotlight-cta {
@@ -1252,6 +1364,15 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     }
     .spotlight-cta {
       padding: 0.5rem;
+    }
+
+    .spotlight-fyc-svg {
+      height: clamp(26px, 7.5vw, 34px);
+    }
+
+    .spotlight-fyc-subline {
+      font-size: 11px;
+      letter-spacing: 0.13em;
     }
   }
 

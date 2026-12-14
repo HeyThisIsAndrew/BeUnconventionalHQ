@@ -1,0 +1,79 @@
+---
+/**
+ * One piece of HQ coverage in a list: the site's play or arrow icon, then the
+ * metadata line (TYPE | RUNTIME for a video, TYPE | DATE for an article, via
+ * FycMeta), then the published headline on its own line. Every coverage row
+ * in the Film Collection renders through this one component, the flagship's
+ * and each grid cell's alike, and ONLY on the server: the collection shows
+ * a different film by toggling server-rendered panels, never by building
+ * rows in a script. Script-built rows were the cause of the owner's iPhone
+ * reports (2026-12-12): Astro scopes component CSS to server markup, so rows
+ * the carousel rebuilt rendered as bare, centred buttons with the type, date
+ * and title run together. Styles are global (`.fyc-page .fyc-cov*` in the
+ * page) for the same reason.
+ *
+ * A video is a <button> (it plays in the section's inline stage, never a
+ * modal). An article is a link to its page, UNLESS the row is a `pick`: then
+ * it is a <button> too, and choosing it puts the article on the section's
+ * frame with Read the Dispatch under it, the way every other /fyc selection
+ * list works (the owner, 2026-12-14: a tap on an article row used to leave
+ * the page). A pick row carries `aria-pressed` and `.is-active` while it is
+ * the piece on the frame. Nothing interactive is nested.
+ */
+import FycMeta from './FycMeta.astro';
+import type { FycMeta as FycMetaData } from '../../lib/fyc.ts';
+
+interface Props {
+  title: string;
+  meta: FycMetaData;
+  isVideo: boolean;
+  href?: string;
+  external?: boolean;
+  /** data-* attributes the section's click handler reads (the entry key). */
+  data?: Record<string, string>;
+  /** A selection row: an article is a button that shows it on the frame. */
+  pick?: boolean;
+  /** The piece on the frame right now (pick rows only). */
+  active?: boolean;
+}
+
+const { title, meta, isVideo, href = '', external = false, data = {}, pick = false, active = false } = Astro.props;
+const dataAttrs = Object.fromEntries(Object.entries(data).map(([k, v]) => [`data-${k}`, v]));
+const pickAttrs: { 'aria-pressed'?: 'true' | 'false' } = pick ? { 'aria-pressed': active ? 'true' : 'false' } : {};
+const cls = ['fyc-cov', pick && 'fyc-cov--pick', pick && active && 'is-active'].filter(Boolean).join(' ');
+---
+<li class="fyc-cov-row">
+  {isVideo ? (
+    <button type="button" class={cls} data-kind="video" {...pickAttrs} {...dataAttrs}>
+      <span class="fyc-cov__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg>
+      </span>
+      <span class="fyc-cov__content">
+        <span class="sr-only">Play video: </span>
+        <FycMeta meta={meta} class="fyc-cov__meta" tag="span" />
+        <span class="fyc-cov__title">{title}</span>
+      </span>
+    </button>
+  ) : pick ? (
+    <button type="button" class={cls} data-kind="article" {...pickAttrs} {...dataAttrs}>
+      <span class="fyc-cov__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+      </span>
+      <span class="fyc-cov__content">
+        <span class="sr-only">Show article: </span>
+        <FycMeta meta={meta} class="fyc-cov__meta" tag="span" />
+        <span class="fyc-cov__title">{title}</span>
+      </span>
+    </button>
+  ) : (
+    <a class="fyc-cov" data-kind="article" href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})} {...dataAttrs}>
+      <span class="fyc-cov__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+      </span>
+      <span class="fyc-cov__content">
+        <FycMeta meta={meta} class="fyc-cov__meta" tag="span" />
+        <span class="fyc-cov__title">{title}</span>
+      </span>
+    </a>
+  )}
+</li>

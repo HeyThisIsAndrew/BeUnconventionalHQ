@@ -26,6 +26,12 @@ const {
   title = site.name,
   description = site.description,
   image = site.image,
+  /* The share image's own size and description, when the page knows them
+     (og:image:width / height / alt). Opt-in: a page that does not pass
+     them emits nothing new. */
+  imageWidth,
+  imageHeight,
+  imageAlt,
   type = 'website',
   // Opt-in gate for work-in-progress or draft routes. When true, we emit a
   // robots meta directive that tells search engines not to index the page or
@@ -148,11 +154,14 @@ const fallbackMark = await getImage({
     <meta charset="utf-8" />
     <meta name="robots" content="max-image-preview:large" />
     {/* Which commit this page was built from, so the deploy workflow can
-        PROVE production updated (.github/workflows/deploy.yml). Set only by
-        that workflow's build (PUBLIC_BUILD_SHA); absent elsewhere. A build
+        PROVE production updated (.github/workflows/deploy.yml). Set by that
+        workflow's build, and on every branch-preview build by either builder
+        (src/lib/preview-origin.mjs); absent on a local build. A build
         stuck in Cloudflare's queue left the live site on a pre-merge version
         with nothing anywhere saying so. */}
     {import.meta.env.PUBLIC_BUILD_SHA && <meta name="build-sha" content={import.meta.env.PUBLIC_BUILD_SHA} />}
+    {/* Previews only: which builder made this page (preview-origin.mjs). */}
+    {import.meta.env.PUBLIC_BUILD_SOURCE && <meta name="build-source" content={import.meta.env.PUBLIC_BUILD_SOURCE} />}
     {/* AdSense site verification, emitted only once site.adsensePublisherId is set (src/data/site.js). */}
     {site.adsensePublisherId && <meta name="google-adsense-account" content={site.adsensePublisherId} />}
     {/*
@@ -344,39 +353,57 @@ const fallbackMark = await getImage({
       })();
     </script>
     {/*
-      GTM IS NOT LOADED HERE. Cloudflare's Google tag gateway injects the
-      container (GTM-PDDF3D6K) into every HTML response on production and
-      serves it first-party from /nlsh (see public/_routes.json). This file
-      used to load a second copy through Partytown, and the two ran side by
-      side: TikTok reported "Duplicate Pixel ID", and the Partytown copy was
-      fetched through /api/proxy, which kept serving a container version
-      Google had already replaced, so a GA4 ID fix never reached visitors.
-      Do not add a gtm.js snippet back while the gateway is on.
-      scripts/gtm-single-loader.test.mjs guards this.
+      GTM IS LOADED HERE, ONCE (2026-12-11). Cloudflare's Google tag gateway
+      used to inject the container loader into every production HTML
+      response. It stopped: measured on 2026-12-11, the live homepage carried
+      only the <noscript> iframe below and no loader, so GTM, and with it GA4
+      (G-FWG8KL9Z5M), never ran and GA4 recorded 0 users. The gateway itself
+      is still on: /nlsh/gtm.js?id=GTM-PDDF3D6K answers 200 with the
+      container, first party (see public/_routes.json, which keeps /nlsh off
+      this Worker).
 
-      Consequence: local dev and preview load no GTM at all, and turning the
-      gateway off in Cloudflare turns tracking off.
+      So the loader below fetches the container from /nlsh on the production
+      host (first party, as the gateway intended) and from
+      www.googletagmanager.com anywhere else (branch previews: the gateway is
+      a zone feature and has no /nlsh on workers.dev). It refuses to load a
+      second copy: if a gtm.js script for this container is already on the
+      page, or the container has already registered itself, it does nothing,
+      so the gateway switching injection back on cannot double every tag.
+      Partytown and /api/proxy stay out (they served a stale container, see
+      scripts/gtm-single-loader.test.mjs, which guards all of this).
+      ONE install: GTM. No gtag.js snippet, because the GA4 tag lives in the
+      container next to Meta and TikTok.
 
-      THE gtm.js START EVENT IS OURS TO SEND. It is the first half of Google's
-      standard snippet; the gateway (with "Set up tag" off) injects only the
-      loader, not this push. Without it GA4 never loads: measured on
-      production, the Google tag registered G-FWG8KL9Z5M as a bootstrap stub,
-      page_view sat in the dataLayer, and no hit left the page, while TikTok
-      and Meta fired normally. Pushing it made GA4 send one hit per page.
+      THE gtm.js START EVENT IS OURS TO SEND, and it is sent before the
+      loader, exactly as Google's own snippet orders them. Without it GA4
+      never loads: measured on production earlier, the Google tag registered
+      G-FWG8KL9Z5M as a bootstrap stub, page_view sat in the dataLayer, and no
+      hit left the page, while TikTok and Meta fired normally.
     */}
 
     <!-- Google Tag Manager: start event, and page_view for every navigation -->
     {gtmId && (
-      <script is:inline>
+      <script is:inline data-gtm-id={gtmId}>
         if (typeof window !== 'undefined') {
           if (!window['setup']) {
             window['setup'] = true;
             window.dataLayer = window.dataLayer || [];
-            
-            // Wait for window.load before pushing gtm.start so marketing pixels
-            // (Meta, TikTok, Clarity) do not block the critical rendering path.
+            var gtmId = (document.currentScript && document.currentScript.getAttribute('data-gtm-id')) || '';
+
+            // Wait for window.load before pushing gtm.start and loading the
+            // container, so marketing pixels (Meta, TikTok, Clarity) do not
+            // block the critical rendering path (home-lcp-budget.test.mjs).
             window.addEventListener('load', function() {
               window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+              if (!gtmId) return;
+              var loaded = document.querySelector('script[src*="gtm.js?id=' + gtmId + '"]') ||
+                (window.google_tag_manager && window.google_tag_manager[gtmId]);
+              if (loaded) return;
+              var firstParty = /(^|\.)beunconventionalhq\.com$/.test(location.hostname);
+              var tag = document.createElement('script');
+              tag.async = true;
+              tag.src = (firstParty ? '/nlsh/gtm.js?id=' : 'https://www.googletagmanager.com/gtm.js?id=') + gtmId;
+              document.head.appendChild(tag);
             });
 
             // ClientRouter swaps pages without full reloads, so this script only
@@ -533,12 +560,16 @@ const fallbackMark = await getImage({
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={image} />
+    {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
+    {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
+    {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
     <meta property="og:url" content={url} />
     <meta property="og:type" content={type} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
+    {imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
   </head>
   <body transition:animate="none">
     {/* In-app-browser escape hatch (#198). Styling and behaviour live in the
@@ -918,6 +949,11 @@ const fallbackMark = await getImage({
             YouTube will not play this video in an embedded player. Age restricted
             and private videos have to be watched on YouTube itself.
           </p>
+          <div class="video-modal-links">
+          {/* The playing piece's hub badges (FYC, Harry Potter), filled from
+              the card that opened the modal (the linking brief, 2026-12-13).
+              Empty and hidden for a piece with none. */}
+          <span class="hub-badges hub-badges--inline video-modal-badges" id="modal-hub-badges" hidden></span>
           <a
             class="video-modal-watch"
             id="modal-watch-on-youtube"
@@ -925,6 +961,7 @@ const fallbackMark = await getImage({
             target="_blank"
             rel="noopener noreferrer"
           ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
+          </div>
         </div>
       </div>
     </div>
@@ -948,6 +985,12 @@ const fallbackMark = await getImage({
       import { initEmbedPause } from '../lib/embed-pause';
       import { initStageWatchLink } from '../lib/stage-watch-link';
       import { initStageItemTap } from '../lib/stage-item-tap';
+      import { mountHubBadgeGuard, readHubBadges, renderHubBadges } from '../lib/hub-badge-client';
+
+      /* A hub badge (FYC, Harry Potter) is its own link over a tile whose
+         handlers open the modal, promote or play: the guard stops those from
+         also running when the badge is pressed. Window capture, bound once. */
+      mountHubBadgeGuard();
 
       /* Every audible YouTube embed on the site pauses when the tab is hidden
          and resumes when it comes back. Reported as duplicate audio: opening a
@@ -1005,7 +1048,7 @@ const fallbackMark = await getImage({
           /* The modal's opener, for a player that owns its own click handler
              (and so stops the delegated one below) but has to fall back to
              the modal: FeaturedHighlights when YouTube's API never loaded. */
-          hqOpenVideo?: (videoId: string) => void;
+          hqOpenVideo?: (videoId: string, source?: Element | null) => void;
         }
       }
 
@@ -1014,7 +1057,7 @@ const fallbackMark = await getImage({
         // close instead of dropping keyboard users at the top of the page.
         let lastFocused: HTMLElement | null = null;
 
-        function openModal(videoId: string) {
+        function openModal(videoId: string, source: Element | null = null) {
           const modal = document.getElementById('video-modal');
           const modalIframe = document.getElementById(
             'modal-iframe'
@@ -1056,6 +1099,11 @@ const fallbackMark = await getImage({
                this one tells us otherwise. */
             const embedNote = document.getElementById('modal-embed-note');
             if (embedNote) embedNote.hidden = true;
+            /* The opener's hub badges, or none: never the last video's. */
+            renderHubBadges(
+              document.getElementById('modal-hub-badges'),
+              readHubBadges(source?.closest('[data-hub-badges]') ?? null),
+            );
 
             // ACTION 2.1 & 2.2: No autoplay, use rel=0 and modestbranding=1
             modalIframe.src = getYouTubeEmbedUrl(videoId);
@@ -1196,7 +1244,7 @@ const fallbackMark = await getImage({
           if (trigger) {
             e.preventDefault();
               const videoId = trigger.getAttribute('data-video-id');
-              if (videoId) openModal(videoId);
+              if (videoId) openModal(videoId, trigger);
             }
 
             const currentModal = document.getElementById('video-modal');
@@ -1217,7 +1265,7 @@ const fallbackMark = await getImage({
               if (trigger) {
                 e.preventDefault();
                 const videoId = trigger.getAttribute('data-video-id');
-                if (videoId) openModal(videoId);
+                if (videoId) openModal(videoId, trigger);
               }
             }
           });

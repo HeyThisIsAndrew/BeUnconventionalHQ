@@ -275,6 +275,15 @@ const stageArtUrl = !stageMarkUrl && heroBackdrop ? stageArtAt(900) : null;
 const stageArtSrcset = stageArtUrl ? STAGE_WIDTHS.map((w) => `${stageArtAt(w)} ${w}w`).join(', ') : '';
 const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw';
 
+import { getItemHubLinks } from '../../lib/hub-badges';
+import { buildEpisodeGuide } from '../../lib/episode-guide';
+const episodeGuide = buildEpisodeGuide(event as any);
+/* FYC badge on a stage pane the active season's hub shows (fyc-badge.ts). */
+/* Each pane's hub badges are real links (the linking brief, 2026-12-13),
+   minus a badge back to the page the reader is already on. */
+const herePath = Astro.url.pathname.replace(/\/$/, '');
+const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubLinks(it))))
+  .map((l) => l.badges.filter((b) => b.href.split('?')[0] !== herePath));
 ---
 
 {/* Layout renders <title> verbatim and appends nothing, so this went out as
@@ -698,21 +707,28 @@ const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw
                   <div class="hub-stage-item-copy">
                     <span class="hub-stage-item-kind">{isVideo ? 'Video' : 'Article'}</span>
                     <p class="hub-stage-item-title">{item.title}</p>
-                    {isVideo && vid ? (
-                      /*
-                        `data-hub-play`, NOT `data-action="open-video"`. The
-                        latter is the site's global handler and it opens the
-                        full-screen modal — which is right for a card in a feed
-                        and wrong here: this panel IS the player, so a video
-                        launching a popup out of it reads as the page losing
-                        its place. Plays in the stage instead.
-                      */
-                      <button type="button" class="hub-stage-item-action" data-hub-play={vid}>
-                        Play
-                      </button>
-                    ) : (
-                      <a href={item.link || '#'} class="hub-stage-item-action">Read</a>
-                    )}
+                    <div class="hub-stage-item-actions">
+                      {isVideo && vid ? (
+                        /*
+                          `data-hub-play`, NOT `data-action="open-video"`. The
+                          latter is the site's global handler and it opens the
+                          full-screen modal — which is right for a card in a feed
+                          and wrong here: this panel IS the player, so a video
+                          launching a popup out of it reads as the page losing
+                          its place. Plays in the stage instead.
+                        */
+                        <button type="button" class="hub-stage-item-action" data-hub-play={vid}>
+                          Play
+                        </button>
+                      ) : (
+                        <a href={item.link || '#'} class="hub-stage-item-action">Read</a>
+                      )}
+                      {/* Hub buttons (the owner, 2026-12-13): the same size as Read /
+                        Play, to its right, never a corner chip. Their own links. */}
+                    {heroItemBadges[i].map((b) => (
+                      <a class="hub-stage-item-action hub-stage-item-action--hub" href={b.href} data-hub-badge={b.key}>{b.label}<span class="sr-only">{b.name}</span></a>
+                    ))}
+                    </div>
                   </div>
                 </div>
               );
@@ -853,6 +869,27 @@ const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw
               <EventCard event={e} index={index} wide />
             ))}
           </div>
+        </section>
+      )}
+
+      {episodeGuide && (
+        /* A series hub's schedule (src/lib/episode-guide.ts): air dates only,
+           as the owner supplied them, and "Episode N" until a title is added.
+           A list, not a filter: nothing here is a `.filter-btn`. */
+        <section class="content-section hub-episodes" aria-labelledby="hub-episodes-heading">
+          <SectionHeading title="Episode Guide" id="hub-episodes-heading" />
+          <p class="hub-episodes-summary">{episodeGuide.summary}</p>
+          <ol class="hub-episodes-list">
+            {episodeGuide.days.map((day) => (
+              <li class:list={['hub-episodes-day', { 'is-premiere': day.premiere }]}>
+                <time class="hub-episodes-date" datetime={day.airDate}>{day.label}</time>
+                <span class="hub-episodes-names">
+                  {day.episodes.map((e) => <span class="hub-episodes-name">{e.title}</span>)}
+                </span>
+                {day.premiere && <span class="hub-episodes-tag">Premiere</span>}
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 
@@ -1794,22 +1831,46 @@ const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw
       rgba(5,5,5,0.40) 46%, rgba(5,5,5,0.18) 62%, rgba(5,5,5,0.05) 78%,
       transparent 92%);
   }
+  /* The copy spans the pane so its type tag can sit in the TOP LEFT corner
+     while the headline and action stay at the foot (owner, 2026-12-12: the
+     tag sat on the thumbnail's own lettering, right above the headline). It
+     lets taps through to the pane everywhere but its own controls. Every
+     hero tile carries this same rule (FeedSpotlightHero, /featured/[slug],
+     EventFeatured, EventAnnouncement). */
   .hub-stage-item-copy {
     position: absolute;
     left: 1.4rem;
     right: 1.4rem;
+    top: 1.1rem;
     bottom: 1.2rem;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    justify-content: flex-end;
     gap: 0.55rem;
+    pointer-events: none;
   }
+  .hub-stage-item-copy a,
+  .hub-stage-item-copy button {
+    pointer-events: auto;
+  }
+  /* A metadata plate, the hero's own .hero-meta-tag--brand: a dark ground,
+     a hairline and the brand rule on its left edge. */
   .hub-stage-item-kind {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 0.38rem 0.7rem;
+    background: rgba(8, 8, 8, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 2px solid rgba(var(--brand-rgb, 204,0,0), 0.9);
     font-size: 0.6rem;
     font-weight: 700;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.2em;
+    line-height: 1.2;
     text-transform: uppercase;
-    color: rgba(var(--brand-rgb, 204,0,0), 1);
+    color: rgba(255, 255, 255, 0.9);
+    white-space: nowrap;
   }
   .hub-stage-item-title {
     font-family: var(--font-display, sans-serif);
@@ -2064,6 +2125,65 @@ const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw
   }
   .content-section {
     margin-bottom: 5rem;
+  }
+
+  /* Episode guide: one ruled row per air date, the date in a fixed column so
+     the episodes line up; stacks under 640px. */
+  .hub-episodes-summary {
+    margin: 0 0 1.25rem;
+    max-width: 60ch;
+    color: var(--color-white-muted, #888);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+  .hub-episodes-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .hub-episodes-day {
+    display: grid;
+    grid-template-columns: 11rem 1fr auto;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .hub-episodes-date {
+    font-family: var(--font-body, Inter, sans-serif);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .hub-episodes-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    color: #fff;
+    font-weight: 600;
+  }
+  .hub-episodes-tag {
+    padding: 2px 8px;
+    border: 1px solid var(--brand-color, #e60000);
+    border-radius: 2px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1.5;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  @media (max-width: 639px) {
+    .hub-episodes-day {
+      grid-template-columns: 1fr auto;
+      grid-template-areas: 'date tag' 'names names';
+    }
+    .hub-episodes-date { grid-area: date; }
+    .hub-episodes-names { grid-area: names; }
+    .hub-episodes-tag { grid-area: tag; }
   }
   
   /* Filter Controls */

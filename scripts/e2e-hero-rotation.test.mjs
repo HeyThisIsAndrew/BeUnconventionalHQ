@@ -111,7 +111,12 @@ async function runTests() {
     /* Open the first panel that carries a video, whichever that is today. */
     const videoTile = await page.evaluate(() =>
       [...document.querySelectorAll('[data-acc-panel]')].findIndex((p) => p.querySelector('[data-play-video]')));
-    if (videoTile >= 0) {
+    /* Only when it is not already the open panel: an open panel's own tile
+       collapses to 0x0, and the rotation above may well have landed on it
+       (it did once the newest video sat in the fourth panel). */
+    const videoTileOpen = videoTile >= 0 && await page.evaluate((i) =>
+      document.querySelectorAll('[data-acc-panel]')[i]?.classList.contains('is-open'), videoTile);
+    if (videoTile >= 0 && !videoTileOpen) {
       await (await page.$$('[data-acc-trigger]'))[videoTile].click();
       await wait(900);
     }

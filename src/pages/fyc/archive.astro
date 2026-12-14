@@ -1,0 +1,88 @@
+---
+/**
+ * /fyc/archive: past FYC seasons, a plain list. /fyc points here when no
+ * season is running (astro.config.mjs redirects). Each past season's page
+ * stays up, so its coverage stays findable. Runbook: scripts/fyc.md.
+ *
+ * Until a season has ended the list is empty, so the page is noindex and out
+ * of the sitemap (both decided from src/data/fyc.json at build time).
+ */
+import Layout from '../../layouts/Layout.astro';
+import fycConfig from '../../data/fyc.json';
+import { endedSeasons, formatYmd, type FycSeason } from '../../lib/fyc.ts';
+import { pageTitle } from '../../data/content.js';
+
+const past = endedSeasons(fycConfig.seasons as FycSeason[]);
+---
+
+<Layout
+  title={pageTitle('FYC Archive')}
+  description="Past For Your Consideration seasons on BE Unconventional HQ, each with its reviews, interviews and video coverage."
+  noindex={past.length === 0}
+>
+  <main class="fyc-archive container-page flex-1 w-full">
+    <header class="fyc-archive__header" data-nav-anchor>
+      <h1 class="fyc-archive__title">FYC Archive</h1>
+      <p class="fyc-archive__lede">Past For Your Consideration seasons.</p>
+    </header>
+    {past.length ? (
+      <ul class="fyc-archive__list">
+        {past.map((s) => (
+          <li>
+            <a href={`/fyc/${s.slug}`}>{s.title}</a>
+            <span>{formatYmd(s.startDate)} to {formatYmd(s.endDate)}</span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="fyc-archive__empty">No past seasons yet.</p>
+    )}
+  </main>
+</Layout>
+
+<style>
+  .fyc-archive {
+    /* Clears the fixed navbar, as the events pages do. */
+    padding-top: 120px;
+    padding-bottom: var(--space-section, 5rem);
+  }
+  .fyc-archive__title {
+    margin: 0;
+    font-family: var(--font-display, 'Syne', sans-serif);
+    font-weight: 800;
+    font-size: clamp(2rem, 1.2rem + 3vw, 3.25rem);
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .fyc-archive__lede, .fyc-archive__empty {
+    margin: 0.6rem 0 2rem;
+    color: var(--color-white-muted, #888888);
+  }
+  .fyc-archive__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid #1f1f1f;
+  }
+  .fyc-archive__list li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid #1f1f1f;
+  }
+  .fyc-archive__list a {
+    color: #fff;
+    font-weight: 700;
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .fyc-archive__list span {
+    color: var(--color-white-muted, #888888);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-archive__list a:hover { color: var(--color-accent-text, #ef4444); }
+  }
+</style>

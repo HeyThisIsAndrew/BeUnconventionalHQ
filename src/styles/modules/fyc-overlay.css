@@ -1,0 +1,211 @@
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   THE HERO LOCKUP, ON EVERY /fyc VIDEO STAGE (the owner, 2026-12-13/14)
+
+   The piece is named ON the frame, as on the hero: the small metadata line
+   (studio mark, type, date or running time) with the headline under it,
+   flush to the frame's foot over a dark fade. Nothing else covers the
+   picture. The buttons sit in ONE row directly UNDER the frame, sharing its
+   width evenly (the owner, 2026-12-14: "evenly distributed along the
+   bottom ... beneath it"; buttons on the picture covered a phone's whole
+   frame). No copy column beside the frame and no empty bar under it.
+   Used by the Cover Story, Inside Awards Season and the Film Collection.
+
+   Markup:
+     .fyc-ov                      the column (never clips: hard rule 3)
+       .fyc-ov__frame             the bordered 16:9 picture
+         .fyc-stage               (holds .fyc-ov__scrim)
+         .fyc-ov__copy            meta + title, the stage's SIBLING
+       .fyc-ov__actions           the buttons, under the frame
+       .fyc-stage-note
+
+   The lockup is gone for as long as a player is in the frame (.is-playing,
+   set by src/lib/fyc-stage.ts), as on the top card; the buttons under the
+   frame, "Watch on YouTube" among them, never go (hard rule 11). Taps on the lockup pass
+   through to the stage's full-frame play control.
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.fyc-ov {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.fyc-ov__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.fyc-ov__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to top,
+    rgba(5, 5, 5, 0.92) 0%, rgba(5, 5, 5, 0.72) 22%, rgba(5, 5, 5, 0.34) 42%,
+    rgba(5, 5, 5, 0.08) 60%, transparent 72%);
+  transition: opacity 0.3s ease;
+}
+/* An ARTICLE's art opens the article, exactly as its Read the Dispatch
+   button does (the owner's spec, 2026-12-14: redundant on purpose). A
+   duplicate overlay link, out of the tab order, so the button stays the one
+   tab stop. Hidden for a video, whose frame is the play control. */
+.fyc-ov__art-link {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.fyc-ov__art-link[hidden] {
+  display: none;
+}
+.fyc-ov__copy {
+  position: absolute;
+  left: clamp(0.9rem, 2vw, 1.5rem);
+  right: clamp(0.9rem, 2vw, 1.5rem);
+  bottom: clamp(0.75rem, 1.6vw, 1.2rem);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  pointer-events: none;
+  transition: opacity 0.3s ease, visibility 0.3s;
+}
+.fyc-ov__copy > * {
+  max-width: 100%;
+}
+.fyc-ov__copy [hidden] {
+  display: none;
+}
+/* Gone the moment a player is in the frame, and back only when it leaves,
+   exactly as on the top card (.fyc-hero-stage.is-playing): keyed on the
+   stage's .is-playing (a frame exists), never on YouTube's reported state.
+   Keyed on the reported state it came back over YouTube's own controls on
+   pause, while buffering, or whenever the player's messages did not arrive
+   (the owner, 2026-12-14). The way out is not on the frame, so hiding the
+   lockup never hides it (hard rule 11). */
+.fyc-stage.is-playing .fyc-ov__scrim,
+.fyc-stage.is-playing ~ .fyc-ov__copy {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+.fyc-ov__title {
+  margin: 0;
+  font-family: var(--font-story, var(--font-display, sans-serif));
+  font-weight: var(--font-story-weight, 700);
+  letter-spacing: var(--font-story-tracking, normal);
+  font-size: clamp(1.05rem, 1.6vw, 1.5rem);
+  line-height: 1.25;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── The buttons, under the frame ──
+   One row, every button the same width, the row the frame's width: two
+   buttons split it in half, one button spans it. */
+.fyc-ov__actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.fyc-ov__actions:not(:has(> :not([hidden]))) {
+  display: none;
+}
+/* The hero's button (.fyc-hero-card__action), three classes deep so the
+   page's own .fyc-page .fyc-stage-watch box does not win. */
+.fyc-page .fyc-ov .fyc-ov__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.94);
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+.fyc-page .fyc-ov .fyc-ov__action--primary {
+  border-color: #e60000;
+  background: rgba(155, 0, 0, 0.55);
+}
+.fyc-page .fyc-ov .fyc-ov__action[hidden] {
+  display: none;
+}
+.fyc-page .fyc-ov .fyc-ov__action svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.fyc-page .fyc-ov .fyc-ov__action .yt-mark svg {
+  width: 16px;
+  height: 16px;
+  color: var(--color-accent-text, #ef4444);
+}
+@media (hover: hover) {
+  .fyc-page .fyc-ov .fyc-ov__action:hover {
+    border-color: rgba(230, 0, 0, 0.95);
+    background: rgba(230, 0, 0, 0.16);
+  }
+  .fyc-page .fyc-ov .fyc-ov__action--primary:hover {
+    background: #e60000;
+  }
+}
+.fyc-page .fyc-ov .fyc-ov__action:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.fyc-page .fyc-ov .fyc-stage-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--color-text-editorial, #d8d5ce);
+}
+@media (max-width: 767px) {
+  /* A phone: one headline line, so the lockup keeps to the frame's foot. */
+  .fyc-ov__copy {
+    gap: 0.3rem;
+  }
+  .fyc-ov__title {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  /* Two buttons share a 343px row: tighter tracking keeps each label on
+     one line; on the narrowest phones a label may take two. */
+  .fyc-page .fyc-ov .fyc-ov__action {
+    padding: 0 0.5rem;
+    gap: 0.45rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+  }
+}
+@media (max-width: 359px) {
+  .fyc-page .fyc-ov .fyc-ov__action {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fyc-ov__scrim,
+  .fyc-ov__copy {
+    transition: none;
+  }
+}

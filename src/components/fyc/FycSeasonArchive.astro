@@ -1,0 +1,743 @@
+---
+/**
+ * The Season Archive (#0E0E10): every published piece of season coverage,
+ * newest first, as a zero-thumbnail ledger (rebuilt 2026-12-11).
+ *
+ *  - COMPLETE: the page passes the whole season list; nothing here is cut by
+ *    date or count.
+ *  - FOUR FILTERS across the full width (Film, Category, Studio, Type),
+ *    equal columns on desktop, a 2x2 grid on a phone, every control 48px.
+ *    Options are FACETED: each shows how many pieces it would leave given the
+ *    other three, and one that would leave none is disabled, so the archive
+ *    can never be filtered into an empty state from its own controls.
+ *  - Type is two axes in one control: FORMAT (Articles, Videos: the item's
+ *    kind) and COVERAGE TYPE (Review, Q&A, News, ...). The old Type filter
+ *    matched the stored label, so "Video" returned only the one piece
+ *    labelled plain VIDEO and none of the video reviews or Q&As.
+ *  - STUDIO is the page's studio filter, not a second one: the Studio select
+ *    and the brands row above drive the same state in both directions
+ *    (`fyc:studio-request` up to the page, `fyc:filter-change` back down).
+ *    When the brands row picks a studio the other three filters cannot
+ *    match, they are cleared and the count line says so, instead of the old
+ *    "No coverage matches" while that studio's coverage showed above.
+ *  - Clear Filters resets all four AND the brands row.
+ *  - Filtering keeps the filter bar where it is on screen (a measured
+ *    scrollBy, since Safari has no scroll anchoring) and never moves focus.
+ *  - A video row plays in place in the Film Collection (`fyc:collection-play`).
+ *  - A row leads with the studio's BADGE (its logo; its name only when it has
+ *    none), and the date sits in the facts line where the studio's name
+ *    was. The kind is the category (REVIEW, REACTION), never the bare word
+ *    "VIDEO": the play mark and the runtime say that (owner, 2026-12-12).
+ */
+import type { FycCompany, FycItem, FycOtherGroup } from '../../lib/fyc.ts';
+import { formatYmd, fycTypeLabel, fycFormat, fycCoverageType, fycCoverageTypeKey, fycDisplayLabel, fycStudioKey, fycStudioMark, fycNavKey, FYC_NO_STUDIO_KEY, FYC_OTHER_GROUP_KEY, FYC_OTHER_GROUP_LABEL } from '../../lib/fyc.ts';
+
+interface Props {
+  items: FycItem[];
+  /** Every title in the season (the Film Collection's list), A to Z. */
+  titles: Array<{ key: string; title: string }>;
+  companies: FycCompany[];
+  /** The brands row's "Independent & Other" tile (its label). */
+  otherGroup?: FycOtherGroup;
+  /** Item id → associated award category ids. */
+  categoriesByItem?: Record<string, string[]>;
+  categoryOptions?: Array<{ id: string; label: string }>;
+  titleNoun?: 'film' | 'show';
+}
+
+const { items, titles, companies, otherGroup = { label: FYC_OTHER_GROUP_LABEL }, categoriesByItem = {}, categoryOptions = [], titleNoun = 'film' } = Astro.props;
+const noun = titleNoun === 'show' ? 'Show' : 'Film';
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+const rows = items.map((item) => {
+  const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
+  const studio = item.brandName || item.company?.label ? fycDisplayLabel(item.brandName || item.company?.label || '') : '';
+  const film = item.filmTitle || '';
+  /* The film is named only where the headline does not already name it. */
+  const showFilm = Boolean(film) && !norm(item.title).includes(norm(film));
+  /* The runtime alone: the date has its own column, and a bare 05:59 after a
+     video type reads as its length, as it does on every site card. */
+  const detail = isVideo && item.durationLabel ? item.durationLabel : '';
+  /* The kind names the CATEGORY. A video says so with its play mark and
+     runtime, so it drops the "VIDEO" word: "REVIEW | 05:59", never
+     "VIDEO REVIEW | 05:59", and a piece with no category beyond "video"
+     shows no kind at all (the owner, 2026-12-12). */
+  const typed = fycTypeLabel(item);
+  const kind = isVideo ? typed.replace(/^VIDEO\s+/, '').replace(/^VIDEO$/, '') : typed;
+  return {
+    item,
+    isVideo,
+    mark: fycStudioMark(item),
+    date: item.ymd ? formatYmd(item.ymd) : item.dateLabel,
+    kind,
+    detail,
+    studio,
+    film: showFilm ? film : '',
+    company: fycStudioKey(item),
+    nav: fycNavKey(item),
+    format: fycFormat(item),
+    ctype: fycCoverageTypeKey(item),
+    cats: (categoriesByItem[item.id] ?? []).join(' '),
+  };
+});
+
+const filmOptions = titles.map((t) => ({ value: t.key, label: t.title }));
+const usedCats = new Set(rows.flatMap((r) => r.cats.split(' ').filter(Boolean)));
+const catOptions = categoryOptions.filter((c) => usedCats.has(c.id)).map((c) => ({ value: c.id, label: fycDisplayLabel(c.label) }));
+/* The Category filter is a choice only when the season's archive holds at
+   least TWO populated categories: one ("All Categories" / "Animated
+   Feature") filters nothing. Decided on the whole season, never on the
+   current selection, so a filter never vanishes because its own pick
+   narrowed the list, and a hidden control can hold no active value. It
+   appears by itself once a second category is filed. */
+const showCategory = catOptions.length >= 2;
+/* GRANULAR, unlike the brands row (the owner's amendment, 2026-12-13): the
+   lineup in its order, then the row's "Independent & Other" group (so the
+   two controls can show the same state), then every studio outside the
+   lineup that the season's coverage actually names (Ketchup Entertainment),
+   A to Z, each on its own. A piece with no studio at all gets "Other
+   Studios", and only if one exists. Rows match a studio on their own key
+   (data-fyc-company) or their brands-row key (data-fyc-nav). */
+const outletKeys = new Set(companies.map((c) => c.key));
+const extraStudios = new Map<string, string>();
+for (const r of rows) {
+  if (!outletKeys.has(r.company) && r.company !== FYC_NO_STUDIO_KEY && r.studio) extraStudios.set(r.company, r.studio);
+}
+const studioOptions = [
+  ...companies.map((c) => ({ value: c.key, label: fycDisplayLabel(c.label) })),
+  ...(rows.some((r) => r.nav === FYC_OTHER_GROUP_KEY) ? [{ value: FYC_OTHER_GROUP_KEY, label: fycDisplayLabel(otherGroup.label) }] : []),
+  ...[...extraStudios].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label })),
+  ...(rows.some((r) => r.company === FYC_NO_STUDIO_KEY) ? [{ value: FYC_NO_STUDIO_KEY, label: 'Other Studios' }] : []),
+];
+const typeMap = new Map<string, string>();
+for (const r of rows) {
+  const label = fycCoverageType(r.item);
+  if (r.ctype && label) typeMap.set(r.ctype, label);
+}
+const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
+---
+{items.length > 0 && (
+  <section
+    class="fyc-ed-section fyc-ed-section--archive fyc-archive-section"
+    id="season-archive"
+    data-fyc-section="archive"
+    aria-labelledby="fyc-folio-archive"
+  >
+    <div class="container-page fyc-ed-wrap">
+      <div class="fyc-ed-folio">
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-archive" tabindex="-1">The Season Archive</h2>
+      </div>
+
+      <div class="fyc-archive-filters" data-archive-filters role="group" aria-label="Filter the archive" style={`--archive-cols: ${showCategory ? 4 : 3}`}>
+        <label class="fyc-archive-filter">
+          <span class="fyc-archive-filter__label">{noun}</span>
+          <select data-archive-filter="film">
+            <option value="">All {noun}s</option>
+            {filmOptions.map((o) => <option value={o.value} data-label={o.label}>{o.label}</option>)}
+          </select>
+        </label>
+        {showCategory && (
+          <label class="fyc-archive-filter">
+            <span class="fyc-archive-filter__label">Category</span>
+            <select data-archive-filter="cat">
+              <option value="">All Categories</option>
+              {catOptions.map((o) => <option value={o.value} data-label={o.label}>{o.label}</option>)}
+            </select>
+          </label>
+        )}
+        <label class="fyc-archive-filter">
+          <span class="fyc-archive-filter__label">Studio</span>
+          <select data-archive-filter="studio">
+            <option value="">All Studios</option>
+            {studioOptions.map((o) => <option value={o.value} data-label={o.label}>{o.label}</option>)}
+          </select>
+        </label>
+        <label class="fyc-archive-filter">
+          <span class="fyc-archive-filter__label">Type</span>
+          <select data-archive-filter="type">
+            <option value="">All Types</option>
+            <optgroup label="Format">
+              <option value="format:article" data-label="Articles">Articles</option>
+              <option value="format:video" data-label="Videos">Videos</option>
+            </optgroup>
+            {coverageTypes.length > 0 && (
+              <optgroup label="Coverage Type">
+                {coverageTypes.map(([value, label]) => <option value={`type:${value}`} data-label={label}>{label}</option>)}
+              </optgroup>
+            )}
+          </select>
+        </label>
+      </div>
+
+      <div class="fyc-archive-status">
+        <p class="fyc-archive-count" data-archive-count aria-live="polite">Showing All Coverage</p>
+        <button type="button" class="fyc-archive-clear" data-archive-clear disabled>Clear Filters</button>
+      </div>
+
+      <div class="fyc-archive-none" data-archive-none hidden>
+        <p>No coverage matches these filters.</p>
+        <button type="button" class="fyc-archive-clear" data-archive-clear>Clear Filters</button>
+      </div>
+
+      <ul class="fyc-archive-ledger" data-archive-ledger>
+        {rows.map((r) => {
+          const attrs = {
+            class: 'fyc-archive-row',
+            'data-fyc-archive-row': true,
+            'data-fyc-company': r.company,
+            'data-fyc-nav': r.nav,
+            'data-film': r.item.filmKey || r.item.id,
+            'data-format': r.format,
+            'data-ctype': r.ctype,
+            'data-cats': r.cats,
+          };
+          const body = (
+            <Fragment>
+              {/* The studio leads the row as its badge (its logo, the same
+                  mark the studio carousel uses), and the date moves into the
+                  facts line where the studio's name used to be (the owner,
+                  2026-12-12). A studio with no logo is named in words. */}
+              <span class="fyc-archive-row__studio-mark">
+                {r.mark ? (
+                  <img
+                    class:list={['fyc-meta__mark', 'fyc-archive-row__logo', { 'fyc-logo--mono': r.mark.mono }]}
+                    src={r.mark.src}
+                    alt={r.mark.alt}
+                    style={`--mark-scale: ${r.mark.scale ?? 1}`}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : r.studio ? (
+                  <span class="fyc-archive-row__studio-name">{r.studio}</span>
+                ) : null}
+              </span>
+              <span class="fyc-archive-row__main">
+                <span class="fyc-archive-row__title">{r.item.title}</span>
+                <span class="fyc-archive-row__meta">
+                  <span class="fyc-archive-row__icon" aria-hidden="true">{r.isVideo ? (
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                  )}</span>
+                  <span class="fyc-archive-row__facts">
+                    {r.kind && <span class="fyc-archive-row__part fyc-archive-row__kind">{r.kind}</span>}
+                    {r.detail && <span class="fyc-archive-row__part">{r.detail}</span>}
+                    {r.date && <span class="fyc-archive-row__part fyc-archive-row__date">{r.date}</span>}
+                    {r.film && <span class="fyc-archive-row__part">{r.film}</span>}
+                  </span>
+                </span>
+              </span>
+            </Fragment>
+          );
+          return (
+            <li {...attrs}>
+              {r.isVideo ? (
+                <button type="button" class="fyc-archive-row__link" data-archive-play={r.item.id} aria-label={`Play in the Film Collection: ${r.item.title}`}>{body}</button>
+              ) : (
+                <a class="fyc-archive-row__link" href={r.item.href} {...(r.item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{body}</a>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+)}
+
+<script>
+  import { glideTo } from '../../lib/glide-scroll';
+  type Key = 'film' | 'cat' | 'studio' | 'type';
+  const KEYS: Key[] = ['film', 'cat', 'studio', 'type'];
+
+  function bindFycArchive() {
+    const section = document.querySelector<HTMLElement>('[data-fyc-section="archive"]');
+    if (!section || section.dataset.archiveInit === '1') return;
+    section.dataset.archiveInit = '1';
+
+    const rows = [...section.querySelectorAll<HTMLElement>('[data-fyc-archive-row]')];
+    const selects = Object.fromEntries(
+      KEYS.map((k) => [k, section.querySelector<HTMLSelectElement>(`[data-archive-filter="${k}"]`)]),
+    ) as Record<Key, HTMLSelectElement | null>;
+    const filtersEl = section.querySelector<HTMLElement>('[data-archive-filters]');
+    const countEl = section.querySelector<HTMLElement>('[data-archive-count]');
+    const none = section.querySelector<HTMLElement>('[data-archive-none]');
+    const clears = [...section.querySelectorAll<HTMLButtonElement>('[data-archive-clear]')];
+    const state: Record<Key, string> = { film: '', cat: '', studio: '', type: '' };
+    let note = '';
+
+    const matches = (r: HTMLElement, s: Record<Key, string>, skip?: Key) => {
+      if (skip !== 'film' && s.film && r.dataset.film !== s.film) return false;
+      if (skip !== 'cat' && s.cat && !(r.dataset.cats || '').split(' ').includes(s.cat)) return false;
+      if (skip !== 'studio' && s.studio && r.dataset.fycCompany !== s.studio && r.dataset.fycNav !== s.studio) return false;
+      if (skip !== 'type' && s.type) {
+        const [axis, value] = s.type.split(':');
+        if (axis === 'format' && r.dataset.format !== value) return false;
+        if (axis === 'type' && r.dataset.ctype !== value) return false;
+      }
+      return true;
+    };
+    const countWith = (s: Record<Key, string>) => rows.filter((r) => matches(r, s)).length;
+
+    /* Keep the filter bar on the same spot of the screen through a change:
+       rows above it never change, but the page above the archive does when
+       the studio changes, and a shorter list must not yank the page. */
+    const anchored = (fn: () => void) => {
+      const before = filtersEl?.getBoundingClientRect().top ?? 0;
+      fn();
+      const after = filtersEl?.getBoundingClientRect().top ?? 0;
+      const delta = after - before;
+      if (filtersEl && Math.abs(delta) > 1 && before > -filtersEl.offsetHeight && before < window.innerHeight) {
+        window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
+      }
+    };
+
+    const render = () => {
+      let shown = 0;
+      for (const r of rows) {
+        const ok = matches(r, state);
+        r.hidden = !ok;
+        if (ok) shown++;
+      }
+      /* Faceted options: what each would leave, given the other three. */
+      for (const k of KEYS) {
+        const sel = selects[k];
+        if (!sel) continue;
+        sel.value = state[k];
+        for (const opt of sel.options) {
+          if (!opt.value) continue;
+          const n = countWith({ ...state, [k]: opt.value });
+          const label = opt.dataset.label || opt.textContent || '';
+          opt.textContent = `${label} (${n})`;
+          opt.disabled = n === 0 && opt.value !== state[k];
+        }
+      }
+      const active = KEYS.some((k) => state[k]);
+      for (const c of clears) c.disabled = !active;
+      if (countEl) {
+        const total = rows.length;
+        /* No "Pieces" (the owner's review, 2026-12-12): the unfiltered list
+           says so in words, a filtered one says how much of it shows. */
+        countEl.textContent = (active ? `Showing ${shown} of ${total}` : 'Showing All Coverage') + (note ? `. ${note}` : '');
+      }
+      if (none) none.hidden = shown > 0;
+    };
+
+    /* The page owns the studio: ask it, and it answers with fyc:filter-change. */
+    const requestStudio = (key: string) => {
+      document.dispatchEvent(new CustomEvent('fyc:studio-request', { detail: { key: key || null, anchor: 'archive' } }));
+    };
+
+    for (const k of KEYS) {
+      selects[k]?.addEventListener('change', () => {
+        note = '';
+        const value = selects[k]?.value ?? '';
+        if (k === 'studio') {
+          requestStudio(value);
+          return;
+        }
+        anchored(() => {
+          state[k] = value;
+          render();
+        });
+      });
+    }
+
+    for (const c of clears) {
+      c.addEventListener('click', () => {
+        note = '';
+        anchored(() => {
+          state.film = state.cat = state.type = '';
+          render();
+        });
+        requestStudio('');
+      });
+    }
+
+    /* Studio from the page (the brands row, or our own request). */
+    section.addEventListener('fyc:filter-change', (ev) => {
+      const key = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
+      state.studio = key ?? '';
+      note = '';
+      if (state.studio && countWith(state) === 0 && countWith({ film: '', cat: '', type: '', studio: state.studio }) > 0) {
+        state.film = state.cat = state.type = '';
+        note = 'Other filters cleared to match the studio';
+      }
+      render();
+    });
+
+    /* "All N pieces in the Season Archive" from the Film Collection. */
+    section.addEventListener('fyc:archive-film', (ev) => {
+      const film = (ev as CustomEvent<{ film: string }>).detail?.film ?? '';
+      note = '';
+      state.film = film;
+      state.cat = state.type = '';
+      if (state.studio && countWith(state) === 0) requestStudio('');
+      render();
+      /* ONE glide that lands the section's top rule exactly under the
+         navbar. The native smooth scroll fixed its destination up front,
+         ended short when the page above re-laid out on the way (113px at
+         1440), and a correction then snapped the rest: the "jarring pop"
+         the owner reported (2026-12-14). glideTo() re-aims every frame. */
+      const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+      void glideTo(section, navH);
+      /* Keyboard and screen-reader users follow the jump: focus moves to the
+         archive heading (tabindex -1, no ring for a pointer jump). */
+      section.querySelector<HTMLElement>('#fyc-folio-archive')?.focus({ preventScroll: true });
+    });
+
+    section.addEventListener('click', (ev) => {
+      const row = (ev.target as HTMLElement).closest<HTMLElement>('[data-archive-play]');
+      if (!row) return;
+      const target = document.querySelector<HTMLElement>('[data-fyc-section="collection"]');
+      target?.dispatchEvent(new CustomEvent('fyc:collection-play', { detail: { id: row.dataset.archivePlay, scroll: true } }));
+    });
+
+    render();
+  }
+  document.addEventListener('astro:page-load', bindFycArchive);
+</script>
+
+<style>
+  /* Archive navigation lands the section's top rule directly under the
+     navbar, using the navbar's own MEASURED height (--nav-h, Navbar.astro),
+     never a guessed 88px. NO height floor: a one-screen min-height let a
+     filtered archive (four rows) reach the navbar, and left a screen of
+     empty page under those rows before Press & Publicity (the owner,
+     2026-12-13: "this big gap at the bottom"). With few rows the jump now
+     scrolls as far as the page goes, which still shows the heading in full
+     under the navbar. */
+  .fyc-archive-section {
+    scroll-margin-top: var(--nav-h, 72px);
+  }
+  .fyc-archive-section :global(#fyc-folio-archive:focus:not(:focus-visible)) {
+    outline: none;
+  }
+  /* Four equal columns across the FULL width (the old 48rem cap left the
+     right half empty), label above control, every control 48px. Phones: a
+     2x2 grid. */
+  .fyc-archive-filters {
+    display: grid;
+    grid-template-columns: repeat(var(--archive-cols, 4), minmax(0, 1fr));
+    gap: calc(1 * var(--fr, 1rem));
+    margin: 0 0 calc(0.75 * var(--fr, 1rem));
+    scroll-margin-top: calc(var(--nav-h, 72px) + 12px);
+  }
+  .fyc-archive-filter {
+    display: grid;
+    grid-template-rows: auto calc(48 * var(--fp, 1px));
+    gap: calc(0.4 * var(--fr, 1rem));
+    min-width: 0;
+  }
+  .fyc-archive-filter__label {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.7 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .fyc-archive-filter select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: calc(48 * var(--fp, 1px));
+    padding: 0 calc(2 * var(--fr, 1rem)) 0 calc(0.8 * var(--fr, 1rem));
+    background: #0a0a0a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23bbb' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right calc(0.8 * var(--fr, 1rem)) center;
+    border: 1px solid #3a3a3a;
+    border-radius: 0;
+    color: #f0f0f0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.86 * var(--fr, 1rem));
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .fyc-archive-filter select:disabled {
+    color: rgba(255, 255, 255, 0.5);
+    cursor: not-allowed;
+  }
+  .fyc-archive-filter select:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  .fyc-archive-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(0.5 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
+    margin: 0 0 calc(1 * var(--fr, 1rem));
+    min-height: calc(44 * var(--fp, 1px));
+  }
+  .fyc-archive-count {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.78 * var(--fr, 1rem));
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.85);
+    font-variant-numeric: tabular-nums;
+  }
+  .fyc-archive-clear {
+    appearance: none;
+    min-height: calc(44 * var(--fp, 1px));
+    padding: 0 calc(1 * var(--fr, 1rem));
+    background: transparent;
+    border: 1px solid #3a3a3a;
+    border-radius: 0;
+    color: #ffffff;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.72 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+  }
+  .fyc-archive-clear:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .fyc-archive-clear:not(:disabled):hover,
+  .fyc-archive-clear:focus-visible {
+    border-color: var(--color-accent, #cc0000);
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-archive-clear:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  .fyc-archive-none {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(0.75 * var(--fr, 1rem)) calc(1.25 * var(--fr, 1rem));
+    margin: 0 0 calc(1 * var(--fr, 1rem));
+    padding: calc(1 * var(--fr, 1rem)) calc(1.15 * var(--fr, 1rem));
+    border: 1px solid #2a2a2a;
+    background: #0a0a0a;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.9 * var(--fr, 1rem));
+    color: var(--color-text-editorial, #d8d5ce);
+  }
+  .fyc-archive-none p {
+    margin: 0;
+  }
+  .fyc-archive-none[hidden] {
+    display: none;
+  }
+
+  /* Rows: the date in its own column, then the headline with ONE grouped
+     metadata line under it (format and type, runtime, studio, and the
+     title only where the headline does not already name it). */
+  .fyc-archive-ledger {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    border-top: 1px solid var(--fyc-rule);
+  }
+  .fyc-archive-row {
+    margin: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+  }
+  .fyc-archive-row[hidden] {
+    display: none;
+  }
+  .fyc-archive-row__link {
+    appearance: none;
+    box-sizing: border-box;
+    width: 100%;
+    display: grid;
+    grid-template-columns: calc(9.5 * var(--fr, 1rem)) minmax(0, 1fr);
+    gap: calc(1.25 * var(--fr, 1rem));
+    align-items: baseline;
+    padding: calc(1 * var(--fr, 1rem)) calc(0.5 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem)) 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.18s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-archive-row__link:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .fyc-archive-row__link:hover .fyc-archive-row__title {
+      color: var(--color-accent-text, #ef4444);
+    }
+  }
+  .fyc-archive-row__link:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: -2px;
+  }
+  /* The studio badge column (the date's old place). The logo is the meta
+     line's own mark (.fyc-meta__mark, global), a size up. */
+  .fyc-archive-row__studio-mark {
+    display: flex;
+    align-items: center;
+    min-height: calc(20 * var(--fp, 1px));
+    align-self: center;
+  }
+  .fyc-archive-row__studio-mark {
+    min-width: 0;
+  }
+  /* Never wider than its column: the Walt Disney Studios mark (6.16:1)
+     filled it and sat 5px from the headline at every desktop width (the
+     owner's iPad Pro report, 2026-12-14). */
+  .fyc-archive-row__studio-mark :global(.fyc-archive-row__logo) {
+    --mark-base: calc(18 * var(--fp, 1px));
+    max-width: min(calc(var(--mark-base) * 7.5), 100%);
+  }
+  .fyc-archive-row__studio-name {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.7 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .fyc-archive-row__date {
+    font-variant-numeric: tabular-nums;
+  }
+  .fyc-archive-row__main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.4 * var(--fr, 1rem));
+  }
+  .fyc-archive-row__title {
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-size: calc(1 * var(--fr, 1rem));
+    line-height: 1.35;
+    letter-spacing: 0.025em;
+    color: #ffffff;
+    transition: color 0.18s ease;
+  }
+  /* The separator gutter, as in FycMeta: every fact (the first too) opens
+     with a fixed-width dot, the row is pulled left by one gutter and the
+     wrapper clips it, so a wrapped line never starts on a stray dot and a
+     fact never breaks inside itself (the phone review, 2026-12-12). */
+  .fyc-archive-row__meta {
+    --sep-w: 1.4em;
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.72 * var(--fr, 1rem));
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
+  }
+  .fyc-archive-row__kind {
+    color: var(--color-accent-text, #ef4444);
+    font-weight: 700;
+  }
+  .fyc-archive-row__icon {
+    display: inline-flex;
+    align-self: center;
+    flex: none;
+    width: calc(0.85 * var(--fr, 1rem));
+    margin-right: calc(0.3 * var(--fr, 1rem));
+    color: var(--color-accent-text, #ef4444);
+    position: relative;
+    z-index: 1;
+  }
+  /* The icon has its own column, so a wrapped second line lines up with
+     the words, not under the icon. The facts clip their own gutter. */
+  .fyc-archive-row__facts {
+    flex: 1;
+    min-width: 0;
+    clip-path: inset(0 0 0 var(--sep-w));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    row-gap: calc(0.2 * var(--fr, 1rem));
+    margin-left: calc(-1 * var(--sep-w));
+  }
+  .fyc-archive-row__part {
+    white-space: nowrap;
+  }
+  .fyc-archive-row__part::before {
+    content: '|';
+    display: inline-block;
+    width: var(--sep-w);
+    text-align: center;
+    letter-spacing: 0;
+    color: rgba(255, 255, 255, 0.45);
+  }
+
+  /* Desktop and iPad Pro (1024px and up): ONE line per piece, the studio
+     mark on the left, the headline in the middle, the facts pushed to the
+     right edge (the owner, 2026-12-14: the row sat in the left half with up
+     to 820px of the ledger empty to its right). The headline and the facts
+     become the row's own grid items (`display: contents` on their wrapper),
+     so this is grid placement, not a second copy of the markup (hard
+     rule 7). The facts never wrap here: a right-aligned line that wrapped
+     would start its second line on a separator. Below 1024px the facts
+     stay under the headline, as before. */
+  @media (min-width: 1024px) {
+    .fyc-archive-row__link {
+      grid-template-columns: calc(10 * var(--fr, 1rem)) minmax(0, 1fr) auto;
+      column-gap: calc(2 * var(--fr, 1rem));
+      align-items: center;
+      padding-right: calc(0.75 * var(--fr, 1rem));
+    }
+    .fyc-archive-row__main {
+      display: contents;
+    }
+    .fyc-archive-row__title {
+      grid-column: 2;
+    }
+    .fyc-archive-row__meta {
+      grid-column: 3;
+      justify-self: end;
+    }
+    .fyc-archive-row__facts {
+      flex-wrap: nowrap;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .fyc-archive-filters {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(0.75 * var(--fr, 1rem));
+    }
+  }
+  /* Phones: stacked cards, the date leading the metadata. */
+  @media (max-width: 639px) {
+    .fyc-archive-ledger {
+      border-top: 0;
+      display: grid;
+      gap: calc(0.6 * var(--fr, 1rem));
+    }
+    .fyc-archive-row {
+      border: 1px solid #262626;
+      background: #0b0b0c;
+    }
+    .fyc-archive-row__link {
+      grid-template-columns: minmax(0, 1fr);
+      gap: calc(0.45 * var(--fr, 1rem));
+      padding: calc(0.9 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
+    }
+    .fyc-archive-filter__label {
+      font-size: calc(0.66 * var(--fr, 1rem));
+    }
+    .fyc-archive-filter select {
+      font-size: calc(0.8 * var(--fr, 1rem));
+      padding-left: calc(0.65 * var(--fr, 1rem));
+    }
+  }
+</style>

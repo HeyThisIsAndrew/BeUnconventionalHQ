@@ -13,6 +13,7 @@ import ChalkIcon from './ChalkIcon.astro';
 import { HERO_SIZES, HERO_CLOSED_SIZES, newUntil } from '../../lib/homepage-feed';
 import type { HeroPanel } from '../../lib/homepage-feed';
 import { SOCIAL_ICONS } from '../../data/icons.js';
+import { getItemHubLinks } from '../../lib/hub-badges';
 
 interface Props {
   panel: HeroPanel;
@@ -28,6 +29,13 @@ const { panel, open, art, deferred = false } = Astro.props;
 const { story } = panel;
 const panelId = `hero-panel-${panel.key}`;
 const isVideo = story.type === 'video';
+/* On the active awards season's hub: the FYC badge leads the chips
+   (src/lib/fyc-badge.ts; false outside a season). */
+const { badges, fyc } = await getItemHubLinks({ videoId: story.videoId, link: story.url });
+/* An FYC title is called by the hub's studio name on every surface (The
+   Invite is A24 on the hub, so it is A24 here), and that name links to the
+   hub filtered to the studio. */
+const brand = fyc?.studioLabel ? fyc.studioLabel.toUpperCase() : story.brand;
 ---
 
 <article
@@ -118,12 +126,22 @@ const isVideo = story.type === 'video';
         A story with no brand falls back to its category, and that
         chip alone is aria-hidden: the trigger above names it. */}
     <p class="acc-chips">
-      {story.brand ? (
-        <span class="acc-chip acc-chip--brand">{story.brand}</span>
+      {brand && fyc ? (
+        <a class="acc-chip acc-chip--brand card-brand-link" href={fyc.studioHref} data-hub-badge="fyc-studio">{brand}<span class="sr-only">: see this studio on the awards season hub</span></a>
+      ) : brand ? (
+        <span class="acc-chip acc-chip--brand">{brand}</span>
       ) : (
         <span class="acc-chip acc-chip--brand" aria-hidden="true">{panel.label}</span>
       )}
       {story.kicker && <span class="acc-chip">{story.kicker}</span>}
+      {/* A hub badge on the banner is a metadata chip, red, just before the
+          date (the owner, 2026-12-13: on this carousel only; the button
+          beside Watch/Read read as the panel's main action, and on a phone
+          it was the only button). Still its own link to its hub, FYC
+          deep-linked to the title, above the headline's stretched link. */}
+      {badges.map((b) => (
+        <a class:list={['acc-chip', 'acc-chip--hub', `acc-chip--${b.kind}`, 'card-brand-link']} href={b.href} data-hub-badge={b.key}>{b.label}<span class="sr-only">{b.name}</span></a>
+      ))}
       {story.displayDate && <span class="acc-chip">{story.displayDate}</span>}
     </p>
 
@@ -152,15 +170,17 @@ const isVideo = story.type === 'video';
           deep-links to /feed). An article's is a label the headline's
           stretched link already covers, so it is not a second control:
           it used to be a <button> with no handler, which did nothing. */}
-      {isVideo ? (
-        <button type="button" class="acc-cta cta-button-primary" data-play-video={story.videoId}>
-          {`Watch${story.duration ? ` · ${story.duration}` : ''}`}
-        </button>
-      ) : (
-        <span class="acc-cta cta-button-primary" aria-hidden="true">
-          {story.ctaLabel ?? `Read${story.readTime ? ` · ${story.readTime}` : ''}`}
-        </span>
-      )}
+      <div class="acc-cta-row">
+        {isVideo ? (
+          <button type="button" class="acc-cta cta-button-primary" data-play-video={story.videoId}>
+            {`Watch${story.duration ? ` · ${story.duration}` : ''}`}
+          </button>
+        ) : (
+          <span class="acc-cta cta-button-primary" aria-hidden="true">
+            {story.ctaLabel ?? `Read${story.readTime ? ` · ${story.readTime}` : ''}`}
+          </span>
+        )}
+      </div>
     </div>
   </div>
 

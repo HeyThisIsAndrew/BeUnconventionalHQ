@@ -1,0 +1,82 @@
+/*
+  THE FYC STUDIO WALL: the one definition of the wall's perspective, surface
+  and light. The /fyc hero renders it live, and the bake script
+  (scripts/fyc.md, "Artwork") reads THIS FILE to render the homepage and
+  /featured art, so the three placements cannot drift apart.
+
+  THERE IS ONE RED LIGHT: `--fyc-red` on the wall's surface, BEHIND the
+  marks. The marks are transparent white with no colour of their own. v1
+  stacked the plate's three red gradients, a 1.7x brightness boost over them
+  and two more reds on the hero, and the result was a red banner. To change
+  the red, change this value; never add an overlay to correct it.
+
+  TWO LAYERS, ONE TRANSFORM: surface and marks are separate so the marks can
+  clear a space behind the lockup while the surface and its light run on
+  behind the letters. The masks sit on the flat wrappers, not on the turned
+  planes: masking a plane in perspective left a hard vertical edge.
+*/
+.fyc-wall {
+  --fyc-red: 0.28;
+  --fyc-light-at: 62% 54%;
+  --fyc-light-size: 25% 44%;
+  --fyc-plane-w: 120%;
+  --fyc-plane-h: 130%;
+  --fyc-plane-right: -2%;
+  --fyc-plane-persp: 104vw;
+  --fyc-plane-turn: -26deg;
+  --fyc-fade: linear-gradient(to right, transparent 34%, rgba(0, 0, 0, 0.06) 37%, rgba(0, 0, 0, 0.26) 41%, rgba(0, 0, 0, 0.58) 45%, rgba(0, 0, 0, 0.86) 50%, #000 55%);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0a0a0a;
+}
+.fyc-wall__surface,
+.fyc-wall__marks {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: var(--fyc-fade);
+  mask-image: var(--fyc-fade);
+}
+.fyc-wall__plane {
+  position: absolute;
+  right: var(--fyc-plane-right);
+  top: 50%;
+  width: var(--fyc-plane-w);
+  height: var(--fyc-plane-h);
+  transform: translateY(-50%) perspective(var(--fyc-plane-persp)) rotateY(var(--fyc-plane-turn));
+  transform-origin: right center;
+}
+.fyc-wall__surface .fyc-wall__plane {
+  background:
+    radial-gradient(var(--fyc-light-size) at var(--fyc-light-at), rgba(204, 0, 0, var(--fyc-red)) 0%, rgba(153, 0, 0, calc(var(--fyc-red) * 0.42)) 45%, transparent 100%),
+    linear-gradient(180deg, #19191b 0%, #131314 55%, #0c0c0d 100%);
+}
+.fyc-wall__plane img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center;
+}
+/* Solid and painted last: v1 set it at 0.94 under the vignette and grain, so
+   marks showed through the letters. */
+.fyc-wall__lockup {
+  position: absolute;
+  right: 6%;
+  top: 50%;
+  width: 34%;
+  height: auto;
+  transform: translateY(-52%);
+  overflow: visible;
+  fill: #fff;
+  font-family: var(--font-cinema-wide, 'Syne', sans-serif);
+}
+/* Only where the lockup is shown: the marks clear a space behind it. */
+.fyc-wall--lockup .fyc-wall__marks {
+  --fyc-clear: radial-gradient(22vw 5.8vw at 77% 49%, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.05) 72%, #000 100%);
+  -webkit-mask-image: var(--fyc-fade), var(--fyc-clear);
+  mask-image: var(--fyc-fade), var(--fyc-clear);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}

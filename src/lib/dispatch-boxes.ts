@@ -68,6 +68,9 @@ async function rendersAt(engine: Liquid, template: string, post: KitPost, positi
  */
 export const ISSUE_MARKER_TOKEN = '%%HQ_ISSUE_MARKER%%';
 export const EDITOR_NOTE_TOKEN = '%%HQ_EDITOR_NOTE%%';
+/** The FYC module's next-milestone line: ONE definition, in src/lib/dispatch-fyc.ts. */
+import { FYC_MILESTONE_TOKEN } from './dispatch-fyc.ts';
+export { FYC_MILESTONE_TOKEN };
 
 /** The heading a loop template's first item opens: position 1 minus the row it then renders. */
 async function headingOf(engine: Liquid, template: string, firstRowPosition: number): Promise<string> {
@@ -93,6 +96,23 @@ export interface DispatchTemplates {
   issueMarker?: string;
   /** email/hq-dispatch/editor-note.liquid.html */
   editorNote?: string;
+  /** email/hq-dispatch/fyc-module.liquid.html */
+  fyc?: string;
+}
+
+export interface FycModuleVars {
+  hub_url: string;
+  banner_url: string;
+  eyebrow: string;
+  season_label: string;
+}
+
+export interface FycStoryVars {
+  label: string;
+  title: string;
+  url: string;
+  summary: string;
+  cta: string;
 }
 
 export function createBoxRenderer(templates: string | DispatchTemplates) {
@@ -119,6 +139,18 @@ export function createBoxRenderer(templates: string | DispatchTemplates) {
     alsoHeading(): Promise<string> {
       alsoHeading ??= t.also ? headingOf(engine, t.also, 1) : Promise.resolve('');
       return alsoHeading;
+    },
+    /** The FYC module's fixed parts (head, milestone with its placeholder, foot). */
+    async fycPieces(vars: FycModuleVars): Promise<{ headHtml: string; milestoneHtml: string; footHtml: string }> {
+      return {
+        headHtml: await render(t.fyc, { ...vars, part: 'head' }),
+        milestoneHtml: await render(t.fyc, { ...vars, part: 'milestone', milestone: FYC_MILESTONE_TOKEN }),
+        footHtml: await render(t.fyc, { ...vars, part: 'foot' }),
+      };
+    },
+    /** One FYC story row. */
+    fycStory(post: FycStoryVars): Promise<string> {
+      return render(t.fyc, { part: 'story', post });
     },
     /** The issue line and the editor's note, each holding its placeholder. */
     async issuePieces(): Promise<{ issueMarkerHtml: string; editorNoteHtml: string }> {

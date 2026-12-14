@@ -14,6 +14,13 @@
  *                                                      picks the next issue's FEATURED
  *                                                      story (default: the newest);
  *                                                      --feature "" clears it
+ *   node scripts/trigger-kit-draft.mjs --publish-date 2027-01-04
+ *                                                      the day the next issue goes
+ *                                                      out (Los Angeles), if not the
+ *                                                      draft day: it names the ISO
+ *                                                      week ("2027 | WEEK 01") and
+ *                                                      opens or closes the FYC module;
+ *                                                      used once; "" clears it
  *
  * Needs WEBSUB_SECRET (the shared automation secret, already in .env).
  * Runbook: scripts/hq-dispatch.md.
@@ -27,7 +34,10 @@ const forceFailure = process.argv.includes('--test-failure');
 
 const noteAt = process.argv.indexOf('--note');
 const featureAt = process.argv.indexOf('--feature');
-const body = noteAt > 0
+const publishAt = process.argv.indexOf('--publish-date');
+const body = publishAt > 0
+  ? JSON.stringify({ setPublishDate: process.argv[publishAt + 1] ?? '' })
+  : noteAt > 0
   ? JSON.stringify({ setNote: process.argv[noteAt + 1] ?? '' })
   : featureAt > 0
     ? JSON.stringify({ setFeatured: process.argv[featureAt + 1] ?? '' })

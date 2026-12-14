@@ -1,0 +1,287 @@
+{
+  "_readme": "FYC (For Your Consideration) season hub. Runbook: scripts/fyc.md. A season shows on the site only between its startDate and endDate (YYYY-MM-DD, both days included, Los Angeles time). Coverage is any article or long-form video carrying the season's exact `tag` (on Substack or YouTube), plus anything listed in `picks` (an article slug, or a YouTube id, which is also how a Short gets in). Company badges come only from `companies`: an item gets one when its own tags name exactly one company. `companies` is also the brands row: the curated primary lineup, in order, never added to automatically. A company's `subsidiaries` (Pixar, Illumination, Sony Pictures Classics) file a piece under that company in the row while the piece keeps its own studio name. `distributors` only NAME a studio outside the lineup (Ketchup Entertainment, MUBI): every piece outside the lineup, named or not, sits under the one `otherGroup` tile, and the Season Archive lists each distributor on its own. A season may carry its own `companies` and `otherGroup` (an Emmys lineup of networks); it falls back to these. Dates of null mean TBD and the season is not rendered anywhere. `tagAliases` are other spellings of the season tag the owner uses on his own coverage, matched exactly like `tag`. `titles` is the season's title dataset (owner-authored): the Film Collection lists every title in it plus every title its coverage names, whatever the coverage's age. The page shows live coverage only: there is no mock content.",
+  "seasons": [
+    {
+      "slug": "oscars-2026",
+      "title": "FYC Oscars 2026",
+      "tag": "FYC Oscars 2026",
+      "tagAliases": ["FYC 2026", "Oscars 99"],
+      "titleKind": "film",
+      "titles": [],
+      "startDate": "2026-12-07",
+      "endDate": "2027-03-14",
+      "endLabel": "the 99th Academy Awards",
+      "award": "99th Academy Awards",
+      "awardName": "99th Academy Awards",
+      "isActive": true,
+      "heroMark": "FYC/26",
+      "monogramSubline": "FOR YOUR CONSIDERATION · OSCARS",
+      "ogImage": "/assets/fyc/fyc-og-oscars-2026-1200x630.jpg",
+      "ogImageWidth": 1200,
+      "ogImageHeight": 630,
+      "ogImageAlt": "FYC/26, For Your Consideration, 99th Academy Awards, over a wall of studio logos.",
+      "credentialBadge": "OSCARS 2026",
+      "seasonLabel": "2026–2027 Season",
+      "eyebrow": "The Road to the Oscars",
+      "ceremonyNight": "Oscar Night",
+      "timelineTitle": "The Road to Oscar Night",
+      "coverStoryId": "article:hexed-how-walt-disney-animation-studios",
+      "heroDeck": "Independent coverage of the films, performances and filmmakers shaping the road to the {awardName}.",
+      "eventHref": "/events/oscars-2027",
+      "eventLabel": "View Oscars",
+      "eventBridgeLabel": "View the Oscars Event Page",
+      "intro": "Independent coverage of the films, performances and filmmakers shaping the 2026–2027 awards season. Reviews, analysis, interviews, screenings and the road to the 99th Academy Awards.",
+      "_datesReadme": "startDate/endDate are HQ's own window for showing this hub, NOT an Academy date: the Academy publishes no official 'season start'. Film eligibility is `eligibility`; Academy dates are `schedule` (src/lib/awards-schedule.ts). The ceremony is the schedule's `ceremony` milestone.",
+      "eligibility": {
+        "label": "2026 eligibility year",
+        "start": "2026-01-01",
+        "end": "2026-12-31",
+        "note": "Feature films qualify with a theatrical release between January 1 and December 31, 2026. Some categories (shorts, documentary, international feature) have their own qualifying routes."
+      },
+      "schedule": {
+        "timeZone": "America/Los_Angeles",
+        "verified": true,
+        "verificationNote": "Verified 2026-12-10 against the Academy's own pages only (the key dates calendar, the 99th rules PDF, the voting procedures page and Academy Press Office releases), checked by the owner because oscars.org refused the build session. The Academy says its dates are subject to change. Not yet published: the times of the shortlist and nominations announcements, stored without a time, never a guessed one.",
+        "sources": [
+          { "id": "academy-key-dates", "label": "99th Oscars and Academy key dates (oscars.org)", "url": "https://www.oscars.org/99th-oscars-and-academy-key-dates", "kind": "official" },
+          { "id": "academy-rules", "label": "99th Academy Awards rules (oscars.org PDF, May 2026)", "url": "https://www.oscars.org/sites/oscars/files/2026-05/99th_oscars_complete_rules.pdf", "kind": "official" },
+          { "id": "academy-bp-deadline", "label": "99th Oscars submission forms due Thursday, November 12 (Academy Press Office)", "url": "https://press.oscars.org/news/99th-oscarsr-submission-forms-due-thursday-november-12", "kind": "official" },
+          { "id": "academy-show-dates", "label": "Academy and ABC announce show dates for the 99th and 100th Oscars (Academy Press Office)", "url": "https://press.oscars.org/news/academy-and-abc-announce-show-dates-99th-and-100th-oscarsr", "kind": "official" },
+          { "id": "academy-voting", "label": "Oscars voting procedures (oscars.org)", "url": "https://www.oscars.org/oscars/voting", "kind": "official" },
+          { "id": "academy-rules-approved", "label": "Awards rules and campaign regulations approved for the 99th Oscars (Academy Press Office)", "url": "https://press.oscars.org/news/awards-rules-and-campaign-promotional-regulations-approved-99th-oscarsr", "kind": "official" },
+          { "id": "academy-stunt-design", "label": "Academy establishes Stunt Design award for the 100th Oscars (Academy Press Office)", "url": "https://press.oscars.org/news/academy-establishes-stunt-design-award-100th-oscarsr", "kind": "official" }
+        ],
+        "milestones": [
+          { "key": "eligibility", "kind": "period", "label": "2026 eligibility year", "doneLabel": "Eligibility year closed", "start": "2026-01-01", "end": "2026-12-31", "sources": ["academy-rules", "academy-rules-approved"] },
+          { "key": "bp-entry-first-half", "kind": "deadline", "label": "Best Picture entry deadline (January to June releases)", "doneLabel": "Best Picture entries closed (January to June releases)", "start": "2026-09-17", "endTime": "17:00", "sources": ["academy-rules"] },
+          { "key": "bp-entry-second-half", "kind": "deadline", "label": "Best Picture entry deadline (July to December releases)", "doneLabel": "Best Picture entries closed", "start": "2026-11-12", "endTime": "17:00", "sources": ["academy-rules", "academy-bp-deadline"] },
+          { "key": "preliminary-voting", "kind": "voting", "label": "Preliminary voting", "doneLabel": "Preliminary voting closed", "start": "2026-12-07", "startTime": "09:00", "end": "2026-12-11", "endTime": "17:00", "sources": ["academy-key-dates"] },
+          { "key": "shortlists", "kind": "announcement", "label": "Shortlists", "doneLabel": "Shortlists announced", "start": "2026-12-15", "note": "Announcement time not yet published by the Academy.", "sources": ["academy-key-dates"] },
+          { "key": "nominations-voting", "kind": "voting", "label": "Nominations voting", "doneLabel": "Nominations voting closed", "start": "2027-01-11", "startTime": "09:00", "end": "2027-01-15", "endTime": "17:00", "sources": ["academy-key-dates"] },
+          { "key": "nominations", "kind": "announcement", "label": "Nominations", "doneLabel": "Nominations announced", "start": "2027-01-21", "note": "Announcement time not yet published by the Academy.", "sources": ["academy-key-dates"] },
+          { "key": "final-voting", "kind": "voting", "label": "Final voting", "doneLabel": "Final voting closed", "start": "2027-02-25", "startTime": "09:00", "end": "2027-03-04", "endTime": "17:00", "sources": ["academy-key-dates"] },
+          { "key": "ceremony", "kind": "ceremony", "label": "99th Academy Awards", "doneLabel": "Winners announced", "start": "2027-03-14", "startTime": "16:00", "note": "Broadcast 4:00 PM PT / 7:00 PM ET on ABC, per the Academy and ABC announcement. Daylight saving time starts that morning, so the zone is America/Los_Angeles, never a fixed offset.", "sources": ["academy-show-dates", "academy-key-dates"] }
+        ]
+      },
+      "categoriesVerified": true,
+      "categoriesNote": "Verified 2026-12-10 against Rule One of the 99th rules and the Academy's voting procedures: 24 competitive categories, 12 of them in preliminary shortlist voting. Casting continues (up to three statuettes from the 99th). Stunt Design starts at the 100th (2027 releases). Original Musical exists in the rules only as a category the Board can activate; no activation found.",
+      "categories": [
+        { "id": "picture", "officialName": "Best Picture", "label": "Best Picture", "group": "major" },
+        { "id": "directing", "officialName": "Directing", "label": "Director", "group": "major", "personFirst": true },
+        { "id": "lead-actor", "officialName": "Actor in a Leading Role", "label": "Actor", "group": "major", "personFirst": true },
+        { "id": "lead-actress", "officialName": "Actress in a Leading Role", "label": "Actress", "group": "major", "personFirst": true },
+        { "id": "supporting-actor", "officialName": "Actor in a Supporting Role", "label": "Supporting Actor", "group": "major", "personFirst": true },
+        { "id": "supporting-actress", "officialName": "Actress in a Supporting Role", "label": "Supporting Actress", "group": "major", "personFirst": true },
+        { "id": "animated-feature", "officialName": "Animated Feature Film", "label": "Animated Feature", "group": "spotlight" },
+        { "id": "cinematography", "officialName": "Cinematography", "label": "Cinematography", "group": "spotlight" },
+        { "id": "visual-effects", "officialName": "Visual Effects", "label": "Visual Effects", "group": "spotlight" },
+        { "id": "original-score", "officialName": "Music (Original Score)", "label": "Score", "group": "spotlight" },
+        { "id": "original-song", "officialName": "Music (Original Song)", "label": "Song", "group": "spotlight" },
+        { "id": "sound", "officialName": "Sound", "label": "Sound", "group": "spotlight" },
+        { "id": "film-editing", "officialName": "Film Editing", "label": "Editing", "group": "spotlight" },
+        { "id": "production-design", "officialName": "Production Design", "label": "Production Design", "group": "spotlight" },
+        { "id": "casting", "officialName": "Casting", "label": "Casting", "group": "spotlight" },
+        { "id": "costume-design", "officialName": "Costume Design", "label": "Costume Design", "group": "spotlight" },
+        { "id": "makeup-hairstyling", "officialName": "Makeup and Hairstyling", "label": "Makeup & Hairstyling", "group": "spotlight" },
+        { "id": "adapted-screenplay", "officialName": "Writing (Adapted Screenplay)", "label": "Adapted Screenplay", "group": "spotlight" },
+        { "id": "original-screenplay", "officialName": "Writing (Original Screenplay)", "label": "Original Screenplay", "group": "spotlight" },
+        { "id": "international-feature", "officialName": "International Feature Film", "label": "International Feature", "group": "spotlight" },
+        { "id": "documentary-feature", "officialName": "Documentary Feature Film", "label": "Documentary Feature", "group": "spotlight" },
+        { "id": "animated-short", "officialName": "Animated Short Film", "label": "Animated Short", "group": "spotlight" },
+        { "id": "live-action-short", "officialName": "Live Action Short Film", "label": "Live Action Short", "group": "spotlight" },
+        { "id": "documentary-short", "officialName": "Documentary Short Film", "label": "Documentary Short", "group": "spotlight" }
+      ],
+      "spotlightOrder": [],
+      "_awardsReadme": "Editorial associations between coverage and categories. ONLY entries with approved: true render in production; the branch preview also shows proposed ones, badged PROPOSED. Status is one of hq-spotlight, editorial-contender, verified-campaign, shortlisted, nominated, winner (src/lib/awards.ts says what evidence each needs). Never set approved without the owner.",
+      "awards": [
+        {
+          "id": "hexed-animated-feature",
+          "categoryId": "animated-feature",
+          "filmKey": "hexed",
+          "filmTitle": "Hexed",
+          "studioKey": "disney",
+          "status": "hq-spotlight",
+          "approved": true,
+          "approvedOn": "2026-12-12",
+          "proposedBy": "build agent, 2026-12-10",
+          "coverage": ["hexed-how-walt-disney-animation-studios", "oY2cOYPjzmw", "hKdEutqFLT0"],
+          "note": "HQ reviewed Hexed in writing and on video and filed a filmmaker Q&A. An HQ Spotlight only: no campaign, shortlist or nomination is claimed. Approved by the owner on 2026-12-12."
+        }
+      ],
+      "newsletter": {
+        "_readme": "THE HQ DISPATCH's FYC module (scripts/hq-dispatch.md). activeFrom/activeTo is HQ's editorial window for the module, separate from the Academy schedule; mode 'auto' follows the window, 'on' or 'off' overrides it. picks/exclude list article slugs or YouTube ids.",
+        "mode": "auto",
+        "activeFrom": "2027-01-04",
+        "activeTo": "2027-03-21",
+        "maxStories": 3,
+        "picks": [],
+        "exclude": [],
+        "featuredCategories": []
+      },
+      "_picksReadme": "Owner's picks (2026-12-11): the Hexed, Dune: Part Three and Coyote vs. Acme pieces that are not tagged with the season tag. Resident Evil and The Last House are deliberately NOT here: the owner says neither is up for consideration.",
+      "picks": [
+        "hexed-how-walt-disney-animation-studios",
+        "oY2cOYPjzmw",
+        "hKdEutqFLT0",
+        "dune-part-three-the-architecture",
+        "coyote-vs-acme-looking-back-was-it",
+        "geyEkOlupA0"
+      ]
+    },
+    {
+      "slug": "emmys-2027",
+      "title": "FYC Emmys 2027",
+      "tag": "FYC Emmys 2027",
+      "startDate": null,
+      "endDate": null,
+      "note": "Amazon Prime Video is a primary Emmys outlet; Amazon MGM Studios is primarily Oscars film.",
+      "picks": []
+    }
+  ],
+  "companies": [
+    {
+      "key": "disney",
+      "label": "WALT DISNEY STUDIOS",
+      "logo": "/logos/fyc/disney.svg",
+      "tags": ["disney", "walt disney", "walt disney pictures", "disney animation", "walt disney animation", "walt disney animation studios", "disney studios", "walt disney studios", "disney live action"],
+      "hubs": ["disney"],
+      "subsidiaries": [
+        { "label": "Pixar Animation Studios", "tags": ["pixar", "pixar animation studios", "disney pixar"] },
+        { "label": "20th Century Studios", "tags": ["20th century studios"] },
+        { "label": "Searchlight Pictures", "tags": ["searchlight pictures", "fox searchlight", "fox searchlight pictures"] }
+      ]
+    },
+    {
+      "key": "warner-bros",
+      "label": "WARNER BROS PICTURES",
+      "logo": "/logos/fyc/warner-bros.svg",
+      "tags": ["warner bros", "warner bros.", "warner brothers", "warner bros pictures", "warner bros. discovery", "wb pictures"],
+      "hubs": ["warner-bros"]
+    },
+    {
+      "key": "universal",
+      "label": "UNIVERSAL PICTURES",
+      "logo": "/logos/fyc/universal.svg",
+      "tags": ["universal", "universal pictures"],
+      "hubs": ["universal"],
+      "subsidiaries": [
+        { "label": "DreamWorks Animation", "tags": ["dreamworks animation"] },
+        { "label": "Illumination", "tags": ["illumination", "illumination entertainment"] }
+      ]
+    },
+    {
+      "key": "sony",
+      "label": "SONY PICTURES",
+      "logo": "/logos/fyc/sony.svg",
+      "tags": ["sony pictures", "columbia pictures", "sony pictures entertainment"],
+      "hubs": ["sony-pictures"],
+      "subsidiaries": [
+        { "label": "Sony Pictures Animation", "tags": ["sony pictures animation"] },
+        { "label": "Sony Pictures Classics", "tags": ["sony pictures classics"] }
+      ]
+    },
+    {
+      "key": "paramount",
+      "label": "PARAMOUNT PICTURES",
+      "logo": "/logos/fyc/paramount.svg",
+      "tags": ["paramount", "paramount pictures"]
+    },
+    {
+      "key": "netflix",
+      "label": "NETFLIX",
+      "logo": "/logos/fyc/netflix.svg",
+      "tags": ["netflix", "netflix film", "netflix movie", "netflix series", "netflix original"],
+      "hubs": ["netflix"]
+    },
+    {
+      "key": "amazon-mgm",
+      "label": "AMAZON MGM STUDIOS",
+      "logo": "/logos/fyc/amazon-mgm.svg",
+      "tags": ["amazon mgm", "amazon mgm studios", "amazon studios", "prime video", "amazon prime video"],
+      "hubs": ["prime-video"]
+    },
+    {
+      "key": "apple",
+      "label": "APPLE ORIGINAL FILMS",
+      "logo": "/logos/fyc/apple.svg",
+      "tags": ["apple", "apple tv", "apple tv+", "apple tv plus", "apple original", "apple original films", "apple studios"],
+      "hubs": ["apple-tv-plus"]
+    },
+    {
+      "key": "a24",
+      "label": "A24",
+      "logo": "/logos/fyc/a24.svg",
+      "tags": ["a24", "a24 films"],
+      "hubs": ["a24"]
+    },
+    {
+      "key": "neon",
+      "label": "NEON",
+      "logo": "/logos/fyc/neon.svg",
+      "tags": ["neon", "neon films"]
+    },
+    {
+      "key": "focus-features",
+      "label": "FOCUS FEATURES",
+      "logo": "/logos/fyc/focus-features.svg",
+      "tags": ["focus features"]
+    },
+    {
+      "key": "lionsgate",
+      "label": "LIONSGATE",
+      "logo": null,
+      "tags": ["lionsgate", "lionsgate films"]
+    }
+  ],
+  "otherGroup": { "label": "Independent & Other" },
+  "distributors": [
+    {
+      "key": "mubi",
+      "label": "MUBI",
+      "logo": "/logos/fyc/mubi.svg",
+      "tags": ["mubi"]
+    },
+    {
+      "key": "ketchup-entertainment",
+      "label": "Ketchup Entertainment",
+      "logo": "/logos/fyc/ketchup-entertainment.png",
+      "tags": ["ketchup entertainment"]
+    },
+    {
+      "key": "gkids",
+      "label": "GKIDS",
+      "logo": null,
+      "tags": ["gkids"]
+    },
+    {
+      "key": "bleecker-street",
+      "label": "Bleecker Street",
+      "logo": null,
+      "tags": ["bleecker street"]
+    },
+    {
+      "key": "black-bear-pictures",
+      "label": "Black Bear Pictures",
+      "logo": null,
+      "tags": ["black bear pictures"]
+    },
+    {
+      "key": "sumerian-pictures",
+      "label": "Sumerian Pictures",
+      "logo": null,
+      "tags": ["sumerian pictures"]
+    },
+    {
+      "key": "fathom-entertainment",
+      "label": "Fathom Entertainment",
+      "logo": null,
+      "tags": ["fathom entertainment", "fathom events"]
+    },
+    {
+      "key": "1-2-special",
+      "label": "1-2 Special",
+      "logo": null,
+      "tags": ["1-2 special"]
+    }
+  ]
+}

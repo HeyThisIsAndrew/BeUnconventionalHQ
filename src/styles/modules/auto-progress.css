@@ -1,0 +1,32 @@
+/*
+  The auto-advance progress bar, built to the homepage hero's own spec
+  (`.home-v4 .acc-progress` in home.css): a 3px track at 8% white with a
+  blood-red fill (#9b0000, the homepage's --home-blood) that grows from the
+  left. The fill is driven by an inline `transform: scaleX(ratio)` written from
+  src/lib/auto-advance.ts on every frame, from the same number that decides the
+  advance, so the bar cannot drift from the timer. No CSS animation here: an
+  animation would be a second clock.
+
+  Hidden whenever there is nothing to count (`[hidden]` on a single item or
+  reduced motion), and the fill sits at zero while the clock is held, because
+  the clock reports nothing while it does not tick.
+*/
+.hq-progress {
+  --hq-progress-fill: #9b0000;
+  position: relative;
+  display: block;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+.hq-progress[hidden] {
+  display: none;
+}
+.hq-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--hq-progress-fill);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}

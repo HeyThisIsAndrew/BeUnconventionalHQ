@@ -1,0 +1,2372 @@
+---
+/**
+ * /fyc/<season>: BE Unconventional HQ's Awards Season Digital Magazine Edition.
+ *
+ * Preserves:
+ *   - Global Navbar & Site Footer
+ *   - The studio-wall Hero Masthead (FYC/YY lockup, the season's credential
+ *     and season pills, the season tracker, the two CTAs)
+ *   - 12-Outlet Monochrome Sliding Studio Carousel (no counts, FYC-060; no
+ *     ALL button, no header line) wired across every section. Its strip is
+ *     shared with the category selector: src/styles/modules/fyc-strip.css
+ *
+ * The edition, in order (FYC-040; no section numbering on the page):
+ *   hero + season tracker, studio carousel, The Cover Story, The Best Picture Race,
+ *   The Major Categories, Inside Awards Season, The Film
+ *   Collection, The Season Archive, then Press & Publicity.
+ * The awards sections are ONE component (FycAwardsDesk, the old Editorial
+ * Desk repurposed) over the awards model (src/lib/awards.ts); Inside Awards
+ * Season is Behind the Film repurposed; the Screening Room's job (playing a
+ * video in place) is the Film Collection's stage. The carousels run on the
+ * site's shared clock (src/lib/fyc-rotator.ts over src/lib/auto-advance.ts);
+ * the Archive is a static ledger. An empty category is one quiet line, an
+ * empty Race or Spotlights section is not rendered (FYC-052).
+ *
+ * A COVERAGE hub only: no private FYC screening dates, venues, RSVP links or
+ * eligibility claims. Only /events/oscars-2027 is linked.
+ */
+import Layout from '../../layouts/Layout.astro';
+import FycMonogram from '../../components/fyc/FycMonogram.astro';
+import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
+import FycCoverStory from '../../components/fyc/FycCoverStory.astro';
+import FycAwardsDesk from '../../components/fyc/FycAwardsDesk.astro';
+import FycPressDesk from '../../components/fyc/FycPressDesk.astro';
+import FycBehindTheFilm from '../../components/fyc/FycBehindTheFilm.astro';
+import FycFilmCollection from '../../components/fyc/FycFilmCollection.astro';
+import FycSeasonArchive from '../../components/fyc/FycSeasonArchive.astro';
+import FycMeta from '../../components/fyc/FycMeta.astro';
+import FycSeasonTracker from '../../components/fyc/FycSeasonTracker.astro';
+import { getCardImageSources } from '../../lib/card-images.ts';
+import '../../styles/modules/fyc-wall.css';
+import '../../styles/modules/fyc-strip.css';
+import '../../styles/modules/auto-progress.css';
+import '../../styles/modules/fyc-overlay.css';
+import fycConfig from '../../data/fyc.json';
+import {
+  datedSeasons, seasonState, formatShortYmd, collectSeasonCoverage,
+  sortNewestFirst, fycStripStudios, isMockEnabled, seasonLineup, fycNavKey,
+  buildEditorialEdition, seasonInfo, fycMeta, fycStudioKey, fycDisplayLabel,
+  type FycSeason, type FycConfig, type FycItem,
+  FYC_FIELD, FYC_NO_STUDIO_KEY,
+} from '../../lib/fyc.ts';
+import { resolveAwards, categoriesByItem, nomineeGroups, type AwardEntry } from '../../lib/awards.ts';
+import { getArticleFeedItems } from '../../lib/articles.ts';
+import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
+import { SOCIAL_ICONS } from '../../data/icons.js';
+import { site } from '../../data/site.js';
+import { pageTitle } from '../../data/content.js';
+import { fitDescription } from '../../lib/seo-meta.ts';
+
+export async function getStaticPaths() {
+  return datedSeasons(fycConfig.seasons as FycSeason[]).map((season) => ({
+    params: { season: season.slug },
+    props: { season },
+  }));
+}
+
+const { season } = Astro.props as { season: FycSeason };
+/* The season's studio lineup (the brands row), its "Independent & Other"
+   group and the named distributors outside it: one resolver for the page,
+   the FYC badge and the newsletter (src/lib/fyc.ts seasonLineup). */
+const { companies, distributors, otherGroup } = seasonLineup(fycConfig as FycConfig, season);
+const state = seasonState(season);
+const ended = state === 'ended';
+const startShort = formatShortYmd(season.startDate);
+const endShort = formatShortYmd(season.endDate);
+
+/* FYC-037/038/057: every season word and Academy date on this page comes from
+   seasonInfo() (the season's own config and its `schedule`), the same source
+   the homepage, /featured and the newsletter read. */
+const info = seasonInfo(season);
+
+const showMock = isMockEnabled();
+const articles = getArticleFeedItems();
+const longFormVideos = (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive);
+const shorts = await getShortsUnified();
+
+/*
+  LIVE COVERAGE ONLY (2026-12-11, the owner's call): the page shows the
+  season's tagged coverage (its `tag` and `tagAliases`) and the owner's
+  `picks`. The preview-only mock coverage that used to be merged in is gone,
+  so the preview and production show the same pieces.
+*/
+const displayItems = sortNewestFirst(collectSeasonCoverage(season, {
+  articles,
+  videos: longFormVideos,
+  shorts,
+  companies,
+  distributors,
+  allowMock: false,
+}));
+
+const edition = buildEditorialEdition(displayItems, season, companies);
+
+/*
+  FYC-042 to FYC-044: the awards sections show only what the owner associated
+  (`awards` in fyc.json, src/lib/awards.ts). Production: approved entries only.
+  The branch preview also shows proposed ones, badged PROPOSED. A local QA
+  build can add a clearly fake LAYOUT FIXTURE (PUBLIC_FYC_AWARDS_FIXTURE=true,
+  never set in CI or production) so the person-first and multi-entry states
+  can be checked before the owner has filed any.
+*/
+let fixtureAwards: AwardEntry[] = [];
+if (import.meta.env.PUBLIC_FYC_AWARDS_FIXTURE === 'true') {
+  const mods = import.meta.glob('../../../scripts/fixtures/fyc-awards-fixture.json', { import: 'default' });
+  const load = Object.values(mods)[0];
+  if (load) fixtureAwards = ((await load()) as { awards: AwardEntry[] }).awards;
+}
+const awards = resolveAwards(
+  { ...season, awards: [...(season.awards ?? []), ...fixtureAwards] },
+  displayItems,
+  { includeProposed: showMock || fixtureAwards.length > 0 },
+);
+const pictureGroup = awards.major.find((g) => g.category.id === 'picture');
+/* FYC-062: the owner's own film synopsis, where a visible awards entry has
+   one, leads the Film Collection's line for that film. */
+const filmSynopses: Record<string, string> = {};
+for (const e of awards.all) {
+  if (e.summary && !filmSynopses[e.filmKey]) filmSynopses[e.filmKey] = e.summary;
+}
+const hasRace = Boolean(pictureGroup && pictureGroup.entries.length > 0);
+/* Major Categories render ONLY once the season has official nominees
+   (nominated / winner, each with a source). Before that the section is not
+   in the page at all: no heading, tabs or empty panel. Never by date. */
+const nominees = nomineeGroups(awards.major, displayItems);
+/* Category for the archive filter: the awards entries that cite a piece, the
+   entries on its title, and the title's own `categories` in the season's
+   dataset. Never guessed from a tag. */
+const byItem = categoriesByItem(awards.all);
+const catsByFilm = new Map<string, Set<string>>();
+const addFilmCat = (film: string, cat: string) => {
+  if (!catsByFilm.has(film)) catsByFilm.set(film, new Set());
+  catsByFilm.get(film)!.add(cat);
+};
+for (const e of awards.all) addFilmCat(e.filmKey, e.categoryId);
+for (const d of edition.filmCollection) for (const c of d.categories) addFilmCat(d.filmKey, c);
+const itemCategories: Record<string, string[]> = {};
+for (const i of displayItems) {
+  const set = new Set([...(byItem.get(i.id) ?? []), ...(catsByFilm.get(i.filmKey || '') ?? [])]);
+  if (set.size) itemCategories[i.id] = [...set];
+}
+const categoryOptions = (season.categories ?? []).map((c) => ({ id: c.id, label: c.label }));
+const titleNoun = season.titleKind === 'show' ? 'show' : 'film';
+/* The brands row (the owner's amendment, 2026-12-13): the curated lineup,
+   then ONE "Independent & Other" tile for every studio outside it, counted
+   on the same key every section's data-fyc-nav carries. */
+const stripStudios = fycStripStudios(displayItems, companies, otherGroup);
+
+/*
+  THE HERO CARD (owner, 2026-12-12): the hero shows the season's LATEST piece
+  the way /feed's hero does (its art, its meta, Play or Read), and when a
+  studio is picked in the brands row it shows THAT studio's latest piece,
+  with the studio's logo where the FYC/YY mark sits, so the hero says whose
+  coverage is on screen. Every piece is server-picked here (newest first, the
+  same studio key the filter uses); the script only swaps between them.
+*/
+const HERO_CARD_SIZES = '(max-width: 959px) 100vw, 640px';
+const heroPiece = (p: FycItem) => {
+  const art = p.image ? getCardImageSources(p.image) : null;
+  const isVideo = p.kind === 'video' && Boolean(p.youtubeId);
+  return {
+    isVideo,
+    youtubeId: isVideo ? String(p.youtubeId) : '',
+    title: p.title,
+    meta: fycMeta(p),
+    imgSrc: art?.src || '',
+    imgSrcset: art?.srcset || '',
+    href: p.href,
+    external: Boolean(p.external),
+  };
+};
+const heroDefault = displayItems[0] ? heroPiece(displayItems[0]) : null;
+/* Indexed by BOTH keys a piece answers to: its brands-row tile (a lineup
+   company or "Independent & Other") and its own studio (the archive's
+   granular Studio select can ask for Ketchup Entertainment by name). */
+const heroByStudio: Record<string, ReturnType<typeof heroPiece>> = {};
+for (const it of displayItems) {
+  for (const key of new Set([fycNavKey(it), fycStudioKey(it)])) {
+    if (!heroByStudio[key]) heroByStudio[key] = heroPiece(it);
+  }
+}
+/* The logo that takes the FYC/YY mark's place. The group tile has none, so
+   the mark stays while the card shows the group's latest piece, whose own
+   studio is named in its meta line. */
+const markFor = (c: { logo?: string | null; label: string }) => ({ logo: c.logo || '', label: c.label, mono: Boolean(c.logo && !c.logo.toLowerCase().endsWith('.svg')) });
+const heroStudios = Object.fromEntries([
+  ...stripStudios.map((c) => [c.key, markFor(c)]),
+  ...distributors.map((d) => [d.key, markFor(d)]),
+]);
+const heroWatchHref = (piece: ReturnType<typeof heroPiece> | null) =>
+  piece?.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(piece.youtubeId)}` : site.socials.youtube;
+
+const headline = season.title.toUpperCase();
+const { awardName, credentialYear, heroSubline, heroDeck } = info;
+const seasonPill = (info.seasonLabel || '').toUpperCase();
+/* §3 (one template for every season): the event page and its button words
+   come from the season config, never from this file. A season with no event
+   page renders neither button. */
+const eventHref = season.eventHref || '';
+/* The FYC/YY mark: its year is the season's, never this file's. */
+const heroMark = season.heroMark || 'FYC';
+const [heroMarkLeft, heroMarkRight = ''] = heroMark.split('/');
+const eventLabel = season.eventLabel || 'View Event';
+const eventBridgeLabel = season.eventBridgeLabel || 'View the Event Page';
+
+/* Performance (final pass): the hero card's art is the phone LCP, so its
+   image host gets the page's preconnect (it was i.ytimg.com, which no hero
+   image is served from: videos come through wsrv.nl, articles from Substack). */
+const heroPreconnect = [
+  ...new Set(
+    [heroDefault?.imgSrc]
+      .filter((u): u is string => Boolean(u) && /^https:\/\//.test(u as string))
+      .map((u) => new URL(u).origin),
+  ),
+];
+
+const title = pageTitle(season.title);
+/* The share card is fetched by iMessage, Slack and the social crawlers from
+   this ABSOLUTE address. On production that is the site. A branch preview
+   build sets PUBLIC_PREVIEW_ORIGIN (branch-preview.yml) to its own address,
+   because the card is new with the branch: pointed at production it was a
+   404, and iMessage showed the link with a blank white card. Canonical URLs
+   are not touched; they stay on production. */
+const shareOrigin = import.meta.env.PUBLIC_PREVIEW_ORIGIN || Astro.site || 'https://beunconventionalhq.com';
+const description = fitDescription(
+  `${season.title}: BE Unconventional HQ's independent coverage of the ${info.seasonLabel || 'awards season'} and the road to the ${awardName}.`,
+  ['Reviews, analysis, interviews and screenings.', 'Filtered by studio and streamer.'],
+);
+---
+
+<Layout
+  title={title}
+  description={description}
+  image={new URL(season.ogImage || '/assets/fyc/fyc-og-1200x630.jpg', shareOrigin).toString()}
+  imageWidth={season.ogImage ? season.ogImageWidth : 1200}
+  imageHeight={season.ogImage ? season.ogImageHeight : 630}
+  imageAlt={season.ogImage ? season.ogImageAlt : undefined}
+  preconnect={heroPreconnect}
+>
+  <main class="fyc-page flex-1 flex flex-col w-full">
+    <!-- Preserved Black-to-HQ-Red Graded Hero Masthead (zero Hexed art) -->
+    <section
+      class="event-hero fyc-feed-hero w-full max-w-full box-border"
+      data-nav-anchor
+      aria-labelledby="fyc-hero-title"
+      style="--brand-color: #E60000; --brand-rgb: 230, 0, 0;"
+    >
+      <div class="event-hero-bg-wrapper" aria-hidden="true">
+        {/* The studio wall (src/styles/modules/fyc-wall.css). Decorative: the
+            h1 carries the name. Nothing is painted over the lockup. */}
+        <div class="fyc-wall fyc-wall--lockup fyc-hero-wall">
+          <div class="fyc-wall__surface"><div class="fyc-wall__plane"></div></div>
+          <div class="fyc-wall__marks">
+            <div class="fyc-wall__plane">
+              <picture>
+                <source media="(max-width: 767px)" srcset={FYC_FIELD.phone.srcset} sizes={FYC_FIELD.phone.sizes} />
+                <source media="(min-width: 2100px)" srcset={FYC_FIELD.ultra.srcset} sizes={FYC_FIELD.ultra.sizes} />
+                <img src={FYC_FIELD.src} srcset={FYC_FIELD.srcset} sizes={FYC_FIELD.sizes} alt="" decoding="async" />
+              </picture>
+            </div>
+          </div>
+          <div class="fyc-hero-grain"></div>
+          <svg class="fyc-wall__lockup" viewBox="0 0 960 176" focusable="false">
+            <g transform="translate(454 134) scale(1.06 0.92)"><text x="0" y="0" font-size="112" font-weight="800" letter-spacing="4" text-anchor="end">{heroMarkLeft}</text></g>
+            <polygon points="496,20 508,20 478,158 466,158" fill="#E60000" />
+            <g transform="translate(518 134) scale(1.06 0.92)"><text x="0" y="0" font-size="112" font-weight="800" letter-spacing="3" text-anchor="start">{heroMarkRight}</text></g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="event-hero-overlay flex flex-col justify-center">
+        <div class="container hero-grid-container w-full max-w-full box-border lg:!px-20 xl:!px-24">
+          <div class="event-hero-content hero-copy">
+            <div class="hero-eyebrow">
+              <span class="hero-meta-tag hero-meta-tag--brand">{credentialYear}</span>
+              {/* The awards SEASON, not a date range: the Academy publishes no
+                  official season start (FYC-037). */}
+              <span class="hero-meta-tag">{seasonPill || (ended ? `ENDED ${endShort}` : `${startShort} - ${endShort}`)}</span>
+            </div>
+
+            <div class="hero-identity">
+              <div class="fyc-hero-mark-slot" data-hero-mark-slot>
+                <h1 id="fyc-hero-title" class="fyc-hero-h1">
+                  <span class="sr-only">{headline}</span>
+                  <FycMonogram align="left" size="hero" subline={heroSubline} mark={heroMark} />
+                </h1>
+                {/* The picked studio's logo, laid over the FYC/YY mark's own box
+                    (never beside it), so swapping it moves nothing. */}
+                <p class="fyc-hero-studio" data-hero-studio aria-live="polite" hidden>
+                  <span class="sr-only">Now showing coverage from </span>
+                  {/* The logo is created on the first studio pick, from this
+                      template (it keeps the scoped class): no src-less <img>
+                      in the page while no studio is picked. */}
+                  <template data-hero-studio-logo-tpl><img class="fyc-hero-studio__logo" data-hero-studio-logo alt="" decoding="async" /></template>
+                </p>
+              </div>
+
+              {info.eyebrow && <p class="fyc-season-note">{info.eyebrow}</p>}
+              <p class="hero-tagline fyc-hero-deck">{heroDeck}</p>
+
+              {/* The awards-season status tracker (FycSeasonTracker.astro):
+                  current stage, a segmented bar of every dated stage and the
+                  full timeline in a sheet. Worked out from the season's
+                  schedule at build time and again in the browser. */}
+              <FycSeasonTracker schedule={season.schedule} awardName={awardName} timelineTitle={info.timelineTitle} ceremonyNight={info.ceremonyNight} />
+
+              {/* The event page is the hero's one button. Its Watch on
+                  YouTube went (the owner, 2026-12-14): the card's own
+                  button under its frame is the way out (hard rule 11). */}
+              {eventHref && (
+                <div class="hero-actions">
+                  <a href={eventHref} class="hero-action-btn fyc-hero-event-btn">
+                    <span>{eventLabel}</span>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+                      <path d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                  </a>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {heroDefault && (
+            <div class="fyc-hero-card fyc-ov" data-hero-card>
+              {/* The lockup (meta + headline) sits on the art's foot and the
+                  ONE button under the frame, the pattern every /fyc frame
+                  shares (styles/modules/fyc-overlay.css): Watch on YouTube
+                  for a video, Read the Dispatch for an article. Nothing
+                  here clips (rule 3). */}
+              <div class="fyc-hero-card__frame">
+              <div class="fyc-stage fyc-hero-stage" data-hero-stage data-play-hover>
+                <img
+                  class="fyc-hero-stage__img fyc-swap"
+                  data-hero-img
+                  src={heroDefault.imgSrc || undefined}
+                  srcset={heroDefault.imgSrcset || undefined}
+                  sizes={heroDefault.imgSrcset ? HERO_CARD_SIZES : undefined}
+                  alt=""
+                  loading="eager"
+                  fetchpriority="high"
+                  decoding="async"
+                  hidden={!heroDefault.imgSrc}
+                />
+                <span class="fyc-hero-stage__scrim" aria-hidden="true"></span>
+                {/* An article's art opens the article, as its button does:
+                    a duplicate overlay link, out of the tab order. */}
+                <a
+                  class="fyc-hero-stage__link"
+                  data-hero-art-link
+                  href={heroDefault.href}
+                  aria-hidden="true"
+                  tabindex="-1"
+                  hidden={heroDefault.isVideo}
+                  {...(heroDefault.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                ></a>
+                <button
+                  type="button"
+                  class="fyc-stage-play play-button-wrapper"
+                  data-hero-play
+                  aria-label={`Play video: ${heroDefault.title}`}
+                  hidden={!heroDefault.isVideo}
+                >
+                  <span class="cinematic-play-button" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
+                </button>
+              </div>
+                <div class="fyc-hero-card__copy fyc-swap" data-hero-copy aria-live="polite">
+                  <FycMeta meta={heroDefault.meta} id="fyc-hero-card-meta" />
+                  <p class="fyc-hero-card__title" data-hero-title>{heroDefault.title}</p>
+                </div>
+              </div>
+              <div class="fyc-ov__actions">
+                <a
+                  class="fyc-ov__action fyc-ov__action--primary"
+                  data-hero-read
+                  href={heroDefault.href}
+                  hidden={heroDefault.isVideo}
+                  {...(heroDefault.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                >
+                  <span>Read the Dispatch</span>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                </a>
+                {/* The way out (hard rule 11), under the frame and on screen
+                    whatever the player is doing. */}
+                <a
+                  class="fyc-stage-watch fyc-ov__action"
+                  data-hero-card-watch
+                  href={heroWatchHref(heroDefault)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  hidden={!heroDefault.isVideo}
+                ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
+              </div>
+              <p class="fyc-stage-note" data-hero-note hidden>
+                YouTube will not play this video in an embedded player. Watch it on YouTube instead.
+              </p>
+              <script type="application/json" data-hero-data set:html={JSON.stringify({ all: heroDefault, studios: heroByStudio, logos: heroStudios })} />
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+
+    <!-- Preserved 12-Outlet Monochrome Studio Filter Carousel & Scoped Magazine Body -->
+    <section class="fyc-filter-section" data-fyc-filter aria-label="Filter coverage by studio and streamer">
+      <div class="fyc-strip-outer">
+        <div
+          class="fyc-strip"
+          data-fyc-strip
+          role="group"
+          aria-label="Filter coverage by studio and streamer"
+        >
+          {stripStudios.map((company) => {
+            /* A studio with no coverage yet is shown (the row is the season's
+               outlets, in their locked order) but never filters: pressing it
+               says so in the status line and leaves the page as it is, so no
+               unrelated piece is ever presented as that studio's (the brief,
+               2026-12-13). aria-disabled keeps it focusable and announced. */
+            const isEmpty = company.count === 0;
+            const mono = Boolean(company.logo && !company.logo.toLowerCase().endsWith('.svg'));
+            return (
+              <button
+                type="button"
+                class="fyc-outlet"
+                data-fyc-chip={company.key}
+                data-fyc-label={fycDisplayLabel(company.label)}
+                data-fyc-count={company.count}
+                aria-pressed="false"
+                aria-disabled={isEmpty ? 'true' : undefined}
+                title={isEmpty ? `${fycDisplayLabel(company.label)}: coverage coming soon` : fycDisplayLabel(company.label)}
+                aria-description={isEmpty ? 'Coverage coming soon' : undefined}
+              >
+                <span class="fyc-outlet__visual">
+                  {company.logo ? (
+                    <img
+                      src={company.logo}
+                      alt={company.label}
+                      class:list={['fyc-outlet__logo', mono && 'fyc-logo--mono']}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ) : (
+                    <span class="fyc-outlet__wordmark">{company.label}</span>
+                  )}
+                </span>
+                <span class="fyc-outlet__clear" aria-hidden="true">×</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <!-- Compact Filter Status & Empty State Bars -->
+      <div class="fyc-edition-bars">
+        <div class="fyc-active-clear" id="fyc-active-clear" hidden>
+          <div class="container-page fyc-bar-inner">
+            <p class="fyc-active-clear__text" data-fyc-active-text>Filtered view</p>
+            <button type="button" class="fyc-empty-row__reset" data-fyc-reset>
+              Show All Coverage
+            </button>
+          </div>
+        </div>
+
+        <div class="fyc-empty-row" id="fyc-empty-notice" hidden={displayItems.length > 0 ? true : undefined}>
+          <div class="container-page fyc-bar-inner">
+            <p class="fyc-empty-row__text" data-fyc-empty-text>
+              No FYC coverage published yet.
+            </p>
+            <button type="button" class="fyc-empty-row__reset" data-fyc-reset>
+              Show All Coverage
+            </button>
+          </div>
+        </div>
+        <!-- A studio with no coverage yet: said here, the page left as it is. -->
+        <div class="fyc-studio-note" data-fyc-studio-note-row hidden>
+          <div class="container-page fyc-bar-inner">
+            <p class="fyc-active-clear__text" data-fyc-studio-note></p>
+          </div>
+        </div>
+        <p class="sr-only" role="status" data-fyc-studio-live></p>
+      </div>
+
+      <!-- Six Distinct Editorial Magazine Components -->
+      <div class="fyc-edition-body" data-fyc-edition-body hidden={displayItems.length === 0 ? true : undefined}>
+        {edition.coverStory && (
+          <FycCoverStory
+            item={edition.coverStory}
+            still={edition.coverStill}
+            pullExcerpt={edition.coverPullExcerpt}
+            companions={edition.coverCompanions}
+          />
+        )}
+
+        {hasRace && pictureGroup && (
+          <FycAwardsDesk
+            sectionId="best-picture-race"
+            sectionKey="awards-picture"
+            heading="The Best Picture Race"
+            groups={[pictureGroup]}
+            surface="surface"
+          />
+        )}
+
+        {nominees.length > 0 && (
+          <FycAwardsDesk
+            sectionId="major-categories"
+            sectionKey="awards-major"
+            heading="The Major Categories"
+            groups={nominees}
+            showTabs
+            bestPrefix
+            nomineeMode
+            surface="obsidian"
+          />
+        )}
+
+        {/* Category Spotlights was removed (owner, 2026-12-12): the hero card
+            now carries the latest piece per studio, and the page had too many
+            sections. The data and its approval gate stay in fyc.json. */}
+
+        <FycBehindTheFilm
+          lead={edition.behindTheFilm.lead}
+          leadStill={edition.behindTheFilm.leadStill}
+          dispatches={edition.behindTheFilm.dispatches}
+        />
+
+        <FycFilmCollection
+          dossiers={edition.filmCollection}
+          leadIndex={edition.filmLeadIndex}
+          synopses={filmSynopses}
+          titleNoun={titleNoun}
+        />
+
+        <FycSeasonArchive
+          items={edition.seasonArchive}
+          titles={edition.filmCollection.map((d) => ({ key: d.filmKey, title: d.filmTitle }))}
+          companies={companies}
+          otherGroup={otherGroup}
+          categoriesByItem={itemCategories}
+          categoryOptions={categoryOptions}
+          titleNoun={titleNoun}
+        />
+      </div>
+    </section>
+
+    <FycPressDesk />
+
+    <!-- Bottom band: one row, lockup | copy | button (owner's redesign, 2026-12-11) -->
+    <section class="fyc-bottom-band" aria-label={`${awardName} event page`}>
+      <div class="container-page fyc-bottom">
+        <aside class="fyc-bridge">
+          <div class="fyc-bridge__lockup">
+            <FycCredentialBadge
+              tier="large"
+              yearLabel={credentialYear}
+              eventLabel={awardName.toUpperCase()}
+            />
+          </div>
+          <div class="fyc-bridge__text">
+            <p class="fyc-bridge__copy">Tracking the {awardName}?</p>
+            <p class="fyc-bridge__dates">
+              <span class="fyc-bridge__date">Nominations {info.nominationsWhen}</span>
+              {info.ceremonyWhen && (
+                <>
+                  <span class="fyc-bridge__date-sep" aria-hidden="true"> · </span>
+                  <span class="fyc-bridge__date">Ceremony {info.ceremonyWhen}</span>
+                </>
+              )}
+            </p>
+          </div>
+          {eventHref && <a href={eventHref} class="fyc-bridge__btn">{eventBridgeLabel}</a>}
+        </aside>
+        <p class="fyc-trademark">Logos are trademarks of their owners, used for identification only.</p>
+      </div>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  import { createFycStage, renderFycMeta, setFycLink, setFycWatchLink, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+
+  interface HeroPiece {
+    isVideo: boolean;
+    youtubeId: string;
+    title: string;
+    meta: FycMetaPayload;
+    imgSrc: string;
+    imgSrcset: string;
+    href: string;
+    external: boolean;
+  }
+
+  /* The hero card: the season's latest piece, or the picked studio's
+     (fyc:filter-change from the page's one studio state). It plays in place
+     on its own stage; picking another studio stops it. Nothing here builds
+     markup: the card is server-rendered and only its contents change. */
+  function bindFycHero() {
+    const card = document.querySelector<HTMLElement>('[data-hero-card]');
+    if (!card || card.dataset.heroInit === '1') return;
+    card.dataset.heroInit = '1';
+    let data: { all: HeroPiece; studios: Record<string, HeroPiece>; logos: Record<string, { logo: string; label: string; mono?: boolean }> };
+    try {
+      data = JSON.parse(card.querySelector('script[data-hero-data]')?.textContent || '');
+    } catch {
+      return;
+    }
+    const q = <T extends Element>(sel: string) => card.querySelector<T>(sel);
+    const stageEl = q<HTMLElement>('[data-hero-stage]');
+    if (!stageEl) return;
+    const img = q<HTMLImageElement>('[data-hero-img]');
+    const copy = q<HTMLElement>('[data-hero-copy]');
+    const metaEl = copy?.querySelector<HTMLElement>('.fyc-meta') ?? null;
+    const titleEl = q<HTMLElement>('[data-hero-title]');
+    const playBtn = q<HTMLButtonElement>('[data-hero-play]');
+    const read = q<HTMLAnchorElement>('[data-hero-read]');
+    const artLink = q<HTMLAnchorElement>('[data-hero-art-link]');
+    const cardWatch = q<HTMLAnchorElement>('[data-hero-card-watch]');
+    const slot = document.querySelector<HTMLElement>('[data-hero-mark-slot]');
+    const studioEl = document.querySelector<HTMLElement>('[data-hero-studio]');
+    const studioLogoFor = (): HTMLImageElement | null => {
+      const have = studioEl?.querySelector<HTMLImageElement>('img[data-hero-studio-logo]');
+      if (have || !studioEl) return have ?? null;
+      const tpl = studioEl.querySelector<HTMLTemplateElement>('template[data-hero-studio-logo-tpl]');
+      const img = tpl?.content.firstElementChild?.cloneNode(true) as HTMLImageElement | undefined;
+      if (!img) return null;
+      studioEl.appendChild(img);
+      return img;
+    };
+    const stage = createFycStage(stageEl, { note: q<HTMLElement>('[data-hero-note]') });
+    let current: HeroPiece = data.all;
+
+    const show = (piece: HeroPiece) => {
+      if (piece.href === current.href) return;
+      stage.stop();
+      current = piece;
+      swapFade([img, copy], () => {
+        swapImage(img, piece.imgSrc, piece.imgSrcset, '');
+        renderFycMeta(metaEl, piece.meta);
+        if (titleEl) titleEl.textContent = piece.title;
+        if (playBtn) {
+          playBtn.hidden = !piece.isVideo;
+          playBtn.setAttribute('aria-label', `Play video: ${piece.title}`);
+        }
+        if (read) read.hidden = piece.isVideo;
+        setFycLink(read, piece.href, piece.external);
+        if (artLink) artLink.hidden = piece.isVideo;
+        setFycLink(artLink, piece.href, piece.external);
+        setFycWatchLink(cardWatch, piece.youtubeId);
+      });
+    };
+    const play = () => {
+      if (current.isVideo && current.youtubeId) stage.play(current.youtubeId, current.title);
+    };
+    playBtn?.addEventListener('click', play);
+
+    card.addEventListener('fyc:filter-change', (ev) => {
+      const key = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
+      const piece = key ? data.studios[key] : undefined;
+      show(piece ?? data.all);
+      /* The picked studio's logo takes the FYC/YY mark's place. The page
+         never sends a studio with no coverage (bindFycPage refuses it), so
+         the card always shows a piece of the studio it names; a key with no
+         piece of its own leaves the season's card and mark exactly as they
+         were rather than pair one studio's logo with another's piece. */
+      const logo = key && piece ? data.logos[key] : undefined;
+      const on = Boolean(logo?.logo);
+      const studioLogo = on ? studioLogoFor() : null;
+      if (studioEl && studioLogo && on && logo) {
+        studioLogo.src = logo.logo;
+        studioLogo.alt = logo.label;
+        studioLogo.classList.toggle('fyc-logo--mono', Boolean(logo.mono));
+      }
+      if (studioEl) studioEl.hidden = !on;
+      slot?.classList.toggle('is-studio', on);
+    });
+  }
+  document.addEventListener('astro:page-load', bindFycHero);
+
+  function bindFycPage() {
+    const root = document.querySelector<HTMLElement>('[data-fyc-filter]');
+    if (!root || root.dataset.bound) return;
+    root.dataset.bound = '1';
+
+    const chips = [...root.querySelectorAll<HTMLButtonElement>('[data-fyc-chip]')];
+    const editionBody = root.querySelector<HTMLElement>('[data-fyc-edition-body]');
+    const emptyNotice = root.querySelector<HTMLElement>('#fyc-empty-notice');
+    const emptyTextEl = root.querySelector<HTMLElement>('[data-fyc-empty-text]');
+    const activeClearRow = root.querySelector<HTMLElement>('#fyc-active-clear');
+    const activeTextEl = root.querySelector<HTMLElement>('[data-fyc-active-text]');
+    const resetBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-fyc-reset]')];
+    const noteRow = root.querySelector<HTMLElement>('[data-fyc-studio-note-row]');
+    const noteEl = root.querySelector<HTMLElement>('[data-fyc-studio-note]');
+    const liveEl = root.querySelector<HTMLElement>('[data-fyc-studio-live]');
+
+    const coverSection = root.querySelector<HTMLElement>('[data-fyc-section="cover"]');
+    const awardSections = [...root.querySelectorAll<HTMLElement>('[data-fyc-awards]')];
+    const behindSection = root.querySelector<HTMLElement>('[data-fyc-section="behind"]');
+    const behindItems = [...root.querySelectorAll<HTMLElement>('[data-fyc-behind-item]')];
+    const collectionSection = root.querySelector<HTMLElement>('[data-fyc-section="collection"]');
+    const dossiers = [...root.querySelectorAll<HTMLElement>('[data-fyc-dossier]')];
+    const archiveSection = root.querySelector<HTMLElement>('[data-fyc-section="archive"]');
+    const archiveRows = [...root.querySelectorAll<HTMLElement>('[data-fyc-archive-row]')];
+
+    let activeKey: string | null = null;
+
+    /* An element answers to its own studio (data-fyc-company, granular:
+       "ketchup-entertainment") AND to its brands-row tile (data-fyc-nav: a
+       lineup company or "independent-other"), so the row and the archive's
+       granular Studio select drive one state. */
+    const isStudio = (el: HTMLElement, key: string) => el.dataset.fycCompany === key || el.dataset.fycNav === key;
+
+    const filterGroup = (elements: HTMLElement[], key: string | null): HTMLElement[] => {
+      const visible: HTMLElement[] = [];
+      for (const el of elements) {
+        const match = key === null || isStudio(el, key);
+        el.hidden = !match;
+        if (match) visible.push(el);
+      }
+      return visible;
+    };
+
+    /* The ONE studio state on the page. The brands row and the archive's
+       Studio select both drive it (the archive asks with fyc:studio-request)
+       and every section hears the result as fyc:filter-change, so the two
+       controls can never disagree. `anchor` keeps the control the reader
+       used on the same spot of the screen while sections above it grow or
+       shrink (a measured scrollBy: Safari has no scroll anchoring). */
+    const labelFor = (key: string | null) => {
+      if (key === null) return '';
+      const chip = chips.find((c) => c.dataset.fycChip === key)?.dataset.fycLabel;
+      if (chip) return chip;
+      /* A studio outside the brands row (Ketchup Entertainment) is named by
+         the archive's own Studio option. */
+      const opt = [...root.querySelectorAll<HTMLOptionElement>('[data-archive-filter="studio"] option')].find((o) => o.value === key);
+      return opt?.dataset.label ?? key;
+    };
+    /* A studio with no coverage this season is never applied: filtering to
+       it would empty the page, and the old hero kept the season's latest
+       piece under the studio's name (the brief, 2026-12-13). The page stays
+       exactly as it was and the status line says why. */
+    const coverageOf = (key: string) => archiveRows.filter((r) => isStudio(r, key)).length;
+    const hideNote = () => {
+      if (noteRow) noteRow.hidden = true;
+    };
+    const showNote = (label: string) => {
+      const text = `No ${label || 'coverage'} coverage yet this season. ${activeKey === null ? 'All coverage is shown.' : `Still showing ${labelFor(activeKey)}.`}`;
+      if (noteEl) noteEl.textContent = text;
+      if (noteRow) noteRow.hidden = false;
+      /* Re-set so a second press on the same chip is announced again. */
+      if (liveEl) {
+        liveEl.textContent = '';
+        requestAnimationFrame(() => { liveEl.textContent = text; });
+      }
+    };
+    const apply = (key: string | null, label: string, anchorEl: HTMLElement | null = null) => {
+      if (key !== null && coverageOf(key) === 0) {
+        showNote(label || labelFor(key));
+        return;
+      }
+      hideNote();
+      const before = anchorEl?.getBoundingClientRect().top ?? 0;
+      activeKey = key;
+      /* A studio picked by name in the archive (Ketchup Entertainment)
+         presses the tile it sits under ("Independent & Other"). */
+      const tile = key === null ? null
+        : chips.some((c) => c.dataset.fycChip === key) ? key
+        : archiveRows.find((r) => r.dataset.fycCompany === key)?.dataset.fycNav ?? null;
+      for (const chip of chips) {
+        chip.setAttribute('aria-pressed', String(tile !== null && chip.dataset.fycChip === tile));
+      }
+
+      /* Ground truth: the season's pieces for this studio (the archive's own
+         film/category/type filters are its business, not the page's). */
+      const visibleCount = archiveRows.filter((r) => key === null || isStudio(r, key)).length;
+
+      if (editionBody) {
+        editionBody.hidden = visibleCount === 0;
+      }
+
+      document.querySelector<HTMLElement>('[data-hero-card]')
+        ?.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
+
+      if (coverSection) {
+        coverSection.hidden = key !== null && !isStudio(coverSection, key);
+        coverSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
+      }
+
+      /* The awards sections filter their own lists (category AND studio). */
+      for (const section of awardSections) {
+        section.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
+      }
+
+      /* Behind the Film and the Film Collection each keep a STAGE showing one
+         piece; told the filter changed, they put a matching piece on it. */
+      if (behindSection) {
+        const visibleBehind = filterGroup(behindItems, key);
+        behindSection.hidden = visibleBehind.length === 0;
+        if (visibleBehind.length > 0) {
+          const activeCard = behindSection.querySelector<HTMLElement>('[data-behind-card].is-active');
+          const activeVisible = Boolean(activeCard && !activeCard.closest<HTMLElement>('[data-fyc-behind-item]')?.hidden);
+          if (!activeVisible || key === null) {
+            const firstIdx = Number(visibleBehind[0].querySelector<HTMLElement>('[data-behind-card]')?.dataset.behindCard);
+            if (!Number.isNaN(firstIdx)) {
+              behindSection.dispatchEvent(new CustomEvent('fyc:behind-select', { detail: { index: firstIdx } }));
+            }
+          }
+        }
+        behindSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
+      }
+
+      if (collectionSection) {
+        const visibleDossiers = filterGroup(dossiers, key);
+        collectionSection.hidden = visibleDossiers.length === 0;
+        collectionSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
+      }
+
+      if (archiveSection) {
+        archiveSection.hidden = visibleCount === 0;
+        archiveSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
+      }
+
+      if (emptyNotice && emptyTextEl) {
+        const showEmpty = visibleCount === 0;
+        emptyNotice.hidden = !showEmpty;
+        if (showEmpty) {
+          emptyTextEl.textContent = label
+            ? `No ${label} FYC coverage published yet.`
+            : 'No FYC coverage published yet.';
+        }
+      }
+      if (activeClearRow && activeTextEl) {
+        const showActiveClear = key !== null && visibleCount > 0;
+        activeClearRow.hidden = !showActiveClear;
+        if (showActiveClear) {
+          activeTextEl.textContent = `Showing coverage from ${label}.`;
+        }
+      }
+
+      /* Deep-linkable (the linking brief, 2026-12-13): the studio rides in
+         the URL as ?studio=<key>, so a badge or a shared link can open the
+         hub already filtered. replaceState, never a history entry per tap.
+         A ?film= deep link is spent once the reader picks a studio. */
+      try {
+        const url = new URL(window.location.href);
+        if (key === null) url.searchParams.delete('studio');
+        else url.searchParams.set('studio', key);
+        url.searchParams.delete('film');
+        if (url.href !== window.location.href) history.replaceState(history.state, '', url.href);
+      } catch { /* a URL the browser refuses changes nothing on the page */ }
+
+      if (anchorEl && !anchorEl.closest('[hidden]')) {
+        const delta = anchorEl.getBoundingClientRect().top - before;
+        if (Math.abs(delta) > 1) window.scrollBy({ top: delta, behavior: 'instant' as ScrollBehavior });
+      }
+    };
+
+    /* On a phone the studio row sits BELOW the hero card, so a pick changed
+       a card the reader could not see and read as a dead tap (owner,
+       2026-12-12). After the pick, a card that is not fully on screen glides
+       up to sit under the nav; one already in view, and every wide screen,
+       stays put. */
+    const heroCard = document.querySelector<HTMLElement>('[data-hero-card]');
+    const revealHeroCard = () => {
+      if (!heroCard || !window.matchMedia('(max-width: 959px)').matches) return;
+      const r = heroCard.getBoundingClientRect();
+      /* The fixed nav covers the top of the viewport: "in view" starts under it. */
+      const navBottom = Math.max(0, document.querySelector('header')?.getBoundingClientRect().bottom ?? 0);
+      if (r.top >= navBottom && r.bottom <= window.innerHeight) return;
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollBy({ top: r.top - navBottom - 12, behavior: still ? 'auto' : 'smooth' });
+    };
+
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        const key = chip.dataset.fycChip ?? null;
+        const label = chip.dataset.fycLabel ?? '';
+        if (chip.getAttribute('aria-disabled') === 'true') {
+          showNote(label);
+          return;
+        }
+        if (activeKey === key) {
+          apply(null, '', chip);
+        } else {
+          apply(key, label, chip);
+        }
+        revealHeroCard();
+      });
+    }
+
+    for (const resetBtn of resetBtns) {
+      /* Anchored on the brands row (just above both bars), so the reader
+         stays where they were while the sections below come back. Chromium
+         does this by scroll anchoring; Safari has none. */
+      resetBtn.addEventListener('click', () => {
+        /* The PRESSED tile, not activeKey: a distributor picked by name in
+           the archive has no tile of its own and presses the group's. */
+        const was = chips.find((c) => c.getAttribute('aria-pressed') === 'true');
+        apply(null, '', root.querySelector<HTMLElement>('[data-fyc-strip]'));
+        /* The bar holding this button just hid: focus goes back to the
+           studio the reader had picked, not to <body>. */
+        was?.focus({ preventScroll: true });
+      });
+    }
+
+    const onStudioRequest = (ev: Event) => {
+      const { key, anchor } = (ev as CustomEvent<{ key: string | null; anchor?: string }>).detail ?? { key: null };
+      const anchorEl = anchor === 'archive' ? root.querySelector<HTMLElement>('[data-archive-filters]') : null;
+      apply(key ?? null, labelFor(key ?? null), anchorEl);
+    };
+    document.addEventListener('fyc:studio-request', onStudioRequest);
+
+    /* ?studio=<key> on arrival (a badge, a shared link): applied after every
+       section's own page-load binding has run, so each one hears it. A key
+       with no coverage this season shows the same note a tap would. */
+    const wantStudio = new URLSearchParams(window.location.search).get('studio');
+    if (wantStudio) {
+      setTimeout(() => {
+        const known = chips.some((c) => c.dataset.fycChip === wantStudio) || coverageOf(wantStudio) > 0;
+        if (known) apply(wantStudio, labelFor(wantStudio));
+      }, 0);
+    }
+    document.addEventListener('astro:before-swap', () => document.removeEventListener('fyc:studio-request', onStudioRequest), { once: true });
+
+    /* Scrollability fade fallback for browsers without CSS scroll-driven
+       animations, for every strip on the page (the studio carousel and the
+       category selectors share it). */
+    const strips = [...root.querySelectorAll<HTMLElement>('.fyc-strip')];
+    if (typeof CSS !== 'undefined' && !CSS.supports('animation-timeline', 'scroll()')) for (const strip of strips) {
+      const first = strip.firstElementChild;
+      const last = strip.lastElementChild;
+      if (first && last && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const { target, intersectionRatio } of entries) {
+              strip.classList.toggle(target === first ? 'more-start' : 'more-end', intersectionRatio < 1);
+            }
+          },
+          { root: strip, threshold: 1, rootMargin: '1px' },
+        );
+        observer.observe(first);
+        observer.observe(last);
+      }
+    }
+  }
+
+  document.addEventListener('astro:page-load', bindFycPage);
+
+
+  /* Cinematic reveal (2026-12-11): each edition section rises into view the
+     first time it reaches the viewport. Opt-in by JS, so the page is whole
+     without it; off under reduced motion; and once a section is in, its
+     transform computes to `none`, so no player inside it ever sits under a
+     transformed ancestor. */
+  let revealObserver: IntersectionObserver | null = null;
+  function bindFycReveal() {
+    revealObserver?.disconnect();
+    revealObserver = null;
+    const page = document.querySelector<HTMLElement>('.fyc-page');
+    if (!page || !('IntersectionObserver' in window)) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const sections = [...page.querySelectorAll<HTMLElement>('.fyc-ed-section, .fyc-press, .fyc-bottom-band')];
+    const fold = window.innerHeight * 0.92;
+    const pending = sections.filter((el) => el.getBoundingClientRect().top > fold);
+    if (!pending.length) return;
+    pending.forEach((el) => el.setAttribute('data-fyc-reveal', ''));
+    page.classList.add('fyc-reveal');
+    revealObserver = new IntersectionObserver(
+      (records) => {
+        for (const r of records) {
+          if (!r.isIntersecting) continue;
+          r.target.classList.add('is-revealed');
+          revealObserver?.unobserve(r.target);
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.04 },
+    );
+    pending.forEach((el) => revealObserver!.observe(el));
+  }
+  document.addEventListener('astro:page-load', bindFycReveal);
+  document.addEventListener('astro:before-swap', () => {
+    revealObserver?.disconnect();
+    revealObserver = null;
+  });
+</script>
+
+<style is:global>
+  /* Temporary classic-Hollywood display font (bundled Cinzel, SIL OFL) until
+     Adobe Fonts Trajan Pro 3 (Regular 400 / Bold 700) web project CSS is added.
+     When ready, swap --font-fyc-display below to 'trajan-pro-3', 'Cinzel', serif. */
+  @font-face {
+    font-family: 'FYCDisplay';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('/fonts/cinzel-700-latin.woff2') format('woff2');
+  }
+
+  .fyc-page {
+    --font-fyc-display: 'FYCDisplay', 'Cinzel', 'Baskerville', Georgia, serif;
+    --color-obsidian: #070708;
+    --color-archive: #0e0e10;
+    --color-text-editorial: #d8d5ce;
+    --color-text-muted: #94908a;
+    /* No gold anywhere on the edition: hairlines and labels are neutral,
+       and red stays the only accent (HQ tokens, theme-red.css). */
+    --fyc-rule: rgba(255, 255, 255, 0.12);
+    --fyc-label: rgba(255, 255, 255, 0.7);
+    background: var(--color-black, #0a0a0a);
+    color: var(--color-white, #f0f0f0);
+  }
+
+  /* ── Shared Six-Component Editorial Edition Architecture ── */
+  .fyc-page .fyc-ed-wrap {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+  /* WIDE SCREENS (2026-12-13, the owner on a 4K monitor: "the More on Hexed
+     tiles are very very small"). The site's rem ladder (global-base.css)
+     grows text 1.44x from 1440 to 3840, the page's content width grows
+     1.82x, and anything sized in px did not grow at all, so the Cover
+     Story's 96px thumbnails sat beside a 1442px stage with the column
+     two-thirds empty.
+     Every section body is now sized in two units that track the width of
+     its OWN column: --fp (a px) and --fr (a rem). Both equal 1px and 1rem
+     up to 1440, where the section is 1388.8px wide (measured), so every
+     layout at 1440 and below is unchanged to the pixel. Wider, they grow
+     with the column, so a section at 3840 is the approved 1440 composition
+     at 1.82x: same lines per headline, same clamps, same proportions.
+     Borders stay px (a hairline stays a hairline). The units resolve against
+     the nearest size container, which is this wrapper (no section nests
+     another), so the wrapper itself never uses them. Rules outside a
+     wrapper (the hero, the band) fall back to plain 1px / 1rem. */
+  .fyc-page :is(.fyc-ed-wrap, .fyc-press__inner) {
+    container-type: inline-size;
+    --fp: max(1px, calc(100cqi / 1388.8));
+    --fr: max(1rem, calc(12.8 * var(--fp)));
+  }
+  /* FYC-028: the rhythm was clamp(3.5rem, 5.8vw, 5.5rem) a side, ~176px of
+     air between two sections at desktop. Hairlines and the h2 face stay. */
+  .fyc-page .fyc-ed-section {
+    padding: clamp(calc(2.25 * var(--fr, 1rem)), 3.6vw, calc(3.5 * var(--fr, 1rem))) 0;
+    border-bottom: 1px solid var(--fyc-rule);
+  }
+  .fyc-page .fyc-ed-section[hidden],
+  .fyc-page .fyc-edition-body[hidden] {
+    display: none;
+  }
+  .fyc-page .fyc-ed-section--black { background: var(--color-black, #0a0a0a); }
+  .fyc-page .fyc-ed-section--surface { background: var(--color-surface, #111111); }
+  .fyc-page .fyc-ed-section--obsidian { background: var(--color-obsidian); }
+  .fyc-page .fyc-ed-section--archive {
+    background: var(--color-archive);
+    border-bottom: 0;
+  }
+
+  .fyc-page .fyc-ed-folio {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(0.5 * var(--fr, 1rem)) calc(2 * var(--fr, 1rem));
+    padding-bottom: calc(0.75 * var(--fr, 1rem));
+    margin-bottom: clamp(calc(1 * var(--fr, 1rem)), 1.8vw, calc(1.5 * var(--fr, 1rem)));
+    border-bottom: 1px solid var(--fyc-rule);
+  }
+  .fyc-page .fyc-ed-folio__title {
+    margin: 0;
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(0.9 * var(--fr, 1rem));
+    font-family: var(--font-fyc-display);
+    font-weight: 400;
+    font-style: normal;
+    font-size: clamp(calc(1.25 * var(--fr, 1rem)), 1.65vw, calc(1.58 * var(--fr, 1rem)));
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    color: #ffffff;
+  }
+  /* A Play control while its stage plays (src/lib/fyc-stage.ts): the label
+     reads Now Playing and the control is a status, not an action. */
+  .fyc-page [data-stage-state='playing'],
+  .fyc-page [data-stage-state='loading'] {
+    cursor: default;
+  }
+  .fyc-page .fyc-ed-cta {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(0.55 * var(--fr, 1rem));
+    min-height: calc(44 * var(--fp, 1px));
+    padding: calc(0.72 * var(--fr, 1rem)) calc(1.35 * var(--fr, 1rem));
+    background: var(--color-accent-dim, #990000);
+    border: 1px solid var(--color-accent, #cc0000);
+    border-radius: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.68 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-page .fyc-ed-cta:hover {
+      background: var(--color-accent, #cc0000);
+      border-color: #ffffff;
+    }
+  }
+  .fyc-page .fyc-ed-cta:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  /* ── Metadata line (FYC-004): the "The HQ Is Watching" card treatment,
+     FORMAT | DATE with pipe separators, led by the studio logo (FYC-005). ── */
+  /* FYC-034: the height a reserved copy block allows for its meta line. On a
+     narrow phone a logo plus TYPE | DATE can need two lines, and one piece
+     wrapping where the next does not would move the page on an advance. */
+  .fyc-page {
+    --fyc-meta-h: calc(1.4 * var(--fr, 1rem));
+  }
+  @media (max-width: 479px) {
+    .fyc-page {
+      --fyc-meta-h: calc(2.4 * var(--fr, 1rem));
+    }
+    /* Phones: the desktop 0.16em tracking spent a fact's width on air and
+       pushed short lines into a wrap. */
+    .fyc-page .fyc-meta {
+      letter-spacing: 0.1em;
+    }
+  }
+  .fyc-page .fyc-meta {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(0.4 * var(--fr, 1rem)) calc(0.75 * var(--fr, 1rem));
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.7 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  /* The separator gutter (FycMeta.astro): every fact starts with a
+     fixed-width "|", the row is pulled left by one gutter, and the wrapper
+     clips it, so whichever separator begins a line is out of view and a
+     line never starts or ends on one. Nothing here holds an iframe (hard
+     rule 3). */
+  .fyc-page .fyc-meta__text {
+    --sep-w: 1.5em;
+    display: block;
+    min-width: 0;
+    /* Clips the LEFT gutter only. A studio logo now sits in this row and is
+       optically scaled past the line's height (its negative margins pay it
+       back), so a box clip would cut its top and bottom; the negative
+       insets leave room above and below. */
+    clip-path: inset(-1.5em 0 -1.5em 0);
+  }
+  .fyc-page .fyc-meta__parts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-left: calc(-1 * var(--sep-w));
+  }
+  .fyc-page .fyc-meta__part {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .fyc-page .fyc-meta__sep {
+    display: inline-block;
+    width: var(--sep-w);
+    text-align: center;
+    letter-spacing: 0;
+    opacity: 0.55;
+  }
+  /* Studio marks at one OPTICAL size (src/lib/fyc-logo.ts): each mark's
+     height is the slot's base times its own --mark-scale (by area, so a 6:1
+     wordmark and a stacked torch read alike), and the negative margin pays
+     the scale back, so every mark takes exactly the base height in the line
+     and sits centred on it. No overlap, no crop (contain), no fixed width. */
+  .fyc-page .fyc-meta__mark {
+    --mark-base: calc(16 * var(--fp, 1px));
+    display: block;
+    flex: none;
+    height: calc(var(--mark-base) * var(--mark-scale, 1));
+    width: auto;
+    /* Wide enough for the widest mark at its floor (Disney: 6.16 x 1.2). */
+    max-width: calc(var(--mark-base) * 7.5);
+    margin-block: calc(var(--mark-base) * (1 - var(--mark-scale, 1)) / 2);
+    object-fit: contain;
+    object-position: left center;
+    opacity: 0.92;
+  }
+  .fyc-page .fyc-logo--mono {
+    filter: brightness(0) invert(1);
+  }
+
+  /* ── In-place player stage (src/lib/fyc-stage.ts). HARD RULE 3: never
+     clip a stage or anything above it; the iframe is created inside. ── */
+  .fyc-page .fyc-stage {
+    position: relative;
+    background: #000000;
+  }
+  .fyc-page .fyc-stage-iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    z-index: 3;
+    background: #000000;
+    color-scheme: dark;
+  }
+  /* The play mark is the SITE's play button (global-base.css:
+     .play-button-wrapper + .cinematic-play-button, the plain triangle every
+     card and the article player use), never a box of our own (the owner,
+     2026-12-12). It covers the whole still, so a tap anywhere on the art
+     plays, as on a card. */
+  .fyc-page .fyc-stage-play {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .fyc-page .fyc-stage-play[hidden],
+  .fyc-page .fyc-stage.is-playing .fyc-stage-play {
+    display: none;
+  }
+  .fyc-page .fyc-stage-play:focus-visible {
+    outline: 2px solid var(--color-accent-text, #ef4444);
+    outline-offset: -4px;
+  }
+  /* Boxed (the owner, 2026-12-13): an outline beside the red CTA, the same padding
+     and type as .fyc-ed-cta so the two are one height, and the red mark. */
+  .fyc-page .fyc-stage-watch {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(0.55 * var(--fr, 1rem));
+    min-height: calc(44 * var(--fp, 1px));
+    padding: calc(0.72 * var(--fr, 1rem)) calc(1.35 * var(--fr, 1rem));
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.42);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.68 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #ffffff;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .fyc-page .fyc-stage-watch :global(.yt-mark svg),
+  .fyc-page .fyc-stage-watch :global(svg) {
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-page .fyc-stage-watch[hidden] {
+    display: none;
+  }
+  .fyc-page .fyc-stage-watch:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-page .fyc-stage-watch:hover {
+      border-color: var(--color-accent, #cc0000);
+      background: rgba(0, 0, 0, 0.65);
+    }
+  }
+  .fyc-page .fyc-stage-note {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.8 * var(--fr, 1rem));
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .fyc-page .fyc-stage-note[hidden] {
+    display: none;
+  }
+
+  /* ── Carousels (FYC-026, FYC-031 to FYC-034). One pattern for every
+     preview section: the left preview sets the row height, the selection
+     list on the right fills it and scrolls inside itself (`contain: size`
+     takes it out of the row's sizing). The clock and controls are
+     src/lib/fyc-rotator.ts; the progress bar is auto-progress.css. ── */
+  .fyc-page .fyc-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--lines, 2);
+    line-clamp: var(--lines, 2);
+    overflow: hidden;
+  }
+  .fyc-page .fyc-pick-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(0.75 * var(--fr, 1rem));
+    min-height: calc(44 * var(--fp, 1px));
+    margin-bottom: calc(0.35 * var(--fr, 1rem));
+  }
+  .fyc-page .fyc-pick-head__label {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.7 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--fyc-label);
+  }
+  /* SCROLL TRAP (root cause, 2026-12-11). This list used to carry
+     `overscroll-behavior: contain`. With `overflow-y: auto` that makes it a
+     scroll container that never hands a scroll on to the page, and it does
+     so even when it has NOTHING to scroll: measured, a touch drag or wheel
+     that started on the Cover Story rail or the Film Collection's entry list
+     moved the page 0px, while the same gesture 20px away moved it 260px.
+     Now the list chains to the page (default overscroll), and below 960px it
+     is not a scroll container at all: it is laid out at its full height. */
+  .fyc-page .fyc-pick-list {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  }
+  @media (max-width: 959px) {
+    .fyc-page .fyc-pick-list {
+      overflow: visible;
+      max-height: none;
+      contain: none;
+    }
+  }
+  .fyc-page .fyc-pick {
+    position: relative;
+    appearance: none;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: calc(0.75 * var(--fr, 1rem));
+    width: 100%;
+    min-height: calc(44 * var(--fp, 1px));
+    padding: calc(0.55 * var(--fr, 1rem)) calc(0.75 * var(--fr, 1rem));
+    background: none;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 2px solid transparent;
+    border-radius: 0;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .fyc-page .fyc-pick[hidden] {
+    display: none;
+  }
+  .fyc-page .fyc-pick:last-child {
+    border-bottom: 0;
+  }
+  .fyc-page .fyc-pick.is-active {
+    border-left-color: var(--color-accent, #cc0000);
+    background: var(--color-surface-2, #1a1a1a);
+  }
+  .fyc-page .fyc-pick:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: -2px;
+  }
+  .fyc-page .fyc-pick__thumb {
+    position: relative;
+    flex: none;
+    width: calc(96 * var(--fp, 1px));
+    aspect-ratio: 16 / 9;
+    background: #000000;
+  }
+  .fyc-page .fyc-pick__thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* A video thumbnail carries the site's play mark (global-base.css),
+     never a badge of its own; it only shrinks to the thumbnail. */
+  .fyc-page .fyc-thumb-play .cinematic-play-button svg {
+    width: calc(24 * var(--fp, 1px));
+    height: calc(24 * var(--fp, 1px));
+    opacity: 0.6;
+  }
+  .fyc-page .fyc-pick__body {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.25 * var(--fr, 1rem));
+    min-width: 0;
+  }
+  .fyc-page .fyc-pick__meta.fyc-meta {
+    font-size: calc(0.62 * var(--fr, 1rem));
+    gap: calc(0.25 * var(--fr, 1rem)) calc(0.5 * var(--fr, 1rem));
+  }
+  .fyc-page .fyc-pick__meta .fyc-meta__mark {
+    --mark-base: calc(12 * var(--fp, 1px));
+  }
+  .fyc-page .fyc-pick.is-active .fyc-pick__meta.fyc-meta {
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-page .fyc-pick__title {
+    --lines: 2;
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-size: calc(0.86 * var(--fr, 1rem));
+    line-height: 1.32;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    transition: color 0.2s ease;
+  }
+  /* Phones stack the list under the preview, so no rail height is at stake:
+     a pick title gets a third line rather than an ellipsis (measured at
+     390: all three Hexed titles were cut at two). */
+  @media (max-width: 959px) {
+    .fyc-page .fyc-pick__title { --lines: 3; }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-page .fyc-pick:hover .fyc-pick__title {
+      color: var(--color-accent-text, #ef4444);
+    }
+  }
+  /* ── A coverage row (FycCoverageRow.astro): icon, then the metadata line,
+     then the headline on its own line. The Intel rail's order (kicker over
+     headline) in this page's selection-row type (.fyc-pick): metadata small
+     and muted, the headline larger, brighter and in the FYC display face.
+     Left-aligned for every kind; a <button> and an <a> look identical. ── */
+  .fyc-page .fyc-cov-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--fyc-rule, rgba(255, 255, 255, 0.14));
+  }
+  .fyc-page .fyc-cov-row {
+    margin: 0;
+  }
+  .fyc-page .fyc-cov {
+    appearance: none;
+    display: grid;
+    grid-template-columns: calc(14 * var(--fp, 1px)) minmax(0, 1fr);
+    column-gap: calc(0.75 * var(--fr, 1rem));
+    align-items: start;
+    width: 100%;
+    min-height: calc(44 * var(--fp, 1px));
+    margin: 0;
+    padding: calc(0.7 * var(--fr, 1rem)) 0;
+    background: none;
+    border: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0;
+    text-align: left;
+    text-decoration: none;
+    color: #ffffff;
+    font: inherit;
+    cursor: pointer;
+  }
+  .fyc-page .fyc-cov__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(14 * var(--fp, 1px));
+    /* Centred on the metadata line (0.66rem x 1.4). */
+    height: calc(calc(0.66 * var(--fr, 1rem)) * 1.4);
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-page .fyc-cov__icon svg {
+    display: block;
+    width: calc(12 * var(--fp, 1px));
+    height: calc(12 * var(--fp, 1px));
+  }
+  .fyc-page .fyc-cov__content {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.3 * var(--fr, 1rem));
+    min-width: 0;
+  }
+  .fyc-page .fyc-cov__meta.fyc-meta {
+    font-size: calc(0.66 * var(--fr, 1rem));
+    color: rgba(255, 255, 255, 0.66);
+  }
+  .fyc-page .fyc-cov__title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-size: calc(0.92 * var(--fr, 1rem));
+    line-height: 1.34;
+    letter-spacing: 0.03em;
+    color: #ffffff;
+    transition: color 0.2s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-page .fyc-cov:hover .fyc-cov__title {
+      color: var(--color-accent-text, #ef4444);
+    }
+  }
+  .fyc-page .fyc-cov:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  /* A pick row (the Film Collection): it chooses what is on the frame, so it
+     reads as a selection list, the same way .fyc-pick does in every other
+     section: a red rule and a lifted surface on the row that is showing, a
+     faint lift under the pointer (the owner, 2026-12-14: the rows did not
+     look like buttons). */
+  .fyc-page .fyc-cov--pick {
+    padding-inline: calc(0.6 * var(--fr, 1rem));
+    border-left: 2px solid transparent;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .fyc-page .fyc-cov--pick.is-active {
+    border-left-color: var(--color-accent, #cc0000);
+    background: var(--color-surface-2, #1a1a1a);
+  }
+  .fyc-page .fyc-cov--pick:focus-visible {
+    outline-offset: -2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-page .fyc-cov--pick:not(.is-active):hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+  }
+  .fyc-page .fyc-cov-list__none {
+    padding: calc(0.85 * var(--fr, 1rem)) 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.86 * var(--fr, 1rem));
+    color: rgba(255, 255, 255, 0.72);
+  }
+  /* The section's one progress bar, moved into the active item. It IS that
+     item's bottom edge: while it shows, the host's own bottom border is
+     dropped (and paid back as padding, so nothing moves). Laid over or beside
+     a border it read as two lines, a stepped red-on-grey edge (2026-12-11). */
+  .fyc-page .fyc-rot-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+  .fyc-page .fyc-pick:has(> .fyc-rot-progress:not([hidden])) {
+    border-bottom-width: 0;
+    padding-bottom: calc(calc(0.55 * var(--fr, 1rem)) + 1px);
+  }
+  /* The last item has no bottom border to pay back, so it takes no extra
+     pixel either: with it, the list grew 1px whenever the last pick was
+     active (measured 2026-12-14). */
+  .fyc-page .fyc-pick:last-child:has(> .fyc-rot-progress:not([hidden])) {
+    padding-bottom: calc(0.55 * var(--fr, 1rem));
+  }
+  .fyc-page .fyc-rot-controls {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: calc(0.25 * var(--fr, 1rem));
+    flex: none;
+  }
+  .fyc-page .fyc-rot-controls[hidden] {
+    display: none;
+  }
+  .fyc-page .fyc-rot-btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(44 * var(--fp, 1px));
+    height: calc(44 * var(--fp, 1px));
+    padding: 0;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 0;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .fyc-page .fyc-rot-btn[hidden] {
+    display: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-page .fyc-rot-btn:hover {
+      border-color: var(--color-accent, #cc0000);
+      background: rgba(204, 0, 0, 0.18);
+    }
+  }
+  .fyc-page .fyc-rot-btn:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  .fyc-page .fyc-rot-toggle .fyc-rot-icon-play,
+  .fyc-page .fyc-rot-toggle.is-paused .fyc-rot-icon-pause {
+    display: none;
+  }
+  .fyc-page .fyc-rot-toggle.is-paused .fyc-rot-icon-play {
+    display: block;
+  }
+  /* Intel's swap (intel.css `intel-feature-in`): the new piece fades in. */
+  @keyframes fyc-swap-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  .fyc-page .fyc-swap.is-swapping {
+    animation: fyc-swap-in 0.45s cubic-bezier(0.25, 0.8, 0.2, 1) both;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fyc-page .fyc-swap.is-swapping {
+      animation: none;
+    }
+  }
+
+  /* ── Cinematic layer (2026-12-11) ──
+     Each section heading sits on a hairline that fades out to the right
+     instead of running flat to the edge. It carried a short HQ-red bar at the
+     left end too, removed (owner, 2026-12-12): on a phone it read as a
+     progress bar stuck at ten percent. */
+  .fyc-page .fyc-ed-folio {
+    position: relative;
+    border-bottom-color: transparent;
+  }
+  .fyc-page .fyc-ed-folio::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.12) 55%, rgba(255, 255, 255, 0.02) 100%);
+    pointer-events: none;
+  }
+  /* A section whose tab strip closes the heading has no rule under it. */
+  .fyc-page .fyc-awards-section.has-strip .fyc-ed-folio::after {
+    display: none;
+  }
+  .fyc-page .fyc-ed-folio__title {
+    font-size: clamp(calc(1.35 * var(--fr, 1rem)), 1.9vw, calc(1.8 * var(--fr, 1rem)));
+    letter-spacing: 0.07em;
+    text-shadow: 0 0 28px rgba(230, 0, 0, 0.18);
+  }
+  /* Stage light: each dark section is lit faintly from above, so the page
+     reads as a sequence of sets rather than one flat black sheet. */
+  .fyc-page .fyc-ed-section--black,
+  .fyc-page .fyc-ed-section--obsidian {
+    background-image: radial-gradient(70% 420px at 50% 0%, rgba(230, 0, 0, 0.045), transparent 70%);
+    background-repeat: no-repeat;
+  }
+
+  /* The reveal (script above). Only sections still below the fold at load
+     are marked, so nothing a reader can already see ever blinks. */
+  .fyc-page.fyc-reveal [data-fyc-reveal] > * {
+    transition: opacity 0.8s cubic-bezier(0.22, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.22, 0.7, 0.2, 1);
+  }
+  .fyc-page.fyc-reveal [data-fyc-reveal]:not(.is-revealed) > * {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  .fyc-page.fyc-reveal [data-fyc-reveal]:not(.is-revealed) > *:nth-child(2) {
+    transform: translateY(40px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fyc-page.fyc-reveal [data-fyc-reveal] > * {
+      opacity: 1 !important;
+      transform: none !important;
+      transition: none;
+    }
+  }
+</style>
+
+<style>
+  /* ── 1. Preserved Deep Black-to-HQ-Red Graded Hero Masthead ── */
+  .fyc-feed-hero {
+    position: relative;
+    z-index: 10;
+    background: #060606;
+  }
+  .event-hero-bg-wrapper {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+    pointer-events: none;
+  }
+  /* Below 1280 the copy column runs wide and the lockup would sit under the
+     deck, so only the wall stays, with no space cleared in its marks. Each
+     fade starts where that width's deck ends: the copy is protected by the
+     wall stopping, never by darkening the wall. */
+  @media (max-width: 1279px) {
+    .fyc-hero-wall {
+      --fyc-fade: linear-gradient(to right, transparent 45%, rgba(0, 0, 0, 0.12) 50%, rgba(0, 0, 0, 0.5) 57%, #000 66%);
+    }
+    .fyc-hero-wall .fyc-wall__lockup { display: none; }
+    .fyc-hero-wall .fyc-wall__marks {
+      -webkit-mask-image: var(--fyc-fade);
+      mask-image: var(--fyc-fade);
+      -webkit-mask-composite: source-over;
+      mask-composite: add;
+    }
+  }
+  @media (max-width: 1023px) {
+    .fyc-hero-wall {
+      --fyc-light-at: 76% 54%;
+      --fyc-fade: linear-gradient(to right, transparent 57%, rgba(0, 0, 0, 0.14) 62%, rgba(0, 0, 0, 0.55) 69%, #000 77%);
+    }
+  }
+  /* Phone: the copy takes the full width, so the wall shows in the two places
+     the copy does not: beside the pills and lockup, and across the foot of
+     the hero behind the buttons, which gets a little more room for it. */
+  @media (max-width: 767px) {
+    .fyc-hero-wall {
+      --fyc-plane-w: 260%;
+      --fyc-plane-persp: 260vw;
+      --fyc-plane-turn: -32deg;
+      --fyc-light-at: 82% 83%;
+      --fyc-light-size: 22% 13%;
+      --fyc-fade:
+        radial-gradient(190px 118px at 100% 136px, #000 0%, #000 56%, transparent 100%),
+        linear-gradient(to bottom, transparent calc(100% - 214px), rgba(0, 0, 0, 0.4) calc(100% - 176px), #000 calc(100% - 132px));
+    }
+    /* The hero card sits INSIDE the lower band, the wall showing around it
+       (owner, 2026-12-12), so the band starts above the card, not under the
+       buttons, and the hero's foot pads only the band's margin below it. */
+    .fyc-hero-wall {
+      --fyc-fade:
+        radial-gradient(190px 118px at 100% 136px, #000 0%, #000 56%, transparent 100%),
+        linear-gradient(to bottom, transparent calc(100% - (100vw - 2.5rem) * 9 / 16 - 150px), rgba(0, 0, 0, 0.4) calc(100% - (100vw - 2.5rem) * 9 / 16 - 110px), #000 calc(100% - (100vw - 2.5rem) * 9 / 16 - 70px));
+    }
+    /* The marks clear a space where the lockup ends, as they do behind the
+       desktop lockup (.fyc-wall--lockup): a mark set flush against "26" read
+       as part of it ("FYC/26NEON"). The pills keep the wall beside them. */
+    .fyc-hero-wall .fyc-wall__marks {
+      --fyc-clear: radial-gradient(78px 34px at 250px 168px, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.05) 62%, #000 100%);
+      -webkit-mask-image: var(--fyc-clear), var(--fyc-fade);
+      mask-image: var(--fyc-clear), var(--fyc-fade);
+      -webkit-mask-composite: source-in, source-over;
+      mask-composite: intersect, add;
+    }
+    .fyc-feed-hero .event-hero-overlay { padding-bottom: 2.75rem; }
+    /* Below 360 the pills wrap to two rows and the lockup sits lower. */
+    @media (max-width: 359px) {
+      .fyc-hero-wall .fyc-wall__marks {
+        --fyc-clear: radial-gradient(78px 34px at 250px 205px, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.05) 62%, #000 100%);
+      }
+    }
+    .fyc-feed-hero .hero-meta-tag:not(.hero-meta-tag--brand) { background: #101011; }
+  }
+  .fyc-hero-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='fycGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23fycGrain)'/%3E%3C/svg%3E");
+    opacity: 0.065;
+    mix-blend-mode: overlay;
+    /* Projector grain: the noise steps a few pixels at film rate. */
+    animation: fyc-grain 0.9s steps(6) infinite;
+  }
+  @keyframes fyc-grain {
+    0% { background-position: 0 0; }
+    17% { background-position: -38px 22px; }
+    33% { background-position: 24px -41px; }
+    50% { background-position: -17px -9px; }
+    67% { background-position: 45px 31px; }
+    83% { background-position: -29px 48px; }
+    100% { background-position: 0 0; }
+  }
+  /* A slow push in on the studio wall, the way a title sequence drifts. The
+     plane keeps its perspective; only the picture inside it moves. */
+  .fyc-hero-wall .fyc-wall__marks img {
+    transform-origin: 70% 50%;
+    animation: fyc-push 38s ease-in-out infinite alternate;
+  }
+  @keyframes fyc-push {
+    from { transform: scale(1) translate3d(0, 0, 0); }
+    to { transform: scale(1.06) translate3d(-1.2%, -0.6%, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fyc-hero-grain,
+    .fyc-hero-wall .fyc-wall__marks img {
+      animation: none;
+    }
+  }
+  .event-hero-overlay {
+    position: relative;
+    z-index: 1;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    padding-top: clamp(6rem, 4.5rem + 5vw, 8.25rem);
+    padding-bottom: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+  }
+  .hero-grid-container {
+    max-width: var(--page-max);
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    align-items: center;
+    width: 100%;
+  }
+  .hero-grid-container > * {
+    min-width: 0;
+  }
+
+  /* ── The hero card (owner, 2026-12-12): /feed's stage pane, here. The
+     latest piece (or the picked studio's) on a 16:9 stage: its art with the
+     meta line and headline on its foot, and ONE button under it (Watch on
+     YouTube or Read the Dispatch, the owner's spec 2026-12-14). The box never
+     changes size, so a studio switch moves nothing. HARD RULE 3: nothing from
+     the card down clips; the stage holds the iframe. ── */
+  @media (min-width: 960px) {
+    .hero-grid-container {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: clamp(2rem, 4vw, 4.5rem);
+    }
+  }
+  /* The card takes the right half, where the wall's lockup used to sit. */
+  .fyc-hero-wall .fyc-wall__lockup {
+    display: none;
+  }
+  .fyc-hero-card {
+    position: relative;
+    width: 100%;
+    max-width: 640px;
+    justify-self: end;
+  }
+  @media (max-width: 959px) {
+    .fyc-hero-card {
+      justify-self: stretch;
+      max-width: none;
+      margin-top: 1.5rem;
+    }
+  }
+  .fyc-hero-stage {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  }
+  .fyc-hero-stage__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+  .fyc-hero-stage__img[hidden],
+  .fyc-hero-stage__link[hidden] {
+    display: none;
+  }
+  .fyc-hero-stage__scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(to top,
+      rgba(5, 5, 5, 0.96) 0%, rgba(5, 5, 5, 0.9) 20%, rgba(5, 5, 5, 0.76) 38%,
+      rgba(5, 5, 5, 0.46) 55%, rgba(5, 5, 5, 0.16) 72%, transparent 88%);
+  }
+  .fyc-hero-stage__link {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .fyc-hero-card__frame {
+    position: relative;
+  }
+  /* The copy sits INSIDE the art, over its foot, at every width, as on
+     /feed's hero tile (owner, 2026-12-12: under the art it pushed the hero
+     down). Taps pass through to the art (play, or the article) everywhere
+     but its own button. */
+  .fyc-hero-card__copy {
+    position: absolute;
+    left: clamp(0.9rem, 2vw, 1.4rem);
+    right: clamp(0.9rem, 2vw, 1.4rem);
+    bottom: clamp(0.8rem, 1.8vw, 1.2rem);
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+  @media (max-width: 767px) {
+    /* On a 343px still the lockup (meta + one headline line) takes the
+       lower third, so the shade is near solid there: pale art with its own
+       lettering (The Invite) otherwise reads through the headline. Above
+       it the picture is left clear now the buttons live under the frame. */
+    .fyc-hero-stage__scrim {
+      background: linear-gradient(to top,
+        rgba(5, 5, 5, 0.97) 0%, rgba(5, 5, 5, 0.9) 24%, rgba(5, 5, 5, 0.66) 40%,
+        rgba(5, 5, 5, 0.24) 58%, transparent 74%);
+    }
+    .fyc-hero-card__copy {
+      gap: 0.35rem;
+    }
+    .fyc-hero-card .fyc-hero-card__title {
+      min-height: 0;
+      -webkit-line-clamp: 1;
+      line-clamp: 1;
+    }
+  }
+  .fyc-hero-card__title {
+    margin: 0;
+    font-family: var(--font-story, var(--font-display, sans-serif));
+    font-weight: var(--font-story-weight, 700);
+    letter-spacing: var(--font-story-tracking, normal);
+    font-size: clamp(1rem, 1.5vw, 1.3rem);
+    line-height: 1.3;
+    min-height: 2.6em;
+    color: #ffffff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .fyc-hero-stage.is-playing .fyc-hero-stage__scrim,
+  .fyc-hero-stage.is-playing + .fyc-hero-card__copy {
+    visibility: hidden;
+  }
+
+  /* The picked studio's logo over the FYC/YY mark's own box (the mark is
+     hidden, its subline stays), so the swap never moves the hero. */
+  .fyc-hero-mark-slot {
+    position: relative;
+    max-width: 100%;
+  }
+  .fyc-hero-studio {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    height: calc(clamp(210px, 24vw, 310px) * 142 / 712);
+    display: flex;
+    align-items: center;
+  }
+  .fyc-hero-studio[hidden] {
+    display: none;
+  }
+  .fyc-hero-studio__logo {
+    display: block;
+    height: 100%;
+    width: auto;
+    max-width: calc(clamp(210px, 24vw, 310px) * 142 / 712 * 3.6);
+    object-fit: contain;
+    object-position: left center;
+  }
+  .fyc-hero-mark-slot.is-studio .fyc-hero-h1 :global(.fyc-monogram-svg) {
+    visibility: hidden;
+  }
+  .event-hero-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 720px;
+  }
+  .event-hero-content > * {
+    max-width: 100%;
+  }
+  .hero-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 1.4rem;
+  }
+  .hero-meta-tag {
+    display: inline-block;
+    padding: 0.42rem 0.85rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.8);
+    white-space: nowrap;
+  }
+  .hero-meta-tag--brand {
+    background: rgba(153, 0, 0, 0.24);
+    border-color: rgba(204, 0, 0, 0.5);
+    border-left: 2px solid var(--color-accent, #cc0000);
+    color: #ffffff;
+  }
+  .hero-identity {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+    max-width: 100%;
+  }
+  .fyc-hero-h1 {
+    margin: 0;
+    max-width: 100%;
+  }
+  .fyc-hero-h1 :global(.fyc-monogram-subline) {
+    color: var(--fyc-label);
+  }
+  .fyc-season-note {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-accent-text, #ef4444);
+  }
+  .hero-tagline.fyc-hero-deck {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.92rem;
+    font-weight: 400;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.82);
+    line-height: 1.62;
+    max-width: min(62ch, 100%);
+  }
+
+
+  /* FYC-030: the two CTAs are one equal-width grid, never hardcoded widths:
+     every column is as wide as the widest label (`grid-auto-columns: 1fr` on
+     an inline grid), so both buttons share an outer width and height, and
+     neither label wraps. On a narrow phone they stack, both full width. */
+  .hero-actions {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: stretch;
+    gap: 0.6rem;
+    margin-top: 0.25rem;
+  }
+  @media (max-width: 479px) {
+    .hero-actions {
+      display: grid;
+      grid-auto-flow: row;
+      width: 100%;
+    }
+  }
+  .hero-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    gap: 0.48rem;
+    min-height: 44px;
+    padding: 0.55rem 1.05rem;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.42);
+    color: var(--color-white, #f0f0f0);
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    line-height: 15px;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .fyc-hero-event-btn {
+    border-color: var(--color-accent, #cc0000);
+    background: var(--color-accent-dim, #990000);
+    color: #ffffff;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hero-action-btn:hover,
+    .hero-action-btn:focus-visible {
+      border-color: var(--color-accent, #cc0000);
+      background: rgba(0, 0, 0, 0.65);
+    }
+    .fyc-hero-event-btn:hover,
+    .fyc-hero-event-btn:focus-visible {
+      background: var(--color-accent, #cc0000);
+      border-color: #ffffff;
+    }
+  }
+  .hero-action-btn:focus-visible {
+    outline: 2px solid var(--color-accent-text, #ef4444);
+    outline-offset: 2px;
+  }
+
+  /* ── 2. Preserved Standalone 12-Logo Monochrome Sliding Strip ── */
+  .fyc-filter-section {
+    display: flex;
+    flex-direction: column;
+  }
+  /* ── Active Filter Status & Empty State Bars ── */
+  .fyc-active-clear,
+  .fyc-empty-row,
+  .fyc-studio-note {
+    width: 100%;
+    background: #111111;
+    border-bottom: 1px solid var(--fyc-rule);
+  }
+  .fyc-active-clear[hidden],
+  .fyc-empty-row[hidden],
+  .fyc-studio-note[hidden] {
+    display: none;
+  }
+  .fyc-bar-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.25rem;
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+    border-left: 3px solid var(--color-accent, #cc0000);
+  }
+  .fyc-active-clear__text,
+  .fyc-empty-row__text {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.88rem;
+    color: #f3efe6;
+  }
+  .fyc-empty-row__reset {
+    appearance: none;
+    min-height: 44px;
+    padding: 0.6rem 1.2rem;
+    background: var(--color-accent-dim, #990000);
+    border: 1px solid var(--color-accent, #cc0000);
+    border-radius: 0;
+    color: #ffffff;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-empty-row__reset:hover {
+      background: var(--color-accent, #cc0000);
+      border-color: #ffffff;
+    }
+  }
+  .fyc-empty-row__reset:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  /* ── Bottom band: ONE horizontal row (owner's redesign, 2026-12-11) ──
+     Lockup | copy (left-aligned) | button, space-between. It replaces the
+     FYC-066 centred stack, which the owner rejected. The art behind it is the
+     EXISTING FYC banner (/dispatch/fyc/fyc-banner-1200x400.jpg, the studio
+     wall the newsletter uses) at 10% opacity under a black-to-transparent
+     overlay: texture, never a picture competing with the copy. No new image,
+     no new colour: the red is the lockup's #e60000 (top rule) and the
+     button's existing style. Phones (<=599px) stack lockup, copy, button,
+     all left-aligned. */
+  .fyc-bottom-band {
+    width: 100%;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: #050505;
+    padding: clamp(1.5rem, 2.4vw, 2.25rem) 0 1.4rem;
+  }
+  .fyc-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding-bottom: 0;
+  }
+  .fyc-bridge {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 128px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(1.5rem, 2.2vw, 2rem);
+    padding: 1.25rem clamp(1.25rem, 1.8vw, 1.75rem);
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 2px solid #e60000;
+    border-radius: 0;
+    text-align: left;
+  }
+  .fyc-bridge::before,
+  .fyc-bridge::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .fyc-bridge::before {
+    background: url('/dispatch/fyc/fyc-banner-1200x400.jpg') center / cover no-repeat;
+    opacity: 0.1;
+  }
+  .fyc-bridge::after {
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0) 100%);
+  }
+  .fyc-bridge__lockup {
+    flex: none;
+    display: flex;
+  }
+  .fyc-bridge__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+  }
+  .fyc-bridge__copy {
+    margin: 0;
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-size: clamp(1rem, 0.9rem + 0.4vw, 1.3rem);
+    font-weight: 700;
+    font-style: normal;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+  .fyc-bridge__dates {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--fyc-label);
+  }
+  .fyc-bridge__date {
+    white-space: nowrap;
+  }
+  /* A tight row (under 1200): one date a line, so the " · " can never be
+     orphaned at a line end or start. */
+  @media (max-width: 1199px) {
+    .fyc-bridge__date {
+      display: block;
+    }
+    .fyc-bridge__date-sep {
+      display: none;
+    }
+  }
+  /* Under 1024: still one row, tighter, a slightly smaller lockup, and the
+     button may take two lines so the copy keeps its width. */
+  @media (max-width: 1023px) {
+    .fyc-bridge {
+      gap: 1.25rem;
+      padding: 1rem 1.25rem;
+      min-height: 112px;
+    }
+    .fyc-bridge__lockup {
+      zoom: 0.8;
+    }
+    .fyc-bridge__copy {
+      font-size: 0.98rem;
+    }
+    .fyc-bridge__btn.fyc-bridge__btn {
+      white-space: normal;
+      max-width: 12.5rem;
+      padding: 0.6rem 1rem;
+    }
+  }
+  /* Phones: stack lockup, copy, button, all left-aligned. */
+  @media (max-width: 599px) {
+    .fyc-bridge {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 1rem;
+      padding: 1.25rem 1rem;
+    }
+    .fyc-bridge__lockup {
+      zoom: 1;
+      max-width: 100%;
+    }
+    .fyc-bridge__btn.fyc-bridge__btn {
+      align-self: stretch;
+      max-width: none;
+    }
+  }
+  @media (max-width: 359px) {
+    .fyc-bridge__date {
+      white-space: normal;
+    }
+  }
+  .fyc-bridge__btn {
+    flex: none;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.7rem 1.35rem;
+    background: var(--color-accent-dim, #990000);
+    border: 1px solid var(--color-accent, #cc0000);
+    border-radius: 0;
+    color: #ffffff;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-bridge__btn:hover {
+      background: var(--color-accent, #cc0000);
+      border-color: #ffffff;
+    }
+  }
+  .fyc-bridge__btn:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+  .fyc-trademark {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: 0.72rem;
+    color: #8a8a8a;
+    letter-spacing: 0.04em;
+  }
+
+  :global(body:has(.fyc-page) footer.site-footer) {
+    margin-top: 0;
+    padding-top: 2.75rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-action-btn,
+    .fyc-outlet,
+    .fyc-outlet__visual,
+    .fyc-empty-row__reset,
+    .fyc-bridge__btn,
+    .fyc-strip {
+      animation: none;
+      transition: none;
+    }
+  }
+</style>

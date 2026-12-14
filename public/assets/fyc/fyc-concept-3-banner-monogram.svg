@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 176" width="960" height="176" role="img" aria-label="FYC/26">
+  <!-- Transparent SVG: zero background rect. Wide cinematic display proportions (NOT Barlow Condensed). Render "FOR YOUR CONSIDERATION · OSCARS" as live HTML text underneath (14px desktop, 11px min mobile). -->
+  <g transform="translate(454 134) scale(1.06 0.92)">
+    <text x="0" y="0" fill="#FFFFFF" font-family="var(--font-cinema-wide, 'Syne', sans-serif)" font-size="112" font-weight="800" letter-spacing="4" text-anchor="end">FYC</text>
+  </g>
+  <!-- Thin razor-sharp HQ red (#E60000) slash -->
+  <polygon points="496,20 508,20 478,158 466,158" fill="#E60000"/>
+  <g transform="translate(518 134) scale(1.06 0.92)">
+    <text x="0" y="0" fill="#FFFFFF" font-family="var(--font-cinema-wide, 'Syne', sans-serif)" font-size="112" font-weight="800" letter-spacing="3" text-anchor="start">26</text>
+  </g>
+</svg>

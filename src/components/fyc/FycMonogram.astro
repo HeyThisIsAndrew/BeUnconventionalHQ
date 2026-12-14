@@ -1,0 +1,144 @@
+---
+interface Props {
+  align?: 'left' | 'center';
+  size?: 'hero' | 'card';
+  subline?: string;
+  class?: string;
+  /** The season's `heroMark` ("FYC/26"): the words either side of the red slash. */
+  mark?: string;
+}
+
+const {
+  align = 'left',
+  size = 'hero',
+  subline = 'FOR YOUR CONSIDERATION',
+  class: className = '',
+  mark = 'FYC',
+} = Astro.props;
+const [markLeft, markRight = ''] = mark.split('/');
+/* "FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS": each half is kept whole and
+   the separator ends the first, so a narrow phone breaks at the dot and never
+   leaves one word ("AWARDS") or a leading "·" on the second line. */
+const sublineParts = subline.split(' · ');
+---
+
+<div
+  class:list={[
+    'fyc-monogram',
+    `fyc-monogram--${align}`,
+    `fyc-monogram--${size}`,
+    className,
+  ]}
+>
+  <svg
+    class="fyc-monogram-svg"
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 712 142"
+    role="img"
+    aria-label={mark}
+  >
+    <text
+      x="404"
+      y="112"
+      fill="#FFFFFF"
+      font-family="var(--font-cinema-wide, 'Syne', sans-serif)"
+      font-size="112"
+      font-weight="800"
+      letter-spacing="4"
+      text-anchor="end"
+    >
+      {markLeft}
+    </text>
+    <polygon points="434,12 448,12 421,128 407,128" fill="#E60000" />
+    <text
+      x="458"
+      y="112"
+      fill="#FFFFFF"
+      font-family="var(--font-cinema-wide, 'Syne', sans-serif)"
+      font-size="112"
+      font-weight="800"
+      letter-spacing="3"
+      text-anchor="start"
+    >
+      {markRight}
+    </text>
+  </svg>
+  <span class="fyc-monogram-subline">
+    {sublineParts.map((part, i) => (
+      <>{i > 0 && ' '}<span class="fyc-monogram-subline__part">{part}{i < sublineParts.length - 1 && '\u00a0·'}</span></>
+    ))}
+  </span>
+</div>
+
+<style>
+  .fyc-monogram {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 100%;
+  }
+
+  .fyc-monogram--left {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .fyc-monogram--center {
+    align-items: center;
+    text-align: center;
+  }
+
+  .fyc-monogram-svg {
+    display: block;
+    height: auto;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .fyc-monogram--hero .fyc-monogram-svg {
+    width: clamp(210px, 24vw, 310px);
+  }
+
+  .fyc-monogram--card .fyc-monogram-svg {
+    width: min(360px, 100%);
+  }
+
+  .fyc-monogram-subline {
+    display: block;
+    margin: 0;
+    font-family: var(--font-sans, 'Inter', sans-serif);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: #b3b3b3;
+  }
+  /* Whole when it fits, wrapping inside only if one half is wider than
+     the line (a long award name on a very narrow phone). */
+  .fyc-monogram-subline__part {
+    display: inline-block;
+    max-width: 100%;
+  }
+
+  .fyc-monogram--card .fyc-monogram-subline {
+    font-size: 12px;
+    letter-spacing: 0.2em;
+  }
+
+  @media (max-width: 767px) {
+    .fyc-monogram {
+      gap: 8px;
+    }
+
+    .fyc-monogram-subline {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+    }
+
+    .fyc-monogram--card .fyc-monogram-subline {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+    }
+  }
+</style>

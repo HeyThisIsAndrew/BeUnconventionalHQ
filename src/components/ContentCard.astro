@@ -1,5 +1,5 @@
 ---
-import { getDisplayTags, getDisplayTagSlots } from '../lib/tags';
+import { getDisplayTagSlots } from '../lib/tags';
 import { editorialPreview } from '../lib/editorial-text';
 
 import { parseVideoId } from '../lib/platforms/youtube';
@@ -14,6 +14,8 @@ import { CATEGORY_TAG_ALIASES, categoryTagAliases } from '../data/constants.js';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor } from '../lib/local-content';
 import { resolveEntity } from '../lib/entity-resolver';
 import logoImage from '../assets/logo-mark.webp';
+import HubBadges from './HubBadges.astro';
+import { getItemHubLinks, hubBadgesAttr } from '../lib/hub-badges';
 import { getImage } from 'astro:assets';
 
 export interface Props {
@@ -109,10 +111,21 @@ const excerpt = editorialPreview(item);
   filled (36 of the 41 items on /feed) renders exactly as before. The five
   without a brand stop claiming one.
 */
-const tagSlots = getDisplayTagSlots(item);
-const finalTags = getDisplayTags(item);
+/* The hub badges (FYC, Harry Potter): real links of their own, so a tile
+   that carries one is built differently (see `hasHubLinks` below). An FYC
+   title is called by the hub's own studio name on every surface, so the
+   brand slot takes it: The Invite is A24 here as on the hub, not HBO. */
+const hubLinks = await getItemHubLinks(item);
+const hubBadges = hubLinks.badges;
+const fycInfo = hubLinks.fyc;
+const tagSlots = { ...getDisplayTagSlots(item) };
+if (fycInfo?.studioLabel) tagSlots.brand = fycInfo.studioLabel.toUpperCase();
+const finalTags = [tagSlots.brand, tagSlots.type, tagSlots.extra].filter(Boolean);
 
 const isVideo = item.contentType === 'video' || item.type === 'video';
+/* On the active awards season's hub, so it carries the FYC badge
+   (src/lib/fyc-badge.ts; false outside a season). */
+const isFyc = !!fycInfo;
 const videoId = isVideo ? parseVideoId(item.link || '') : null;
 const isPlayable = isVideo && !!videoId;
 
@@ -243,7 +256,21 @@ const brandData = entity
 
 /* A playable card on a hub page is a control, not a link: it drives the stage
    in place rather than navigating. */
-const CardWrapper = isPlayable || context === 'feed' ? 'div' : 'a';
+/*
+  ─── A BADGED TILE IS A BOX WITH A HIT AREA, NOT ONE BIG CONTROL ──────────
+  A badge must be its own link to its hub, and a link cannot live inside the
+  tile's <a> or role="button" (axe nested-interactive). So a tile with a hub
+  badge is a plain <div> carrying every data attribute the page's handlers
+  read, and its action is `.card-hit`: the same <a> (or a real <button> where
+  the tile was a role="button") stretched over the whole tile. Clicks on it
+  bubble to the tile exactly as before, so the modal, the feed spotlight and
+  the hub stage need no change. The hero player card already has separate
+  controls and keeps its shape.
+*/
+const hasHubLinks = hubBadges.length > 0;
+const isHeroPlayerCard = variant === 'hero' && isPlayable;
+const hitIsButton = isPlayable || context === 'feed' || context === 'hub';
+const CardWrapper = hasHubLinks ? 'div' : (isPlayable || context === 'feed' ? 'div' : 'a');
 
 /*
   ─── THE FEED'S TILES ARE A DIFFERENT OBJECT ────────────────────────────────
@@ -273,6 +300,27 @@ const CardWrapper = isPlayable || context === 'feed' ? 'div' : 'a';
   several — so it keeps the styling written for it.
 */
 const isCinematic = variant !== 'hero';
+
+/*
+  ─── THE CONDENSED TILE IS THE SITE'S CONTENT TILE (the owner, 2026-12-14) ───
+
+  It shipped on the Feed first ("I love the new condensed tile design ... I
+  want this design to become the global standard"), and now every card this
+  component draws except the magazine hero is one: the Feed and category
+  feeds, HQ Is Watching, the Intel grids, hub and event coverage, the
+  coverage overflow pages, author pages and the article page's related
+  reading. The format label sits at the artwork's top left with the FYC badge
+  immediately to its right; the metadata and headline sit on the art over a
+  bottom gradient; no description, no play glyph. Sizes differ by where a
+  tile sits (`variant`), never its design. A new caller inherits it by
+  rendering a ContentCard. The rules are `.content-card--condensed` in
+  home-cards.css.
+
+  A condensed tile never plays in place: on the Feed it promotes into the
+  hero, on a hub or event page it drives the stage, elsewhere a video opens
+  the video modal. Only the hero variant plays inline, and it is not one.
+*/
+const isCondensed = isCinematic;
 
 /*
   A `sizes` is a CLAIM ABOUT THE CSS, so each variant needs its own. Getting it
@@ -307,7 +355,7 @@ const heroLogoOverride = (item as any).customHeroLogo
 const heroLabelOverride = (item as any).customHeroBrandLabel || null;
 
 const baseProps = {
-  class: `reveal video-card-home content-card w-full variant-${variant}${isCinematic ? ' content-card--cinematic' : ''}`,
+  class: `reveal video-card-home content-card w-full variant-${variant}${isCinematic ? ' content-card--cinematic' : ''}${isCondensed ? ' content-card--condensed' : ''}`,
   'data-categories': filterAttr,
   'data-type': isVideo ? 'video' : 'article',
   'data-delay': index * 100,
@@ -315,6 +363,10 @@ const baseProps = {
   'data-image': cardImage,
   'data-title': item.title,
   'data-preview': excerpt,
+  /* The /feed hero shows the FYC badge for a promoted card that has one. */
+  'data-fyc': isFyc ? '1' : undefined,
+  /* The badges themselves, for the /feed hero and the video modal. */
+  'data-hub-badges': hubBadgesAttr(hubBadges),
   'data-brand': brandData,
   'data-hero-logo': heroLogoOverride || undefined,
   'data-hero-brand-label': heroLabelOverride || undefined,
@@ -349,7 +401,14 @@ const baseProps = {
 */
 const isHeroPlayer = variant === 'hero' && isPlayable;
 
-const wrapperProps = (isPlayable || context === 'feed' || context === 'hub')
+const wrapperProps = hasHubLinks
+  ? {
+      ...baseProps,
+      class: `${baseProps.class} has-hub-links`,
+      'data-video-id': videoId ?? undefined,
+      'data-href': cardHref,
+    }
+  : (isPlayable || context === 'feed' || context === 'hub')
   ? {
       ...baseProps,
       'data-video-id': videoId,
@@ -488,7 +547,17 @@ if (isVideo && item.youtubeId) {
     Label in Name needs: the name becomes "Play video: <everything visible>",
     which still contains every word a reader can see.
   */}
-  {isPlayable && !isHeroPlayer && <span class="sr-only">Play video:</span>}
+  {isPlayable && !isHeroPlayer && !hasHubLinks && <span class="sr-only">Play video:</span>}
+  {hasHubLinks && !isHeroPlayerCard && (hitIsButton ? (
+    <button type="button" class="card-hit"><span class="sr-only">{isPlayable ? 'Play video: ' : ''}{item.title}</span></button>
+  ) : (
+    <a class="card-hit" href={cardHref} {...externalLinkProps}><span class="sr-only">{item.title}</span></a>
+  ))}
+  {hasHubLinks && (isCondensed ? (
+    <HubBadges badges={hubBadges} variant="overlay"><span class="content-card-format" aria-hidden="true">{isVideo ? 'VIDEO' : 'ARTICLE'}</span></HubBadges>
+  ) : (
+    <HubBadges badges={hubBadges} variant="overlay" />
+  ))}
   {/*
     Every style here is a class, not an inline `style` attribute.
 
@@ -517,7 +586,7 @@ if (isVideo && item.youtubeId) {
     thumbnails use, and reads as deliberate.
   */}
   <div class="content-card-media">
-    {isCinematic && (
+    {isCinematic && !(isCondensed && hasHubLinks) && (
       /* The format, stated once, on the artwork. It replaces the CTA row the
          tile no longer has, and sits over the image because that is the only
          surface a borderless tile still owns. aria-hidden: the card's own
@@ -607,7 +676,9 @@ if (isVideo && item.youtubeId) {
       */}
       {finalTags.length > 0 && (
         <div class="content-card-dynamic-tags">
-          {tagSlots.brand && <span data-slot="brand">{tagSlots.brand}</span>}
+          {tagSlots.brand && (hasHubLinks && fycInfo
+            ? <a class="card-brand-link" data-slot="brand" href={fycInfo.studioHref}>{tagSlots.brand}<span class="sr-only">: see this studio on the awards season hub</span></a>
+            : <span data-slot="brand">{tagSlots.brand}</span>)}
           {tagSlots.brand && tagSlots.type && <span class="tag-slot-sep" aria-hidden="true">{"\u00a0|\u00a0"}</span>}
           {tagSlots.type && <span data-slot="type">{tagSlots.type}</span>}
           {(tagSlots.brand || tagSlots.type) && tagSlots.extra && <span class="tag-slot-sep" aria-hidden="true">{"\u00a0|\u00a0"}</span>}

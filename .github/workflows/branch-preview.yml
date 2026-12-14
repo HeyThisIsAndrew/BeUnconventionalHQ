@@ -57,6 +57,10 @@ jobs:
       - name: Build
         env:
           PUBLIC_BUILD_SHA: ${{ github.sha }}
+          PUBLIC_FYC_ALLOW_MOCK: 'true'
+          # PUBLIC_PREVIEW_ORIGIN and PUBLIC_BUILD_SOURCE come from the branch
+          # name in astro.config.mjs (src/lib/preview-origin.mjs), the same
+          # way Workers Builds derives them, so both uploads are one page.
         run: npm run build
 
       - name: Upload as a preview version (production unchanged)

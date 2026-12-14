@@ -18,6 +18,8 @@ import { heroLiveEventCandidates } from '../lib/hero-live-event';
 import { localArticleImage } from '../lib/article-images';
 import { getCardImageSources } from '../lib/card-images';
 import { PUBLISH_TIME_ZONE } from '../lib/publish-timezone.js';
+import { withoutSunset, type PromotionConfig } from '../lib/promotion';
+import promotionConfig from './promotion.json';
 import {
   buildHomepageFeed,
   firstPartyHeroSrcset,
@@ -29,6 +31,11 @@ import {
   type MapDeps,
   type RawArticle,
 } from '../lib/homepage-feed';
+
+/* A sunset series (src/data/promotion.json: Lanterns) is not promoted on the
+   homepage: not in a hero tile, the Intel shelf or the Watching rail. It is
+   still on its hub, in the Feed rails (last) and in search. */
+const promotion = promotionConfig as PromotionConfig;
 
 const deps: MapDeps = {
   timeZone: PUBLISH_TIME_ZONE,
@@ -115,14 +122,14 @@ export function getHomepageFeed(reservedKeys: ReadonlySet<string> = new Set()): 
     let articles: HomeStory[] = [];
     let videos: HomeStory[] = [];
     try {
-      articles = getAllArticles()
+      articles = withoutSunset(getAllArticles(), promotion)
         .map((a) => mapArticle(a as unknown as RawArticle, deps))
         .filter((s): s is HomeStory => s !== null);
     } catch (err) {
       console.error('[homepage-feed] articles unavailable:', err);
     }
     try {
-      videos = (await getVideosUnified())
+      videos = withoutSunset(await getVideosUnified(), promotion)
         .map((v) => mapVideo(v, deps))
         .filter((s): s is HomeStory => s !== null);
     } catch (err) {

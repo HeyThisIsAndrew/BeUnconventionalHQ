@@ -65,12 +65,18 @@ const filterCategories = CATEGORIES.filter((category) => category !== 'General')
    (which uses #hash links and filters client-side) these are real routes, so
    the active one links back to the unfiltered section — same click-to-toggle
    behaviour as the desktop row. */
-const overlayItems = filterCategories.map((category) => ({
-  label: category.toUpperCase(),
-  href: active === category ? ARTICLE_SECTION.path : topicPath(category),
-  slug: category.toLowerCase(),
-  active: active === category,
-}));
+/* No FYC button here (the owner, 2026-12-14). It was added on 2026-12-13
+   as a link to the season hub and removed the next day: Intel filters by
+   topic only. The hub is still reached from every FYC badge, the nav and
+   the article page's awards card. */
+const overlayItems = [
+  ...filterCategories.map((category) => ({
+    label: category.toUpperCase(),
+    href: active === category ? ARTICLE_SECTION.path : topicPath(category),
+    slug: category.toLowerCase(),
+    active: active === category,
+  })),
+];
 ---
 
 {/* Mobile: one "Categories" button + full-screen menu — the exact control

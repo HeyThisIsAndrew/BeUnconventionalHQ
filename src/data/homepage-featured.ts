@@ -19,6 +19,62 @@ import { resolveEntity, hexToRgbTriple } from '../lib/entity-resolver';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor } from '../lib/local-content';
 import { rowArt } from '../lib/row-art';
 import localContent from './videos.json';
+import promotionConfig from './promotion.json';
+import { isSunset, isSunsetSeries, pickHubRotation, type PromotionConfig } from '../lib/promotion';
+import { matchesHub } from '../lib/hub-match';
+import { isOnFycHub } from '../lib/fyc-badge';
+import { HOME_FEATURED_LIMIT, videosFirst } from '../lib/homepage-featured-selection';
+
+const promotion = promotionConfig as PromotionConfig;
+const slugOf = (doc: any): string => (typeof doc?.slug === 'string' ? doc.slug : doc?.slug?.current ?? '');
+
+/**
+ * Nothing featured: the newest story from each current hub, rotating by
+ * build day (src/lib/promotion.ts). Never awards-season coverage (FYC has its
+ * own hub, highlight slide and /featured card), never an excluded hub
+ * (Harry Potter until the owner flips it), never a sunset series, never a
+ * short. An owner's pin (`featured`) still leads, as in the mixed mode.
+ */
+async function hubRotation(all: any[]): Promise<HomeFeatured | null> {
+  const cfg = promotion.homeFeatured ?? {};
+  const fyc = new Set<any>();
+  if (cfg.excludeFyc !== false) {
+    for (const item of all) if (await isOnFycHub(item)) fyc.add(item);
+  }
+  const excludedHubs = cfg.excludeHubs ?? [];
+  const isExcluded = (item: any) =>
+    fyc.has(item) || isSunset(item, promotion) || item?.isShort === true || item?.isLive === true
+    || excludedHubs.some((slug) => matchesHub(item, slug));
+  const isPinned = (item: any) => item?.featured === true || (item?.type === 'article' && item?.editorial?.featured === true);
+  const pinned = all.filter((i) => isPinned(i) && !isExcluded(i));
+  const hubs = getFeaturedBrandsLocal()
+    .map((doc: any) => ({ slug: slugOf(doc), title: String(doc?.title ?? '') }))
+    .filter((h) => h.slug);
+  const rotation = pickHubRotation(all, hubs, {
+    matchesHub,
+    isExcluded: (item) => isExcluded(item) || pinned.includes(item),
+    excludeHubs: excludedHubs,
+    limit: HOME_FEATURED_LIMIT - Math.min(pinned.length, HOME_FEATURED_LIMIT),
+    maxAgeDays: cfg.maxAgeDays,
+  }).map((p) => p.item);
+  /* Pins lead as the owner set them; the rotation puts its videos first, as
+     the series shelf always did (videosFirst), so the lead card is the
+     shelf's player and not an article. */
+  const items = [...pinned.slice(0, HOME_FEATURED_LIMIT), ...videosFirst(rotation)].slice(0, HOME_FEATURED_LIMIT);
+  if (!items.length) return null;
+  return {
+    kind: 'site',
+    title: null,
+    logo: null,
+    eyebrow: 'Featured on the HQ',
+    /* The header's link reads "Explore on the feed". */
+    href: '/feed',
+    accentHex: null,
+    accentRgb: null,
+    total: items.length,
+    items,
+  };
+}
 
 export interface HomeFeatured {
   kind: 'collection' | 'site';
@@ -46,7 +102,14 @@ export async function getHomeFeatured(): Promise<HomeFeatured | null> {
     console.error('[homepage-featured] feed items unavailable:', err);
     return null;
   }
-  const selection = pickHomeFeatured(all, readHomeFeaturedSettings(localContent));
+  const settings = readHomeFeaturedSettings(localContent);
+  /* A sunset series (promotion.json) is not featured even while the CMS
+     setting still names it: the section rotates across the current hubs
+     instead. Nothing is deleted; the series stays on its hub and in search. */
+  if (settings.mode !== 'series' || !settings.series || isSunsetSeries(settings.series, promotion)) {
+    return hubRotation(all);
+  }
+  const selection = pickHomeFeatured(all, settings);
   if (!selection) return null;
   const { members, items } = selection;
   if (selection.kind === 'collection' && selection.title) {

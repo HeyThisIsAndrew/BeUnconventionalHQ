@@ -62,6 +62,19 @@ export function composeTitle(name: unknown, brand: string, pageNumber?: number):
 }
 
 /**
+ * An /intel/ article's <title>: ALWAYS "Name | Brand" (owner's call,
+ * 2026-12-11). composeTitle() drops the brand past 60 characters; article
+ * pages keep it so every story is attributed in search results, accepting
+ * that Google may truncate the tail on a long one. The NAME is still fitted
+ * (a hand-written override from seo-overrides.json is used verbatim), so a
+ * 100-character Substack headline never becomes the title.
+ */
+export function articleTitle(name: unknown, brand: string, override?: string): string {
+  const core = override ? squash(override) : fitTitleName(name);
+  return `${core} | ${brand}`;
+}
+
+/**
  * Fit a description into DESCRIPTION_MIN..DESCRIPTION_MAX.
  *
  * Too long: end at the last full sentence that still clears the floor, else

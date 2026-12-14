@@ -172,8 +172,16 @@ const { events } = Astro.props;
   outline: none !important;
 }
 
-.close-btn:hover {
-  /* The READABLE red. #cc0000 is 3.21:1 and this is a glyph you look at. */
+/* Hover only on a device that really hovers (a phone keeps :hover stuck
+   after a tap). A tap turns it with `.is-turning` (src/lib/close-x.ts). */
+@media (hover: hover) {
+  .close-btn:hover {
+    /* The READABLE red. #cc0000 is 3.21:1 and this is a glyph you look at. */
+    color: var(--color-accent-text, #ef4444);
+    transform: rotate(90deg);
+  }
+}
+.close-btn.is-turning {
   color: var(--color-accent-text, #ef4444);
   transform: rotate(90deg);
 }
@@ -200,6 +208,7 @@ const { events } = Astro.props;
 </style>
 
 <script>
+  import { turnThenClose, resetX } from '../lib/close-x';
   /*
     ─── WHY NOTHING HERE WAITS FOR `astro:page-load` ─────────────────────────
 
@@ -264,6 +273,7 @@ const { events } = Astro.props;
         if (!modal || modal.open) return;
 
         lockScroll();
+        resetX(modal.querySelector('.close-btn'));
         modal.showModal();
       };
 
@@ -279,8 +289,10 @@ const { events } = Astro.props;
       const modal = getModal();
       if (!modal || !modal.open) return;
 
-      if (target.closest('#spanning-calendar-modal .close-btn')) {
-        closeModal();
+      const x = target.closest('#spanning-calendar-modal .close-btn');
+      if (x) {
+        /* The site's X turns red a quarter turn, then the calendar goes (src/lib/close-x.ts). */
+        turnThenClose(x, closeModal);
         return;
       }
 

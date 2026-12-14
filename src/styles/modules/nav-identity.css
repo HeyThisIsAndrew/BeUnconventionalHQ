@@ -75,7 +75,11 @@
   font-size: 0.9rem;
   font-weight: 800; /* Matches Hero */
   color: var(--color-accent-text);
-  margin-top: -0.35rem; /* Scaled down from Hero's -1.2rem */
+  /* Clear of UNCONVENTIONAL's baseline. At -0.35rem the red HQ sat half
+     behind the white word (z-index 2), measured on the scrolled navbar at
+     1440 and 1920 (the brief, 2026-12-13). The lockup keeps its stagger:
+     BE left, HQ tucked right, both offsets unchanged. */
+  margin-top: 0.12rem;
   text-shadow: 0 0 10px rgba(204, 0, 0, 0.5); /* Scaled down Hero shadow */
   transform: translateX(1.8rem);
   transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);

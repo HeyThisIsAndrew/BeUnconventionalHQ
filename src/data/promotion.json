@@ -1,0 +1,16 @@
+{
+  "_readme": [
+    "What the site PROMOTES right now. Code reads this through src/lib/promotion.ts; nothing here deletes or hides content from its hub, search or its own URL.",
+    "sunsetSeries: series that stay live (their hub, search, their pages) but are no longer pushed: kept out of the homepage hero tiles, the homepage Featured section and the homepage Intel shelf, and sorted last in the Feed rails. Matched like a Feed collection (inSeries: the `series` field, else an exact tag).",
+    "feedFeaturedRow.enabled: false hides the Feed's featured-series row (the full-width banner plus its shelf) and the homepage highlight bar's series slide. The row's code and artwork stay; set it back to true when a series is featured again (the series an editor flags in the CMS with featuredSeries, else the most recently updated one).",
+    "homeFeatured: the homepage Featured section. When the CMS setting names a series that is not sunset, that series is featured as before. Otherwise the section rotates: the newest story from each current featured hub, a different order each build day. excludeHubs never appear (a hub with no real coverage yet, e.g. Harry Potter until the owner flips it). excludeFyc keeps awards-season coverage out, because FYC has its own hub, highlight slide and /featured card.",
+    "Flipping a slot to a new show (Harry Potter) is the owner's call: add nothing here without it."
+  ],
+  "sunsetSeries": ["Lanterns"],
+  "feedFeaturedRow": { "enabled": false },
+  "homeFeatured": {
+    "excludeHubs": ["harry-potter"],
+    "excludeFyc": true,
+    "maxAgeDays": 120
+  }
+}

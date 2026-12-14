@@ -11,6 +11,7 @@ import logoImage from '../assets/logo-mark.webp';
 import { getImage } from 'astro:assets';
 import { site } from '../data/site.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
+import { getItemHubLinks } from '../lib/hub-badges';
 
 interface Props {
   /**
@@ -95,7 +96,12 @@ const subscribeUrl = site.socials.youtubeSubscribe;
 const watchUrl = trailerId
   ? `https://www.youtube.com/watch?v=${encodeURIComponent(trailerId)}`
   : '';
-const heroSlots = getDisplayTagSlots(latestVideo);
+const heroSlots = { ...getDisplayTagSlots(latestVideo) };
+/* The hub badges for the server's hero video (FYC, Harry Potter), and an
+   FYC title's studio named as the hub names it. A promoted card carries its
+   own in `data-hub-badges` / `data-tag-brand`. */
+const heroLinks = await getItemHubLinks(latestVideo);
+if (heroLinks.fyc?.studioLabel) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
 
 /*
   The hub this item belongs to — a featuredBrand OR an event.
@@ -255,6 +261,9 @@ const heroMetaChips: Array<{ label: string; slot: 'brand' | 'type' | 'extra' | '
 ];
 /* The kind is the FALLBACK, and only when the item resolved nothing at all. */
 if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kind' });
+/* The FYC badge leads the row when the hub of the active awards season shows
+   this video (fyc-badge.ts). A promoted card carries `data-fyc` instead. */
+const heroBadges = heroLinks.badges;
 ---
 
 <section
@@ -425,6 +434,18 @@ if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kin
             </a>
           )}
 
+          {/* Hub buttons (FYC, Harry Potter) for the selected title, LAST in
+              this row, beside EXPLORE (the owner, 2026-12-13: "the button
+              beneath the metadata, to the right of Explore A24"), not on the
+              stage pane. The hub CTA is inserted relative to the YouTube
+              buttons, so this slot stays last. Server-rendered for the first
+              item, repainted by the swap handler from the card. */}
+          <span id="hero-fyc" class="hub-stage-item-hubs" hidden={heroBadges.length === 0}>
+            {heroBadges.map((b) => (
+              <a class="hub-stage-item-action hub-stage-item-action--hub" href={b.href} data-hub-badge={b.key}>{b.label}<span class="sr-only">{b.name}</span></a>
+            ))}
+          </span>
+
           </div>
 
           {/*
@@ -552,6 +573,7 @@ if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kin
           <div class="hub-stage-item-copy">
             <span class="hub-stage-item-kind" id="hero-stage-item-kind">{heroKind}</span>
             <p class="hub-stage-item-title" id="hero-stage-item-title">{heroTitle}</p>
+            <div class="hub-stage-item-actions">
             {isVideo && trailerId ? (
               /* Same handler as the copy column's button — `data-action` is
                  what FeedGrid's play listener reads. It plays IN the stage; the
@@ -565,6 +587,7 @@ if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kin
                 Read
               </a>
             )}
+            </div>
           </div>
         </div>
 
@@ -1877,22 +1900,46 @@ if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kin
       rgba(5,5,5,0.40) 46%, rgba(5,5,5,0.18) 62%, rgba(5,5,5,0.05) 78%,
       transparent 92%);
   }
+  /* The copy spans the pane so its type tag can sit in the TOP LEFT corner
+     while the headline and action stay at the foot (owner, 2026-12-12: the
+     tag sat on the thumbnail's own lettering, right above the headline). It
+     lets taps through to the pane everywhere but its own controls. Every
+     hero tile carries this same rule (FeedSpotlightHero, /featured/[slug],
+     EventFeatured, EventAnnouncement). */
   .hub-stage-item-copy {
     position: absolute;
     left: 1.4rem;
     right: 1.4rem;
+    top: 1.1rem;
     bottom: 1.2rem;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    justify-content: flex-end;
     gap: 0.55rem;
+    pointer-events: none;
   }
+  .hub-stage-item-copy a,
+  .hub-stage-item-copy button {
+    pointer-events: auto;
+  }
+  /* A metadata plate, the hero's own .hero-meta-tag--brand: a dark ground,
+     a hairline and the brand rule on its left edge. */
   .hub-stage-item-kind {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 0.38rem 0.7rem;
+    background: rgba(8, 8, 8, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 2px solid rgba(var(--brand-rgb, 204,0,0), 0.9);
     font-size: 0.6rem;
     font-weight: 700;
-    letter-spacing: 0.22em;
+    letter-spacing: 0.2em;
+    line-height: 1.2;
     text-transform: uppercase;
-    color: rgba(var(--brand-rgb, 204,0,0), 1);
+    color: rgba(255, 255, 255, 0.9);
+    white-space: nowrap;
   }
   .hub-stage-item-title {
     font-family: var(--font-story, var(--font-display, sans-serif));
@@ -2454,6 +2501,7 @@ if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kin
 <script>
   import { getYouTubeEmbedUrl } from '../lib/youtube-url';
   import { playWhenReady } from '../lib/youtube-start';
+  import { readHubBadges, renderHubButtons } from '../lib/hub-badge-client';
   /*
     ─── THE HERO OWNS ITS OWN SWAP ───────────────────────────────────────────
 
@@ -2614,6 +2662,7 @@ if (heroMetaChips.length === 0) heroMetaChips.push({ label: heroKind, slot: 'kin
         ['extra', card.getAttribute('data-tag-extra')],
       ] as Array<[string, string | null]>)
         .filter((entry): entry is [string, string] => Boolean(entry[1]));
+      renderHubButtons(document.getElementById('hero-fyc'), readHubBadges(card));
       if (heroMetaRow) {
         heroMetaRow.textContent = '';
         const chips: Array<[string, string]> = cardSlots.length > 0 ? cardSlots : [['kind', kind]];

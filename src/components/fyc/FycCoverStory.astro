@@ -1,0 +1,372 @@
+---
+/**
+ * The Cover Story (#0A0A0A).
+ * Asymmetric spread: the left frame is a STAGE (src/lib/fyc-stage.ts) with
+ * the piece named ON it, as on the hero (the owner, 2026-12-13/14: the small
+ * metadata line and the headline flush to the frame's foot over a fade, the
+ * buttons in one even row under the frame; styles/modules/fyc-overlay.css). The right column is the cover's
+ * related coverage as one selectable list. A video plays in place in the
+ * frame (a click on a video in the list plays it); an article swaps the
+ * still, headline, preview and action. Switching always stops the video.
+ *
+ * The right column is never a scroller (the owner, 2026-12-13): the list is
+ * laid out at its full height. The stage keeps its 16:9 at the top of its
+ * column. FYC-031: the list rotates on the shared clock
+ * (src/lib/fyc-rotator.ts), at the 10s reading pace; it never plays a video
+ * and never moves while one plays. HARD RULE 3: nothing from
+ * .fyc-cover-section down to the stage clips.
+ */
+import type { FycItem } from '../../lib/fyc.ts';
+import { fycMeta, fycPreviewText, FYC_PREVIEW_CAPS, fycStudioKey, fycNavKey } from '../../lib/fyc.ts';
+import { getCardImageSources } from '../../lib/card-images.ts';
+import { SOCIAL_ICONS } from '../../data/icons.js';
+import FycMeta from './FycMeta.astro';
+import FycRotatorControls from './FycRotatorControls.astro';
+
+interface Props {
+  item: FycItem;
+  still: string;
+  /** Kept for the page's call signature; the pull quote is retired (FYC-023). */
+  pullExcerpt?: string;
+  companions: FycItem[];
+}
+
+const { item, still, companions } = Astro.props;
+const STILL_SIZES = '(max-width: 959px) 100vw, (min-width: 2560px) 1450px, (min-width: 1441px) 55vw, 760px';
+const THUMB_SIZES = '(min-width: 2560px) 180px, (min-width: 1441px) 7vw, 112px';
+
+const pieces = [item, ...companions].map((p, idx) => {
+  const imgUrl = idx === 0 ? still || p.image : p.image;
+  const art = imgUrl ? getCardImageSources(imgUrl) : null;
+  const thumb = p.image ? getCardImageSources(p.image) : art;
+  const isVideo = p.kind === 'video' && Boolean(p.youtubeId);
+  return {
+    index: idx,
+    isVideo,
+    youtubeId: isVideo ? (p.youtubeId as string) : '',
+    title: p.title,
+    meta: fycMeta(p),
+    preview: fycPreviewText(p, FYC_PREVIEW_CAPS.cover),
+    imgSrc: art?.src || '',
+    imgSrcset: art?.srcset || '',
+    thumbSrc: thumb?.src || '',
+    thumbSrcset: thumb?.srcset || '',
+    href: p.href,
+    external: Boolean(p.external),
+    /* One CTA vocabulary on the hub, by content type (the brief,
+       2026-12-13): an article reads "Read the Dispatch". A video has no
+       button of its own: the frame plays it (the owner, 2026-12-14). */
+    ctaLabel: 'Read the Dispatch',
+    companyKey: fycStudioKey(p),
+    navKey: fycNavKey(p),
+  };
+});
+const lead = pieces[0];
+---
+<section
+  class="fyc-ed-section fyc-ed-section--black fyc-cover-section"
+  id="cover-story"
+  data-fyc-section="cover"
+  data-fyc-company={fycStudioKey(item)}
+  data-fyc-nav={fycNavKey(item)}
+  aria-labelledby="fyc-folio-cover"
+>
+  <div class="container-page fyc-ed-wrap">
+    <div class="fyc-ed-folio">
+      <h2 class="fyc-ed-folio__title" id="fyc-folio-cover">The Cover Story</h2>
+    </div>
+
+    <div class="fyc-cover-grid">
+      <div class="fyc-cover-visual fyc-ov">
+        <div class="fyc-ov__frame fyc-cover-frame">
+          <div class="fyc-stage fyc-cover-stage" data-cover-stage data-play-hover>
+            <img
+              src={lead.imgSrc || undefined}
+              srcset={lead.imgSrcset || undefined}
+              sizes={lead.imgSrcset ? STILL_SIZES : undefined}
+              alt={`${item.filmTitle || item.title} still`}
+              decoding="async"
+              class="fyc-cover-img fyc-swap"
+              data-cover-img
+              hidden={!lead.imgSrc}
+            />
+            <span class="fyc-ov__scrim" aria-hidden="true"></span>
+            {/* An article's art opens the article, as its button does. */}
+            <a
+              class="fyc-ov__art-link"
+              data-cover-art-link
+              href={lead.href}
+              aria-hidden="true"
+              tabindex="-1"
+              hidden={lead.isVideo}
+              {...(lead.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            ></a>
+            <button
+              type="button"
+              class="fyc-stage-play play-button-wrapper"
+              data-cover-play
+              aria-label={`Play video: ${lead.title}`}
+              hidden={!lead.isVideo}
+            >
+              <span class="cinematic-play-button" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
+            </button>
+          </div>
+          <div class="fyc-ov__copy fyc-swap" data-cover-copy aria-live="polite">
+            <FycMeta meta={lead.meta} id="fyc-cover-meta" />
+            <h3 class="fyc-ov__title" data-cover-title>{lead.title}</h3>
+          </div>
+        </div>
+        <div class="fyc-ov__actions">
+          <a
+            href={lead.href}
+            class="fyc-ov__action fyc-ov__action--primary fyc-cover-cta"
+            data-cover-cta
+            hidden={lead.isVideo}
+            {...(lead.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          >
+            <span data-cover-cta-label>{lead.ctaLabel}</span>
+            <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg></span>
+          </a>
+          {/* The way out (hard rule 11), under the frame: on screen whatever
+               the player is doing. The frame itself is the play control;
+               a second "Watch the Dispatch" button did the same thing and
+               read as a third way to watch (the owner, 2026-12-14). */}
+          <a
+            class="fyc-stage-watch fyc-ov__action"
+            data-cover-watch
+            href={lead.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(lead.youtubeId)}` : 'https://www.youtube.com/'}
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden={!lead.isVideo}
+          ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
+        </div>
+        <p class="fyc-stage-note" data-cover-note hidden>
+          YouTube will not play this video in an embedded player. Watch it on YouTube instead.
+        </p>
+      </div>
+
+      <div class="fyc-cover-editorial">
+        {pieces.length > 1 && (
+          <div class="fyc-cover-companion">
+            <div class="fyc-pick-head">
+              <p class="fyc-pick-head__label">More on {item.filmTitle || 'This Film'}</p>
+              <FycRotatorControls label="Cover Story" />
+            </div>
+            <div class="fyc-pick-list fyc-cover-companion__list">
+              {pieces.map((p) => (
+                <button
+                  type="button"
+                  class:list={['fyc-pick', { 'is-active': p.index === 0 }]}
+                  data-play-hover={p.isVideo ? '' : undefined}
+                  data-cover-item={p.index}
+                  data-cover-video={p.isVideo ? '' : undefined}
+                  data-fyc-company={p.companyKey}
+                  data-fyc-nav={p.navKey}
+                  aria-pressed={p.index === 0 ? 'true' : 'false'}
+                >
+                  {p.thumbSrc && (
+                    <span class="fyc-pick__thumb" aria-hidden="true">
+                      <img src={p.thumbSrc} srcset={p.thumbSrcset || undefined} sizes={p.thumbSrcset ? THUMB_SIZES : undefined} alt="" loading="lazy" decoding="async" />
+                      {p.isVideo && <span class="play-button-wrapper fyc-thumb-play"><span class="cinematic-play-button"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span></span>}
+                    </span>
+                  )}
+                  <span class="fyc-pick__body">
+                    <FycMeta meta={p.meta} class="fyc-pick__meta" tag="span" />
+                    <span class="fyc-pick__title fyc-clamp">{p.title}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+
+  <script type="application/json" data-cover-data set:html={JSON.stringify(pieces)} />
+</section>
+
+<script>
+  import { createFycStage, renderFycMeta, setFycLink, setFycWatchLink, swapImage, swapFade, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
+
+  interface CoverPiece {
+    index: number;
+    isVideo: boolean;
+    youtubeId: string;
+    title: string;
+    meta: FycMetaPayload;
+    preview: string;
+    imgSrc: string;
+    imgSrcset: string;
+    href: string;
+    external: boolean;
+    ctaLabel: string;
+  }
+
+  function initFycCoverStory() {
+    const section = document.querySelector<HTMLElement>('[data-fyc-section="cover"]');
+    if (!section || section.dataset.coverInit === '1') return;
+    section.dataset.coverInit = '1';
+
+    let pieces: CoverPiece[] = [];
+    try {
+      pieces = JSON.parse(section.querySelector('script[data-cover-data]')?.textContent || '[]');
+    } catch {
+      return;
+    }
+    const q = <T extends Element>(sel: string) => section.querySelector<T>(sel);
+    const stageEl = q<HTMLElement>('[data-cover-stage]');
+    if (!stageEl) return;
+    let rotator: FycRotator | null = null;
+    const stage = createFycStage(stageEl, {
+      note: q<HTMLElement>('[data-cover-note]'),
+      onChange: (playing) => rotator?.setPlaying(playing),
+    });
+    const img = q<HTMLImageElement>('[data-cover-img]');
+    const copy = q<HTMLElement>('[data-cover-copy]');
+    const play = q<HTMLButtonElement>('[data-cover-play]');
+    const cta = q<HTMLAnchorElement>('[data-cover-cta]');
+    const ctaLabel = q<HTMLElement>('[data-cover-cta-label]');
+    const watch = q<HTMLAnchorElement>('[data-cover-watch]');
+    const artLink = q<HTMLAnchorElement>('[data-cover-art-link]');
+    const items = [...section.querySelectorAll<HTMLButtonElement>('[data-cover-item]')];
+    let current = 0;
+
+    const playCurrent = () => {
+      const p = pieces[current];
+      if (p?.isVideo) stage.play(p.youtubeId, p.title);
+    };
+
+    const setText = (sel: string, text: string) => {
+      const el = q<HTMLElement>(sel);
+      if (!el) return;
+      el.textContent = text;
+      el.hidden = !text;
+    };
+
+    const select = (index: number) => {
+      const p = pieces[index];
+      if (!p) return;
+      current = index;
+      stage.stop();
+      for (const el of items) {
+        const on = Number(el.dataset.coverItem) === index;
+        el.classList.toggle('is-active', on);
+        el.setAttribute('aria-pressed', String(on));
+      }
+      swapFade([img, copy], () => {
+        swapImage(img, p.imgSrc, p.imgSrcset, `${p.title} still`);
+        if (play) {
+          play.hidden = !p.isVideo;
+          play.setAttribute('aria-label', `Play video: ${p.title}`);
+        }
+        setFycWatchLink(watch, p.youtubeId);
+        renderFycMeta(q('#fyc-cover-meta'), p.meta);
+        setText('[data-cover-title]', p.title);
+        if (cta) cta.hidden = p.isVideo;
+        setFycLink(cta, p.href, p.external);
+        if (artLink) artLink.hidden = p.isVideo;
+        setFycLink(artLink, p.href, p.external);
+        if (ctaLabel) ctaLabel.textContent = p.ctaLabel;
+      });
+      rotator?.place();
+    };
+
+    play?.addEventListener('click', playCurrent);
+    for (const el of items) {
+      el.addEventListener('click', () => {
+        const idx = Number(el.dataset.coverItem);
+        if (Number.isNaN(idx)) return;
+        rotator?.manual(idx);
+        select(idx);
+        if (pieces[idx]?.isVideo) {
+          playCurrent();
+          /* Stacked on a phone, the frame is above the list: bring it in. */
+          const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          stageEl.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+        }
+      });
+    }
+
+    if (items.length > 1) {
+      rotator = mountFycRotator({
+        section,
+        items,
+        duration: FYC_ROTATE_MS.read,
+        current: () => current,
+        select: (i) => select(i),
+        live: copy,
+      });
+    }
+
+    /* The studio filter hid or showed items (or this whole section): re-count,
+       so one visible item drops the controls and the progress bar. */
+    section.addEventListener('fyc:filter-change', () => rotator?.refresh());
+  }
+
+  document.addEventListener('astro:page-load', initFycCoverStory);
+</script>
+
+<style>
+  .fyc-cover-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(calc(1.5 * var(--fr, 1rem)), 3vw, calc(2.75 * var(--fr, 1rem)));
+    align-items: start;
+  }
+  .fyc-cover-visual {
+    min-width: 0;
+  }
+  .fyc-cover-frame {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 2px solid var(--color-accent, #cc0000);
+    background: #050506;
+  }
+  /* The frame is always 16:9; a long list makes the right column the taller
+     one rather than stretching (and cropping) the still. */
+  .fyc-cover-stage {
+    flex: none;
+    aspect-ratio: 16 / 9;
+  }
+  .fyc-cover-img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .fyc-cover-img[hidden] {
+    display: none;
+  }
+  .fyc-cover-editorial {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .fyc-cover-companion {
+    width: 100%;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    padding-top: calc(0.6 * var(--fr, 1rem));
+    border-top: 1px solid var(--fyc-rule);
+  }
+  /* Every row visible, at every width: never a scroll container. */
+  /* Three classes deep: the page's shared .fyc-page .fyc-pick-list makes
+     every pick list a scroller, and this one must win at every width. */
+  .fyc-cover-editorial .fyc-cover-companion .fyc-cover-companion__list {
+    flex: none;
+    overflow: visible;
+    max-height: none;
+  }
+  @media (max-width: 959px) {
+    .fyc-cover-grid {
+      grid-template-columns: 1fr;
+    }
+    .fyc-cover-stage {
+      flex: none;
+    }
+  }
+</style>

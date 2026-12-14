@@ -12,6 +12,8 @@
   --font-story-weight: 600;
   --font-story-tracking: 0.01em;
   --font-story-leading: 1.05;
+  --font-cinema-wide: var(--font-display, 'Syne', sans-serif);
+  --font-sans: var(--font-body, 'Inter', sans-serif);
   --color-black: #0a0a0a;
   --color-surface: #111111;
   --color-surface-2: #1a1a1a;

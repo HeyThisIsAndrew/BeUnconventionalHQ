@@ -1,0 +1,158 @@
+---
+/**
+ * Press & Publicity (FYC-055): a quiet band near the foot of /fyc for
+ * publicists and studios. It reuses the site's existing contact architecture
+ * and nothing else: the one real press inbox (press@beunconventionalhq.com,
+ * the same address /ethics, /collaborations, /events and the article rail
+ * use), framed as an unmistakable email link, and ONE button to the press kit
+ * (FYC-065: it replaced three links to the media kit, collaborations and the
+ * ethics policy, which all still exist). The button is the site's shared
+ * <Button /> (`.cta-button-primary`), pointed where /collaborations' own
+ * "View Press Kit" points: /collaborations/press-kit, the standalone one-sheet,
+ * in a new tab as it opens there. It claims no
+ * credential, partnership, invitation, audience figure or access: the copy is
+ * the owner's sentence and the links are to the site's own pages.
+ */
+import Button from '../Button.astro';
+
+interface Props {
+  /** Subject line for the email, e.g. "FYC: Awards Season". */
+  subject?: string;
+}
+const { subject = 'FYC Awards Season' } = Astro.props;
+const INBOX = 'press@beunconventionalhq.com';
+const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
+---
+<section class="fyc-press" id="press" aria-labelledby="fyc-press-title">
+  <div class="container-page fyc-press__inner">
+    <div class="fyc-press__copy">
+      <h2 class="fyc-press__title" id="fyc-press-title">Press &amp; Publicity</h2>
+      <p class="fyc-press__text">
+        For screening invitations, filmmaker interviews, press materials and awards-season coverage opportunities, contact BE Unconventional HQ.
+      </p>
+    </div>
+    <div class="fyc-press__actions">
+      <a class="fyc-press__mail" href={mailto} aria-label={`Email the press desk at ${INBOX}`}>
+        <svg class="fyc-press__mail-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+          <rect x="3" y="5" width="18" height="14" fill="none" stroke="currentColor" stroke-width="1.8" />
+          <path d="M3.5 6l8.5 7 8.5-7" fill="none" stroke="currentColor" stroke-width="1.8" />
+        </svg>
+        <span class="fyc-press__mail-text">
+          <span class="fyc-press__mail-label">Email the Press Desk</span>
+          <span class="fyc-press__mail-address">{INBOX}</span>
+        </span>
+      </a>
+      <Button href="/collaborations/press-kit" class="fyc-press__kit" target="_blank" rel="noopener">View Press Kit</Button>
+    </div>
+  </div>
+</section>
+
+<style>
+  .fyc-press {
+    background: var(--color-archive, #0e0e10);
+    border-top: 1px solid var(--fyc-rule, rgba(255, 255, 255, 0.12));
+  }
+  .fyc-press__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 1rem clamp(1.5rem, 4vw, 3.5rem);
+    align-items: center;
+    padding-block: clamp(1.5rem, 2.6vw, 2.25rem);
+  }
+  .fyc-press__title {
+    margin: 0 0 calc(0.45 * var(--fr, 1rem));
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.7 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-press__text {
+    margin: 0;
+    max-width: 62ch;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.9 * var(--fr, 1rem));
+    line-height: 1.6;
+    color: var(--color-text-editorial, #d8d5ce);
+  }
+  /* 2026-12-11 (owner's call): both actions span the column, one width, so
+     the press kit button reads as a real button and not a stub, and the
+     inbox is a framed, iconed EMAIL link rather than a line of caps that
+     looked like a label. */
+  .fyc-press__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(0.7 * var(--fr, 1rem));
+    width: 100%;
+  }
+  .fyc-press__mail {
+    display: flex;
+    align-items: center;
+    gap: calc(0.85 * var(--fr, 1rem));
+    min-height: calc(56 * var(--fp, 1px));
+    padding: calc(0.7 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
+    background: #0a0a0a;
+    border: 1px solid #3a3a3a;
+    border-radius: 0;
+    color: #ffffff;
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .fyc-press__mail-icon {
+    flex: none;
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-press__mail-text {
+    display: flex;
+    flex-direction: column;
+    gap: calc(0.15 * var(--fr, 1rem));
+    min-width: 0;
+  }
+  .fyc-press__mail-label {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.64 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .fyc-press__mail-address {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.95 * var(--fr, 1rem));
+    font-weight: 600;
+    color: #ffffff;
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent, #cc0000);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    overflow-wrap: anywhere;
+  }
+  .fyc-press__mail:hover,
+  .fyc-press__mail:focus-visible {
+    border-color: var(--color-accent, #cc0000);
+    background: #141414;
+  }
+  .fyc-press__mail:hover .fyc-press__mail-address,
+  .fyc-press__mail:focus-visible .fyc-press__mail-address {
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-press__mail:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  .fyc-press__actions :global(.fyc-press__kit) {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: calc(0.85 * var(--fr, 1rem)) calc(1.5 * var(--fr, 1rem));
+    min-height: calc(52 * var(--fp, 1px));
+  }
+  @media (max-width: 767px) {
+    .fyc-press__inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

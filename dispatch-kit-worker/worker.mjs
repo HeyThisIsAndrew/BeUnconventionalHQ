@@ -10,7 +10,8 @@
  *         even when drafts are on; {"forceFailure":true} tests the alert;
  *         {"setNote":"..."} saves the editor's note for the next issue
  *         ("" clears it) and does nothing else; {"setFeatured":"<link or
- *         slug>"} picks the next issue's FEATURED story the same way.
+ *         slug>"} picks the next issue's FEATURED story the same way;
+ *         {"setPublishDate":"YYYY-MM-DD"} sets the day it goes out.
  *
  * Runs go through one Durable Object, one at a time, which holds the cache
  * of the last draft. Kit's own broadcast list is the real duplicate guard
@@ -53,6 +54,7 @@ export default {
         forceFailure: options.forceFailure === true,
         ...(typeof options.setNote === 'string' ? { setNote: options.setNote } : {}),
         ...(typeof options.setFeatured === 'string' ? { setFeatured: options.setFeatured.slice(0, 300) } : {}),
+        ...(typeof options.setPublishDate === 'string' ? { setPublishDate: options.setPublishDate.slice(0, 10) } : {}),
       }),
     }));
   },
@@ -67,6 +69,14 @@ export default {
 
 function stub(env) {
   return env.KIT_STATE.get(env.KIT_STATE.idFromName(OBJECT_NAME));
+}
+
+/** A real calendar day as YYYY-MM-DD (hard rule 1: compared as a string, never parsed to local time). */
+function isRealYmd(ymd) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return false;
+  const [y, m, d] = ymd.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
 }
 
 export class KitDraftState {
@@ -84,8 +94,17 @@ export class KitDraftState {
     return Response.json(await run);
   }
 
-  async run({ dryRun = false, forceFailure = false, setNote, setFeatured } = {}) {
+  async run({ dryRun = false, forceFailure = false, setNote, setFeatured, setPublishDate } = {}) {
     const env = this.env;
+    if (typeof setPublishDate === 'string') {
+      // The day the next issue goes out (YYYY-MM-DD, Los Angeles), when that is
+      // not the day the draft is built. It names the ISO week on the issue line
+      // and decides the FYC module's window. Used once, then cleared.
+      const ymd = setPublishDate.trim();
+      if (ymd && !isRealYmd(ymd)) return { ok: false, error: `publish date must be a real YYYY-MM-DD, got "${ymd}"` };
+      await this.state.storage.put('publishDate', ymd ? { ymd, setAt: new Date().toISOString() } : null);
+      return { ok: true, action: ymd ? 'publish-date-saved' : 'publish-date-cleared', ymd };
+    }
     if (typeof setFeatured === 'string') {
       // The owner's FEATURED pick for the next issue (a link, slug or YouTube id).
       const pick = setFeatured.trim();

@@ -1,0 +1,367 @@
+---
+/**
+ * Inside Awards Season (#111111), the Behind the Film section repurposed
+ * (FYC-045): screenings, Q&As, cast and crew interviews, studio visits,
+ * festivals, premieres, awards events, campaign analysis, production insight.
+ * Each piece is labelled with ITS OWN format (`format` on a mock entry,
+ * `fycFormat` on an article), so "PRESS SCREENING Q&A" or "INTERVIEW" says
+ * exactly what the piece was and nothing more: the section never implies
+ * access, accreditation, an official FYC event or a partnership that the
+ * piece itself does not state.
+ *
+ *  - The spread is a STAGE (src/lib/fyc-stage.ts) with the piece named ON
+ *    it, as on the hero (the owner, 2026-12-13/14: the small metadata line
+ *    and the headline flush to the frame's foot over a fade, the buttons in
+ *    one even row under the frame; styles/modules/fyc-overlay.css).
+ *    A video plays in place in the frame (FYC-008), never in a lightbox.
+ *  - Beside it, every piece in the section sits in one selectable list (the
+ *    Cover Story's), laid out at its full height and never a scroller.
+ *    Choosing an entry puts it on the stage (and plays it, for a video).
+ *  - Alternating spreads: the Cover Story runs frame left, this one runs the
+ *    list left and the frame right on a desktop, by grid areas only
+ *    (CLAUDE.md rule 7). The DOM keeps the frame first, the stacked order.
+ *  - FYC-031: the list runs on the shared clock (src/lib/fyc-rotator.ts) at
+ *    the homepage's 7s. It holds on hover, focus, touch, any manual choice
+ *    and while a video plays, and never starts one. No auto-advance under
+ *    reduced motion.
+ *  - HARD RULE 3: nothing from the section down to the stage clips.
+ */
+import type { FycItem } from '../../lib/fyc.ts';
+import { fycMeta, fycPreviewText, fycStudioKey, fycNavKey } from '../../lib/fyc.ts';
+import { getCardImageSources } from '../../lib/card-images.ts';
+import { SOCIAL_ICONS } from '../../data/icons.js';
+import FycMeta from './FycMeta.astro';
+import FycRotatorControls from './FycRotatorControls.astro';
+
+interface Props {
+  lead: FycItem | null;
+  leadStill: string;
+  dispatches: Array<{ item: FycItem; still: string }>;
+}
+
+const { lead, leadStill, dispatches } = Astro.props;
+const LEAD_SIZES = '(max-width: 959px) 100vw, (min-width: 2560px) 1450px, (min-width: 1441px) 55vw, 760px';
+const THUMB_SIZES = '(min-width: 2560px) 180px, (min-width: 1441px) 7vw, 112px';
+
+const entries = [
+  ...(lead ? [{ item: lead, still: leadStill || lead.image || '' }] : []),
+  ...dispatches,
+].map(({ item, still }, idx) => {
+  const leadArt = still ? getCardImageSources(still) : null;
+  const isVideo = item.kind === 'video' && Boolean(item.youtubeId);
+  return {
+    index: idx,
+    isVideo,
+    youtubeId: isVideo ? (item.youtubeId as string) : '',
+    title: item.title,
+    deck: fycPreviewText(item),
+    meta: fycMeta(item),
+    imgSrc: leadArt?.src || '',
+    imgSrcset: leadArt?.srcset || '',
+    href: item.href,
+    external: Boolean(item.external),
+    companyKey: fycStudioKey(item),
+    navKey: fycNavKey(item),
+  };
+});
+const first = entries[0] ?? null;
+---
+{first && (
+  <section
+    class="fyc-ed-section fyc-ed-section--surface fyc-behind-section"
+    id="behind-the-film"
+    data-fyc-section="behind"
+    aria-labelledby="fyc-folio-behind"
+  >
+    <div class="container-page fyc-ed-wrap">
+      <div class="fyc-ed-folio">
+        <h2 class="fyc-ed-folio__title" id="fyc-folio-behind">Inside Awards Season</h2>
+      </div>
+
+      <div class="fyc-behind-lead">
+        <div class="fyc-behind-lead__visual fyc-ov">
+          <div class="fyc-ov__frame fyc-behind-frame">
+            <div class="fyc-stage fyc-behind-stage" data-behind-stage data-play-hover>
+              <img
+                src={first.imgSrc || undefined}
+                srcset={first.imgSrcset || undefined}
+                sizes={first.imgSrcset ? LEAD_SIZES : undefined}
+                alt={first.title}
+                loading="lazy"
+                decoding="async"
+                class="fyc-behind-stage__img fyc-swap"
+                data-behind-img
+                hidden={!first.imgSrc}
+              />
+              <span class="fyc-ov__scrim" aria-hidden="true"></span>
+              {/* An article's art opens the article, as its button does. */}
+              <a
+                class="fyc-ov__art-link"
+                data-behind-art-link
+                href={first.href}
+                aria-hidden="true"
+                tabindex="-1"
+                hidden={first.isVideo}
+                {...(first.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              ></a>
+              <button
+                type="button"
+                class="fyc-stage-play play-button-wrapper"
+                data-behind-play
+                aria-label={`Play video: ${first.title}`}
+                hidden={!first.isVideo}
+              >
+                <span class="cinematic-play-button" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
+              </button>
+            </div>
+            <div class="fyc-ov__copy fyc-swap" data-behind-copy aria-live="polite">
+              <FycMeta meta={first.meta} id="fyc-behind-meta" />
+              <h3 class="fyc-ov__title" data-behind-title>{first.title}</h3>
+            </div>
+          </div>
+          <div class="fyc-ov__actions">
+            <a
+              href={first.href}
+              class="fyc-ov__action fyc-ov__action--primary"
+              data-behind-read
+              hidden={first.isVideo}
+              {...(first.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            >
+              <span>Read the Dispatch</span>
+              <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg></span>
+            </a>
+            {/* The way out (hard rule 11), under the frame: on screen whatever
+                 the player is doing. The frame itself is the play control;
+                 a second "Watch the Dispatch" button did the same thing and
+                 read as a third way to watch (the owner, 2026-12-14). */}
+            <a
+              class="fyc-stage-watch fyc-ov__action"
+              data-behind-watch
+              href={first.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(first.youtubeId)}` : 'https://www.youtube.com/'}
+              target="_blank"
+              rel="noopener noreferrer"
+              hidden={!first.isVideo}
+            ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
+          </div>
+          <p class="fyc-stage-note" data-behind-note hidden>
+            YouTube will not play this video in an embedded player. Watch it on YouTube instead.
+          </p>
+        </div>
+
+        {entries.length > 1 && (
+          <div class="fyc-behind-lead__list" data-behind-list>
+            <div class="fyc-pick-head">
+              <p class="fyc-pick-head__label">More from inside the season</p>
+              <FycRotatorControls label="Inside Awards Season" />
+            </div>
+            <div class="fyc-pick-list fyc-behind-list" aria-label="Inside Awards Season coverage" role="group">
+              {entries.map((e) => (
+                <button
+                  type="button"
+                  class:list={['fyc-pick', { 'is-active': e.index === 0 }]}
+                  data-behind-card={e.index}
+                  data-behind-video={e.isVideo ? '' : undefined}
+                  data-play-hover={e.isVideo ? '' : undefined}
+                  data-fyc-behind-item
+                  data-fyc-company={e.companyKey}
+                  data-fyc-nav={e.navKey}
+                  aria-pressed={e.index === 0 ? 'true' : 'false'}
+                >
+                  {e.imgSrc && (
+                    <span class="fyc-pick__thumb" aria-hidden="true">
+                      <img src={e.imgSrc} srcset={e.imgSrcset || undefined} sizes={e.imgSrcset ? THUMB_SIZES : undefined} alt="" loading="lazy" decoding="async" />
+                      {e.isVideo && <span class="play-button-wrapper fyc-thumb-play"><span class="cinematic-play-button"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span></span>}
+                    </span>
+                  )}
+                  <span class="fyc-pick__body">
+                    <FycMeta meta={e.meta} class="fyc-pick__meta" tag="span" />
+                    <span class="fyc-pick__title fyc-clamp">{e.title}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+
+    <script type="application/json" data-behind-data set:html={JSON.stringify(entries)} />
+  </section>
+)}
+
+<script>
+  import { createFycStage, renderFycMeta, setFycLink, setFycWatchLink, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
+
+  interface BehindEntry {
+    index: number;
+    isVideo: boolean;
+    youtubeId: string;
+    title: string;
+    deck: string;
+    meta: FycMetaPayload;
+    imgSrc: string;
+    imgSrcset: string;
+    href: string;
+    external: boolean;
+  }
+
+  function initFycBehindTheFilm() {
+    const section = document.querySelector<HTMLElement>('[data-fyc-section="behind"]');
+    if (!section || section.dataset.behindInit === '1') return;
+    section.dataset.behindInit = '1';
+
+    let entries: BehindEntry[] = [];
+    try {
+      entries = JSON.parse(section.querySelector('script[data-behind-data]')?.textContent || '[]');
+    } catch {
+      return;
+    }
+    const q = <T extends Element>(sel: string) => section.querySelector<T>(sel);
+    const stageEl = q<HTMLElement>('[data-behind-stage]');
+    if (!stageEl) return;
+    const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ── The stage ── */
+    let current = 0;
+    let rotator: FycRotator | null = null;
+    const stage = createFycStage(stageEl, {
+      note: q<HTMLElement>('[data-behind-note]'),
+      onChange: (playing) => rotator?.setPlaying(playing),
+    });
+    const img = q<HTMLImageElement>('[data-behind-img]');
+    const copy = q<HTMLElement>('[data-behind-copy]');
+    const play = q<HTMLButtonElement>('[data-behind-play]');
+    const read = q<HTMLAnchorElement>('[data-behind-read]');
+    const artLink = q<HTMLAnchorElement>('[data-behind-art-link]');
+    const watch = q<HTMLAnchorElement>('[data-behind-watch]');
+    const titleEl = q<HTMLElement>('[data-behind-title]');
+    const cards = [...section.querySelectorAll<HTMLButtonElement>('[data-behind-card]')];
+
+    const select = (index: number) => {
+      const e = entries[index];
+      if (!e) return;
+      current = index;
+      stage.stop();
+      for (const c of cards) {
+        const on = Number(c.dataset.behindCard) === index;
+        c.classList.toggle('is-active', on);
+        c.setAttribute('aria-pressed', String(on));
+      }
+      swapFade([img, copy], () => {
+        swapImage(img, e.imgSrc, e.imgSrcset, e.title);
+        if (play) {
+          play.hidden = !e.isVideo;
+          play.setAttribute('aria-label', `Play video: ${e.title}`);
+        }
+        setFycWatchLink(watch, e.youtubeId);
+        renderFycMeta(q('#fyc-behind-meta'), e.meta);
+        if (titleEl) titleEl.textContent = e.title;
+        if (read) read.hidden = e.isVideo;
+        setFycLink(read, e.href, e.external);
+        if (artLink) artLink.hidden = e.isVideo;
+        setFycLink(artLink, e.href, e.external);
+      });
+      rotator?.place();
+    };
+    const playCurrent = () => {
+      const e = entries[current];
+      if (e?.isVideo) stage.play(e.youtubeId, e.title);
+    };
+    play?.addEventListener('click', playCurrent);
+    for (const c of cards) {
+      c.addEventListener('click', () => {
+        const idx = Number(c.dataset.behindCard);
+        if (Number.isNaN(idx)) return;
+        rotator?.manual(idx);
+        select(idx);
+        if (entries[idx]?.isVideo) playCurrent();
+        /* Stacked on a phone, the frame is above the list: bring it in. */
+        stageEl.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+      });
+    }
+    /* The studio filter: put a visible piece on the stage, keep rotating. */
+    section.addEventListener('fyc:behind-select', (ev) => {
+      const idx = (ev as CustomEvent<{ index: number }>).detail?.index;
+      if (typeof idx !== 'number') return;
+      select(idx);
+      rotator?.external(idx);
+    });
+    section.addEventListener('fyc:filter-change', () => rotator?.refresh());
+
+    if (cards.length > 1) {
+      rotator = mountFycRotator({
+        section,
+        items: cards,
+        duration: FYC_ROTATE_MS.media,
+        current: () => current,
+        select: (i) => select(i),
+        live: copy,
+      });
+    }
+  }
+
+  document.addEventListener('astro:page-load', initFycBehindTheFilm);
+</script>
+
+<style>
+  /* Alternating spreads (the owner, 2026-12-13): the Cover Story above runs
+     frame left, list right, so this one runs list left, frame right on a
+     desktop. Placed by grid areas, never by moving markup (CLAUDE.md rule
+     7): the DOM keeps the frame first, which is also the stacked order, so
+     a phone still shows the picture above the list. */
+  .fyc-behind-lead {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas: 'list visual';
+    gap: clamp(calc(1.5 * var(--fr, 1rem)), 3vw, calc(2.75 * var(--fr, 1rem)));
+    align-items: start;
+  }
+  .fyc-behind-lead__visual {
+    grid-area: visual;
+    min-width: 0;
+  }
+  .fyc-behind-frame {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #070707;
+  }
+  /* The frame is always 16:9; a long list makes its column the taller one
+     rather than stretching (and cropping) the still. */
+  .fyc-behind-stage {
+    flex: none;
+    aspect-ratio: 16 / 9;
+  }
+  .fyc-behind-stage__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+  }
+  .fyc-behind-stage__img[hidden] {
+    display: none;
+  }
+  .fyc-behind-lead__list {
+    grid-area: list;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    padding-top: calc(0.6 * var(--fr, 1rem));
+    border-top: 1px solid var(--fyc-rule);
+  }
+  /* Every row visible, at every width: never a scroll container. Three
+     classes deep: the page's shared .fyc-page .fyc-pick-list makes every
+     pick list a scroller, and this one must win at every width. */
+  .fyc-behind-lead .fyc-behind-lead__list .fyc-behind-list {
+    flex: none;
+    overflow: visible;
+    max-height: none;
+  }
+  @media (max-width: 959px) {
+    .fyc-behind-lead {
+      grid-template-columns: 1fr;
+      grid-template-areas: 'visual' 'list';
+    }
+  }
+</style>

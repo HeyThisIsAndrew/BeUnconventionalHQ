@@ -1040,6 +1040,36 @@
   box-shadow: 0 0 30px rgba(204, 0, 0, 0.4);
 }
 
+/* Watch / Read sits alone in its row; the hub badge moved to the chips. */
+.home-v4 .acc-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  column-gap: 0.75rem;
+}
+
+/* ─── THE HUB CHIP (the owner, 2026-12-13) ───────────────────────────────
+   On this carousel the FYC badge is a metadata chip like the others, just
+   before the date, in red. Same metrics as .acc-chip (the row is one chip
+   tall and clips, see .acc-chips); only the colour differs. A link to the
+   hub, so it takes .card-brand-link's stacking but not its underline. */
+.home-v4 .acc-chip--hub {
+  background: rgba(204, 0, 0, 0.88);
+  border-color: #e60000;
+  color: #fff;
+  text-decoration: none;
+}
+@media (hover: hover) {
+  .home-v4 .acc-chip--hub:hover {
+    background: #e60000;
+    text-decoration: none;
+  }
+}
+.home-v4 .acc-chip--hub:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
 
 
 .home-v4 .acc-progress {
@@ -1591,8 +1621,9 @@
   .home-v4 .intel-magazine--compact .intel-rail {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .home-v4 .intel-magazine--compact .intel-rail-item {
-    padding: 1rem 0.75rem;
+  .home-v4 .intel-magazine--compact .intel-rail-cell {
+    --rail-pad-y: 1rem;
+    --rail-pad-x: 0.75rem;
   }
   .home-v4 .intel-magazine--compact .intel-rail-title {
     font-size: 0.9rem;

@@ -126,6 +126,7 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
     same-precision date STRINGS is the only safe way to ask "is this over".
   */
   import { toYMD } from '../lib/events.ts';
+  import { turnThenClose, resetX } from '../lib/close-x';
 
   let indexLoaded = false;
   let searchData: any[] = [];
@@ -322,7 +323,7 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
 
         const typeLabel = document.createElement('span');
         typeLabel.className = 'cmd-result-badge';
-        typeLabel.textContent = (item.type || '').toUpperCase();
+        typeLabel.textContent = String(item.label || item.type || '').toUpperCase();
 
         const title = document.createElement('span');
         title.className = 'cmd-result-title';
@@ -475,7 +476,12 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
       if (!query) {
         renderResults(defaultResults(), true);
       } else {
-        renderResults(fuse.search(query));
+        /* A row pinned for this exact query (the FYC hub for "fyc") leads,
+           whatever the fuzzy score; the rest keep their order. */
+        const q = query.toLowerCase();
+        const pinned = searchData.filter((d: any) => Array.isArray(d.pinFor) && d.pinFor.includes(q));
+        const rest = fuse.search(query).filter((r: any) => !pinned.includes(r.item));
+        renderResults([...pinned.map((item: any) => ({ item })), ...rest]);
       }
       activeIndex = -1;
       updateActiveState();
@@ -521,6 +527,7 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
         user to whatever they were on.
       */
       lastFocused = opener ?? (document.activeElement as HTMLElement | null);
+      resetX(closeBtn);
       dialog.showModal();
       if (window.__hqScrollLock) {
         window.__hqScrollLock.lock();
@@ -575,7 +582,14 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
     };
 
     // Listeners
-    closeBtn?.addEventListener('click', closePalette);
+    /* On a phone the control is the site's bare X: it turns red a quarter
+       turn, then the palette goes (src/lib/close-x.ts). The desktop ESC chip
+       is a key hint, not an X, and closes at once. */
+    closeBtn?.addEventListener('click', () => {
+      const glyph = closeBtn.querySelector<HTMLElement>('.close-btn-glyph');
+      if (glyph && getComputedStyle(glyph).display !== 'none') turnThenClose(closeBtn, closePalette);
+      else closePalette();
+    });
     dialog.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
       if (target === dialog) closePalette();
@@ -1050,6 +1064,8 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
       flex-shrink: 0;
       margin-right: 0.25rem;
     }
+    /* The site's X on a phone (src/lib/close-x.ts): a bare glyph, no box,
+       border, wash or glow in any state; a quarter turn to red on tap. */
     .close-btn {
       width: 44px;
       height: 44px;
@@ -1058,16 +1074,42 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .close-btn,
+    .close-btn:hover,
+    .close-btn:focus-visible,
+    .close-btn:active {
+      background: none;
+      border-color: transparent;
+      filter: none;
+      color: #ffffff;
+    }
+    .close-btn:focus-visible {
+      outline: 1px solid #ffffff;
+      outline-offset: 2px;
+    }
+    .close-btn.is-turning {
+      color: var(--color-accent-text);
+    }
+    .close-btn.is-turning .close-btn-glyph {
+      transform: rotate(90deg);
     }
     .close-btn-key {
       display: none;
     }
     .close-btn-glyph {
       display: block;
-      font-size: 1.35rem;
+      font-size: 2rem;
       line-height: 1;
-      font-weight: 400;
+      font-weight: 300;
       letter-spacing: 0;
+      transition: transform 0.3s ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .close-btn-glyph {
+        transition: none;
+      }
     }
   }
   .cmd-palette-results {

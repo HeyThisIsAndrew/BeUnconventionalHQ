@@ -1,0 +1,1092 @@
+---
+/**
+ * The awards-season status tracker (the /fyc hero). It replaced the three
+ * date tiles (CURRENT STAGE, NEXT MILESTONE, OSCAR NIGHT) in the final
+ * refinement pass.
+ *
+ * - One line names the current stage, a segmented bar shows every dated
+ *   stage (done, in progress, next, upcoming), and a detail line names the
+ *   next milestone. Hovering or focusing a segment names THAT stage in the
+ *   detail line (reserved, so nothing moves); clicking or tapping one opens
+ *   the full timeline at it.
+ * - The full timeline is a native <dialog>, "The Road to Oscar Night" (the
+ *   owner's cinematic brief, 2026-12-14): a last / next / progress summary,
+ *   the milestones in three editorial phases (entries, the race, the
+ *   ceremony, grouped by KIND) and the ceremony as a large date panel. A
+ *   wide panel on a desktop that fits a normal window with no scrolling; a
+ *   bottom sheet on a phone, phases stacked. Only the dialog itself ever
+ *   scrolls (a phone, a very short window, zoom), with the dark scrollbar.
+ *   Escape, the close button and a tap outside all close it, and focus goes
+ *   back to whatever opened it.
+ * - Everything comes from the season's `schedule` through
+ *   buildSeasonTimeline() (src/lib/awards-schedule.ts): no award, year or
+ *   date is written here. It is worked out at build time AND again in the
+ *   browser, so a page built before a stage closed never says it is open.
+ * - A season with no usable schedule renders nothing at all.
+ *
+ * Do not add `overflow: hidden` here: the hero holds a YouTube stage
+ * (hard rule 3), and the sheet scrolls its own list instead of locking the page.
+ */
+import { buildSeasonTimeline, SEASON_PHASE_KICKER, TIMELINE_PHASES, type AwardsSchedule, type TimelinePhase } from '../../lib/awards-schedule.ts';
+
+interface Props {
+  schedule: AwardsSchedule | null | undefined;
+  /** The season's own ceremony name ("99th Academy Awards"), for the dialog's kicker. */
+  awardName: string;
+  /** "The Road to Oscar Night" (seasonInfo). */
+  timelineTitle: string;
+  /** "Oscar Night": the ceremony phase's heading (seasonInfo). */
+  ceremonyNight: string;
+}
+
+const { schedule, awardName, timelineTitle, ceremonyNight } = Astro.props;
+const tl = buildSeasonTimeline(schedule);
+const source = schedule?.verified ? (schedule.sources ?? []).find((s) => s.kind === 'official') : undefined;
+const uid = 'fyc-timeline';
+const nextLine = tl.next ? { label: 'Next', title: tl.next.name, when: tl.next.when } : { label: 'Season', title: 'Complete', when: '' };
+const PHASE_HEADING: Record<TimelinePhase, string> = {
+  entries: 'Eligibility & Entries',
+  race: 'The Awards Race',
+  ceremony: ceremonyNight,
+};
+const phases = TIMELINE_PHASES.map((key) => ({ key, heading: PHASE_HEADING[key], steps: tl.steps.filter((st) => st.phase === key) }))
+  .filter((ph) => ph.steps.length);
+/* The ceremony's date set large: read from the stored YYYY-MM-DD (hard
+   rule 1), the weekday through Date.UTC, never new Date('YYYY-MM-DD'). */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const bigDate = (key: string) => {
+  const m = schedule?.milestones.find((x) => x.key === key);
+  const [y, mo, d] = (m?.start || '').split('-').map(Number);
+  if (!y || !mo || !d) return null;
+  return { weekday: WEEKDAYS[new Date(Date.UTC(y, mo - 1, d)).getUTCDay()], day: `${MONTHS[mo - 1]} ${d}`, year: String(y) };
+};
+const progressLine = (p: { done: number; total: number }) => `${p.done} of ${p.total} stages complete`;
+---
+
+{tl.phase !== 'none' && (
+  <div class="fyc-tracker" data-fyc-tracker data-phase={tl.phase}>
+    <div class="fyc-tracker__head">
+      <p class="fyc-tracker__kicker" data-tracker-kicker>{SEASON_PHASE_KICKER[tl.phase]}</p>
+      <button
+        type="button"
+        class="fyc-tracker__open"
+        data-tracker-open
+        aria-haspopup="dialog"
+        aria-controls={uid}
+      >
+        <span>Full timeline</span>
+        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
+      </button>
+    </div>
+
+    <p class="fyc-tracker__now">
+      <span class="fyc-tracker__headline" data-tracker-headline>{tl.headline}</span>
+      <span class="fyc-tracker__when" data-tracker-when hidden={!tl.headlineWhen}>{tl.headlineWhen}</span>
+    </p>
+
+    <ol class="fyc-tracker__bar" aria-label="Season stages" data-tracker-bar>
+      {tl.bar.map((st) => (
+        <li class="fyc-tracker__seg" data-state={st.state} data-key={st.key}>
+          <button
+            type="button"
+            class="fyc-tracker__hit"
+            data-tracker-seg
+            data-key={st.key}
+            data-title={st.title}
+            data-when={st.when}
+            data-state-label={st.stateLabel}
+            aria-label={`${st.title}, ${st.when}, ${st.stateLabel}. Open the full timeline.`}
+            aria-current={st.state === 'open' ? 'step' : undefined}
+            aria-haspopup="dialog"
+            aria-controls={uid}
+          >
+            <span class="fyc-tracker__fill" aria-hidden="true"></span>
+          </button>
+        </li>
+      ))}
+    </ol>
+
+    {/* The detail line's box is reserved (one line, clipped with an
+        ellipsis), so hovering a stage swaps words, never the layout. */}
+    <p class="fyc-tracker__detail" data-tracker-detail data-label={nextLine.label} data-title={nextLine.title} data-when={nextLine.when}>
+      <span class="fyc-tracker__detail-label" data-detail-label>{nextLine.label}</span>
+      <span class="fyc-tracker__detail-title" data-detail-title>{nextLine.title}</span>
+      <span class="fyc-tracker__detail-when" data-detail-when hidden={!nextLine.when}>{nextLine.when}</span>
+    </p>
+
+    <script type="application/json" data-tracker-schedule set:html={JSON.stringify(schedule ?? null)} />
+
+    <dialog class="fyc-timeline" id={uid} aria-labelledby={`${uid}-title`} data-tracker-dialog tabindex="-1">
+      <div class="fyc-timeline__panel">
+        <header class="fyc-timeline__head">
+          <div>
+            <p class="fyc-timeline__kicker">{awardName}</p>
+            <h2 class="fyc-timeline__title" id={`${uid}-title`}>{timelineTitle}</h2>
+          </div>
+          {/* The site's X (src/lib/close-x.ts): a bare ×, no box in any state,
+              a quarter turn to red on tap before the sheet goes. Never
+              focused on open, or it wears a focus ring nobody asked for. */}
+          <button type="button" class="fyc-timeline__close" data-tracker-close aria-label="Close the season timeline">&times;</button>
+        </header>
+
+        {/* Where the season stands, in one line of three. */}
+        <dl class="fyc-timeline__summary" data-tracker-summary>
+          <div class="fyc-timeline__sum" data-sum="last">
+            <dt>Last milestone</dt>
+            <dd>
+              <span class="fyc-timeline__sum-title" data-sum-title>{tl.last ? tl.last.title : 'None yet'}</span>
+              <span class="fyc-timeline__sum-when" data-sum-when hidden={!tl.last}>{tl.last?.when}</span>
+            </dd>
+          </div>
+          <div class="fyc-timeline__sum fyc-timeline__sum--next" data-sum="next">
+            <dt>Next milestone</dt>
+            <dd>
+              <span class="fyc-timeline__sum-title" data-sum-title>{tl.next ? tl.next.name : 'Season complete'}</span>
+              <span class="fyc-timeline__sum-when" data-sum-when hidden={!tl.next}>{tl.next?.when}</span>
+            </dd>
+          </div>
+          <div class="fyc-timeline__sum" data-sum="progress">
+            <dt>Season progress</dt>
+            <dd>
+              <span class="fyc-timeline__sum-title" data-sum-title>{progressLine(tl.progress)}</span>
+              <span class="fyc-timeline__meter" aria-hidden="true">
+                {tl.bar.map((st) => <span class="fyc-timeline__meter-seg" data-key={st.key} data-state={st.state}></span>)}
+              </span>
+            </dd>
+          </div>
+        </dl>
+
+        <div class="fyc-timeline__phases">
+          {phases.map((ph) => (
+            <section class={`fyc-timeline__phase fyc-timeline__phase--${ph.key}`} aria-labelledby={`${uid}-phase-${ph.key}`}>
+              <h3 class="fyc-timeline__phase-title" id={`${uid}-phase-${ph.key}`}>{ph.heading}</h3>
+              {ph.key === 'ceremony' ? (
+                ph.steps.map((st) => {
+                  const date = bigDate(st.key);
+                  return (
+                    <div class="fyc-timeline__step fyc-timeline__night" data-state={st.state} data-key={st.key} data-kind={st.kind}>
+                      <p class="fyc-timeline__state" data-step-state>{st.stateLabel}</p>
+                      {date ? (
+                        <p class="fyc-timeline__night-date">
+                          <span class="fyc-timeline__night-weekday">{date.weekday}</span>
+                          <span class="fyc-timeline__night-day">{date.day}</span>
+                          <span class="fyc-timeline__night-year">{date.year}</span>
+                        </p>
+                      ) : (
+                        <p class="fyc-timeline__when">{st.when}</p>
+                      )}
+                      <p class="fyc-timeline__name" data-step-title>{st.title}</p>
+                      {st.time && <p class="fyc-timeline__time">{st.time}</p>}
+                    </div>
+                  );
+                })
+              ) : (
+                <ol class="fyc-timeline__list" aria-labelledby={`${uid}-phase-${ph.key}`}>
+                  {ph.steps.map((st) => (
+                    <li class="fyc-timeline__step" data-state={st.state} data-key={st.key} data-kind={st.kind}>
+                      <span class="fyc-timeline__dot" aria-hidden="true"></span>
+                      <div class="fyc-timeline__copy">
+                        <p class="fyc-timeline__state" data-step-state>{st.stateLabel}</p>
+                        <p class="fyc-timeline__name" data-step-title>{st.title}</p>
+                        <p class="fyc-timeline__when">
+                          <span>{st.when}</span>
+                          {st.time && <span class="fyc-timeline__time">{st.time}</span>}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </section>
+          ))}
+        </div>
+
+        <p class="fyc-timeline__foot">
+          <span>Dates and times in {tl.timeZoneLabel}. Subject to change.</span>
+          {source && (
+            <a href={source.url} target="_blank" rel="noopener noreferrer">Source: {source.label}</a>
+          )}
+        </p>
+      </div>
+    </dialog>
+  </div>
+)}
+
+<script>
+  import { buildSeasonTimeline, SEASON_PHASE_KICKER, type AwardsSchedule } from '../../lib/awards-schedule';
+  import { turnThenClose, resetX } from '../../lib/close-x';
+
+  function readSchedule(root: HTMLElement): AwardsSchedule | null {
+    const raw = root.querySelector<HTMLScriptElement>('script[data-tracker-schedule]')?.textContent;
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as AwardsSchedule | null;
+    } catch {
+      return null;
+    }
+  }
+
+  /* Re-read the schedule against the visitor's own clock (the build may be
+     days old). Only words and states change; the milestones never do. */
+  function refresh(root: HTMLElement) {
+    const tl = buildSeasonTimeline(readSchedule(root));
+    if (tl.phase === 'none') return;
+    root.dataset.phase = tl.phase;
+    const set = (sel: string, text: string) => {
+      const el = root.querySelector<HTMLElement>(sel);
+      if (!el) return;
+      el.textContent = text;
+      el.hidden = !text;
+    };
+    set('[data-tracker-kicker]', SEASON_PHASE_KICKER[tl.phase]);
+    set('[data-tracker-headline]', tl.headline);
+    set('[data-tracker-when]', tl.headlineWhen);
+
+    for (const st of tl.steps) {
+      const seg = root.querySelector<HTMLElement>(`.fyc-tracker__seg[data-key="${CSS.escape(st.key)}"]`);
+      const hit = seg?.querySelector<HTMLButtonElement>('[data-tracker-seg]');
+      if (seg && hit) {
+        seg.dataset.state = st.state;
+        hit.dataset.title = st.title;
+        hit.dataset.stateLabel = st.stateLabel;
+        hit.setAttribute('aria-label', `${st.title}, ${st.when}, ${st.stateLabel}. Open the full timeline.`);
+        if (st.state === 'open') hit.setAttribute('aria-current', 'step');
+        else hit.removeAttribute('aria-current');
+      }
+      const meter = root.querySelector<HTMLElement>(`.fyc-timeline__meter-seg[data-key="${CSS.escape(st.key)}"]`);
+      if (meter) meter.dataset.state = st.state;
+      const row = root.querySelector<HTMLElement>(`.fyc-timeline__step[data-key="${CSS.escape(st.key)}"]`);
+      if (row) {
+        row.dataset.state = st.state;
+        const state = row.querySelector('[data-step-state]');
+        const title = row.querySelector('[data-step-title]');
+        if (state) state.textContent = st.stateLabel;
+        if (title) title.textContent = st.title;
+      }
+    }
+
+    const sum = (which: string, title: string, when: string) => {
+      const cell = root.querySelector<HTMLElement>(`[data-sum="${which}"]`);
+      const t = cell?.querySelector<HTMLElement>('[data-sum-title]');
+      const w = cell?.querySelector<HTMLElement>('[data-sum-when]');
+      if (t) t.textContent = title;
+      if (w) {
+        w.textContent = when;
+        w.hidden = !when;
+      }
+    };
+    sum('last', tl.last ? tl.last.title : 'None yet', tl.last?.when ?? '');
+    sum('next', tl.next ? tl.next.name : 'Season complete', tl.next?.when ?? '');
+    sum('progress', `${tl.progress.done} of ${tl.progress.total} stages complete`, '');
+
+    const detail = root.querySelector<HTMLElement>('[data-tracker-detail]');
+    if (detail) {
+      detail.dataset.label = tl.next ? 'Next' : 'Season';
+      detail.dataset.title = tl.next ? tl.next.name : 'Complete';
+      detail.dataset.when = tl.next ? tl.next.when : '';
+      showDetail(root, null);
+    }
+  }
+
+  /* The detail line: a hovered or focused stage, else the next milestone. */
+  function showDetail(root: HTMLElement, hit: HTMLElement | null) {
+    const detail = root.querySelector<HTMLElement>('[data-tracker-detail]');
+    if (!detail) return;
+    const label = hit ? hit.dataset.stateLabel || '' : detail.dataset.label || '';
+    const title = hit ? hit.dataset.title || '' : detail.dataset.title || '';
+    const when = hit ? hit.dataset.when || '' : detail.dataset.when || '';
+    const l = detail.querySelector<HTMLElement>('[data-detail-label]');
+    const t = detail.querySelector<HTMLElement>('[data-detail-title]');
+    const w = detail.querySelector<HTMLElement>('[data-detail-when]');
+    if (l) l.textContent = label;
+    if (t) t.textContent = title;
+    if (w) {
+      w.textContent = when;
+      w.hidden = !when;
+    }
+    detail.toggleAttribute('data-previewing', Boolean(hit));
+    root.querySelectorAll<HTMLElement>('.fyc-tracker__seg').forEach((seg) => {
+      seg.toggleAttribute('data-previewing', Boolean(hit) && seg.dataset.key === hit?.dataset.key);
+    });
+  }
+
+  function bind(root: HTMLElement) {
+    if (root.dataset.trackerInit) return;
+    root.dataset.trackerInit = '1';
+    const dialog = root.querySelector<HTMLDialogElement>('[data-tracker-dialog]');
+    let opener: HTMLElement | null = null;
+
+    const open = (from: HTMLElement, key?: string) => {
+      if (!dialog || dialog.open) return;
+      opener = from;
+      dialog.querySelectorAll<HTMLElement>('.fyc-timeline__step').forEach((row) => {
+        row.toggleAttribute('data-picked', Boolean(key) && row.dataset.key === key);
+      });
+      resetX(dialog.querySelector('[data-tracker-close]'));
+      dialog.showModal();
+      /* First focus is the dialog itself, never the X (see close-x.ts). */
+      dialog.focus({ preventScroll: true });
+      /* The summary already names the next milestone, so the view opens at
+         the top. Opened from a stage on the bar, and only where the dialog
+         has to scroll (a phone, a short window, zoom), that stage is
+         brought fully into view. */
+      dialog.scrollTop = 0;
+      const target = key ? dialog.querySelector<HTMLElement>(`.fyc-timeline__step[data-key="${CSS.escape(key)}"]`) : null;
+      if (target && dialog.scrollHeight > dialog.clientHeight + 1) {
+        const d = dialog.getBoundingClientRect();
+        const r = target.getBoundingClientRect();
+        if (r.bottom > d.bottom || r.top < d.top) {
+          dialog.scrollTop += r.top - d.top - Math.max(0, (dialog.clientHeight - r.height) / 2);
+        }
+      }
+    };
+
+    root.querySelector<HTMLElement>('[data-tracker-open]')?.addEventListener('click', (e) => {
+      open(e.currentTarget as HTMLElement);
+    });
+
+    root.querySelectorAll<HTMLElement>('[data-tracker-seg]').forEach((hit) => {
+      hit.addEventListener('click', () => open(hit, hit.dataset.key));
+      hit.addEventListener('pointerenter', (e) => {
+        if ((e as PointerEvent).pointerType === 'mouse') showDetail(root, hit);
+      });
+      hit.addEventListener('pointerleave', () => {
+        if (document.activeElement !== hit) showDetail(root, null);
+      });
+      hit.addEventListener('focus', () => showDetail(root, hit));
+      hit.addEventListener('blur', () => showDetail(root, null));
+    });
+
+    if (dialog) {
+      const x = dialog.querySelector('[data-tracker-close]');
+      x?.addEventListener('click', () => turnThenClose(x, () => dialog.close()));
+      /* A press on the backdrop lands on the <dialog> itself (the panel fills it). */
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+      dialog.addEventListener('close', () => {
+        const back = opener;
+        opener = null;
+        if (back && back.isConnected) back.focus({ preventScroll: true });
+      });
+    }
+  }
+
+  function init() {
+    document.querySelectorAll<HTMLElement>('[data-fyc-tracker]').forEach((root) => {
+      refresh(root);
+      bind(root);
+    });
+  }
+
+  document.addEventListener('astro:page-load', init);
+  /* A dialog left open must not survive a client-side navigation. */
+  document.addEventListener('astro:before-swap', () => {
+    document.querySelectorAll<HTMLDialogElement>('[data-tracker-dialog][open]').forEach((d) => d.close());
+  });
+</script>
+
+<style>
+  .fyc-tracker {
+    margin: 0.2rem 0 0;
+    padding: 0.6rem 0 0.45rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    align-self: stretch;
+    width: 100%;
+    max-width: 34rem;
+    box-sizing: border-box;
+    font-family: var(--font-body, 'Inter', sans-serif);
+  }
+
+  .fyc-tracker__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .fyc-tracker__kicker,
+  .fyc-tracker__open,
+  .fyc-tracker__detail-label {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .fyc-tracker__kicker {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .fyc-tracker__open {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 24px;
+    margin: -0.35rem -0.1rem -0.35rem 0;
+    padding: 0 0.1rem;
+    background: none;
+    border: 0;
+    color: var(--color-accent-text, #ef4444);
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+  /* A taller press area than the row it sits in (44px on a phone), with no
+     effect on the layout. */
+  .fyc-tracker__open::after {
+    content: '';
+    position: absolute;
+    inset: -10px -8px;
+  }
+  .fyc-tracker__open:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+  .fyc-tracker__open:hover {
+    color: #ffffff;
+  }
+  .fyc-tracker__open svg {
+    transition: transform 0.2s ease;
+  }
+  .fyc-tracker__open:hover svg {
+    transform: translateX(2px);
+  }
+
+  .fyc-tracker__now {
+    margin: 0.3rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.15rem 0.65rem;
+    color: #ffffff;
+  }
+  .fyc-tracker__headline {
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .fyc-tracker__when {
+    font-size: 0.74rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  [hidden] {
+    display: none !important;
+  }
+
+  /* The bar: one segment per dated stage. Each button is a 24px-tall hit
+     area (WCAG 2.5.8) around a 4px rule. */
+  .fyc-tracker__bar {
+    list-style: none;
+    margin: 0.15rem 0 0;
+    padding: 0;
+    display: flex;
+    gap: 3px;
+  }
+  .fyc-tracker__seg {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .fyc-tracker__hit {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 24px;
+    height: 24px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .fyc-tracker__fill {
+    display: block;
+    width: 100%;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.16);
+    transition: background-color 0.2s ease, height 0.2s ease, box-shadow 0.2s ease;
+  }
+  .fyc-tracker__seg[data-state='done'] .fyc-tracker__fill {
+    background: rgba(255, 255, 255, 0.62);
+  }
+  .fyc-tracker__seg[data-state='open'] .fyc-tracker__fill {
+    height: 6px;
+    background: #e60000;
+  }
+  .fyc-tracker__seg[data-state='next'] .fyc-tracker__fill {
+    background: rgba(230, 0, 0, 0.22);
+    box-shadow: inset 0 0 0 1px #e60000;
+  }
+  .fyc-tracker__seg[data-previewing] .fyc-tracker__fill,
+  .fyc-tracker__hit:hover .fyc-tracker__fill {
+    height: 6px;
+  }
+  .fyc-tracker__seg[data-state='ahead'][data-previewing] .fyc-tracker__fill,
+  .fyc-tracker__seg[data-state='ahead'] .fyc-tracker__hit:hover .fyc-tracker__fill {
+    background: rgba(255, 255, 255, 0.32);
+  }
+  .fyc-tracker__hit:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 1px;
+  }
+
+  .fyc-tracker__detail {
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 0.55rem;
+    min-width: 0;
+    height: 1.2rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 0.74rem;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .fyc-tracker__detail-label {
+    flex: none;
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-tracker__detail[data-previewing] .fyc-tracker__detail-label {
+    color: rgba(255, 255, 255, 0.7);
+  }
+  .fyc-tracker__detail-title {
+    font-weight: 600;
+    color: #ffffff;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fyc-tracker__detail-when {
+    flex: none;
+  }
+
+  /* --- The full timeline: "The Road to Oscar Night" ----------------------
+     A cinematic editorial feature, not a calendar popup: the FYC display face
+     (the Cover Story's and the Film Collection's, --font-fyc-display, set on
+     .fyc-page, which the dialog inherits from in the top layer) on the title,
+     the phase headings and the ceremony's date; the HQ metadata type (Inter,
+     700, tracked caps) on every date, state and label. Black, square, red
+     only where something is NEXT or happening, hairline rules.
+
+     Sizing: a desktop panel fits a normal window whole (measured at
+     1920x1080, 1440x900, 1366x768 and 1280x720 with no scroll). The dialog
+     is the ONE scroller, and only as a fallback: a phone, a very short
+     window or zoom. Nothing inside clips. ----------------------------------- */
+  .fyc-timeline {
+    --tl-pad: clamp(1.1rem, 2.4vw, 2.25rem);
+    --tl-gap: clamp(0.9rem, 2.2vh, 1.5rem);
+    --tl-meta: 0.62rem;
+    width: min(1120px, calc(100vw - 4rem));
+    max-width: none;
+    max-height: calc(100vh - 2rem);
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 2px solid #e60000;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% -12%, rgba(230, 0, 0, 0.09), transparent 70%),
+      #060607;
+    color: #ffffff;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    box-shadow: 0 32px 90px rgba(0, 0, 0, 0.7);
+  }
+  /* The dark scrollbar wherever the dialog has to scroll (WebKit/Blink). */
+  .fyc-timeline::-webkit-scrollbar {
+    width: 8px;
+  }
+  .fyc-timeline::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .fyc-timeline::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border: 2px solid #060607;
+  }
+  .fyc-timeline::backdrop {
+    background: rgba(0, 0, 0, 0.78);
+  }
+  .fyc-timeline[open] {
+    display: block;
+    animation: fyc-timeline-in 0.26s ease-out;
+  }
+  @keyframes fyc-timeline-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  .fyc-timeline__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tl-gap);
+    padding: calc(var(--tl-gap) * 1.1) var(--tl-pad) calc(var(--tl-gap) * 0.9);
+  }
+  /* The dialog takes first focus on open and draws nothing for it. */
+  .fyc-timeline:focus,
+  .fyc-timeline:focus-visible {
+    outline: none;
+  }
+
+  /* The HQ metadata type, once, for every label, state and date. */
+  .fyc-timeline__kicker,
+  .fyc-timeline__summary dt,
+  .fyc-timeline__state,
+  .fyc-timeline__night-weekday,
+  .fyc-timeline__night-year {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: var(--tl-meta);
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    line-height: 1.3;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62);
+  }
+
+  /* -- The masthead -- */
+  .fyc-timeline__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .fyc-timeline__kicker {
+    margin-bottom: 0.45rem;
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-timeline__title {
+    margin: 0;
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-size: clamp(1.45rem, 2.7vw, 2.45rem);
+    letter-spacing: 0.08em;
+    line-height: 1.08;
+    text-transform: uppercase;
+    text-shadow: 0 0 28px rgba(230, 0, 0, 0.18);
+  }
+  /* The site's X (src/lib/close-x.ts, the video modal's .modal-close and
+     the newsletter's .nl-dialog-x): a bare white ×, 2.5rem, no box, border
+     or background in any state. A 44px press area, invisible. */
+  .fyc-timeline__close {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: -0.5rem -0.75rem 0 0;
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    outline: none;
+    color: #ffffff;
+    font-size: 2.5rem;
+    font-weight: 300;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.3s ease, transform 0.3s ease;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .fyc-timeline__close:focus,
+  .fyc-timeline__close:active {
+    background: none;
+    border: none;
+    box-shadow: none;
+    outline: none;
+  }
+  /* Only a device that really hovers: a phone keeps :hover stuck after a
+     tap and would greet the next open with a red X. */
+  @media (hover: hover) {
+    .fyc-timeline__close:hover {
+      color: var(--color-accent-text, #ef4444);
+    }
+  }
+  .fyc-timeline__close.is-turning {
+    color: var(--color-accent-text, #ef4444);
+    transform: rotate(90deg);
+  }
+  /* Keyboard use only: a thin ring, never after a tap. */
+  .fyc-timeline__close:focus-visible {
+    outline: 1px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  /* -- Where the season stands: last, next, progress -- */
+  .fyc-timeline__summary {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .fyc-timeline__sum {
+    min-width: 0;
+    padding: calc(var(--tl-gap) * 0.6) 1.1rem calc(var(--tl-gap) * 0.65);
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .fyc-timeline__sum:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .fyc-timeline__sum--next {
+    box-shadow: inset 0 2px 0 #e60000;
+  }
+  .fyc-timeline__sum--next dt {
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-timeline__summary dd {
+    margin: 0.35rem 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .fyc-timeline__sum-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #ffffff;
+  }
+  .fyc-timeline__sum-when {
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.68);
+  }
+  .fyc-timeline__meter {
+    display: flex;
+    gap: 3px;
+    margin-top: 0.3rem;
+  }
+  .fyc-timeline__meter-seg {
+    flex: 1 1 0;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .fyc-timeline__meter-seg[data-state='done'] {
+    background: rgba(255, 255, 255, 0.62);
+  }
+  .fyc-timeline__meter-seg[data-state='open'] {
+    background: #e60000;
+  }
+  .fyc-timeline__meter-seg[data-state='next'] {
+    background: rgba(230, 0, 0, 0.22);
+    box-shadow: inset 0 0 0 1px #e60000;
+  }
+
+  /* -- The three phases -- */
+  .fyc-timeline__phases {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr) minmax(0, 0.95fr);
+    column-gap: clamp(1.25rem, 2.6vw, 2.5rem);
+    align-items: start;
+  }
+  .fyc-timeline__phase {
+    min-width: 0;
+  }
+  .fyc-timeline__phase + .fyc-timeline__phase {
+    padding-left: clamp(1.25rem, 2.6vw, 2.5rem);
+    margin-left: calc(-1 * clamp(1.25rem, 2.6vw, 2.5rem) / 2);
+    border-left: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .fyc-timeline__phase-title {
+    margin: 0 0 calc(var(--tl-gap) * 0.5);
+    padding-bottom: calc(var(--tl-gap) * 0.45);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-size: clamp(0.98rem, 1.25vw, 1.15rem);
+    letter-spacing: 0.08em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+  .fyc-timeline__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .fyc-timeline__step {
+    position: relative;
+  }
+  /* --tl-inset keeps every dot clear of the NEXT step's red rule (the
+     step's own left border): with no inset the rule touched the red square
+     and its glow ran over it (the owner, 2026-12-14). Every step takes the
+     same inset, so the dots and the spine stay on one straight line. */
+  .fyc-timeline__list {
+    --tl-inset: 0.6rem;
+  }
+  .fyc-timeline__list .fyc-timeline__step {
+    display: grid;
+    grid-template-columns: 0.75rem minmax(0, 1fr);
+    column-gap: 0.8rem;
+    padding: calc(var(--tl-gap) * 0.42) 0.5rem calc(var(--tl-gap) * 0.42) var(--tl-inset);
+    border-left: 2px solid transparent;
+    margin-left: -2px;
+  }
+  /* The spine joining the dots, inside one phase. */
+  .fyc-timeline__list .fyc-timeline__step::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--tl-inset) + 0.375rem - 0.5px);
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .fyc-timeline__list .fyc-timeline__step:first-child::before { top: 1.25rem; }
+  .fyc-timeline__list .fyc-timeline__step:last-child::before { bottom: calc(100% - 1.25rem); }
+  .fyc-timeline__list .fyc-timeline__step:only-child::before { display: none; }
+  .fyc-timeline__dot {
+    position: relative;
+    z-index: 1;
+    width: 9px;
+    height: 9px;
+    margin: 0.2rem auto 0;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    background: #060607;
+  }
+  .fyc-timeline__step[data-state='done'] .fyc-timeline__dot {
+    background: rgba(255, 255, 255, 0.62);
+    border-color: transparent;
+  }
+  .fyc-timeline__step[data-state='open'] .fyc-timeline__dot {
+    background: #e60000;
+    border-color: #e60000;
+  }
+  .fyc-timeline__step[data-kind='period'][data-state='open'] .fyc-timeline__dot {
+    background: #ffffff;
+    border-color: #ffffff;
+  }
+  /* The NEXT milestone, in HQ red: its rule, its dot, its state and a wash. */
+  .fyc-timeline__list .fyc-timeline__step[data-state='next'] {
+    border-left-color: #e60000;
+    background: linear-gradient(90deg, rgba(230, 0, 0, 0.1), rgba(230, 0, 0, 0) 85%);
+  }
+  .fyc-timeline__step[data-state='next'] .fyc-timeline__dot {
+    background: #e60000;
+    border-color: #e60000;
+    box-shadow: 0 0 0 3px rgba(230, 0, 0, 0.22);
+  }
+  .fyc-timeline__step[data-state='open']:not([data-kind='period']) .fyc-timeline__state,
+  .fyc-timeline__step[data-state='next'] .fyc-timeline__state {
+    color: var(--color-accent-text, #ef4444);
+  }
+  .fyc-timeline__name {
+    margin: 0.22rem 0 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.32;
+  }
+  .fyc-timeline__step[data-state='done'] .fyc-timeline__name {
+    color: rgba(255, 255, 255, 0.74);
+  }
+  .fyc-timeline__when {
+    margin: 0.2rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 0.6rem;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.68);
+  }
+  .fyc-timeline__time {
+    color: rgba(255, 255, 255, 0.5);
+  }
+  .fyc-timeline__when .fyc-timeline__time::before {
+    content: '|';
+    margin-right: 0.6rem;
+    color: rgba(255, 255, 255, 0.28);
+  }
+  /* The stage that was tapped on the bar. */
+  .fyc-timeline__step[data-picked] .fyc-timeline__name {
+    text-decoration: underline;
+    text-decoration-color: #e60000;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  /* -- The ceremony, set large -- */
+  .fyc-timeline__night {
+    padding: calc(var(--tl-gap) * 0.75) clamp(1rem, 1.6vw, 1.4rem) calc(var(--tl-gap) * 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 2px solid #e60000;
+    background: radial-gradient(ellipse 90% 70% at 50% 0%, rgba(230, 0, 0, 0.08), transparent 75%), #0a0a0b;
+  }
+  .fyc-timeline__night + .fyc-timeline__night {
+    margin-top: 0.75rem;
+  }
+  .fyc-timeline__night-date {
+    margin: calc(var(--tl-gap) * 0.55) 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .fyc-timeline__night-day {
+    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
+    font-weight: 400;
+    font-size: clamp(1.9rem, 3.1vw, 2.9rem);
+    letter-spacing: 0.05em;
+    line-height: 1;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 0 32px rgba(230, 0, 0, 0.22);
+  }
+  .fyc-timeline__night-year {
+    font-size: 0.74rem;
+    letter-spacing: 0.32em;
+    color: rgba(255, 255, 255, 0.78);
+  }
+  .fyc-timeline__night .fyc-timeline__name {
+    margin-top: calc(var(--tl-gap) * 0.6);
+    padding-top: calc(var(--tl-gap) * 0.5);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .fyc-timeline__night > .fyc-timeline__time {
+    margin: 0.2rem 0 0;
+    font-size: 0.74rem;
+  }
+
+  .fyc-timeline__foot {
+    margin: 0;
+    padding-top: calc(var(--tl-gap) * 0.7);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.2rem 1.5rem;
+    font-size: 0.68rem;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.6);
+  }
+  .fyc-timeline__foot a {
+    color: rgba(255, 255, 255, 0.82);
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.3);
+    text-underline-offset: 3px;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .fyc-timeline__foot a:hover {
+    color: #ffffff;
+    text-decoration-color: #e60000;
+  }
+
+  /* -- Height: a short desktop window tightens the rhythm before it would
+     ever need to scroll (1366x768, 1280x720). -- */
+  @media (min-width: 768px) and (max-height: 800px) {
+    .fyc-timeline {
+      --tl-gap: 0.8rem;
+      max-height: calc(100dvh - 1.5rem);
+    }
+    .fyc-timeline__title {
+      font-size: clamp(1.35rem, 2.3vw, 2rem);
+    }
+    .fyc-timeline__name {
+      font-size: 0.86rem;
+    }
+    .fyc-timeline__night-day {
+      font-size: clamp(1.7rem, 2.6vw, 2.4rem);
+    }
+  }
+
+  /* -- A tablet: entries and the race side by side, the night across. -- */
+  @media (min-width: 768px) and (max-width: 959px) {
+    .fyc-timeline {
+      width: calc(100vw - 3rem);
+    }
+    .fyc-timeline__phases {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      row-gap: var(--tl-gap);
+    }
+    .fyc-timeline__phase--ceremony {
+      grid-column: 1 / -1;
+    }
+    .fyc-timeline__phase.fyc-timeline__phase--ceremony {
+      padding-left: 0;
+      margin-left: 0;
+      border-left: 0;
+    }
+  }
+
+  /* -- A phone: a bottom sheet, the phases stacked. Only here, on a very
+     short window or under zoom does the dialog scroll. -- */
+  @media (max-width: 767px) {
+    .fyc-tracker {
+      max-width: none;
+    }
+    .fyc-timeline {
+      --tl-pad: 1.1rem;
+      --tl-gap: 0.95rem;
+      width: 100%;
+      max-height: 84vh;
+      max-height: 84dvh;
+      margin: auto 0 0;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+    }
+    .fyc-timeline__panel {
+      padding-bottom: calc(var(--tl-gap) + env(safe-area-inset-bottom, 0px));
+    }
+    .fyc-timeline[open] {
+      animation-name: fyc-sheet-in;
+      animation-duration: 0.26s;
+    }
+    @keyframes fyc-sheet-in {
+      from { transform: translateY(100%); }
+      to { transform: none; }
+    }
+    .fyc-timeline__title {
+      font-size: clamp(1.25rem, 6vw, 1.6rem);
+    }
+    .fyc-timeline__summary {
+      grid-template-columns: 1fr;
+    }
+    .fyc-timeline__sum,
+    .fyc-timeline__sum:first-child {
+      padding: 0.6rem 0;
+      border-left: 0;
+    }
+    .fyc-timeline__sum + .fyc-timeline__sum {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .fyc-timeline__sum--next {
+      box-shadow: none;
+      padding-left: 0.7rem;
+      border-left: 2px solid #e60000;
+    }
+    .fyc-timeline__phases {
+      grid-template-columns: 1fr;
+      row-gap: calc(var(--tl-gap) * 1.2);
+    }
+    .fyc-timeline__phase + .fyc-timeline__phase {
+      padding-left: 0;
+      margin-left: 0;
+      border-left: 0;
+    }
+    .fyc-timeline__foot {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fyc-timeline[open] {
+      animation: none;
+    }
+    .fyc-tracker__fill,
+    .fyc-tracker__open,
+    .fyc-tracker__open svg,
+    .fyc-timeline__close {
+      transition: none;
+    }
+  }
+</style>

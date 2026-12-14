@@ -52,6 +52,10 @@ export interface ArticleRecord {
     featured?: boolean;
     hidden?: boolean;
     sortWeight?: number;
+    fycSeason?: string;
+    fycOutlet?: string;
+    fycFormat?: string;
+    isMock?: boolean;
   };
   featured?: boolean;
 }

@@ -1,0 +1,81 @@
+/*
+  ─── THE FYC MARK ON A PIECE (2026-12-11, the owner's call) ─────────────────
+
+  "During award season, content that is visible on the FYC page needs to
+  have a FYC badge." Every surface that lists a piece prints this one class,
+  rendered by src/components/fyc/FycMark.astro or, where a script repaints a
+  hero from a card (the Intel spread, the /feed hero), built by that script
+  with the same class. Global, not scoped, for exactly that reason.
+
+  Who gets it is decided once, at build time, by src/lib/fyc-badge.ts (the
+  active season's own hub coverage). Outside a season nothing renders.
+
+  The red is the hub's own FYC red (.fyc-cred-red): white on #e60000 is
+  4.8:1. Sharp edges like every other chip on the site.
+*/
+.fyc-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0.28em 0.55em 0.24em;
+  background: #e60000;
+  color: #ffffff;
+  border-radius: 0;
+  /* Inter, like the VIDEO / ARTICLE chip, not the hub's Syne: at chip size
+     Syne's wide C closes up and the badge read "FYO". */
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+/* On a card's artwork: top left, opposite corner to the VIDEO / ARTICLE
+   format chip (bottom left) and clear of the centred play button. Never a
+   link here: the whole card already is one (axe nested-interactive). */
+.fyc-mark--overlay {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Hidden once a card's video plays in place, like the format chip. */
+.is-playing-inline .fyc-mark--overlay {
+  opacity: 0;
+}
+
+/* Never in a metadata line (the owner, 2026-12-12): the badge belongs to
+   the artwork, top left, on every surface. A list with no picture carries
+   no badge. scripts/fyc.test.mjs fails on an inline one. */
+
+/* On the piece's own page: a real link to the season hub, on the cover's
+   top-left corner (the cover is not a link, so this one can be). */
+.fyc-mark--on-art {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 3;
+}
+a.fyc-mark--page {
+  font-size: 0.7rem;
+  padding: 0.4em 0.7em 0.36em;
+  transition: background-color 0.2s ease;
+}
+a.fyc-mark--page:hover,
+a.fyc-mark--page:focus-visible {
+  background: #b80000;
+}
+a.fyc-mark--page:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* The homepage hero carries no corner badge: its hub link is a red
+   metadata chip before the date (home.css .acc-chip--hub, the owner
+   2026-12-13). */
