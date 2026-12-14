@@ -149,18 +149,6 @@
   transform: scaleX(1);
 }
 
-.contact-social-card .contact-social-icon-wrapper svg {
-  width: 20px !important;
-  height: 20px !important;
-}
-.contact-social-card:hover .contact-social-icon-wrapper {
-  background: transparent !important;
-  border-color: var(--color-accent) !important;
-  color: #fff !important;
-  box-shadow: 0 0 15px rgba(204, 0, 0, 0.3) !important;
-  transform: translateY(-3px) !important;
-}
-
 .content-card {
   background: var(--color-surface);
   border: 1px solid rgba(255,255,255,0.05);
@@ -220,8 +208,7 @@
   .cat:hover .cat-bg-img,
   .cat:hover .cat-cta,
   .video-card-home:hover,
-  .video-card-home:hover img,
-  .contact-social-card:hover .contact-social-icon-wrapper {
+  .video-card-home:hover img {
     transform: none !important;
     transition: none !important;
   }

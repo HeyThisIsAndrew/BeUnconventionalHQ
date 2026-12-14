@@ -20,6 +20,7 @@ const {
   scale = 'default',
   as = 'h2',
   stagger = true,
+  id,
 } = Astro.props;
 
 // Render as a section heading (<h2>) by default; pass as="h1" on the single
@@ -28,6 +29,7 @@ const Heading = as;
 ---
 
 <Heading
+  id={id}
   class:list={[
     'hero-title-stack',
     scale === 'secondary' && 'title-secondary-scale',

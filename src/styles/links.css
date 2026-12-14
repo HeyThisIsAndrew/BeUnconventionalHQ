@@ -320,48 +320,14 @@
   }
 }
 
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   4. FULL-WIDTH YOUTUBE CTA
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+/* 4 + 5. The YouTube call to action and the platform grid are
+   OfficialSocials: src/styles/modules/official-socials.css. */
 
-.links-youtube-wrap {
-  width: 100%;
-}
-
-.links-youtube-cta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.65rem;
-  width: 100%;
-  min-height: 52px;
-  padding: 0.9rem 1rem;
-  background: var(--color-accent, #cc0000);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  font-family: var(--font-display, 'Saira Condensed', sans-serif);
-  font-size: clamp(0.95rem, 3.6vw, 1.15rem);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  text-align: center;
-  box-shadow: var(--shadow-tile);
-  transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
-}
-
-.links-youtube-cta .yt-mark {
-  width: 20px;
-  height: 20px;
-  flex: none;
-}
-
-@media (hover: hover) {
-  .links-youtube-cta:hover {
-    background: #b00000;
-    box-shadow: 0 0 24px rgba(204, 0, 0, 0.45);
-    transform: translateY(-1px);
-  }
+/* The heading sits between the call to action and the grid inside
+   OfficialSocials' 1rem flex gap; this restores the page's own rhythm
+   (1.5rem above the heading, 0.85rem under it). */
+.links-socials-section .links-section-heading {
+  margin: 0.5rem 0 -0.15rem;
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -386,93 +352,6 @@
   flex: 1;
   height: 1px;
   background: rgba(255, 255, 255, 0.12);
-}
-
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   5. LABELED SOCIAL GRID (8 ACCOUNTS)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
-
-.links-socials-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
-}
-
-@media (min-width: 480px) {
-  .links-socials-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.links-social-tile {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  min-height: 48px;
-  padding: 0.65rem 0.85rem;
-  background: var(--color-surface-elevated, #111112);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-top: 1px solid rgba(204, 0, 0, 0.45);
-  color: var(--color-white);
-  text-decoration: none;
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
-}
-
-.links-social-tile::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: var(--surface-uplight-red);
-  opacity: 0.5;
-  transition: opacity 0.35s ease;
-}
-
-.links-social-tile > * {
-  position: relative;
-  z-index: 1;
-}
-
-.links-social-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  flex: none;
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.links-social-icon svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.links-social-label {
-  font-family: var(--font-body, 'Inter', sans-serif);
-  font-size: max(0.76rem, 12px);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-@media (hover: hover) {
-  .links-social-tile:hover {
-    border-color: var(--border-rim-hover);
-    border-top-color: var(--color-accent-text);
-    box-shadow: var(--glow-crimson-hover);
-    transform: translateY(-1px);
-  }
-
-  .links-social-tile:hover::before {
-    opacity: 1;
-  }
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -1088,8 +967,6 @@
   .links-enter-cta svg,
   .links-fyc-banner,
   .links-fyc-cta,
-  .links-youtube-cta,
-  .links-social-tile,
   .links-coverage-tile,
   .links-tile-media img,
   .links-view-feed,

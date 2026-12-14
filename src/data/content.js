@@ -142,7 +142,7 @@ export const SECTIONS = {
     secondary: 'Dispatch',
   },
   socials: {
-    kicker: 'Follow Us',
+    kicker: 'Follow the HQ',
     primary: 'Connect on',
     secondary: 'Social',
   },

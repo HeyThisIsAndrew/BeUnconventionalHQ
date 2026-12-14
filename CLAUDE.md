@@ -628,6 +628,12 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
 
 ## Conventions
 
+- **The HQ's official accounts render through `OfficialSocials.astro`**
+  (one ordered list, `OFFICIAL_SOCIALS` in `src/data/site.js`): the full-width
+  red YouTube call to action, then the other eight in two rows of four.
+  `layout="stacked"` (icon above name) on /about, `layout="inline"` (icon
+  beside name) on /links. Never a second hand-typed list, and never the
+  founder's personal accounts (`scripts/socials.test.mjs`).
 
 - **The global QA sweep (`npm run test:dist`, `scripts/e2e-global-qa-sweep.test.mjs`)
   runs over the BUILT site**, in CI straight after the build and again in

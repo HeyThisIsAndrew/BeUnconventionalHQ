@@ -193,7 +193,6 @@
   transform: translateY(-3px) !important;
 }
 
-.contact-social-card .contact-social-icon-wrapper,
 .footer-social-link {
   display: grid !important;
   place-items: center !important;
@@ -210,13 +209,6 @@
     box-shadow 0.2s ease,
     background-color 0.2s ease !important;
 }
-.contact-social-card:hover .contact-social-icon-wrapper {
-  color: #fff !important;
-  border-color: rgba(255, 255, 255, 0.3) !important;
-  background: #2a2a2a !important;
-  transform: translateY(-3px) !important;
-}
-
 .footer-nav ul li a {
   color: var(--color-white-muted);
   /* The EXPLORE label's own face, just under its size (Andrew): the label is

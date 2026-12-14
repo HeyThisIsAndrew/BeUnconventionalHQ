@@ -37,7 +37,7 @@ for (const social of OFFICIAL_SOCIALS) {
 // 2. Every official surface reads OFFICIAL_SOCIALS (no separate hardcoded lists).
 const FULL_LIST_CONSUMERS = [
   'src/components/Footer.astro',
-  'src/components/SocialsSection.astro',
+  'src/components/OfficialSocials.astro',
   'src/pages/media-kit.astro',
   'src/pages/collaborations/press-kit.astro',
 ];
@@ -51,11 +51,27 @@ const layoutSrc = stripComments(read('src/layouts/Layout.astro'));
 assert.match(layoutSrc, /import\s*\{[^}]*\bOFFICIAL_SOCIALS\b[^}]*\}\s*from\s*['"][^'"]*data\/site\.js['"]/, 'Layout.astro: must import OFFICIAL_SOCIALS');
 assert.match(layoutSrc, /sameAs:\s*OFFICIAL_SOCIALS\.map\(/, 'Layout.astro: Organization sameAs must derive from OFFICIAL_SOCIALS');
 
-// 3. /links renders YouTube subscribe CTA + remaining 8 OFFICIAL_SOCIALS grid items = 9 accounts.
+// 3. OfficialSocials renders the YouTube subscribe CTA + the remaining 8 OFFICIAL_SOCIALS = 9 accounts,
+//    and BOTH /links (inline) and /about (stacked) render it, so the two pages cannot drift apart.
+const sharedSrc = stripComments(read('src/components/OfficialSocials.astro'));
+assert.match(sharedSrc, /site\.socials\.youtubeSubscribe/, 'OfficialSocials: must render YouTube subscribe CTA');
+assert.match(sharedSrc, /OFFICIAL_SOCIALS\.filter\(\s*\(s\)\s*=>\s*s\.key\s*!==\s*'youtube'\s*\)/, 'OfficialSocials: grid must render the other 8 OFFICIAL_SOCIALS');
+assert.match(sharedSrc, /\byt-mark\b/, 'OfficialSocials: the YouTube CTA starts with the YouTube mark');
 const linksSrc = stripComments(read('src/pages/links.astro'));
-assert.match(linksSrc, /import\s*\{[^}]*\bOFFICIAL_SOCIALS\b[^}]*\}\s*from\s*['"][^'"]*data\/site\.js['"]/, 'links.astro: must import OFFICIAL_SOCIALS');
-assert.match(linksSrc, /site\.socials\.youtubeSubscribe/, 'links.astro: must render YouTube subscribe CTA');
-assert.match(linksSrc, /OFFICIAL_SOCIALS\.filter\(\s*\(s\)\s*=>\s*s\.key\s*!==\s*'youtube'\s*\)/, 'links.astro: grid must render the other 8 OFFICIAL_SOCIALS');
+assert.match(linksSrc, /<OfficialSocials[^>]*layout="inline"/, 'links.astro: must render OfficialSocials inline (icon beside name)');
+const aboutSocialsSrc = stripComments(read('src/components/SocialsSection.astro'));
+assert.match(aboutSocialsSrc, /<OfficialSocials[^>]*layout="stacked"/, 'SocialsSection (/about): must render OfficialSocials stacked (icon above name)');
+assert.match(stripComments(read('src/pages/about.astro')), /<SocialsSection\s*\/>/, 'about.astro: must render SocialsSection');
+for (const [rel, src] of [['src/pages/links.astro', linksSrc], ['src/components/SocialsSection.astro', aboutSocialsSrc]]) {
+  assert.doesNotMatch(src, /bsky\.app|instagram\.com|tiktok\.com|youtube\.com\/@/, `${rel}: no hand-typed account URL; read OFFICIAL_SOCIALS through OfficialSocials`);
+}
+assert.equal(site.socials.bluesky, 'https://bsky.app/profile/beunconventionalhq.com', 'official Bluesky is the HQ account');
+assert.equal(OFFICIAL_SOCIALS.find((s) => s.key === 'bluesky').href, site.socials.bluesky, 'OFFICIAL_SOCIALS bluesky reads site.socials.bluesky');
+assert.deepEqual(
+  OFFICIAL_SOCIALS.map((s) => s.key),
+  ['youtube', 'instagram', 'tiktok', 'bluesky', 'threads', 'x', 'facebook', 'substack', 'letterboxd'],
+  'owner-approved order: YouTube CTA, then Instagram TikTok Bluesky Threads / X Facebook Substack Letterboxd',
+);
 assert.ok(site.socials.youtubeSubscribe.includes('sub_confirmation=1'), 'youtubeSubscribe must carry sub_confirmation=1');
 
 // 4. Personal founder accounts stay strictly separate from OFFICIAL_SOCIALS.

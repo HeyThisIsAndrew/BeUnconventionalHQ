@@ -2,12 +2,12 @@
 import { Image } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
 import SubscribeCTA from '../components/SubscribeCTA.astro';
+import OfficialSocials from '../components/OfficialSocials.astro';
 import HubBadges from '../components/HubBadges.astro';
 import logoMark from '../assets/logo-mark.webp';
 import fycConfig from '../data/fyc.json';
 import { META, pageTitle } from '../data/content.js';
-import { site, OFFICIAL_SOCIALS } from '../data/site.js';
-import { SOCIAL_ICONS } from '../data/icons.js';
+import { site } from '../data/site.js';
 import { getCardImageSources } from '../lib/card-images';
 import { getAllFeedItems } from '../lib/feed-items';
 import { activeSeason, seasonInfo, FYC_HOME_ART, type FycSeason } from '../lib/fyc.ts';
@@ -20,8 +20,6 @@ const description = META.links.description;
 const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
 const fycInfo = fycSeason ? seasonInfo(fycSeason) : null;
 const [fycMarkLeft, fycMarkRight = ''] = fycInfo ? fycInfo.heroMark.split('/') : ['FYC', ''];
-
-const gridSocials = OFFICIAL_SOCIALS.filter((s) => s.key !== 'youtube');
 
 const latestCoverage = await Promise.all(
   (await getAllFeedItems()).slice(0, 4).map(async (item) => ({
@@ -129,42 +127,15 @@ const compactLinks = [
           </section>
         )}
 
-        {/* 4. Full-width red Watch & Subscribe on YouTube CTA */}
-        <div class="links-youtube-wrap">
-          <a
-            href={site.socials.youtubeSubscribe}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="links-youtube-cta"
-          >
-            <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />
-            <span>Watch &amp; Subscribe on YouTube</span>
-          </a>
-        </div>
-
-        {/* 5. Labeled social grid (remaining 8 accounts from OFFICIAL_SOCIALS) */}
+        {/* 4 + 5. The YouTube call to action and the other eight official
+            accounts, through the component /about shares (inline layout:
+            icon beside name). */}
         <section class="links-socials-section" aria-labelledby="links-socials-heading">
-          <h2 id="links-socials-heading" class="links-section-heading">Official Channels</h2>
-          <div class="links-socials-grid">
-            {
-              gridSocials.map((social) => (
-                <a
-                  href={social.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="links-social-tile"
-                >
-                  <span
-                    class="links-social-icon"
-                    aria-hidden="true"
-                    set:html={SOCIAL_ICONS[social.icon]}
-                  />
-                  <span class="links-social-label">{social.label}</span>
-                </a>
-              ))
-            }
-          </div>
+          <OfficialSocials layout="inline" listLabel="Official channels">
+            <h2 slot="between" id="links-socials-heading" class="links-section-heading">Official Channels</h2>
+          </OfficialSocials>
         </section>
+
       </div>
 
       <div class="links-col links-col--editorial">
