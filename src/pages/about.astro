@@ -9,7 +9,7 @@ import SocialsSection from '../components/SocialsSection.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import PageTitle from '../components/PageTitle.astro';
 import { SOCIAL_ICONS } from '../data/icons.js';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import Button from '../components/Button.astro';
 import CtaPanel from '../components/CtaPanel.astro';
 /*
@@ -78,28 +78,21 @@ const mobileSocialRows = [
 ];
 
 
-const founderSocialsList = [
-  'https://www.youtube.com/@HeyThisIsAndrew',
-  'https://www.tiktok.com/@hey_thisisandrew',
-  'https://www.threads.net/@hey_thisisandrew',
-  'https://www.facebook.com/thisisandrew',
-  'https://twitter.com/_ThisIsAndrew',
-  'https://bsky.app/profile/thisisandrew.bsky.social',
-  'https://www.linkedin.com/in/andrewlwyrbaxter/',
-  'https://thisiscoffeetalk.substack.com/'
-];
+const headshotSchemaSrc = (await getImage({ src: andrewHeadshot, width: 400, format: 'webp', quality: 80 })).src;
+const authorUrl = new URL('/author/andrew-baxter', site.url).toString();
 
 const aboutSchema = {
   '@context': 'https://schema.org',
   '@type': 'AboutPage',
   'mainEntity': {
     '@type': 'Person',
+    '@id': `${authorUrl}#person`,
     'name': 'Andrew Baxter',
     'description': `${DEFAULT_BYLINE.role} of BE Unconventional HQ`,
     'jobTitle': DEFAULT_BYLINE.role,
-    'image': new URL('/_astro/andrew-headshot.webp', site.url).toString(),
-    'url': site.url,
-    'sameAs': founderSocialsList
+    'image': new URL(headshotSchemaSrc, site.url).toString(),
+    'url': authorUrl,
+    'sameAs': founderSocials.map((s) => s.url)
   }
 };
 

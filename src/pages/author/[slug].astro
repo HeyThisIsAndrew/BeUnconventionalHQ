@@ -10,7 +10,7 @@ import { DEFAULT_BYLINE } from '../../data/sections.js';
 import CardGrid from '../../components/CardGrid.astro';
 import ContentCard from '../../components/ContentCard.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import andrewHeadshot from '../../assets/andrew-headshot.webp';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 
@@ -50,17 +50,20 @@ const mobileSocialRows = [
 import { site } from '../../data/site.js';
 const title = `${author.name} | BE UNCONVENTIONAL HQ`;
 const description = fitDescription(author.bio, [`Reviews, analysis and convention coverage from ${author.name ?? 'the editor'} at BE Unconventional HQ.`, 'Read every story on BE Unconventional HQ.']);
+const headshotSchemaSrc = (await getImage({ src: andrewHeadshot, width: 400, format: 'webp', quality: 80 })).src;
+const authorUrl = new URL(`/author/${author.slug}`, site.url).toString();
 
 const profileSchema = {
   '@context': 'https://schema.org',
   '@type': 'ProfilePage',
   'mainEntity': {
     '@type': 'Person',
+    '@id': `${authorUrl}#person`,
     'name': author.name,
     'description': author.bio,
     'jobTitle': author.role,
-    'url': new URL(Astro.url.pathname, site.url).toString(),
-    'image': new URL('/_astro/andrew-headshot.webp', site.url).toString(),
+    'url': authorUrl,
+    'image': new URL(headshotSchemaSrc, site.url).toString(),
     'sameAs': founderSocials.map(s => s.url)
   }
 };
