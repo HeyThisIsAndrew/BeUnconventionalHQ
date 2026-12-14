@@ -18,9 +18,9 @@
        .fyc-ov__actions           the buttons, under the frame
        .fyc-stage-note
 
-   The lockup steps aside only while the video is actually PLAYING
-   (data-stage-state, set by src/lib/fyc-stage.ts); the buttons, "Watch on
-   YouTube" among them, never do (hard rule 11). Taps on the lockup pass
+   The lockup is gone for as long as a player is in the frame (.is-playing,
+   set by src/lib/fyc-stage.ts), as on the top card; the buttons under the
+   frame, "Watch on YouTube" among them, never go (hard rule 11). Taps on the lockup pass
    through to the stage's full-frame play control.
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 .fyc-ov {
@@ -62,12 +62,18 @@
 .fyc-ov__copy [hidden] {
   display: none;
 }
-.fyc-stage[data-stage-state='playing'] .fyc-ov__scrim {
-  opacity: 0;
-}
-.fyc-stage[data-stage-state='playing'] ~ .fyc-ov__copy {
-  opacity: 0;
+/* Gone the moment a player is in the frame, and back only when it leaves,
+   exactly as on the top card (.fyc-hero-stage.is-playing): keyed on the
+   stage's .is-playing (a frame exists), never on YouTube's reported state.
+   Keyed on the reported state it came back over YouTube's own controls on
+   pause, while buffering, or whenever the player's messages did not arrive
+   (the owner, 2026-12-14). The way out is not on the frame, so hiding the
+   lockup never hides it (hard rule 11). */
+.fyc-stage.is-playing .fyc-ov__scrim,
+.fyc-stage.is-playing ~ .fyc-ov__copy {
   visibility: hidden;
+  opacity: 0;
+  transition: none;
 }
 .fyc-ov__title {
   margin: 0;
