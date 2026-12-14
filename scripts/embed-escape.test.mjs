@@ -376,7 +376,6 @@ const IFRAME_FILES = [
   'src/lib/fyc-stage.ts',
   'src/components/YouTubeEmbed.astro',
   'src/components/InstagramEmbed.astro',
-  'src/components/FeaturedHighlights.astro',
 ];
 for (const rel of IFRAME_FILES) {
   test(`${rel}: every iframe allows fullscreen`, () => {

@@ -79,11 +79,7 @@ features unless the owner asks.
 11. **There is more than one YouTube player, and a fix to one is not a fix to
    the site.** They are `#video-modal` (Layout.astro, opened by a card),
    `#hero-iframe` (FeedSpotlightHero, the /feed hero stage), FeaturedHighlights
-   (homepage shelf, via the IFrame API, ONE player reused across every slide;
-   its frame is built by the shelf with NO width/height attributes and placed
-   by CSS, never `setSize()` or script positioning, because attributes that
-   disagree with the box are the iOS landscape black band;
-   `scripts/featured-player-frame.test.mjs`),
+   (homepage shelf, via the IFrame API, ONE player reused across every slide),
    and the event/hub stages.
    A reader trapped by a YouTube sign-in wall on /feed was "fixed" in the modal
    alone, which was the one player he was not using. Fixing that then covered
@@ -685,18 +681,20 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   owner's call). `scripts/e2e-tap-targets.test.mjs` taps each one on phone
   and desktop and asserts what happened, so add a check there for a new
   card type.
-- **The condensed tile is every content tile, Intel and Featured included
-  (owner, 2026-12-14).** ContentCard's `.content-card--condensed` is the
-  reference; tiles outside a ContentCard (MagazineRail, the Featured shelf's
-  `.fh-row` selectors, the Intel cover) use the same rules through the
-  `.tile-*` aliases in `modules/home-cards.css`. An Intel rail tile picks its
-  layout from its OWN width (`@container rail-tile`, intel.css), never the
-  viewport: under 300px it keeps only the metadata on the art (short form:
-  studio logo, "DEC 13, 2026") with the headline beneath; under 140px the
-  metadata steps under the art too. A Featured row drops its category line
-  when the row is under 105px tall (`@container fh-cell`). This is the
+- **The condensed tile is every content tile, Intel included (owner,
+  2026-12-14).** ContentCard's `.content-card--condensed` is the reference;
+  tiles outside a ContentCard (MagazineRail, the Intel cover) use the same
+  rules through the `.tile-*` aliases in `modules/home-cards.css`. An Intel
+  rail tile picks its layout from its OWN width (`@container rail-tile`,
+  intel.css), never the viewport: under 300px it keeps only the metadata on
+  the art (short form: studio logo, "DEC 13, 2026") with the headline
+  beneath; under 140px the metadata steps under the art too. This is the
   owner's "don't sacrifice readability to enforce identical layouts", not
-  drift: do not force the full overlay onto the small tiles.
+  drift: do not force the full overlay onto the small tiles. **The homepage
+  Featured section (FeaturedHighlights and ContentCard `variant="hero"`) is
+  deliberately left as it was** (owner, 2026-12-14): its condensed redesign
+  was reverted with the iOS landscape player band unresolved, pending a
+  total redesign of that section. Do not touch it until then.
 - **Story headlines are Oswald SemiBold (`--font-story`), owner's call
   2026-12.** It covers the titles of a STORY: both heroes (home accordion,
   /feed and category), story cards, article and Intel feature titles,
