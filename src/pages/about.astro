@@ -4,6 +4,7 @@
 const headshotOg = new URL('/og/andrew-baxter.jpg', Astro.site).href;
 import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site.js';
+import { DEFAULT_BYLINE } from '../data/sections.js';
 import SocialsSection from '../components/SocialsSection.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import PageTitle from '../components/PageTitle.astro';
@@ -94,8 +95,8 @@ const aboutSchema = {
   'mainEntity': {
     '@type': 'Person',
     'name': 'Andrew Baxter',
-    'description': 'Founder & Editor of BE Unconventional HQ',
-    'jobTitle': 'Founder & Editor',
+    'description': `${DEFAULT_BYLINE.role} of BE Unconventional HQ`,
+    'jobTitle': DEFAULT_BYLINE.role,
     'image': new URL('/_astro/andrew-headshot.webp', site.url).toString(),
     'url': site.url,
     'sameAs': founderSocialsList
@@ -175,7 +176,7 @@ const aboutSchema = {
         </div>
         <div class="masthead-bio">
           <h2 class="founder-name"><a href="/author/andrew-baxter">Andrew Baxter</a></h2>
-          <h3 class="founder-title">Founder & Editor</h3>
+          <h3 class="founder-title">{DEFAULT_BYLINE.role}</h3>
           <div class="founder-socials desktop-socials">
             {founderSocials.map((social, index) => (
               <>

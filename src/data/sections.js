@@ -49,7 +49,10 @@ export const MAGAZINE_SIZE = 8;
  */
 export const DEFAULT_BYLINE = {
   name: 'Andrew Baxter',
-  role: 'Founder & Editor',
+  /* The founder's professional title (owner, 2026-12-14), the one string the
+     article byline, the author page, /about and the homepage's Inside the HQ
+     all read. A role, never a membership or accreditation. */
+  role: 'Founder, Editor & Lead Film and TV Critic',
   /* One line establishing why this byline is worth trusting. Kept short — it
      appears under every article. Signals editorial standing rather than
      enthusiasm, which is what accreditation boards and Google's quality

@@ -695,6 +695,17 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   deliberately left as it was** (owner, 2026-12-14): its condensed redesign
   was reverted with the iOS landscape player band unresolved, pending a
   total redesign of that section. Do not touch it until then.
+- **Permanent brand lines and the founder's title (owner, 2026-12-14).** The
+  tagline "Where Nerd Culture Gets Cinematic." and the three-line motto
+  BE YOURSELF. / BE PASSIONATE. / BE UNCONVENTIONAL. (one per line, the last
+  in HQ red) are permanent: restyle them, never reword, reorder or drop them.
+  The founder's title is ONE string, `DEFAULT_BYLINE.role` in
+  `src/data/sections.js` ("Founder, Editor & Lead Film and TV Critic"),
+  read by the article byline, the author page, /about and the homepage's
+  Inside the HQ. Never retype it, and never word it as a membership,
+  accreditation or endorsement. Inside the HQ uses the UNCROPPED portrait
+  (`src/assets/andrew-portrait-wide.jpg`); the square headshot is a crop of
+  it kept for /about, the author page and the byline.
 - **Story headlines are Oswald SemiBold (`--font-story`), owner's call
   2026-12.** It covers the titles of a STORY: both heroes (home accordion,
   /feed and category), story cards, article and Intel feature titles,
