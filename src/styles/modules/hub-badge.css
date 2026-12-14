@@ -68,7 +68,9 @@
   background: #e60000;
   color: #ffffff;
   border: 1px solid #e60000;
-  border-radius: 2px;
+  /* Square, everywhere (the owner, 2026-12-14: "all of them must be
+     squared off"). scripts/fyc.test.mjs fails on any rounding. */
+  border-radius: 0;
   font-family: var(--font-body, 'Inter', sans-serif);
   font-size: 0.65rem;
   font-weight: 700;

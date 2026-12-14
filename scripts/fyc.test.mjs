@@ -998,6 +998,14 @@ test('hub badge: a real link on every surface with a picture, inline only where 
   const pane = feedHero.slice(feedHero.indexOf('id="hero-stage-item"'), feedHero.indexOf('id="hero-stage-item"') + 3000);
   assert.ok(!/hero-fyc|hub-stage-item-action--hub/.test(pane), 'no hub button on the /feed stage pane');
   assert.match(feedHero, /renderHubButtons\(/, 'the /feed hero repaints its hub buttons from the card');
+  // Every FYC tag is square (the owner, 2026-12-14): no rule that styles
+  // one may round its corners.
+  const badgeCss = read('src/styles/modules/hub-badge.css');
+  for (const [, sel, body] of badgeCss.matchAll(/([^{}]*(?:hub-badge-chip|hub-stage-item-action--hub)[^{}]*)\{([^}]*)\}/g)) {
+    const r = body.match(/border-radius:\s*([^;]+);/);
+    assert.ok(!r || /^0(px)?$/.test(r[1].trim()), `FYC tag rounded in "${sel.trim()}": ${r?.[1]}`);
+  }
+  assert.match(badgeCss, /\.hub-badge-chip \{[^}]*border-radius: 0;/, 'the FYC chip sets square corners itself');
   const hub = read('src/pages/fyc/[season].astro');
   // The owner's final preview spec (2026-12-14): the hero card follows the
   // shared frame pattern, ONE full-width button under the frame (Watch on
