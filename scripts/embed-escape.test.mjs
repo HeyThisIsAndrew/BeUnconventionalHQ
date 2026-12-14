@@ -376,6 +376,8 @@ const IFRAME_FILES = [
   'src/lib/fyc-stage.ts',
   'src/components/YouTubeEmbed.astro',
   'src/components/InstagramEmbed.astro',
+  // The Featured V2 decision gate (owner, 2026-12-14): a test page, not a feature.
+  'src/pages/lab/player-test.astro',
 ];
 for (const rel of IFRAME_FILES) {
   test(`${rel}: every iframe allows fullscreen`, () => {
