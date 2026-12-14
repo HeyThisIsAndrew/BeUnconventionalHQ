@@ -36,7 +36,10 @@
  *  - The flagship is a STAGE (src/lib/fyc-stage.ts): a video plays in place
  *    (a still facade until pressed; the frame exists only after Play). It
  *    rotates on the shared clock (src/lib/fyc-rotator.ts) with exactly one
- *    progress bar along its foot, which replaces its bottom border.
+ *    progress bar along its foot, which replaces its bottom border. A chosen
+ *    video's title is named ON the frame, as on the hero, and its "Watch on
+ *    YouTube" sits under the frame in the shared button row (the owner,
+ *    2026-12-13/14; styles/modules/fyc-overlay.css).
  * HARD RULE 3: nothing from the section down to the flagship stage clips.
  */
 import type { FycFilmDossier } from '../../lib/fyc.ts';
@@ -118,26 +121,33 @@ const clientData = {
       </div>
 
       <article class="fyc-dossier-flagship" data-collection-flagship aria-live="polite">
-        <div class="fyc-dossier-flagship__media">
-          <div class="fyc-stage fyc-dossier-stage" data-collection-stage>
-            <img
-              src={flagship.imgSrc || undefined}
-              srcset={flagship.imgSrcset || undefined}
-              sizes={flagship.imgSrcset ? FLAGSHIP_SIZES : undefined}
-              alt={flagship.filmTitle}
-              loading="lazy"
-              decoding="async"
-              class="fyc-dossier-stage__img fyc-swap"
-              data-collection-img
-              hidden={!flagship.imgSrc}
-            />
+        <div class="fyc-dossier-flagship__media fyc-ov">
+          <div class="fyc-ov__frame fyc-dossier-frame">
+            <div class="fyc-stage fyc-dossier-stage" data-collection-stage>
+              <img
+                src={flagship.imgSrc || undefined}
+                srcset={flagship.imgSrcset || undefined}
+                sizes={flagship.imgSrcset ? FLAGSHIP_SIZES : undefined}
+                alt={flagship.filmTitle}
+                loading="lazy"
+                decoding="async"
+                class="fyc-dossier-stage__img fyc-swap"
+                data-collection-img
+                hidden={!flagship.imgSrc}
+              />
+              <span class="fyc-ov__scrim" aria-hidden="true"></span>
+            </div>
+            <!-- The video a reader chose, named ON the frame as on the hero;
+                 its way out (hard rule 11) under the frame. Both hidden
+                 until a video is chosen: the film's own title and line are
+                 the panel's, beside the frame. -->
+            <div class="fyc-ov__copy" data-collection-copy hidden>
+              <p class="fyc-ov__title" data-collection-video-title></p>
+            </div>
           </div>
-          <div class="fyc-dossier-stage-bar">
-            <p class="fyc-stage-note" data-collection-note hidden>
-              YouTube will not play this video in an embedded player. Watch it on YouTube instead.
-            </p>
+          <div class="fyc-ov__actions">
             <a
-              class="fyc-stage-watch"
+              class="fyc-stage-watch fyc-ov__action"
               data-collection-watch
               href="https://www.youtube.com/"
               target="_blank"
@@ -145,6 +155,9 @@ const clientData = {
               hidden
             ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
           </div>
+          <p class="fyc-stage-note" data-collection-note hidden>
+            YouTube will not play this video in an embedded player. Watch it on YouTube instead.
+          </p>
         </div>
         <div class="fyc-dossier-flagship__body" data-collection-body>
           {films.map((film) => (
@@ -289,6 +302,8 @@ const clientData = {
     const flagshipEl = q<HTMLElement>('[data-collection-flagship]');
     const img = q<HTMLImageElement>('[data-collection-img]');
     const watch = q<HTMLAnchorElement>('[data-collection-watch]');
+    const videoCopy = q<HTMLElement>('[data-collection-copy]');
+    const videoTitle = q<HTMLElement>('[data-collection-video-title]');
     const panels = [...section.querySelectorAll<HTMLElement>('[data-collection-panel]')];
     const progressSlot = q<HTMLElement>('[data-collection-progress]');
     const cells = [...section.querySelectorAll<HTMLElement>('[data-dossier-index]')];
@@ -306,6 +321,7 @@ const clientData = {
       swapFade([img, panel], () => {
         swapImage(img, f.imgSrc, f.imgSrcset, f.filmTitle);
         setFycWatchLink(watch, '');
+        if (videoCopy) videoCopy.hidden = true;
         for (const p of panels) p.classList.toggle('is-current', p === panel);
       });
       for (const c of cells) {
@@ -322,6 +338,8 @@ const clientData = {
       const e = films[d]?.entries[i];
       if (!e?.isVideo) return;
       setFycWatchLink(watch, e.youtubeId);
+      if (videoTitle) videoTitle.textContent = e.title;
+      if (videoCopy) videoCopy.hidden = false;
       stage.play(e.youtubeId, e.title);
     };
 
@@ -446,9 +464,9 @@ const clientData = {
     pointer-events: none;
   }
   .fyc-dossier-flagship__media {
-    display: flex;
-    flex-direction: column;
     min-width: 0;
+  }
+  .fyc-dossier-frame {
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 0;
   }
@@ -467,17 +485,8 @@ const clientData = {
   .fyc-dossier-stage__img[hidden] {
     display: none;
   }
-  .fyc-dossier-stage-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: calc(0.25 * var(--fr, 1rem)) calc(1 * var(--fr, 1rem));
-    padding: 0 calc(0.9 * var(--fr, 1rem));
-    border-top: 1px solid var(--fyc-rule);
-    min-height: calc(44 * var(--fp, 1px));
-  }
-  .fyc-dossier-stage-bar:not(:has(> :not([hidden]))) {
+  /* No scrim until a video is chosen: the key art stands clear. */
+  .fyc-dossier-frame:has(> .fyc-ov__copy[hidden]) .fyc-ov__scrim {
     display: none;
   }
   /* Every film's body is server-rendered as a panel; one is shown. At EVERY

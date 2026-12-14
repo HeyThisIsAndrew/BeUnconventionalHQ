@@ -40,6 +40,7 @@ import { getCardImageSources } from '../../lib/card-images.ts';
 import '../../styles/modules/fyc-wall.css';
 import '../../styles/modules/fyc-strip.css';
 import '../../styles/modules/auto-progress.css';
+import '../../styles/modules/fyc-overlay.css';
 import fycConfig from '../../data/fyc.json';
 import {
   datedSeasons, seasonState, formatShortYmd, collectSeasonCoverage,
@@ -1761,7 +1762,7 @@ const description = fitDescription(
     }
     /* The marks clear a space where the lockup ends, as they do behind the
        desktop lockup (.fyc-wall--lockup): a mark set flush against "26" read
-       as part of it ("FYC/27NEON"). The pills keep the wall beside them. */
+       as part of it ("FYC/26NEON"). The pills keep the wall beside them. */
     .fyc-hero-wall .fyc-wall__marks {
       --fyc-clear: radial-gradient(78px 34px at 250px 168px, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.05) 62%, #000 100%);
       -webkit-mask-image: var(--fyc-clear), var(--fyc-fade);

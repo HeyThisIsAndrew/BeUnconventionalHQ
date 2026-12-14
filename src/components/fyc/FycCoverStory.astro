@@ -1,20 +1,20 @@
 ---
 /**
  * The Cover Story (#0A0A0A).
- * Asymmetric spread: the left frame is a STAGE (src/lib/fyc-stage.ts) and
- * the right column is the piece on it, then the cover's related coverage as
- * one selectable list. A video plays in place in the frame (a click on a
- * video in the list plays it, as before); an article swaps the still,
- * headline, preview and action. Switching always stops the video.
+ * Asymmetric spread: the left frame is a STAGE (src/lib/fyc-stage.ts) with
+ * the piece named ON it, as on the hero (the owner, 2026-12-13/14: the small
+ * metadata line and the headline flush to the frame's foot over a fade, the
+ * buttons in one even row under the frame; styles/modules/fyc-overlay.css). The right column is the cover's
+ * related coverage as one selectable list. A video plays in place in the
+ * frame (a click on a video in the list plays it); an article swaps the
+ * still, headline, preview and action. Switching always stops the video.
  *
  * The right column is never a scroller (the owner, 2026-12-13): the list is
- * laid out at its full height, and the row is as tall as the taller column.
- * The stage keeps its 16:9 at the top of its column. The copy reserves its
- * longest form as ONE block (meta, 3-line title, clamped preview, actions),
- * so the preview follows the headline directly and the list never moves
- * when the rotation lands on a shorter piece. FYC-031: the list rotates on the shared clock (src/lib/fyc-rotator.ts),
- * at the 10s reading pace; it never plays a video and never moves while one
- * plays. HARD RULE 3: nothing from .fyc-cover-section down to the stage clips.
+ * laid out at its full height. The stage keeps its 16:9 at the top of its
+ * column. FYC-031: the list rotates on the shared clock
+ * (src/lib/fyc-rotator.ts), at the 10s reading pace; it never plays a video
+ * and never moves while one plays. HARD RULE 3: nothing from
+ * .fyc-cover-section down to the stage clips.
  */
 import type { FycItem } from '../../lib/fyc.ts';
 import { fycMeta, fycPreviewText, FYC_PREVIEW_CAPS, fycStudioKey, fycNavKey } from '../../lib/fyc.ts';
@@ -54,8 +54,8 @@ const pieces = [item, ...companions].map((p, idx) => {
     href: p.href,
     external: Boolean(p.external),
     /* One CTA vocabulary on the hub, by content type (the brief,
-       2026-12-13): an article reads "Read the Dispatch", a video's Play
-       control "Watch the Dispatch". */
+       2026-12-13): an article reads "Read the Dispatch". A video has no
+       button of its own: the frame plays it (the owner, 2026-12-14). */
     ctaLabel: 'Read the Dispatch',
     companyKey: fycStudioKey(p),
     navKey: fycNavKey(p),
@@ -77,68 +77,65 @@ const lead = pieces[0];
     </div>
 
     <div class="fyc-cover-grid">
-      <div class="fyc-cover-visual">
-        <div class="fyc-stage fyc-cover-stage" data-cover-stage data-play-hover>
-          <img
-            src={lead.imgSrc || undefined}
-            srcset={lead.imgSrcset || undefined}
-            sizes={lead.imgSrcset ? STILL_SIZES : undefined}
-            alt={`${item.filmTitle || item.title} still`}
-            decoding="async"
-            class="fyc-cover-img fyc-swap"
-            data-cover-img
-            hidden={!lead.imgSrc}
-          />
-          <button
-            type="button"
-            class="fyc-stage-play play-button-wrapper"
-            data-cover-play
-            aria-label={`Play video: ${lead.title}`}
-            hidden={!lead.isVideo}
-          >
+      <div class="fyc-cover-visual fyc-ov">
+        <div class="fyc-ov__frame fyc-cover-frame">
+          <div class="fyc-stage fyc-cover-stage" data-cover-stage data-play-hover>
+            <img
+              src={lead.imgSrc || undefined}
+              srcset={lead.imgSrcset || undefined}
+              sizes={lead.imgSrcset ? STILL_SIZES : undefined}
+              alt={`${item.filmTitle || item.title} still`}
+              decoding="async"
+              class="fyc-cover-img fyc-swap"
+              data-cover-img
+              hidden={!lead.imgSrc}
+            />
+            <span class="fyc-ov__scrim" aria-hidden="true"></span>
+            <button
+              type="button"
+              class="fyc-stage-play play-button-wrapper"
+              data-cover-play
+              aria-label={`Play video: ${lead.title}`}
+              hidden={!lead.isVideo}
+            >
               <span class="cinematic-play-button" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
             </button>
+          </div>
+          <div class="fyc-ov__copy fyc-swap" data-cover-copy aria-live="polite">
+            <FycMeta meta={lead.meta} id="fyc-cover-meta" />
+            <h3 class="fyc-ov__title" data-cover-title>{lead.title}</h3>
+          </div>
         </div>
+        <div class="fyc-ov__actions">
+          <a
+            href={lead.href}
+            class="fyc-ov__action fyc-ov__action--primary fyc-cover-cta"
+            data-cover-cta
+            hidden={lead.isVideo}
+            {...(lead.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+          >
+            <span data-cover-cta-label>{lead.ctaLabel}</span>
+            <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg></span>
+          </a>
+          <!-- The way out (hard rule 11), under the frame: on screen whatever
+               the player is doing. The frame itself is the play control;
+               a second "Watch the Dispatch" button did the same thing and
+               read as a third way to watch (the owner, 2026-12-14). -->
+          <a
+            class="fyc-stage-watch fyc-ov__action"
+            data-cover-watch
+            href={lead.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(lead.youtubeId)}` : 'https://www.youtube.com/'}
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden={!lead.isVideo}
+          ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
+        </div>
+        <p class="fyc-stage-note" data-cover-note hidden>
+          YouTube will not play this video in an embedded player. Watch it on YouTube instead.
+        </p>
       </div>
 
       <div class="fyc-cover-editorial">
-        <div class="fyc-cover-copy fyc-swap" data-cover-copy aria-live="polite">
-          <FycMeta meta={lead.meta} id="fyc-cover-meta" />
-          <h3 class="fyc-cover-title fyc-clamp" data-cover-title>{lead.title}</h3>
-          <p class="fyc-cover-preview fyc-clamp" data-cover-preview hidden={!lead.preview}>{lead.preview}</p>
-          <div class="fyc-cover-actions">
-            <a
-              href={lead.href}
-              class="fyc-ed-cta fyc-cover-cta"
-              data-cover-cta
-              hidden={lead.isVideo}
-              {...(lead.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            >
-              <span data-cover-cta-label>{lead.ctaLabel}</span>
-              <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg></span>
-            </a>
-            <button type="button" class="fyc-ed-cta fyc-cover-play-cta" data-cover-play-cta hidden={!lead.isVideo}>
-              <span data-cta-label>Watch the Dispatch</span>
-              <span class="fyc-cta-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" focusable="false"><path d="M8 5v14l11-7z" /></svg></span>
-            </button>
-            <!-- The way out (hard rule 11) sits in the action row beside the
-                 play control, as on the hub stage: under the stage it was a
-                 45px strip that every ARTICLE kept empty so the page would
-                 not jump when the rotation reached a video. -->
-            <a
-              class="fyc-stage-watch"
-              data-cover-watch
-              href={lead.youtubeId ? `https://www.youtube.com/watch?v=${encodeURIComponent(lead.youtubeId)}` : 'https://www.youtube.com/'}
-              target="_blank"
-              rel="noopener noreferrer"
-              hidden={!lead.isVideo}
-            ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
-          </div>
-          <p class="fyc-stage-note" data-cover-note hidden>
-            YouTube will not play this video in an embedded player. Watch it on YouTube instead.
-          </p>
-        </div>
-
         {pieces.length > 1 && (
           <div class="fyc-cover-companion">
             <div class="fyc-pick-head">
@@ -215,12 +212,10 @@ const lead = pieces[0];
     const stage = createFycStage(stageEl, {
       note: q<HTMLElement>('[data-cover-note]'),
       onChange: (playing) => rotator?.setPlaying(playing),
-      ctas: [section.querySelector<HTMLElement>('[data-cover-play-cta]')],
     });
     const img = q<HTMLImageElement>('[data-cover-img]');
     const copy = q<HTMLElement>('[data-cover-copy]');
     const play = q<HTMLButtonElement>('[data-cover-play]');
-    const playCta = q<HTMLButtonElement>('[data-cover-play-cta]');
     const cta = q<HTMLAnchorElement>('[data-cover-cta]');
     const ctaLabel = q<HTMLElement>('[data-cover-cta-label]');
     const watch = q<HTMLAnchorElement>('[data-cover-watch]');
@@ -258,7 +253,6 @@ const lead = pieces[0];
         setFycWatchLink(watch, p.youtubeId);
         renderFycMeta(q('#fyc-cover-meta'), p.meta);
         setText('[data-cover-title]', p.title);
-        setText('[data-cover-preview]', p.preview);
         if (cta) {
           cta.hidden = p.isVideo;
           cta.href = p.href;
@@ -271,13 +265,11 @@ const lead = pieces[0];
           }
         }
         if (ctaLabel) ctaLabel.textContent = p.ctaLabel;
-        if (playCta) playCta.hidden = !p.isVideo;
       });
       rotator?.place();
     };
 
     play?.addEventListener('click', playCurrent);
-    playCta?.addEventListener('click', playCurrent);
     for (const el of items) {
       el.addEventListener('click', () => {
         const idx = Number(el.dataset.coverItem);
@@ -321,8 +313,8 @@ const lead = pieces[0];
   }
   .fyc-cover-visual {
     min-width: 0;
-    display: flex;
-    flex-direction: column;
+  }
+  .fyc-cover-frame {
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-top: 2px solid var(--color-accent, #cc0000);
     background: #050506;
@@ -348,66 +340,6 @@ const lead = pieces[0];
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: calc(1 * var(--fr, 1rem));
-  }
-  .fyc-cover-copy {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: calc(0.7 * var(--fr, 1rem));
-    flex: none;
-    /* The longest form, reserved as one block: meta, three title lines, the
-       clamped preview, the actions and the three gaps between them. The
-       slack collects under the actions, never between title and preview. */
-    --cover-title-size: clamp(calc(1.45 * var(--fr, 1rem)), 2vw, calc(2.2 * var(--fr, 1rem)));
-    --cover-preview-lines: 5;
-    min-height: calc(
-      var(--fyc-meta-h, calc(1.4 * var(--fr, 1rem)))
-      + 3 * 1.14 * var(--cover-title-size)
-      + var(--cover-preview-lines) * 1.6 * 0.95 * var(--fr, 1rem)
-      + calc(44 * var(--fp, 1px))
-      + 3 * calc(0.7 * var(--fr, 1rem))
-    );
-  }
-  .fyc-cover-editorial [hidden] {
-    display: none;
-  }
-  .fyc-cover-title {
-    /* Three lines (2026-12-11): at two, "Hexed: How Walt Disney Animation
-       Studios Broke Its Own Mold" lost its last word at 1440. */
-    --lines: 3;
-    margin: 0;
-    font-family: var(--font-fyc-display, 'Cinzel', Georgia, serif);
-    font-weight: 700;
-    font-style: normal;
-    font-size: var(--cover-title-size);
-    line-height: 1.14;
-    letter-spacing: 0.04em;
-    color: #ffffff;
-  }
-  .fyc-cover-preview {
-    --lines: 5;
-    margin: 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: calc(0.95 * var(--fr, 1rem));
-    line-height: 1.6;
-    color: var(--color-text-editorial, #d8d5ce);
-  }
-  .fyc-cover-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-    align-content: flex-start;
-    gap: calc(0.75 * var(--fr, 1rem)) calc(1.25 * var(--fr, 1rem));
-  }
-  /* Under 380px a video's two controls (Watch the Dispatch, Watch on
-     YouTube) wrap to two rows. When the rotation holds a video, every piece
-     keeps that height, so landing on one never pushes the page (measured at
-     320: 44px for an article, 100px for a video). Wider, both fit one row. */
-  @media (max-width: 379px) {
-    .fyc-ed-section:has([data-cover-video]) .fyc-cover-actions {
-      min-height: calc(88 * var(--fp, 1px) + 0.75 * var(--fr, 1rem));
-    }
   }
   .fyc-cover-companion {
     width: 100%;
@@ -425,30 +357,12 @@ const lead = pieces[0];
     overflow: visible;
     max-height: none;
   }
-  @media (max-width: 1199px) {
-    .fyc-cover-preview {
-      --lines: 4;
-    }
-    .fyc-cover-copy {
-      --cover-preview-lines: 4;
-    }
-  }
   @media (max-width: 959px) {
     .fyc-cover-grid {
       grid-template-columns: 1fr;
     }
     .fyc-cover-stage {
       flex: none;
-    }
-    .fyc-cover-copy {
-      --cover-title-size: clamp(calc(1.3 * var(--fr, 1rem)), 5.6vw, calc(1.85 * var(--fr, 1rem)));
-    }
-    .fyc-cover-preview {
-      --lines: 3;
-    }
-    /* Stacked: the same one-block reservation, with the 3-line preview. */
-    .fyc-cover-copy {
-      --cover-preview-lines: 3;
     }
   }
 </style>

@@ -1184,12 +1184,12 @@ test('wide screens: section bodies grow with their column, unchanged up to 1440'
   assert.match(cover, /THUMB_SIZES = '\(min-width: 2560px\) 180px, \(min-width: 1441px\) 7vw, 112px'/);
 });
 
-test('alternating spreads: Cover Story image left, Inside Awards Season copy left; both picture-first stacked', () => {
+test('alternating spreads: Cover Story frame left, Inside Awards Season list left; both picture-first stacked', () => {
   const behind = readFileSync(join(ROOT, 'src/components/fyc/FycBehindTheFilm.astro'), 'utf8');
-  assert.match(behind, /\.fyc-behind-lead \{[^}]*grid-template-areas: 'copy visual';/);
-  assert.match(behind, /\.fyc-behind-lead \{\s*grid-template-columns: 1fr;\s*grid-template-areas: 'visual' 'copy';/);
+  assert.match(behind, /\.fyc-behind-lead \{[^}]*grid-template-areas: 'list visual';/);
+  assert.match(behind, /\.fyc-behind-lead \{\s*grid-template-columns: 1fr;\s*grid-template-areas: 'visual' 'list';/);
   // Markup order is the stacked order: the stage first (CLAUDE.md rule 7).
-  assert.ok(behind.indexOf('class="fyc-behind-lead__visual"') < behind.indexOf('class="fyc-behind-lead__copy'));
+  assert.ok(behind.indexOf('class="fyc-behind-lead__visual') < behind.indexOf('class="fyc-behind-lead__list'));
 });
 
 test('discovery: an in-season FYC link in the navbar, an Awards Season rail on /feed after The Latest', () => {
