@@ -245,6 +245,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
 )}
 
 <script>
+  import { glideTo } from '../../lib/glide-scroll';
   type Key = 'film' | 'cat' | 'studio' | 'type';
   const KEYS: Key[] = ['film', 'cat', 'studio', 'type'];
 
@@ -372,21 +373,13 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
       state.cat = state.type = '';
       if (state.studio && countWith(state) === 0) requestStudio('');
       render();
-      section.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-      /* The glide can end short: sections revealing on the way re-lay out
-         the page under it, and it stopped 113px low at 1440 (the brief's
-         "heading 250px down"). When it settles, put the section's top rule
-         exactly under the navbar's measured height. */
-      let landed = false;
-      const land = () => {
-        if (landed) return;
-        landed = true;
-        const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
-        const off = section.getBoundingClientRect().top - navH;
-        if (Math.abs(off) > 2) window.scrollBy({ top: off, behavior: 'instant' as ScrollBehavior });
-      };
-      window.addEventListener('scrollend', land, { once: true });
-      window.setTimeout(land, 1400);
+      /* ONE glide that lands the section's top rule exactly under the
+         navbar. The native smooth scroll fixed its destination up front,
+         ended short when the page above re-laid out on the way (113px at
+         1440), and a correction then snapped the rest: the "jarring pop"
+         the owner reported (2026-12-14). glideTo() re-aims every frame. */
+      const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+      void glideTo(section, navH);
       /* Keyboard and screen-reader users follow the jump: focus moves to the
          archive heading (tabindex -1, no ring for a pointer jump). */
       section.querySelector<HTMLElement>('#fyc-folio-archive')?.focus({ preventScroll: true });

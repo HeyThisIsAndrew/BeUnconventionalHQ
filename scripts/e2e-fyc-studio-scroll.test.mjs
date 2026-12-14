@@ -7,7 +7,9 @@
  *   - a studio with no coverage could be pressed and kept another studio's
  *     piece on the hero under its name;
  *   - choosing a film in the Film Collection scrolled the page 543px (1440)
- *     and 1378px (390) to bring the flagship to it;
+ *     and 1378px (390) to bring the flagship to it (the owner reversed this
+ *     on 2026-12-14: a pick from the grid now SHOULD bring the flagship
+ *     into view, as a piece pick always did);
  *   - "View All Coverage" left the Season Archive's heading 200px down the
  *     screen, with the Film Collection's tail above it;
  *   - Show All Coverage dropped focus to <body>.
@@ -139,17 +141,22 @@ async function run() {
         check(Math.abs(dy) <= 2, `${tag}: Show All Coverage scrolled the page ${dy}px`);
       }
 
-      // ── 4. Choosing a film in the Film Collection never scrolls the page. ──
+      // ── 4. Choosing a film in the Film Collection brings the flagship into
+      //       view (the owner, 2026-12-14). ──
       await page.evaluate(() => scrollTo(0, 0));
       const cells = await page.$$eval('[data-dossier-select]', (els) => els.length);
       if (cells > 1) {
         const sel = `[data-dossier-select="${cells - 1}"]`;
         await bringTo(page, sel, 'center');
-        const y = await page.evaluate(() => scrollY);
         await clickInPlace(page, sel);
         await sleep(1200);
-        const moved = (await page.evaluate(() => scrollY)) - y;
-        check(Math.abs(moved) <= 2, `${tag}: choosing a film scrolled the page ${moved}px`);
+        const shown = await page.evaluate(() => {
+          const r = document.querySelector('[data-collection-flagship]').getBoundingClientRect();
+          return { top: Math.round(r.top), film: document.querySelector('[data-collection-panel].is-current')?.dataset.film };
+        });
+        const want = await page.$eval(sel, (e) => e.closest('[data-film]')?.dataset.film);
+        check(shown.film === want, `${tag}: chose ${want}, the flagship shows ${shown.film}`);
+        check(shown.top >= -2 && shown.top < 200, `${tag}: after choosing a film the flagship top is at ${shown.top}px, not in view`);
         const name = await page.$eval(sel, (e) => ({ label: e.getAttribute('aria-label'), text: e.textContent.replace(/\s+/g, ' ').trim() }));
         check(name.label === null, `${tag}: the film cell has aria-label "${name.label}" (accessible name must be its visible text)`);
       }
@@ -159,8 +166,25 @@ async function run() {
       const more = '[data-collection-panel].is-current [data-dossier-more]';
       if (await page.$(more)) {
         await bringTo(page, more);
+        /* Record the page's position every frame through the glide (the
+           owner's "jarring pop", 2026-12-14: a smooth scroll that stopped
+           short, then an instant correction). */
+        await page.evaluate(() => {
+          window.__ys = [];
+          const t0 = performance.now();
+          const tick = () => { window.__ys.push(scrollY); if (performance.now() - t0 < 1900) requestAnimationFrame(tick); };
+          requestAnimationFrame(tick);
+        });
         await clickInPlace(page, more);
         await sleep(2000);
+        const ys = await page.evaluate(() => window.__ys);
+        /* A glide decelerates into place, so its LAST step is small. The
+           pop measured 112px in one frame at 1440 and 1920, just after the
+           page had nearly stopped 112px short. */
+        const steps = ys.slice(1).map((y, k) => Math.abs(y - ys[k])).filter((d) => d >= 1);
+        const lastStep = steps.length ? steps[steps.length - 1] : 0;
+        check(steps.length > 0, `${tag}: View All Coverage did not move the page`);
+        check(lastStep <= 16, `${tag}: View All Coverage ended on a ${Math.round(lastStep)}px jump (a second, snapping scroll)`);
         const land = await page.evaluate(() => ({
           top: document.querySelector('[data-fyc-section="archive"]').getBoundingClientRect().top,
           nav: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')),

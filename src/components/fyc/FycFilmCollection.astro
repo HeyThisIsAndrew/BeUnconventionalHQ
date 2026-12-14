@@ -303,6 +303,7 @@ const clientData = {
 <script>
   import { createFycStage, setFycLink, setFycWatchLink, swapFade, swapImage } from '../../lib/fyc-stage';
   import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
+  import { glideTo } from '../../lib/glide-scroll';
 
   interface FilmEntry {
     id: string;
@@ -447,8 +448,16 @@ const clientData = {
       stage.play(e.youtubeId, e.title);
     };
 
-    const bringFlagship = () =>
-      flagshipEl?.scrollIntoView({ block: 'nearest', behavior: reduced() ? 'auto' : 'smooth' });
+    /* Bring the flagship's top under the navbar when any of it is out of
+       view, in one glide that re-aims every frame (src/lib/glide-scroll.ts:
+       the native smooth scroll can end short and need a snap). Nothing
+       moves when the whole flagship is already on screen. */
+    const bringFlagship = () => {
+      if (!flagshipEl) return;
+      const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+      const r = flagshipEl.getBoundingClientRect();
+      if (r.top < navH || r.bottom > window.innerHeight) void glideTo(flagshipEl, navH + 12);
+    };
 
     /* "More in the Season Archive": the archive filtered to the title. */
     const openInArchive = (filmKey: string) => {
@@ -467,14 +476,15 @@ const clientData = {
       } else if (more) {
         openInArchive(more.dataset.dossierMore || films[featured]?.filmKey || '');
       } else if (sel) {
-        /* A pick updates the flagship IN PLACE: the page never moves (the
-           brief, 2026-12-13, measured a 543px jump at 1440 and 1378px on a
-           phone when this called bringFlagship()). The picked cell says
-           "Now Showing"; only pressing Play, which starts the flagship's
-           player, brings the flagship into view. */
+        /* A pick puts the film on the flagship AND brings the flagship into
+           view, the same as picking one of its pieces (the owner,
+           2026-12-14, reversing the 2026-12-13 "never move" brief: picking
+           a film from the grid below changed a frame the reader could not
+           see). Nothing moves when the flagship is already on screen. */
         const idx = Number(sel.dataset.dossierSelect);
         rotator?.manual(idx);
         feature(idx);
+        bringFlagship();
       } else if (entry) {
         /* A row: a video plays in place, an article goes on the frame with
            Read the Dispatch under it. A row in a grid cell first brings
