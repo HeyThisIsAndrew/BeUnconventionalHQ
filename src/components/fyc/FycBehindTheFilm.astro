@@ -94,6 +94,16 @@ const first = entries[0] ?? null;
                 hidden={!first.imgSrc}
               />
               <span class="fyc-ov__scrim" aria-hidden="true"></span>
+              {/* An article's art opens the article, as its button does. */}
+              <a
+                class="fyc-ov__art-link"
+                data-behind-art-link
+                href={first.href}
+                aria-hidden="true"
+                tabindex="-1"
+                hidden={first.isVideo}
+                {...(first.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              ></a>
               <button
                 type="button"
                 class="fyc-stage-play play-button-wrapper"
@@ -180,7 +190,7 @@ const first = entries[0] ?? null;
 )}
 
 <script>
-  import { createFycStage, renderFycMeta, setFycWatchLink, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { createFycStage, renderFycMeta, setFycLink, setFycWatchLink, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
   import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
 
   interface BehindEntry {
@@ -223,6 +233,7 @@ const first = entries[0] ?? null;
     const copy = q<HTMLElement>('[data-behind-copy]');
     const play = q<HTMLButtonElement>('[data-behind-play]');
     const read = q<HTMLAnchorElement>('[data-behind-read]');
+    const artLink = q<HTMLAnchorElement>('[data-behind-art-link]');
     const watch = q<HTMLAnchorElement>('[data-behind-watch]');
     const titleEl = q<HTMLElement>('[data-behind-title]');
     const cards = [...section.querySelectorAll<HTMLButtonElement>('[data-behind-card]')];
@@ -246,17 +257,10 @@ const first = entries[0] ?? null;
         setFycWatchLink(watch, e.youtubeId);
         renderFycMeta(q('#fyc-behind-meta'), e.meta);
         if (titleEl) titleEl.textContent = e.title;
-        if (read) {
-          read.hidden = e.isVideo;
-          read.href = e.href;
-          if (e.external) {
-            read.target = '_blank';
-            read.rel = 'noopener noreferrer';
-          } else {
-            read.removeAttribute('target');
-            read.removeAttribute('rel');
-          }
-        }
+        if (read) read.hidden = e.isVideo;
+        setFycLink(read, e.href, e.external);
+        if (artLink) artLink.hidden = e.isVideo;
+        setFycLink(artLink, e.href, e.external);
       });
       rotator?.place();
     };

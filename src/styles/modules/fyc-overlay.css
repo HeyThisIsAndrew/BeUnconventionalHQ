@@ -43,6 +43,18 @@
     rgba(5, 5, 5, 0.08) 60%, transparent 72%);
   transition: opacity 0.3s ease;
 }
+/* An ARTICLE's art opens the article, exactly as its Read the Dispatch
+   button does (the owner's spec, 2026-12-14: redundant on purpose). A
+   duplicate overlay link, out of the tab order, so the button stays the one
+   tab stop. Hidden for a video, whose frame is the play control. */
+.fyc-ov__art-link {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.fyc-ov__art-link[hidden] {
+  display: none;
+}
 .fyc-ov__copy {
   position: absolute;
   left: clamp(0.9rem, 2vw, 1.5rem);

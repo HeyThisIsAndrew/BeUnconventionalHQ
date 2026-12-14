@@ -209,6 +209,20 @@ export function setFycWatchLink(link: HTMLAnchorElement | null, youtubeId: strin
   link.hidden = !youtubeId;
 }
 
+/** Points a piece's link (a Read button, or the art's duplicate overlay
+ *  link) at the piece: a new tab for an off-site piece, this tab otherwise. */
+export function setFycLink(link: HTMLAnchorElement | null, href: string, external: boolean): void {
+  if (!link) return;
+  link.href = href;
+  if (external) {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  } else {
+    link.removeAttribute('target');
+    link.removeAttribute('rel');
+  }
+}
+
 export interface FycMetaPayload {
   parts: string[];
   mark: { src: string; alt: string; mono: boolean; scale?: number } | null;

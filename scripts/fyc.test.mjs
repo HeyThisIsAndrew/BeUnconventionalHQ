@@ -996,7 +996,18 @@ test('hub badge: a real link on every surface with a picture, inline only where 
   assert.ok(!/hero-fyc|hub-stage-item-action--hub/.test(pane), 'no hub button on the /feed stage pane');
   assert.match(feedHero, /renderHubButtons\(/, 'the /feed hero repaints its hub buttons from the card');
   const hub = read('src/pages/fyc/[season].astro');
-  assert.match(hub, /<div class="fyc-hero-card__actions">[\s\S]*?fyc-hero-card__action--fyc"[^>]*href=\{heroDefault\.badgeHref\}/, 'the season hub hero has an FYC button beside Watch / Read');
+  // The owner's final preview spec (2026-12-14): the hero card follows the
+  // shared frame pattern, ONE full-width button under the frame (Watch on
+  // YouTube for a video, Read the Dispatch for an article), no FYC button,
+  // no "Watch the Dispatch", nothing on the art but the lockup and play.
+  const heroCard = hub.slice(hub.indexOf('data-hero-card>'), hub.indexOf('data-hero-note'));
+  assert.ok(!/data-hero-badge|fyc-hero-card__action--fyc|data-hero-play-cta|Watch the Dispatch/.test(heroCard), 'the hero card has no FYC button and no Watch the Dispatch');
+  assert.match(heroCard, /<\/div>\s*<\/div>\s*<div class="fyc-ov__actions">[\s\S]*?data-hero-read[\s\S]*?Read the Dispatch[\s\S]*?fyc-stage-watch fyc-ov__action"\s+data-hero-card-watch/, 'the hero card buttons sit under the frame: Read the Dispatch and Watch on YouTube');
+  const lockup = heroCard.slice(heroCard.indexOf('data-hero-copy'), heroCard.indexOf('</div>', heroCard.indexOf('data-hero-copy')));
+  assert.ok(lockup && !/<a\b|<button\b/.test(lockup), 'no button inside the lockup on the art');
+  for (const p of ['src/components/fyc/FycCoverStory.astro', 'src/components/fyc/FycBehindTheFilm.astro']) {
+    assert.match(read(p), /class="fyc-ov__art-link"[\s\S]{0,200}aria-hidden="true"\s+tabindex="-1"/, `${p}: an article's art opens the article (an overlay link out of the tab order)`);
+  }
   // The component itself: an <a> with an href, never a span or a button.
   const comp = read('src/components/HubBadges.astro');
   assert.match(comp, /<a class:list=\{\['hub-badge'[\s\S]{0,80}href=\{b\.href\}/, 'each badge is a link to its hub');

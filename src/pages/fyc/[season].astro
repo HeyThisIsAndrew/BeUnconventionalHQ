@@ -49,7 +49,6 @@ import {
   type FycSeason, type FycConfig, type FycItem,
   FYC_FIELD, FYC_NO_STUDIO_KEY,
 } from '../../lib/fyc.ts';
-import { FYC_BADGE_NAME } from '../../lib/hub-badges.ts';
 import { resolveAwards, categoriesByItem, nomineeGroups, type AwardEntry } from '../../lib/awards.ts';
 import { getArticleFeedItems } from '../../lib/articles.ts';
 import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
@@ -165,18 +164,6 @@ const stripStudios = fycStripStudios(displayItems, companies, otherGroup);
   same studio key the filter uses); the script only swaps between them.
 */
 const HERO_CARD_SIZES = '(max-width: 959px) 100vw, 640px';
-/* The hero's FYC badge is a real link (the linking brief, 2026-12-13): to
-   this hub, deep-linked to the piece's title in the Film Collection, else
-   to its studio. The same keys every other badge on the site uses. */
-const hubHref = `/fyc/${season.slug}`;
-const filmOfItem = new Map<string, string>();
-for (const d of edition.filmCollection) for (const it of d.items) filmOfItem.set(it.id, d.filmKey);
-const heroBadgeHref = (p: FycItem) => {
-  const film = filmOfItem.get(p.id);
-  if (film) return `${hubHref}?film=${encodeURIComponent(film)}`;
-  const studio = fycStudioKey(p);
-  return studio && studio !== FYC_NO_STUDIO_KEY ? `${hubHref}?studio=${encodeURIComponent(studio)}` : hubHref;
-};
 const heroPiece = (p: FycItem) => {
   const art = p.image ? getCardImageSources(p.image) : null;
   const isVideo = p.kind === 'video' && Boolean(p.youtubeId);
@@ -189,7 +176,6 @@ const heroPiece = (p: FycItem) => {
     imgSrcset: art?.srcset || '',
     href: p.href,
     external: Boolean(p.external),
-    badgeHref: heroBadgeHref(p),
   };
 };
 const heroDefault = displayItems[0] ? heroPiece(displayItems[0]) : null;
@@ -356,10 +342,12 @@ const description = fitDescription(
           </div>
 
           {heroDefault && (
-            <div class="fyc-hero-card" data-hero-card>
-              {/* The copy is the stage's SIBLING: laid over the art's foot on
-                  a wide screen, under the art on a phone, where over a 343px
-                  still it covered the picture. Nothing here clips (rule 3). */}
+            <div class="fyc-hero-card fyc-ov" data-hero-card>
+              {/* The lockup (meta + headline) sits on the art's foot and the
+                  ONE button under the frame, the pattern every /fyc frame
+                  shares (styles/modules/fyc-overlay.css): Watch on YouTube
+                  for a video, Read the Dispatch for an article. Nothing
+                  here clips (rule 3). */}
               <div class="fyc-hero-card__frame">
               <div class="fyc-stage fyc-hero-stage" data-hero-stage data-play-hover>
                 <img
@@ -375,8 +363,8 @@ const description = fitDescription(
                   hidden={!heroDefault.imgSrc}
                 />
                 <span class="fyc-hero-stage__scrim" aria-hidden="true"></span>
-                {/* An article's art opens the article, as a card's does: a
-                    duplicate overlay link, out of the tab order. */}
+                {/* An article's art opens the article, as its button does:
+                    a duplicate overlay link, out of the tab order. */}
                 <a
                   class="fyc-hero-stage__link"
                   data-hero-art-link
@@ -399,21 +387,29 @@ const description = fitDescription(
                 <div class="fyc-hero-card__copy fyc-swap" data-hero-copy aria-live="polite">
                   <FycMeta meta={heroDefault.meta} id="fyc-hero-card-meta" />
                   <p class="fyc-hero-card__title" data-hero-title>{heroDefault.title}</p>
-                  <div class="fyc-hero-card__actions">
-                  <button type="button" class="fyc-hero-card__action" data-hero-play-cta hidden={!heroDefault.isVideo}>Watch the Dispatch</button>
-                  <a
-                    class="fyc-hero-card__action"
-                    data-hero-read
-                    href={heroDefault.href}
-                    hidden={heroDefault.isVideo}
-                    {...(heroDefault.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  >Read the Dispatch</a>
-                  {/* The FYC link: a button the same size as Watch / Read, to
-                      its right (the owner, 2026-12-13), deep-linked to the
-                      piece's title in the Film Collection. */}
-                  <a class="fyc-hero-card__action fyc-hero-card__action--fyc" data-hub-badge="fyc" data-hero-badge href={heroDefault.badgeHref}>FYC<span class="sr-only">{FYC_BADGE_NAME}</span></a>
-                  </div>
                 </div>
+              </div>
+              <div class="fyc-ov__actions">
+                <a
+                  class="fyc-ov__action fyc-ov__action--primary"
+                  data-hero-read
+                  href={heroDefault.href}
+                  hidden={heroDefault.isVideo}
+                  {...(heroDefault.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                >
+                  <span>Read the Dispatch</span>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                </a>
+                {/* The way out (hard rule 11), under the frame and on screen
+                    whatever the player is doing. */}
+                <a
+                  class="fyc-stage-watch fyc-ov__action"
+                  data-hero-card-watch
+                  href={heroWatchHref(heroDefault)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  hidden={!heroDefault.isVideo}
+                ><span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span></a>
               </div>
               <p class="fyc-stage-note" data-hero-note hidden>
                 YouTube will not play this video in an embedded player. Watch it on YouTube instead.
@@ -601,7 +597,7 @@ const description = fitDescription(
 </Layout>
 
 <script>
-  import { createFycStage, renderFycMeta, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { createFycStage, renderFycMeta, setFycLink, setFycWatchLink, swapFade, swapImage, type FycMetaPayload } from '../../lib/fyc-stage';
 
   interface HeroPiece {
     isVideo: boolean;
@@ -612,7 +608,6 @@ const description = fitDescription(
     imgSrcset: string;
     href: string;
     external: boolean;
-    badgeHref: string;
   }
 
   /* The hero card: the season's latest piece, or the picked studio's
@@ -637,10 +632,9 @@ const description = fitDescription(
     const metaEl = copy?.querySelector<HTMLElement>('.fyc-meta') ?? null;
     const titleEl = q<HTMLElement>('[data-hero-title]');
     const playBtn = q<HTMLButtonElement>('[data-hero-play]');
-    const playCta = q<HTMLButtonElement>('[data-hero-play-cta]');
     const read = q<HTMLAnchorElement>('[data-hero-read]');
     const artLink = q<HTMLAnchorElement>('[data-hero-art-link]');
-    const badge = q<HTMLAnchorElement>('[data-hero-badge]');
+    const cardWatch = q<HTMLAnchorElement>('[data-hero-card-watch]');
     const watch = document.querySelector<HTMLAnchorElement>('[data-hero-watch]');
     const slot = document.querySelector<HTMLElement>('[data-hero-mark-slot]');
     const studioEl = document.querySelector<HTMLElement>('[data-hero-studio]');
@@ -653,20 +647,9 @@ const description = fitDescription(
       studioEl.appendChild(img);
       return img;
     };
-    const stage = createFycStage(stageEl, { note: q<HTMLElement>('[data-hero-note]'), ctas: [q<HTMLElement>('[data-hero-play-cta]')] });
+    const stage = createFycStage(stageEl, { note: q<HTMLElement>('[data-hero-note]') });
     let current: HeroPiece = data.all;
 
-    const setLink = (a: HTMLAnchorElement | null, piece: HeroPiece) => {
-      if (!a) return;
-      a.href = piece.href;
-      if (piece.external) {
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-      } else {
-        a.removeAttribute('target');
-        a.removeAttribute('rel');
-      }
-    };
     const show = (piece: HeroPiece) => {
       if (piece.href === current.href) return;
       stage.stop();
@@ -679,12 +662,11 @@ const description = fitDescription(
           playBtn.hidden = !piece.isVideo;
           playBtn.setAttribute('aria-label', `Play video: ${piece.title}`);
         }
-        if (playCta) playCta.hidden = !piece.isVideo;
         if (read) read.hidden = piece.isVideo;
-        setLink(read, piece);
+        setFycLink(read, piece.href, piece.external);
         if (artLink) artLink.hidden = piece.isVideo;
-        setLink(artLink, piece);
-        if (badge && piece.badgeHref) badge.href = piece.badgeHref;
+        setFycLink(artLink, piece.href, piece.external);
+        setFycWatchLink(cardWatch, piece.youtubeId);
       });
       if (watch) {
         watch.href = piece.youtubeId
@@ -696,7 +678,6 @@ const description = fitDescription(
       if (current.isVideo && current.youtubeId) stage.play(current.youtubeId, current.title);
     };
     playBtn?.addEventListener('click', play);
-    playCta?.addEventListener('click', play);
 
     card.addEventListener('fyc:filter-change', (ev) => {
       const key = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
@@ -1586,6 +1567,12 @@ const description = fitDescription(
     border-bottom-width: 0;
     padding-bottom: calc(calc(0.55 * var(--fr, 1rem)) + 1px);
   }
+  /* The last item has no bottom border to pay back, so it takes no extra
+     pixel either: with it, the list grew 1px whenever the last pick was
+     active (measured 2026-12-14). */
+  .fyc-page .fyc-pick:last-child:has(> .fyc-rot-progress:not([hidden])) {
+    padding-bottom: calc(0.55 * var(--fr, 1rem));
+  }
   .fyc-page .fyc-rot-controls {
     position: relative;
     display: inline-flex;
@@ -1837,8 +1824,9 @@ const description = fitDescription(
   }
 
   /* ── The hero card (owner, 2026-12-12): /feed's stage pane, here. The
-     latest piece (or the picked studio's) on a 16:9 stage: its art, the FYC
-     badge, the meta line and headline, and Play or Read. The box never
+     latest piece (or the picked studio's) on a 16:9 stage: its art with the
+     meta line and headline on its foot, and ONE button under it (Watch on
+     YouTube or Read the Dispatch, the owner's spec 2026-12-14). The box never
      changes size, so a studio switch moves nothing. HARD RULE 3: nothing from
      the card down clips; the stage holds the iframe. ── */
   @media (min-width: 960px) {
@@ -1856,9 +1844,6 @@ const description = fitDescription(
     width: 100%;
     max-width: 640px;
     justify-self: end;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
   }
   @media (max-width: 959px) {
     .fyc-hero-card {
@@ -1882,8 +1867,7 @@ const description = fitDescription(
     object-fit: cover;
   }
   .fyc-hero-stage__img[hidden],
-  .fyc-hero-stage__link[hidden],
-  .fyc-hero-card__action[hidden] {
+  .fyc-hero-stage__link[hidden] {
     display: none;
   }
   .fyc-hero-stage__scrim {
@@ -1920,13 +1904,14 @@ const description = fitDescription(
     pointer-events: none;
   }
   @media (max-width: 767px) {
-    /* On a 343px still the copy covers most of the picture, so the shade
-       under it is near solid: pale art with its own lettering (The Invite)
-       otherwise reads through the headline. */
+    /* On a 343px still the lockup (meta + one headline line) takes the
+       lower third, so the shade is near solid there: pale art with its own
+       lettering (The Invite) otherwise reads through the headline. Above
+       it the picture is left clear now the buttons live under the frame. */
     .fyc-hero-stage__scrim {
       background: linear-gradient(to top,
-        rgba(5, 5, 5, 0.97) 0%, rgba(5, 5, 5, 0.93) 34%, rgba(5, 5, 5, 0.82) 52%,
-        rgba(5, 5, 5, 0.5) 68%, rgba(5, 5, 5, 0.16) 82%, transparent 94%);
+        rgba(5, 5, 5, 0.97) 0%, rgba(5, 5, 5, 0.9) 24%, rgba(5, 5, 5, 0.66) 40%,
+        rgba(5, 5, 5, 0.24) 58%, transparent 74%);
     }
     .fyc-hero-card__copy {
       gap: 0.35rem;
@@ -1935,10 +1920,6 @@ const description = fitDescription(
       min-height: 0;
       -webkit-line-clamp: 1;
       line-clamp: 1;
-    }
-    .fyc-hero-card .fyc-hero-card__action {
-      min-height: 30px;
-      padding: 0 0.95rem;
     }
   }
   .fyc-hero-card__title {
@@ -1956,44 +1937,6 @@ const description = fitDescription(
     line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-  }
-  .fyc-hero-card__action {
-    pointer-events: auto;
-    display: inline-flex;
-    align-items: center;
-    min-height: 36px;
-    padding: 0 1.15rem;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    border-radius: 0;
-    background: rgba(0, 0, 0, 0.25);
-    color: rgba(255, 255, 255, 0.94);
-    font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    text-decoration: none;
-    cursor: pointer;
-    transition: border-color 0.3s ease, background-color 0.3s ease;
-  }
-  .fyc-hero-card__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .fyc-hero-card__action--fyc {
-    border-color: #e60000;
-    background: #0a0a0a;
-  }
-  .fyc-hero-card__action:hover,
-  .fyc-hero-card__action:focus-visible {
-    border-color: rgba(230, 0, 0, 0.95);
-    background: rgba(230, 0, 0, 0.16);
-  }
-  .fyc-hero-card__action:focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: 2px;
   }
   .fyc-hero-stage.is-playing .fyc-hero-stage__scrim,
   .fyc-hero-stage.is-playing + .fyc-hero-card__copy {

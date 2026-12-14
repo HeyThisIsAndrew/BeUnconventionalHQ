@@ -103,6 +103,11 @@ const CHECKS = [
      either can be reported skipped. */
   { name: '/featured FYC season card opens the hub', route: '/featured', target: '[data-category="fyc"] .deck-card.active', at: [0.5, 0.4], expect: ['nav'] },
   { name: '/fyc Cover Story CTA opens its piece', route: '/fyc/oscars-2026', target: '.fyc-cover-cta', at: [0.5, 0.5], expect: ['nav', 'tab'] },
+  /* An ARTICLE's art opens the article, as its Read the Dispatch button
+     does (the owner's spec, 2026-12-14). The Cover and the hero card both
+     lead with an article in this season. */
+  { name: '/fyc Cover Story article art opens its piece', route: '/fyc/oscars-2026', target: '[data-cover-stage]', at: [0.5, 0.3], expect: ['nav', 'tab'] },
+  { name: '/fyc hero card article art opens its piece', route: '/fyc/oscars-2026', target: '[data-hero-stage]', at: [0.5, 0.3], expect: ['nav', 'tab'] },
   /* Every /fyc video plays IN PLACE (src/lib/fyc-stage.ts): `noModal` fails
      the check if the #video-modal lightbox opened instead (FYC-007/008/010). */
   { name: '/fyc Cover Story companion video plays in the cover frame', route: '/fyc/oscars-2026', target: '[data-cover-video]', at: [0.3, 0.5], expect: ['play'], noModal: true },

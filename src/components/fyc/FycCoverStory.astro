@@ -91,6 +91,16 @@ const lead = pieces[0];
               hidden={!lead.imgSrc}
             />
             <span class="fyc-ov__scrim" aria-hidden="true"></span>
+            {/* An article's art opens the article, as its button does. */}
+            <a
+              class="fyc-ov__art-link"
+              data-cover-art-link
+              href={lead.href}
+              aria-hidden="true"
+              tabindex="-1"
+              hidden={lead.isVideo}
+              {...(lead.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            ></a>
             <button
               type="button"
               class="fyc-stage-play play-button-wrapper"
@@ -177,7 +187,7 @@ const lead = pieces[0];
 </section>
 
 <script>
-  import { createFycStage, renderFycMeta, setFycWatchLink, swapImage, swapFade, type FycMetaPayload } from '../../lib/fyc-stage';
+  import { createFycStage, renderFycMeta, setFycLink, setFycWatchLink, swapImage, swapFade, type FycMetaPayload } from '../../lib/fyc-stage';
   import { mountFycRotator, FYC_ROTATE_MS, type FycRotator } from '../../lib/fyc-rotator';
 
   interface CoverPiece {
@@ -219,6 +229,7 @@ const lead = pieces[0];
     const cta = q<HTMLAnchorElement>('[data-cover-cta]');
     const ctaLabel = q<HTMLElement>('[data-cover-cta-label]');
     const watch = q<HTMLAnchorElement>('[data-cover-watch]');
+    const artLink = q<HTMLAnchorElement>('[data-cover-art-link]');
     const items = [...section.querySelectorAll<HTMLButtonElement>('[data-cover-item]')];
     let current = 0;
 
@@ -253,17 +264,10 @@ const lead = pieces[0];
         setFycWatchLink(watch, p.youtubeId);
         renderFycMeta(q('#fyc-cover-meta'), p.meta);
         setText('[data-cover-title]', p.title);
-        if (cta) {
-          cta.hidden = p.isVideo;
-          cta.href = p.href;
-          if (p.external) {
-            cta.target = '_blank';
-            cta.rel = 'noopener noreferrer';
-          } else {
-            cta.removeAttribute('target');
-            cta.removeAttribute('rel');
-          }
-        }
+        if (cta) cta.hidden = p.isVideo;
+        setFycLink(cta, p.href, p.external);
+        if (artLink) artLink.hidden = p.isVideo;
+        setFycLink(artLink, p.href, p.external);
         if (ctaLabel) ctaLabel.textContent = p.ctaLabel;
       });
       rotator?.place();
