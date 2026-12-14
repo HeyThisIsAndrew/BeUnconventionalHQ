@@ -741,9 +741,12 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   owner's "don't sacrifice readability to enforce identical layouts", not
   drift: do not force the full overlay onto the small tiles. **The homepage
   Featured section (FeaturedHighlights and ContentCard `variant="hero"`) is
-  deliberately left as it was** (owner, 2026-12-14): its condensed redesign
-  was reverted with the iOS landscape player band unresolved, pending a
-  total redesign of that section. Do not touch it until then.
+  the condensed design again** (owner, 2026-12-14): it was put back to
+  production's version while the iOS landscape player band was unresolved.
+  That band was traced to `viewport-fit=cover` (hard rule 15), not to this
+  component, so the approved condensed spotlight and selector tiles are
+  restored on top of that fix. It is NOT merged until the owner has checked
+  it on a physical iPhone, portrait and landscape.
 - **Permanent brand lines and the founder's title (owner, 2026-12-14).** The
   tagline "Where Nerd Culture Gets Cinematic." and the three-line motto
   BE YOURSELF. / BE PASSIONATE. / BE UNCONVENTIONAL. (one per line, the last
