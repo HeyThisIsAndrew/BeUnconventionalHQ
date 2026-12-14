@@ -72,10 +72,10 @@
      squared off"). scripts/fyc.test.mjs fails on any rounding. */
   border-radius: 0;
   font-family: var(--font-body, 'Inter', sans-serif);
-  font-size: 0.65rem;
+  font-size: var(--fs-badge);
   font-weight: 700;
   line-height: 1.5;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
 }

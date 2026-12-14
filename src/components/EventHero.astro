@@ -554,7 +554,17 @@ const resolvedLogoSrc = markUrl || fallbackLogoSrc;
     only its length is bounded. Measured at 390px wide: the hero went from
     726px to 519px, and "Upcoming Events" is back on the first screen.
   */
+  /* On the listing the tagline is the event's description, a sentence to
+     read: Inter, sentence case, --fs-hero-desc (typography brief P1). The
+     detail heroes keep the tracked billing line above. */
   .event-hero--index .hero-tagline {
+    font-family: var(--type-ui);
+    font-size: var(--fs-hero-desc);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: rgba(255, 255, 255, 0.78);
+    line-height: 1.55;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;

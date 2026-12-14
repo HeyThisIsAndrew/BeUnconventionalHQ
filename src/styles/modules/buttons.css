@@ -8,9 +8,11 @@
   border: 1px solid var(--color-accent);
   color: var(--color-white);
   text-decoration: none;
-  font-size: 0.8rem;
+  /* Typography brief P1: buttons are Inter 600 at --fs-button (13-14px). */
+  font-family: var(--type-ui);
+  font-size: var(--fs-button);
   font-weight: 600;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   padding: 1rem 3rem;
   cursor: pointer;

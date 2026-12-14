@@ -577,7 +577,6 @@ test('the focus ring is suppressed for pointers and restored for keyboards', () 
 test('every voice-carrying element in the panel is in the display face', () => {
   const DISPLAY = /font-family: var\(--font-display/;
   for (const [what, sel] of [
-    ['the input', '#cmd-palette-input'],
     ['result titles', '.cmd-result-title'],
     ['type badges', '.cmd-result-badge'],
     ['the eyebrow', '.cmd-palette-eyebrow'],
@@ -590,6 +589,26 @@ test('every voice-carrying element in the panel is in the display face', () => {
       `${what} is in the body face. The panel reads as generic when the site's own ` +
       'voice stops at the decorations.');
   }
+});
+
+/*
+  The INPUT is the exception, by the owner's typography brief (Direction C,
+  2026-12-14): a field you type in is functional text, so it is Inter (the
+  UI face) at --fs-search, which is 16px at every width. Below 16px iOS
+  Safari zooms the page on focus and never zooms back, so the size is part
+  of the assertion, not decoration.
+*/
+test('the search input is in the UI face at the 16px search step', () => {
+  const rule = paletteCode.match(/#cmd-palette-input \{[\s\S]*?\n  \}/);
+  assert.ok(rule, 'the input must be styled');
+  assert.match(rule[0], /font-family: var\(--type-ui\)/,
+    'the search input must use the UI face (Inter), per the typography brief');
+  assert.match(rule[0], /font-size: var\(--fs-search/,
+    'the search input must read --fs-search (16px), or iOS zooms on focus');
+  const base = readFileSync(new URL('../src/styles/global-base.css', import.meta.url), 'utf8');
+  const sizes = [...base.matchAll(/--fs-search:\s*([\d.]+)rem/g)].map((m) => Number(m[1]));
+  assert.deepEqual(sizes, [1, 1.25],
+    '--fs-search must be 1rem at 100% root and 1.25rem under the 80% desktop root: 16px both ways');
 });
 
 /*

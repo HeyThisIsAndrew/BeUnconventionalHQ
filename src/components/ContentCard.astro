@@ -956,9 +956,9 @@ if (isVideo && item.youtubeId) {
 
   :global(.content-card-dynamic-tags) {
     font-family: var(--font-body, 'Inter', sans-serif);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
+    font-size: var(--fs-meta);
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: rgba(255, 255, 255, 0.7);
     
@@ -966,9 +966,17 @@ if (isVideo && item.youtubeId) {
     min-height: 1.2rem;
     display: flex;
     align-items: center; /* Vertically center within the gap */
-    white-space: nowrap;
+    /* Wraps between items, at most two lines, never an ellipsis inside a
+       studio name: at the --fs-meta step (typography brief P1) a long
+       studio plus a date no longer fits one line on a narrow tile, and
+       "WARNER BROS PICTURES | ANA..." is the cut .tile-meta already
+       refuses (the owner: "prevent excessive metadata truncation"). */
+    flex-wrap: wrap;
+    row-gap: 0.1em;
+    white-space: normal;
+    line-height: 1.3;
+    max-height: calc(2 * 1.3em + 0.1em);
     overflow: hidden;
-    text-overflow: ellipsis;
   }
 
 

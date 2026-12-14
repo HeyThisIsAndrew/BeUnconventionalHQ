@@ -942,6 +942,11 @@
      lines (~68px) where Syne 800 at 28px needed three (~90px). The phone
      blocks below set their own size; only the face changes there. */
   font: var(--font-story-weight, 800) 32px / 1.06 var(--font-story, var(--font-headline));
+  /* Typography brief P1 (2026-12-14): the hero headline reaches the
+     --fs-hero-headline step (44-48px) on a desktop panel, from the same
+     32px floor on a tablet. The clamp caps above still hold it to its
+     lines; the phone blocks below keep their own sizes. */
+  font-size: clamp(32px, 3.1vw, var(--fs-hero-headline));
   letter-spacing: var(--font-story-tracking, normal);
   margin: 0.2rem 0 0.9rem;
 }
@@ -951,7 +956,7 @@
 @media (min-width: 1920px) {
   /* The headline no longer scales here: it holds 32px (see above). */
   .home-v4 .acc-deck {
-    font-size: clamp(0.85rem, 0.55vw, 1.1rem);
+    font-size: clamp(var(--fs-hero-desc), 0.55vw, 1.4rem);
   }
   .home-v4 .acc-chips {
     --chip-fs: 0.75rem;
@@ -1012,12 +1017,13 @@
      two lines. */
   margin: 0;
   max-width: min(70ch, 100%);
-  /* 0.85rem, down from 0.95rem: under the narrower Oswald headline the
-     billing block read too large (owner, 2026-12). A step, not a redesign. */
-  font: 500 0.85rem/1.7 var(--font-home);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.62);
+  /* Typography brief P1 (owner-approved Direction C, 2026-12-14): a hero
+     description is read, so it is Inter in sentence case at the
+     --fs-hero-desc step (16-17px on desktop), not tracked-out capitals. */
+  font: 400 var(--fs-hero-desc)/1.55 var(--type-ui);
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.78);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -1238,8 +1244,8 @@
     font-size: clamp(1.05rem, 4.5vw, 1.35rem);
   }
   .home-v4 .acc-deck {
-    font-size: 0.75rem;
-    letter-spacing: 0.14em;
+    font-size: 0.875rem;
+    letter-spacing: 0;
     /* Strict clamping: Description max 1 line */
     -webkit-line-clamp: 1;
   }
@@ -1491,8 +1497,8 @@
     font-size: clamp(1.1rem, 2.6vw, 1.45rem);
   }
   .home-v4 .acc-deck {
-    font-size: 0.68rem;
-    letter-spacing: 0.14em;
+    font-size: 0.875rem;
+    letter-spacing: 0;
     -webkit-line-clamp: 1;
   }
   .home-v4 .acc-cta {
@@ -1570,7 +1576,7 @@
   --excerpt-lines: 4;
 }
 .home-v4 .intel-magazine--compact .intel-feature-title {
-  font-size: clamp(1.3rem, 1.9vw, 1.9rem);
+  font-size: clamp(1.3rem, 1.9vw, var(--fs-spotlight-featured));
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

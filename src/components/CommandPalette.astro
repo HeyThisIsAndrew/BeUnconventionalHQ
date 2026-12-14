@@ -975,7 +975,7 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
     color: var(--color-white);
     /* Stays >= 16px: below that Safari zooms the page on focus and never
        zooms back. 1.25rem is 20px. */
-    font-size: 1.25rem;
+    font-size: var(--fs-search, 1.25rem);
     /*
       NO `outline: none` HERE.
 
@@ -997,9 +997,11 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
       and manually restore it ONLY when the document body has our global 
       `is-keyboard-nav` class applied (set via a global `keydown` listener).
     */
-    font-family: var(--font-display, 'Syne Variable', sans-serif);
-    font-weight: 500;
-    letter-spacing: -0.01em;
+    /* Typography brief P1: a field you type in is Inter at 16px
+       (--fs-search), never a display face. */
+    font-family: var(--type-ui);
+    font-weight: 400;
+    letter-spacing: 0;
   }
   #cmd-palette-input:focus {
     outline: none !important;

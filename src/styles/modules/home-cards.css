@@ -851,9 +851,10 @@
 .content-card--cinematic .content-card-dynamic-tags,
 .content-card-spotlight-head .content-card-dynamic-tags,
 .tile-meta {
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  /* Typography brief P1: metadata is Inter 500 at --fs-meta (12-13px). */
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.5);
   margin-top: 0;
@@ -878,9 +879,10 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   font-family: var(--font-body, sans-serif);
-  font-size: 0.65rem;
+  /* Typography brief P1: badges are Inter 700 at --fs-badge (11-12px). */
+  font-size: var(--fs-badge);
   font-weight: 700;
-  letter-spacing: 0.15em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.92);
   pointer-events: none;
@@ -1099,7 +1101,8 @@
   font-family: var(--font-story, var(--font-display));
   font-weight: var(--font-story-weight, 700);
   letter-spacing: var(--font-story-tracking, 0);
-  font-size: 1.28rem;
+  /* Typography brief P1: tile headlines at --fs-tile (19-22px desktop). */
+  font-size: var(--fs-tile);
   line-height: 1.15;
   color: #ffffff;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
@@ -1293,8 +1296,8 @@
 }
 .content-card.variant-hero .content-card-spotlight-head .content-card-dynamic-tags {
   margin: 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.16em;
+  font-size: var(--fs-meta);
+  letter-spacing: 0.12em;
 }
 /* The words beneath: `.intel-feature-copy` (gap 0.7rem, the compact
    spread's padding). The body fills the card and the CTA is pinned to its
@@ -1316,7 +1319,7 @@
   font-family: var(--font-story, var(--font-display));
   font-weight: var(--font-story-weight, 800);
   letter-spacing: var(--font-story-tracking, -0.01em);
-  font-size: clamp(1.3rem, 1.9vw, 1.9rem);
+  font-size: clamp(1.3rem, 1.9vw, var(--fs-spotlight-featured));
   line-height: 1.15;
   color: var(--color-white, #ffffff);
   display: -webkit-box;
@@ -1343,8 +1346,8 @@
 }
 @media (max-width: 400px) {
   .content-card.variant-hero .content-card-spotlight-head .content-card-dynamic-tags {
-    font-size: 0.66rem;
-    letter-spacing: 0.1em;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
   }
 }
 /*

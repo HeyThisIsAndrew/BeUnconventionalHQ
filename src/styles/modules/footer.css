@@ -211,13 +211,15 @@
 }
 .footer-nav ul li a {
   color: var(--color-white-muted);
-  /* The EXPLORE label's own face, just under its size (Andrew): the label is
-     max(0.75rem, 11px), these are 90% of it. */
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: max(0.675rem, 10px);
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
+  /* Typography brief P1 (owner-approved Direction C, 2026-12-14): footer
+     links are functional text, so Inter at --fs-footer (13-14px) in
+     sentence case. Uppercase tracked Syne at 10px was the smallest type on
+     the site. The EXPLORE / FOLLOW labels stay Syne: they are labels. */
+  font-family: var(--type-ui);
+  font-weight: 500;
+  font-size: var(--fs-footer);
+  text-transform: none;
+  letter-spacing: 0;
   text-decoration: none;
   transition: color 0.3s ease;
   position: relative;
@@ -286,7 +288,7 @@
 
 .footer-copy {
   color: var(--color-white-muted);
-  font-size: max(0.75rem, 12px);
+  font-size: var(--fs-footer);
 }
 
 .footer-legal {
@@ -299,13 +301,13 @@
 
 .footer-legal-sep {
   color: var(--color-white-muted);
-  font-size: max(0.75rem, 12px);
+  font-size: var(--fs-footer);
 }
 
 .footer-privacy-link {
   white-space: nowrap;
   color: var(--color-white-muted);
-  font-size: max(0.75rem, 12px);
+  font-size: var(--fs-footer);
   text-decoration: none;
   transition: color 0.2s;
 }

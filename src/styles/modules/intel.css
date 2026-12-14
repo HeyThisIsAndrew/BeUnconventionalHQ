@@ -421,7 +421,8 @@
   */
   max-width: var(--feature-measure);
   font-family: var(--font-story, var(--font-display));
-  font-size: clamp(1.6rem, calc(1rem + 1.9vw), 2.75rem);
+  /* Typography brief P1: tops out at --fs-spotlight-intel (36-40px). */
+  font-size: clamp(1.6rem, calc(1rem + 1.9vw), var(--fs-spotlight-intel));
   font-weight: var(--font-story-weight, 800);
   line-height: 1.15;
   letter-spacing: var(--font-story-tracking, -0.01em);
