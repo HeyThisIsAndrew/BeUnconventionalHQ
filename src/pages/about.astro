@@ -536,7 +536,6 @@ const aboutSchema = {
     position: absolute;
     right: 0.85rem;
     bottom: 0.85rem;
-    z-index: 2;
     display: inline-flex;
     color: rgba(255, 255, 255, 0.78);
     background: rgba(10, 10, 10, 0.65);
@@ -577,6 +576,7 @@ const aboutSchema = {
     height: 100%;
     text-align: center;
     transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    -webkit-transform-style: preserve-3d;
     transform-style: preserve-3d;
   }
 
@@ -632,36 +632,25 @@ const aboutSchema = {
     box-shadow: var(--glow-crimson-hover);
   }
 
-  /* The front needs position relative to dictate the total height of the container */
+  /* The front needs position relative to dictate the total height of the container.
+     Keep overflow visible and paint the crimson stage uplight directly as an opaque
+     layered background so iOS WebKit preserves backface-visibility: hidden on flip. */
   .flip-card-front {
     position: relative;
-    overflow: hidden;
+    -webkit-transform: rotateY(0deg);
+    transform: rotateY(0deg);
+    background: radial-gradient(circle at 50% 100%, rgba(230, 0, 0, 0.21) 0%, transparent 68%), #111112;
   }
 
-  .flip-card-front::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background: var(--surface-uplight-red);
-    opacity: 0.75;
-    transition: opacity 0.4s ease;
-  }
-
-  .flip-card-front > *:not(.flip-hint) {
-    position: relative;
-    z-index: 1;
-  }
-
-  .flip-card:hover .flip-card-front::before,
-  .flip-card:focus-visible .flip-card-front::before,
-  .flip-card:focus-within .flip-card-front::before {
-    opacity: 1;
+  .flip-card:hover .flip-card-front,
+  .flip-card:focus-visible .flip-card-front,
+  .flip-card:focus-within .flip-card-front {
+    background: radial-gradient(circle at 50% 100%, rgba(230, 0, 0, 0.28) 0%, transparent 68%), #111112;
   }
 
   .flip-card-back {
-    transform: rotateY(180deg);
+    -webkit-transform: rotateY(180deg) translateZ(1px);
+    transform: rotateY(180deg) translateZ(1px);
     background: var(--surface-back-crimson);
     text-align: center;
   }

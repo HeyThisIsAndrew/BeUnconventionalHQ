@@ -757,6 +757,22 @@ export default defineConfig({
         ],
       },
     },
+    {
+      // Dedicated wide cinematic brand mark face for FYC/26 (--font-cinema-wide).
+      // Kept separate from --font-display (Saira Condensed) so SVG lockups tuned
+      // to Syne 800 proportions and alignment match production exactly.
+      name: 'Syne',
+      cssVariable: '--font-syne',
+      provider: fontProviders.local(),
+      weights: [600, 700, 800],
+      options: {
+        variants: [
+          {
+            src: ['./public/fonts/syne.woff2'],
+          },
+        ],
+      },
+    },
   ],
 
   experimental: {

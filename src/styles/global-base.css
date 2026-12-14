@@ -12,7 +12,7 @@
   --font-story-weight: 600;
   --font-story-tracking: 0.01em;
   --font-story-leading: 1.05;
-  --font-cinema-wide: var(--font-display, 'Saira Condensed', sans-serif);
+  --font-cinema-wide: var(--font-syne, 'Syne', sans-serif);
   --font-sans: var(--font-body, 'Inter', sans-serif);
   --color-black: #0a0a0a;
   --color-surface: #111111;
@@ -21,7 +21,7 @@
   --color-white: #f0f0f0;
   --color-white-muted: #888888;
   --surface-uplight-red: radial-gradient(circle at 50% 100%, rgba(230, 0, 0, 0.28) 0%, transparent 68%);
-  --surface-back-crimson: linear-gradient(180deg, rgba(24, 12, 14, 0.98) 0%, rgba(10, 10, 13, 0.99) 100%);
+  --surface-back-crimson: linear-gradient(180deg, #180c0e 0%, #0a0a0d 100%);
   --border-rim-hover: rgba(230, 0, 0, 0.65);
   --glow-crimson-hover: 0 0 30px rgba(230, 0, 0, 0.28);
 

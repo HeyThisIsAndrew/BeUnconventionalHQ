@@ -256,9 +256,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.14em;
-  font-family: var(--font-cinema-wide, var(--font-display, 'Saira Condensed', sans-serif));
-  font-size: clamp(2.15rem, 8vw, 3rem);
-  font-weight: 700;
+  font-family: var(--font-cinema-wide, 'Syne', sans-serif);
+  font-size: clamp(1.9rem, 7vw, 2.75rem);
+  font-weight: 800;
   line-height: 0.92;
   letter-spacing: 0.04em;
   color: #ffffff;

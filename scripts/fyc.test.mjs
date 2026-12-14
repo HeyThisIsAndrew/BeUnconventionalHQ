@@ -762,7 +762,9 @@ test('isMock gating filters mock CMS items in production and exposes them in pre
 
 test('canonical brand SVGs and --font-cinema-wide token meet locked system rules', () => {
   const globalCss = readFileSync(join(ROOT, 'src/styles/global-base.css'), 'utf8');
-  assert.match(globalCss, /--font-cinema-wide:\s*var\(--font-display/);
+  assert.match(globalCss, /--font-cinema-wide:\s*var\(--font-syne/);
+  const astroConfig = readFileSync(join(ROOT, 'astro.config.mjs'), 'utf8');
+  assert.match(astroConfig, /name:\s*'Syne'[\s\S]{0,160}cssVariable:\s*'--font-syne'[\s\S]{0,160}weights:\s*\[[^\]]*800[^\]]*\]/);
 
   const canonicalSvgs = [
     'public/assets/fyc/fyc-concept-3-banner-monogram.svg',
