@@ -1274,20 +1274,26 @@ test('condensed tile: the content tile everywhere, format then FYC badge top lef
   assert.match(card, /isCondensed \? ' content-card--condensed' : ''/);
   // A badged tile carries its format label INSIDE the badge row, so the
   // FYC chip sits immediately to its right; otherwise it stays on the art.
-  assert.match(card, /<HubBadges badges=\{hubBadges\} variant="overlay"><span class="content-card-format" aria-hidden="true">/);
-  assert.match(card, /isCinematic && !\(isCondensed && hasHubLinks\) &&/);
+  // Since the condensed spotlight (2026-12-14) every variant, the hero
+  // included, leads with the chip, so the chip is gated on the badge row
+  // alone. It carries `.tile-format`, the shared chip the Intel and Featured
+  // selector tiles use outside a ContentCard.
+  assert.match(card, /<HubBadges badges=\{hubBadges\} variant="overlay"><span class="content-card-format tile-format" aria-hidden="true">/);
+  assert.match(card, /\{!hasHubLinks && \([\s\S]{0,400}?<span class="content-card-format tile-format" aria-hidden="true">/);
   const badges = readFileSync(join(ROOT, 'src/components/HubBadges.astro'), 'utf8');
   assert.match(badges, /<slot \/>\s*\{badges\.map/);
   const css = readFileSync(join(ROOT, 'src/styles/modules/home-cards.css'), 'utf8');
   const block = css.slice(css.indexOf("THE FEED'S CONDENSED TILE"));
   assert.ok(block.length > 100, 'the condensed block exists');
   // Words over the art, a two-line reserve, no play glyph, no description.
-  assert.match(block, /\.content-card\.content-card--condensed \.content-card-body \{[^}]*position: absolute;[^}]*bottom: 0;/);
+  // Selector lists since the `.tile-*` aliases joined these rules (2026-12-14).
+  assert.match(block, /\.content-card\.content-card--condensed \.content-card-body,?[^{]*\{[^}]*position: absolute;[^}]*bottom: 0;/);
   assert.match(block, /--cc-lines: 2;[^}]*min-height: calc\(var\(--cc-lines\) \* 1\.15em\);/);
   assert.match(block, /\.content-card\.content-card--condensed \.play-button-wrapper \{\s*display: none;/);
-  assert.match(card, /\{variant === 'hero' && excerpt && \(/, 'only the hero variant renders a description');
+  assert.match(card, /const isSpotlight = variant === 'hero';/);
+  assert.match(card, /\{isSpotlight && \([\s\S]{0,300}?<p class="content-card-excerpt">/, 'only the hero variant renders a description');
   // The format chip is squared like the FYC chip beside it.
-  assert.match(block, /\.content-card\.content-card--condensed \.content-card-format \{[^}]*border-radius: 0;/);
+  assert.match(block, /\.content-card\.content-card--condensed \.content-card-format,?[^{]*\{[^}]*border-radius: 0;/);
 });
 
 test('Film Collection header: NOW SHOWING, studio | date, title as three rows that never overlap', () => {
@@ -1313,7 +1319,8 @@ test('the ARTICLE / VIDEO label is square everywhere, like the FYC chip', () => 
     const r = body.match(/border-radius:\s*([^;]+);/);
     if (r) assert.equal(r[1].trim(), '0', `${sel.trim()} must not round the label`);
   }
-  assert.match(css, /\.content-card--cinematic \.content-card-format \{[^}]*border-radius: 0;/);
+  // The rule is a selector list since `.tile-format` joined it (2026-12-14).
+  assert.match(css, /\.content-card--cinematic \.content-card-format,?[^{]*\{[^}]*border-radius: 0;/);
 });
 
 test('related reading on the article page is the shared content tile, not a text list', () => {

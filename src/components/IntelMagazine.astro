@@ -206,13 +206,18 @@ const activeSlug = feature?.slug ?? '';
             corner: real links, so OUTSIDE the feature's own link, and
             repainted by the swap script from the picked rail item's
             `data-hub-badges` (hub-badge-client.ts). */}
-        <span id="intel-feature-badges" class="hub-badges hub-badges--overlay intel-feature-badges" hidden={featureBadges.length === 0}>
+        {/* ARTICLE leads the row and is never repainted: the swap script
+            puts it back in front of whatever badges the picked item has, so
+            FYC always sits immediately to its right (the Feed tile's
+            corner, `.tile-format` in modules/home-cards.css). */}
+        <span id="intel-feature-badges" class="hub-badges hub-badges--overlay intel-feature-badges">
+          <span class="tile-format" aria-hidden="true" data-tile-format>ARTICLE</span>
           {featureBadges.map((b) => (
             <a class:list={['hub-badge', `hub-badge--${b.kind}`]} href={b.href} data-hub-badge={b.key}><span class="hub-badge-chip">{b.label}</span><span class="sr-only">{b.name}</span></a>
           ))}
         </span>
         <a class="intel-feature-link" id="intel-feature-link" href={feature.link}>
-          <div class="intel-feature-image">
+          <div class="intel-feature-image tile-scrim">
             {/* The FYC badge on the cover's top-left corner (FycMark overlay),
                 shown or hidden by the script from the picked rail item's
                 `data-fyc`, never in the metadata line below. */}
@@ -268,17 +273,23 @@ const activeSlug = feature?.slug ?? '';
                 {feature.title}
               </span>
             </div>
+            {/* THE SPOTLIGHT'S METADATA SITS ON THE COVER (the owner,
+                2026-12-14): only the grey line moves onto the art, over the
+                approved gradient; the headline, the standfirst and Read More
+                stay beneath it, where the lead story is read. */}
+            <div class="intel-feature-overlay tile-overlay">
+              <span class="intel-feature-meta tile-meta">
+                <span id="intel-feature-category">{(() => {
+                  const slots = { ...getDisplayTagSlots(feature) };
+                  if (featureFyc?.studioLabel) slots.brand = featureFyc.studioLabel.toUpperCase();
+                  const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
+                  return finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
+                })()}</span><span id="intel-feature-date">{feature.date}</span>
+              </span>
+            </div>
           </div>
 
           <div class="intel-feature-copy">
-            <span class="intel-feature-meta">
-              <span id="intel-feature-category">{(() => {
-                const slots = { ...getDisplayTagSlots(feature) };
-                if (featureFyc?.studioLabel) slots.brand = featureFyc.studioLabel.toUpperCase();
-                const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
-                return finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
-              })()}</span><span id="intel-feature-date">{feature.date}</span>
-            </span>
 
             {/* h2: the page <h1> is the "THE INTEL" title in the header. */}
             <FeatureHeading class="intel-feature-title" id="intel-feature-title">{feature.title}</FeatureHeading>
@@ -343,6 +354,8 @@ const activeSlug = feature?.slug ?? '';
     const excerpt = document.getElementById('intel-feature-excerpt');
     const category = document.getElementById('intel-feature-category');
     const date = document.getElementById('intel-feature-date');
+    const badgeRow = document.getElementById('intel-feature-badges');
+    const formatChip = badgeRow?.querySelector<HTMLElement>('[data-tile-format]') ?? null;
 
     const items = Array.from(document.querySelectorAll<HTMLAnchorElement>('.intel-rail-item'));
     if (!link || items.length === 0) return;
@@ -412,7 +425,13 @@ const activeSlug = feature?.slug ?? '';
       }
 
       if (category) category.textContent = data.tags ?? '';
-      renderHubBadges(document.getElementById('intel-feature-badges'), readHubBadges(item));
+      /* renderHubBadges() empties the row, so ARTICLE goes back in front of
+         the new badges and the row stays shown whatever they are. */
+      renderHubBadges(badgeRow, readHubBadges(item));
+      if (badgeRow && formatChip) {
+        badgeRow.prepend(formatChip);
+        badgeRow.hidden = false;
+      }
       if (date) date.textContent = data.date ?? '';
 
       /*
@@ -490,6 +509,11 @@ const activeSlug = feature?.slug ?? '';
     */
     markClipped();
     if (document.fonts?.ready) document.fonts.ready.then(markClipped).catch(() => {});
+    /* On a desktop /intel the standfirst takes whatever height the rails
+       leave it (intel.css, "THE RAILS SET THE HEIGHT"), so a resize can cut
+       it, or uncut it. Observing the element itself: nothing to remove on a
+       navigation, it goes with the node. */
+    if (excerpt && 'ResizeObserver' in window) new ResizeObserver(markClipped).observe(excerpt);
 
     items.forEach((item) => {
       // Guard against binding twice if this runs again after a navigation.

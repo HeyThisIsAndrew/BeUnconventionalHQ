@@ -101,3 +101,19 @@ export function fycSeasonForEvent(eventSlug: string | null | undefined): { title
     href: `/fyc/${season.slug}`,
   };
 }
+
+/**
+ * The studio's mark for a compact metadata line (the small Intel tiles,
+ * 2026-12-14: "use studio logos ... to prevent excessive metadata
+ * truncation"). A company or a named distributor with a logo file in
+ * public/logos/fyc; null otherwise, and the caller keeps the studio's name.
+ */
+export function fycStudioLogo(key: string | null | undefined): { src: string; mono: boolean } | null {
+  if (!key) return null;
+  /* The ACTIVE season's lineup, the same one the badge's studio key came
+     from (an Emmys season names networks, not studios). */
+  const lineup = seasonLineup(fycConfig as FycConfig, activeSeason(fycConfig.seasons as FycSeason[]));
+  const all = [...lineup.companies, ...(lineup.distributors ?? [])] as Array<{ key: string; logo?: string | null }>;
+  const src = all.find((c) => c.key === key)?.logo;
+  return src ? { src, mono: !src.toLowerCase().endsWith('.svg') } : null;
+}

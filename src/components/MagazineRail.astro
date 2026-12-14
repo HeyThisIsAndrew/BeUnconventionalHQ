@@ -35,6 +35,12 @@ import { getCardImageSources } from '../lib/card-images.js';
 import type { ArticleRecord } from '../lib/articles';
 import HubBadges from './HubBadges.astro';
 import { getItemHubLinks, hubBadgesAttr } from '../lib/hub-badges';
+import { fycStudioLogo } from '../lib/fyc-badge';
+import { fycLogoScale } from '../lib/fyc-logo';
+
+/* "December 13, 2026" -> "DEC 13, 2026": the short form a small tile's
+   metadata uses. A string edit, never a Date (hard rule 1). */
+const shortDate = (d: string) => String(d ?? '').replace(/^([A-Za-z]{3})[A-Za-z]*\.?(?=\s)/, '$1');
 
 /*
   `data-image` below is the RAW article url and is only a "does this article
@@ -80,6 +86,9 @@ const links = await Promise.all(articles.map((a) => getItemHubLinks(a)));
       const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
       const tagsString = finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
       const isFyc = !!fyc;
+      const logo = fyc ? fycStudioLogo(fyc.studioKey) : null;
+      const shortParts = [slots.type, shortDate(article.date)].filter(Boolean);
+      const fullParts = [...finalTags, article.date].filter(Boolean);
       /* The tile is ALWAYS the link (`.intel-rail-item` is an <a>, with or
          without JS: e2e-intel-magazine.test.mjs). A badge is a link too, so
          it cannot sit inside: it is the tile's sibling in `.intel-rail-cell`,
@@ -104,20 +113,44 @@ const links = await Promise.all(articles.map((a) => getItemHubLinks(a)));
         data-fyc={isFyc ? '1' : undefined}
         data-hub-badges={hubBadgesAttr(badges)}
       >
-        <div class="intel-rail-thumb">
+        {/* THE FEED'S CONDENSED TILE (the owner, 2026-12-14): the still IS
+            the tile. ARTICLE at the top left (inside the badge row when
+            there is one, so FYC sits immediately to its right), the
+            metadata and headline on the art over the approved gradient.
+            Shared rules: `.tile-*` in modules/home-cards.css. */}
+        <div class="intel-rail-tile">
+        <div class="intel-rail-thumb tile-scrim">
           {/* The compact spread is the homepage's, below the fold: its thumbs
               wait for the page to load (defer) rather than racing the hero. */}
           <ArticleThumb image={article.image} title={article.title} size="rail" decorative compact={compact} defer={compact} />
+          {badges.length === 0 && <span class="tile-format" aria-hidden="true">ARTICLE</span>}
         </div>
-
-        <div class="intel-rail-copy">
-          <span class="intel-rail-meta">
-            {tagsString}{article.date}
+        {/* The words are the thumb's SIBLING, laid over it by the tile's grid
+            (intel.css). A wide tile overlays the metadata and the headline;
+            a small one (the two-up phone rails, /intel's narrow desktop
+            rails) keeps only the metadata on the art and sets the headline
+            under it, decided by the TILE's own width (a container query),
+            not the viewport's. The small tile reads the short metadata:
+            the studio's mark for its name and a short month. */}
+        <div class="intel-rail-copy tile-overlay">
+          <span class="intel-rail-meta tile-meta">
+            <span class="rail-meta-full">{fullParts.map((p, j) => <>{j > 0 && ' '}<span class="rail-meta-part">{p}{j < fullParts.length - 1 && '\u00a0|'}</span></>)}</span>
+            <span class="rail-meta-short" aria-hidden="true">
+              {(logo || slots.brand) && (
+                <span class="rail-meta-part">
+                  {logo
+                    ? <img class:list={['rail-meta-logo', { 'is-mono': logo.mono }]} src={logo.src} alt="" style={`--logo-scale:${fycLogoScale(logo.src)}`} loading="lazy" decoding="async" />
+                    : slots.brand}{'\u00a0|'}
+                </span>
+              )}
+              {shortParts.map((p, j) => <>{' '}<span class="rail-meta-part">{p}{j < shortParts.length - 1 && '\u00a0|'}</span></>)}
+            </span>
           </span>
-          <h3 class="intel-rail-title">{article.title}</h3>
+          <h3 class="intel-rail-title tile-title">{article.title}</h3>
+        </div>
         </div>
       </a>
-      <HubBadges badges={badges} variant="overlay" class="intel-rail-badges" />
+      <HubBadges badges={badges} variant="overlay" class="intel-rail-badges"><span class="tile-format" aria-hidden="true">ARTICLE</span></HubBadges>
       </div>
       );
     })

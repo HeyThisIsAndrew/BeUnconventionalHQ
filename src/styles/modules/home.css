@@ -1577,7 +1577,7 @@
   overflow: hidden;
 }
 .home-v4 .intel-magazine--compact .intel-feature-copy {
-  padding-block: 1.5rem 1.75rem;
+  padding-block: 1.25rem 1.5rem;
 }
 /* The focus ring goes INSIDE the tile here, as intel.css draws its own: the
    page-wide ring sits 3px outside, where the centre column covers it. */
@@ -1593,8 +1593,30 @@
    then hands it the row's height. Stacked layouts (<=1100px, intel.css)
    keep their natural height. */
 @media (min-width: 1101px) {
+  /*
+    CONDENSED (the owner, 2026-12-14): a rail tile is now just its still, so
+    two of them stand ~430px at 1440 where they stood ~550, and at the old
+    1 : 2.15 : 1 the centre's cover would have been squeezed into a 3.5:1
+    strip. 1 : 1.6 : 1 gives the rails the width (bigger stills, taller
+    rails) and keeps the cover near the ~2.2:1 it was cropped to before. The
+    lead is still the widest column by 60%. /intel keeps its proportions:
+    four tiles a rail are tall enough there.
+    The min-height is the floor for a short spread: the cover at 2.4:1 plus
+    the copy (cqi: the spread is the container, intel.css).
+  */
+  .home-v4 .intel-magazine--compact {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr);
+  }
   .home-v4 .intel-magazine--compact .intel-feature {
     contain: size;
+    min-height: calc(18.5cqi + 11.5rem);
+  }
+  /* The compact standfirst is one fixed character budget, so it keeps its
+     own height here instead of taking the slack the way /intel's does. */
+  .home-v4 .intel-magazine--compact .intel-feature-excerpt {
+    flex: 0 0 auto;
+    min-height: 0;
+    max-height: calc(var(--excerpt-lines) * var(--excerpt-leading) * 1em);
   }
   .home-v4 .intel-magazine--compact .intel-feature-image {
     aspect-ratio: auto;
@@ -1617,25 +1639,16 @@
     --excerpt-lines: 3;
   }
   /* intel.css drops the rails to one column at 640px, which on a phone made
-     the mini spread 2,400px tall. Kept two-up, with tighter tiles. */
+     the mini spread 2,400px tall. Kept two-up, with tighter tiles. At this
+     width each tile is under 280px, so it takes the small-tile layout of its
+     own accord (intel.css, "THE RAIL TILE: ITS OWN WIDTH PICKS THE
+     LAYOUT"): metadata on the art, the headline beneath. */
   .home-v4 .intel-magazine--compact .intel-rail {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .home-v4 .intel-magazine--compact .intel-rail-cell {
-    --rail-pad-y: 1rem;
-    --rail-pad-x: 0.75rem;
-  }
-  .home-v4 .intel-magazine--compact .intel-rail-title {
-    font-size: 0.9rem;
-  }
-  /* Half-width tiles: "NETFLIX | ANALYSIS | AUGUST 31, 2026" wrapped to three
-     lines above a three-line title. One line, clipped; the date is the part
-     that gives way, and the article carries it in full. */
-  .home-v4 .intel-magazine--compact .intel-rail-meta {
-    display: block;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    --rail-pad-y: 0.75rem;
+    --rail-pad-x: 0.6rem;
   }
 }
 

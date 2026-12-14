@@ -280,7 +280,12 @@ test('coverage types rank by editorial weight, not by date', () => {
 test('the renderers read slots, not a collapsed list', () => {
   const card = read('src', 'components', 'ContentCard.astro');
   assert.match(card, /getDisplayTagSlots/, 'the card must resolve slots');
-  assert.match(card, /data-slot="brand"/, 'and render the brand in a brand slot');
+  /* The headline block (brand, type, title) is CardHeadline.astro since the
+     condensed spotlight (2026-12-14), shared by the card body and the hero
+     cover overlay, so the brand slot is asserted where it is rendered. */
+  const headline = read('src', 'components', 'CardHeadline.astro');
+  assert.match(card, /<CardHeadline slots=\{tagSlots\}/, 'the card renders its headline through CardHeadline, from the slots');
+  assert.match(headline, /data-slot="brand"/, 'and render the brand in a brand slot');
   assert.match(card, /'data-tag-brand'/, 'and hand the hero each slot separately');
   assert.ok(
     !/'data-tags':/.test(card),

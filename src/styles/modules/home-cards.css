@@ -861,7 +861,9 @@
   tags to the bottom of the tray, which is where the phone's title-to-metadata
   gap came from.
 */
-.content-card--cinematic .content-card-dynamic-tags {
+.content-card--cinematic .content-card-dynamic-tags,
+.content-card-spotlight-head .content-card-dynamic-tags,
+.tile-meta {
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.12em;
@@ -874,7 +876,8 @@
 /* ─── THE FORMAT PILL ─────────────────────────────────────────────────────
    Bottom-left, over the artwork. Glass rather than a solid chip so it reads as
    sitting on the image instead of punched into it. */
-.content-card--cinematic .content-card-format {
+.content-card--cinematic .content-card-format,
+.tile-format {
   position: absolute;
   left: 0.5rem;
   bottom: 0.5rem;
@@ -1042,7 +1045,8 @@
 
 /* The gradient: the lower part of the art only. Dense where the words are,
    gone by just over half way, so the picture keeps its top half untouched. */
-.content-card.content-card--condensed .content-card-media::after {
+.content-card.content-card--condensed .content-card-media::after,
+.tile-scrim::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -1062,7 +1066,8 @@
    z-index 1 (`.content-card-body > *`) under `.card-hit` (2), so a tap on a
    headline still does what the tile does, and the studio link (3) stays its
    own target. */
-.content-card.content-card--condensed .content-card-body {
+.content-card.content-card--condensed .content-card-body,
+.tile-overlay {
   position: absolute;
   left: 0;
   right: 0;
@@ -1092,14 +1097,17 @@
   line-height: inherit;
 }
 
-.content-card.content-card--condensed .content-card-dynamic-tags {
+.content-card.content-card--condensed .content-card-dynamic-tags,
+.content-card-spotlight-head .content-card-dynamic-tags,
+.tile-meta {
   color: rgba(255, 255, 255, 0.86);
   min-height: 0;
   line-height: 1.2;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
 }
 
-.content-card.content-card--condensed .content-card-title {
+.content-card.content-card--condensed .content-card-title,
+.tile-title {
   --cc-lines: 2;
   font-family: var(--font-story, var(--font-display));
   font-weight: var(--font-story-weight, 700);
@@ -1125,17 +1133,20 @@
 }
 
 @media (max-width: 640px) {
-  .content-card.content-card--condensed .content-card-body {
+  .content-card.content-card--condensed .content-card-body,
+  .tile-overlay {
     padding: 0 0.75rem 0.65rem;
   }
-  .content-card.content-card--condensed .content-card-title {
+  .content-card.content-card--condensed .content-card-title,
+  .tile-title {
     font-size: 1.05rem;
     min-height: calc(var(--cc-lines) * 1.15em);
   }
 }
 
 /* The format label: top left now, the same chip as the FYC badge beside it. */
-.content-card.content-card--condensed .content-card-format {
+.content-card.content-card--condensed .content-card-format,
+.tile-format {
   top: 0.5rem;
   bottom: auto;
   left: 0.5rem;
@@ -1153,12 +1164,14 @@
 .content-card.content-card--condensed .hub-badges--overlay .hub-badge {
   pointer-events: auto;
 }
-.content-card.content-card--condensed .hub-badges .content-card-format {
+.content-card.content-card--condensed .hub-badges .content-card-format,
+.hub-badges .tile-format {
   position: static;
   flex: none;
   margin: 0.5rem 0 0 0.5rem;
 }
-.content-card.content-card--condensed .hub-badges--overlay .content-card-format + .hub-badge {
+.content-card.content-card--condensed .hub-badges--overlay .content-card-format + .hub-badge,
+.hub-badges--overlay .tile-format + .hub-badge {
   padding-left: 0.3rem;
 }
 
@@ -1205,6 +1218,136 @@
 /* A tile with no artwork shows the brand mark alone: its headline is already
    on the tile, over the gradient, so the fallback panel's own copy of the
    title would print it twice. */
-.content-card.content-card--condensed .article-thumb-fallback .article-thumb-fallback-title {
+.content-card.content-card--condensed .article-thumb-fallback .article-thumb-fallback-title,
+.tile-scrim .article-thumb-fallback .article-thumb-fallback-title {
   display: none;
+}
+
+/* ===========================================================================
+   THE SAME TILE, OUTSIDE A ContentCard  (the owner, 2026-12-14)
+   ---------------------------------------------------------------------------
+   "Complete the global condensed tile design system": the Intel spread's
+   rail tiles (MagazineRail), the Intel spotlight's cover (IntelMagazine) and
+   the homepage Featured spotlight (ContentCard variant="hero") are not
+   condensed ContentCards, so they wear the Feed tile through these classes,
+   which ride on the Feed tile's own rules above as selector aliases. One set
+   of declarations, so the Feed and these cannot drift apart:
+     .tile-scrim    the artwork box; draws the approved bottom gradient
+                    (`--tile-scrim-top` shortens it where only a meta line
+                    sits on the art, the Intel spotlight)
+     .tile-overlay  the words on the art, pinned to its bottom edge
+     .tile-meta     the grey HQ pipe line
+     .tile-title    the headline, two lines reserved
+     .tile-format   ARTICLE / VIDEO, top left; the FYC badge sits to its
+                    right when the chip leads a HubBadges row
+   Only what a ContentCard gets from elsewhere (its own scoped base rules) is
+   restated here.
+   ========================================================================== */
+.tile-scrim {
+  position: relative;
+}
+.tile-scrim::after {
+  top: var(--tile-scrim-top, 0);
+  z-index: 1;
+}
+.tile-overlay {
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.tile-meta {
+  font-family: var(--font-body, 'Inter', sans-serif);
+  margin: 0;
+  /* Never more than two lines, and never cut inside one: a long studio name
+     plus a date wraps at a word instead of ending in an ellipsis (the owner:
+     "prevent excessive metadata truncation, especially on mobile"). */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+}
+.tile-title {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+/* The chip row is click-through except for the badge links themselves, so
+   a tap on ARTICLE / VIDEO does what the tile does. */
+.hub-badges--overlay:has(> .tile-format) {
+  pointer-events: none;
+}
+.hub-badges--overlay:has(> .tile-format) .hub-badge {
+  pointer-events: auto;
+}
+
+/* ===========================================================================
+   THE FEATURED SPOTLIGHT  (the owner, 2026-12-14)
+   ---------------------------------------------------------------------------
+   The homepage Featured box's lead card (ContentCard `variant="hero"`, inside
+   FeaturedHighlights). The Feed tile's top half: ARTICLE / VIDEO and FYC at
+   the top left, the metadata and headline on the art over the approved
+   gradient (ContentCard's scoped `.variant-hero` media rule). Only the brief
+   description and Watch / Read Now stay below, in a compact body, so the box
+   has no empty band in it. The selected row's red rule, the progress bar and
+   the carousel are FeaturedHighlights' and are untouched.
+   ========================================================================== */
+.content-card.variant-hero .content-card-spotlight-head {
+  padding: 0 1.25rem 1.1rem;
+  min-height: 0;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.content-card.variant-hero .content-card-spotlight-head .content-card-title {
+  font-size: 1.7rem;
+  line-height: 1.15;
+  margin: 0;
+}
+.content-card.variant-hero .content-card-body {
+  flex: 0 0 auto;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem 1.1rem;
+}
+.content-card.variant-hero .content-card-body .watch-now-btn {
+  margin-top: 0 !important;
+}
+@media (max-width: 767px) {
+  .content-card.variant-hero .content-card-spotlight-head {
+    padding: 0 0.9rem 0.8rem;
+  }
+  .content-card.variant-hero .content-card-spotlight-head .content-card-title {
+    font-size: 1.2rem;
+  }
+  .content-card.variant-hero .content-card-body {
+    gap: 0.6rem;
+    padding: 0.85rem 0.9rem 0.95rem;
+  }
+}
+/* The play mark is centred on the art; a two-line headline must stay clear
+   of it on a phone, where the still is only ~200px tall. */
+@media (max-width: 480px) {
+  .content-card.variant-hero .play-button-wrapper {
+    bottom: 28%;
+  }
+}
+/* Once the reader starts the video the words, the gradient, the format chip
+   and the badges all step aside, so nothing sits over YouTube's controls or
+   captions. During the muted preview they stay: the preview is the
+   spotlight's backdrop, not the reader's video. */
+.content-card.variant-hero .content-card-media.is-user-activated .content-card-spotlight-head {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.15s ease, visibility 0.15s ease;
+}
+.content-card.variant-hero .content-card-media.is-user-activated::after {
+  opacity: 0 !important;
+}
+.content-card.variant-hero:has(.content-card-media.is-user-activated) .tile-format,
+.content-card.variant-hero:has(.content-card-media.is-user-activated) .hub-badges--overlay {
+  opacity: 0;
+  visibility: hidden;
 }
