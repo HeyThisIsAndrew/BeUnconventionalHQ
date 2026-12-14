@@ -111,6 +111,11 @@ export interface FycSeason {
   seasonLabel?: string;
   /** "The Road to the Oscars". */
   eyebrow?: string;
+  /** The ceremony as a night ("Oscar Night"): the season timeline's last
+   *  phase and its title ("The Road to Oscar Night"). */
+  ceremonyNight?: string;
+  /** The season timeline's title; "The Road to <ceremonyNight>" when unset. */
+  timelineTitle?: string;
   eligibility?: { label: string; start: string; end: string; note?: string };
   schedule?: AwardsSchedule;
   categoriesVerified?: boolean;
@@ -157,6 +162,10 @@ export interface FycSeasonInfo {
   nominationsWhen: string;
   /** "March 14, 2027", or ''. From the schedule's `ceremony`. */
   ceremonyWhen: string;
+  /** "Oscar Night": the timeline's ceremony phase. */
+  ceremonyNight: string;
+  /** "The Road to Oscar Night": the season timeline's title. */
+  timelineTitle: string;
   ledger: Ledger;
 }
 
@@ -182,6 +191,8 @@ export function seasonInfo(season: FycSeason, now: Date | number = Date.now()): 
     heroDeck: deck,
     nominationsWhen: nominations ? formatMilestoneDates(nominations) : 'TBD',
     ceremonyWhen: ceremony ? formatMilestoneDates(ceremony) : '',
+    ceremonyNight: season.ceremonyNight || 'Ceremony Night',
+    timelineTitle: season.timelineTitle || `The Road to ${season.ceremonyNight || 'Ceremony Night'}`,
     ledger: buildLedger(season.schedule, awardName, now),
   };
 }

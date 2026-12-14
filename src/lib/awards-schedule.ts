@@ -228,9 +228,62 @@ export interface TimelineStep {
   /** What it reads as in its current state ("Shortlists announced" once done). */
   title: string;
   when: string;
+  /** Its verified clock times ("Opens 9:00 AM, closes 5:00 PM PT"), or ''. */
+  time: string;
+  /** Which of the three timeline phases it belongs to (by kind). */
+  phase: TimelinePhase;
   state: TimelineStepState;
   /** The state in words, so it never rests on colour alone. */
   stateLabel: string;
+}
+
+/**
+ * The full timeline's three phases, decided by a milestone's KIND so no
+ * season has to tag its milestones: standing periods and entry deadlines
+ * are the entries phase, voting and announcements the race, the ceremony
+ * its own. Their names are the season's (seasonInfo), never this file's.
+ */
+export type TimelinePhase = 'entries' | 'race' | 'ceremony';
+export const TIMELINE_PHASES: TimelinePhase[] = ['entries', 'race', 'ceremony'];
+export function timelinePhaseOf(kind: MilestoneKind): TimelinePhase {
+  if (kind === 'period' || kind === 'deadline') return 'entries';
+  if (kind === 'ceremony') return 'ceremony';
+  return 'race';
+}
+
+/** "9:00 AM" for a valid 'HH:MM', '' otherwise. */
+export function formatClock(hm: string | undefined): string {
+  if (!hm || !HM.test(hm)) return '';
+  const [h, m] = hm.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** "PT" for America/Los_Angeles; the zone id itself if Intl cannot name it. */
+export function timeZoneShort(timeZone: string): string {
+  try {
+    const part = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'shortGeneric' })
+      .formatToParts(new Date(0))
+      .find((p) => p.type === 'timeZoneName')?.value;
+    return part || timeZone;
+  } catch {
+    return timeZone;
+  }
+}
+
+/**
+ * A milestone's clock times in words, only those the schedule records:
+ * a window with both ("Opens 9:00 AM, closes 5:00 PM PT"), a deadline
+ * ("By 5:00 PM PT"), a close alone ("Closes 5:00 PM PT"), a start alone
+ * ("4:00 PM PT"). A milestone without times covers its whole day: ''.
+ */
+export function formatMilestoneTimes(m: AwardsMilestone, timeZone: string): string {
+  const from = formatClock(m.startTime);
+  const to = formatClock(m.endTime);
+  const tz = timeZoneShort(timeZone);
+  if (from && to) return `Opens ${from}, closes ${to} ${tz}`;
+  if (to) return `${m.kind === 'deadline' ? 'By' : 'Closes'} ${to} ${tz}`;
+  if (from) return `${from} ${tz}`;
+  return '';
 }
 
 /**
@@ -253,6 +306,10 @@ export interface SeasonTimeline {
   bar: TimelineStep[];
   /** "Pacific Time", from the schedule's own zone. */
   timeZoneLabel: string;
+  /** The last dated stage that is over, or null before the first ends. */
+  last: { key: string; title: string; when: string } | null;
+  /** Dated stages over, of all of them (the bar's). */
+  progress: { done: number; total: number };
 }
 
 /**
@@ -296,6 +353,7 @@ export function buildSeasonTimeline(
   const list = (schedule?.milestones ?? []).filter(valid);
   const empty: SeasonTimeline = {
     phase: 'none', headline: '', headlineWhen: '', activeKey: '', next: null, steps: [], bar: [], timeZoneLabel: timeZoneLabel(tz),
+    last: null, progress: { done: 0, total: 0 },
   };
   if (!list.length) return empty;
 
@@ -315,6 +373,8 @@ export function buildSeasonTimeline(
       name: m.label,
       title: state === 'done' ? m.doneLabel || m.label : m.label,
       when: formatMilestoneDates(m),
+      time: formatMilestoneTimes(m, tz),
+      phase: timelinePhaseOf(m.kind),
       state,
       /* A standing period (the eligibility year) is "Open", never "In
          progress": the red accent belongs to the dated stage alone. */
@@ -322,6 +382,8 @@ export function buildSeasonTimeline(
     };
   });
 
+  const bar = steps.filter((st) => st.kind !== 'period');
+  const lastDone = [...bar].reverse().find((st) => st.state === 'done') ?? null;
   const cur = s.current;
   let phase: SeasonPhase;
   if (!cur) phase = 'ahead';
@@ -346,7 +408,9 @@ export function buildSeasonTimeline(
     activeKey: cur?.milestone.key ?? '',
     next: s.next ? { key: s.next.key, name: s.next.label, when: formatMilestoneDates(s.next) } : null,
     steps,
-    bar: steps.filter((st) => st.kind !== 'period'),
+    bar,
     timeZoneLabel: timeZoneLabel(tz),
+    last: lastDone ? { key: lastDone.key, title: lastDone.title, when: lastDone.when } : null,
+    progress: { done: bar.filter((st) => st.state === 'done').length, total: bar.length },
   };
 }

@@ -664,7 +664,10 @@ test('fyc magazine hub renders its editorial components on dark HQ palette with 
   assert.ok(/fyc-hero-wall/.test(pageSrc) && /fyc-hero-grain/.test(pageSrc), 'Hero must use the studio wall with grain');
   assert.ok(/heroSubline/.test(pageSrc), 'Hero subline (FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS) comes from seasonInfo()');
   assert.ok(/info\.eyebrow/.test(pageSrc) && !/2026 Awards Season/.test(pageSrc), 'FYC-038: the eyebrow is the season\'s own ("The Road to the Oscars")');
-  assert.ok(/fyc-hero-event-btn/.test(pageSrc) && /fyc-hero-yt-btn/.test(pageSrc), 'Hero must keep Event Page and Watch on YouTube CTAs');
+  assert.ok(/fyc-hero-event-btn/.test(pageSrc), 'Hero must keep its Event Page CTA');
+  // The owner, 2026-12-14: the hero's own Watch on YouTube is gone; the
+  // hero card's button under its frame is the way out (hard rule 11).
+  assert.ok(!/fyc-hero-yt-btn|data-hero-watch\b/.test(pageSrc), 'Hero carries no second Watch on YouTube beside the event button');
   assert.ok(!/fyc-outlet__(zero|count)/.test(pageSrc), 'FYC-060: studio tiles carry no counts');
   assert.ok(!/data-fyc-chip="all"/.test(pageSrc), 'ALL filter button must be removed');
   assert.ok(!/FILTER BY STUDIO/i.test(pageSrc), 'Filter header label must be removed');

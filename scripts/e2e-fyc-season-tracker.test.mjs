@@ -12,12 +12,19 @@
  *     768px, a centred panel above; focus lands inside, Escape, the close
  *     button and a press outside all close it, and focus goes back to the
  *     control that opened it.
+ *   - The cinematic timeline (the owner's brief, 2026-12-14): a 1,000 to
+ *     1,160px panel on a desktop that shows EVERYTHING with no scrolling at
+ *     1920x1080, 1440x900, 1366x768 and 1280x720; the three phases side by
+ *     side; the next milestone and the summary; nothing clipped sideways at
+ *     any width; on a phone, a sheet whose only scroller is the dialog.
  */
 import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
 
 const URL_PATH = '/fyc/oscars-2026';
-const WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920];
+const WIDTHS = [320, 375, 390, 430, 768, 1024, 1280, 1366, 1440, 1920];
+/* The desktop windows the brief names, each at its own height. */
+const HEIGHTS = { 1280: 720, 1366: 768, 1440: 900, 1920: 1080 };
 const PHONE_MAX_H = 140;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -32,7 +39,7 @@ async function run() {
       const phone = width < 768;
       const page = await browser.newPage();
       await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-      await page.setViewport({ width, height: phone ? 844 : 900, isMobile: width < 700, hasTouch: width < 700 });
+      await page.setViewport({ width, height: phone ? 844 : HEIGHTS[width] || 900, isMobile: width < 700, hasTouch: width < 700 });
       await page.setRequestInterception(true);
       page.on('request', (req) => {
         const host = new URL(req.url()).hostname;
@@ -103,6 +110,11 @@ async function run() {
           vw: innerWidth,
           vh: innerHeight,
           rows: d.querySelectorAll('.fyc-timeline__step').length,
+          scroll: d.scrollHeight - d.clientHeight,
+          side: d.scrollWidth - d.clientWidth,
+          phases: [...d.querySelectorAll('.fyc-timeline__phase')].map((ph) => Math.round(ph.getBoundingClientRect().top)),
+          next: d.querySelectorAll('.fyc-timeline__step[data-state="next"]').length,
+          summary: [...d.querySelectorAll('[data-sum] [data-sum-title]')].every((e) => e.textContent.trim()),
           stateWords: [...d.querySelectorAll('[data-step-state]')].every((s) => s.textContent.trim().length > 0),
         };
       });
@@ -130,11 +142,18 @@ async function run() {
       }
       if (xRest.color !== 'rgb(255, 255, 255)') fail(width, `the X is ${xRest.color} at rest, not white`);
       if (!open.rows || !open.stateWords) fail(width, 'timeline rows missing their state in words');
-      if (open.box.h > open.vh * 0.85) fail(width, `dialog is ${Math.round(open.box.h)}px of a ${open.vh}px screen (a takeover)`);
+      if (open.side > 0) fail(width, `the timeline overflows sideways by ${open.side}px`);
+      if (!open.summary) fail(width, 'the last / next / progress summary is empty');
+      if (open.next > 1) fail(width, `${open.next} steps marked next`);
       if (phone) {
+        if (open.box.h > open.vh * 0.85) fail(width, `dialog is ${Math.round(open.box.h)}px of a ${open.vh}px screen (a takeover)`);
         if (Math.abs(open.box.bottom - open.vh) > 1 || Math.abs(open.box.w - open.vw) > 1) fail(width, 'phone dialog is not a bottom sheet');
-      } else if (Math.abs(open.box.x + open.box.w / 2 - open.vw / 2) > 2 || open.box.w > 480) {
-        fail(width, 'desktop dialog is not a compact centred panel');
+      } else {
+        if (Math.abs(open.box.x + open.box.w / 2 - open.vw / 2) > 2) fail(width, 'desktop dialog is not centred');
+        if (open.box.w > 1160) fail(width, `desktop dialog is ${Math.round(open.box.w)}px wide (max 1160)`);
+        if (width >= 1280 && open.box.w < 1000) fail(width, `desktop dialog is ${Math.round(open.box.w)}px wide (min 1000)`);
+        if (open.scroll > 0) fail(width, `desktop dialog scrolls (${open.scroll}px)`);
+        if (width >= 960 && new Set(open.phases).size !== 1) fail(width, `the three phases are not side by side (${open.phases})`);
       }
       await page.keyboard.press('Escape');
       await wait(120);
@@ -195,25 +214,37 @@ async function run() {
       await page.keyboard.press('Escape');
       await wait(120);
 
-      // On a short phone the sheet scrolls to the current stage and starts the
-      // view on a WHOLE row: scrollIntoView left the row above it cut in half
-      // under the header (seen on iPhone SE and 13 sizes, 2026-12-13).
+      // On a short phone the sheet opens at the top, where the summary names
+      // the next milestone in full; the dialog is the only scroller, and a
+      // stage tapped on the bar is brought fully into view.
       if (phone) {
         await page.setViewport({ width, height: 667, isMobile: true, hasTouch: true });
         await wait(300);
         await page.click('[data-tracker-open]');
         await wait(350);
         const view = await page.evaluate(() => {
-          const list = document.querySelector('[data-tracker-list]');
-          const lq = list.getBoundingClientRect();
-          const rows = [...list.querySelectorAll('.fyc-timeline__step')];
-          const cut = rows.find((r) => { const q = r.getBoundingClientRect(); return q.top < lq.top - 0.5 && q.bottom > lq.top + 0.5; });
-          const target = list.querySelector('.fyc-timeline__step[data-state="open"]:not([data-kind="period"])') || list.querySelector('.fyc-timeline__step[data-state="next"]');
-          const words = [...target.querySelectorAll('*')].filter((e) => !e.children.length && e.textContent.trim());
-          return { scrolled: list.scrollTop, cut: cut?.dataset.key, seen: words.every((e) => e.getBoundingClientRect().bottom <= lq.bottom + 0.5 && e.getBoundingClientRect().top >= lq.top - 0.5) };
+          const d = document.querySelector('[data-tracker-dialog]');
+          const q = d.getBoundingClientRect();
+          const next = d.querySelector('[data-sum="next"]').getBoundingClientRect();
+          const inner = [...d.querySelectorAll('*')].filter((e) => { const cs = getComputedStyle(e); return /auto|scroll/.test(cs.overflowY) && e.scrollHeight > e.clientHeight; }).length;
+          return { top: d.scrollTop, nextSeen: next.top >= q.top && next.bottom <= q.bottom, inner };
         });
-        if (view.cut) fail(width, `the timeline opens with "${view.cut}" cut in half at the top`);
-        if (!view.seen) fail(width, 'the current stage is not in view when the timeline opens');
+        if (view.top !== 0 || !view.nextSeen) fail(width, 'the sheet does not open on the summary with the next milestone in view');
+        if (view.inner) fail(width, 'something inside the sheet scrolls on its own');
+        await page.keyboard.press('Escape');
+        await wait(150);
+        const segsShort = await page.$$('[data-tracker-seg]');
+        const lastSeg = segsShort[segsShort.length - 1];
+        const lastKey = await lastSeg.evaluate((b) => b.dataset.key);
+        await lastSeg.click();
+        await wait(350);
+        const seen = await page.evaluate((k) => {
+          const d = document.querySelector('[data-tracker-dialog]');
+          const q = d.getBoundingClientRect();
+          const r = d.querySelector(`.fyc-timeline__step[data-key="${k}"]`).getBoundingClientRect();
+          return r.top >= q.top - 0.5 && r.bottom <= q.bottom + 0.5;
+        }, lastKey);
+        if (!seen) fail(width, 'a stage tapped on the bar is not in view when the timeline opens')
         await page.keyboard.press('Escape');
         await wait(150);
       }

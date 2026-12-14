@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  formatClock, formatMilestoneTimes, timelinePhaseOf, timeZoneShort,
   zonedStamp, milestoneSpan, scheduleState, buildLedger, formatMilestoneDates, nextMilestoneLine,
   buildSeasonTimeline, timeZoneLabel, SEASON_PHASE_KICKER,
 } from '../src/lib/awards-schedule.ts';
@@ -197,6 +198,37 @@ t('tracker: an empty, missing or broken schedule renders nothing and never throw
   assert.equal(buildSeasonTimeline(null).phase, 'none');
   assert.equal(buildSeasonTimeline({ timeZone: 'America/Los_Angeles', verified: false, milestones: [{ key: 'x', label: 'x', start: 'soon' }] }).phase, 'none');
   assert.equal(buildSeasonTimeline({ timeZone: 'Not/AZone', verified: false, milestones: [] }).timeZoneLabel, 'Not/AZone');
+});
+
+t('timeline: verified clock times, three phases by kind, last stage and progress', () => {
+  assert.equal(formatClock('09:00'), '9:00 AM');
+  assert.equal(formatClock('17:00'), '5:00 PM');
+  assert.equal(formatClock('00:30'), '12:30 AM');
+  assert.equal(formatClock('12:00'), '12:00 PM');
+  assert.equal(formatClock('9am'), '');
+  assert.equal(timeZoneShort('America/Los_Angeles'), 'PT');
+  const tz = 'America/Los_Angeles';
+  assert.equal(formatMilestoneTimes({ key: 'v', kind: 'voting', label: 'v', start: '2026-12-07', end: '2026-12-11', startTime: '09:00', endTime: '17:00' }, tz), 'Opens 9:00 AM, closes 5:00 PM PT');
+  assert.equal(formatMilestoneTimes({ key: 'd', kind: 'deadline', label: 'd', start: '2026-11-12', endTime: '17:00' }, tz), 'By 5:00 PM PT');
+  assert.equal(formatMilestoneTimes({ key: 'c', kind: 'ceremony', label: 'c', start: '2027-03-14', startTime: '16:00' }, tz), '4:00 PM PT');
+  assert.equal(formatMilestoneTimes({ key: 'a', kind: 'announcement', label: 'a', start: '2026-12-15' }, tz), '', 'a whole-day milestone shows no time');
+  assert.equal(timelinePhaseOf('period'), 'entries');
+  assert.equal(timelinePhaseOf('deadline'), 'entries');
+  assert.equal(timelinePhaseOf('voting'), 'race');
+  assert.equal(timelinePhaseOf('announcement'), 'race');
+  assert.equal(timelinePhaseOf('ceremony'), 'ceremony');
+  const tl = buildSeasonTimeline(schedule, la('2026-12-14T12:00'));
+  // Every step carries its own times, straight from the schedule.
+  for (const st of tl.steps) {
+    const m = schedule.milestones.find((x) => x.key === st.key);
+    assert.equal(st.time, formatMilestoneTimes(m, schedule.timeZone), st.key);
+    assert.equal(st.phase, timelinePhaseOf(m.kind), st.key);
+  }
+  assert.equal(tl.last.key, 'preliminary-voting');
+  assert.equal(tl.last.title, fycTitle('preliminary-voting', true));
+  assert.equal(tl.progress.total, tl.bar.length);
+  assert.equal(tl.progress.done, tl.bar.filter((s) => s.state === 'done').length);
+  assert.equal(buildSeasonTimeline(schedule, la('2000-01-01T12:00')).last, null);
 });
 
 console.log(`awards-schedule: ${n} passed`);

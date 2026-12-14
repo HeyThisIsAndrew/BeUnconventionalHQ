@@ -311,33 +311,21 @@ const description = fitDescription(
                   current stage, a segmented bar of every dated stage and the
                   full timeline in a sheet. Worked out from the season's
                   schedule at build time and again in the browser. */}
-              <FycSeasonTracker schedule={season.schedule} awardName={awardName} />
+              <FycSeasonTracker schedule={season.schedule} awardName={awardName} timelineTitle={info.timelineTitle} ceremonyNight={info.ceremonyNight} />
 
-              <div class="hero-actions">
-                {eventHref && (
+              {/* The event page is the hero's one button. Its Watch on
+                  YouTube went (the owner, 2026-12-14): the card's own
+                  button under its frame is the way out (hard rule 11). */}
+              {eventHref && (
+                <div class="hero-actions">
                   <a href={eventHref} class="hero-action-btn fyc-hero-event-btn">
                     <span>{eventLabel}</span>
                     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
                       <path d="M5 12h14M12 5l7 7-7 7" />
                     </svg>
                   </a>
-                )}
-
-                {/* Names the video on the hero card when the card holds one
-                    (the stage's way out, hard rule 11), the channel when it
-                    holds an article. Rendered always. */}
-                <a
-                  class="hero-action-btn fyc-hero-yt-btn"
-                  data-hero-watch
-                  data-channel={site.socials.youtube}
-                  href={heroWatchHref(heroDefault)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />
-                  <span>Watch on YouTube</span>
-                </a>
-              </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -635,7 +623,6 @@ const description = fitDescription(
     const read = q<HTMLAnchorElement>('[data-hero-read]');
     const artLink = q<HTMLAnchorElement>('[data-hero-art-link]');
     const cardWatch = q<HTMLAnchorElement>('[data-hero-card-watch]');
-    const watch = document.querySelector<HTMLAnchorElement>('[data-hero-watch]');
     const slot = document.querySelector<HTMLElement>('[data-hero-mark-slot]');
     const studioEl = document.querySelector<HTMLElement>('[data-hero-studio]');
     const studioLogoFor = (): HTMLImageElement | null => {
@@ -668,11 +655,6 @@ const description = fitDescription(
         setFycLink(artLink, piece.href, piece.external);
         setFycWatchLink(cardWatch, piece.youtubeId);
       });
-      if (watch) {
-        watch.href = piece.youtubeId
-          ? `https://www.youtube.com/watch?v=${encodeURIComponent(piece.youtubeId)}`
-          : watch.dataset.channel || watch.href;
-      }
     };
     const play = () => {
       if (current.isVideo && current.youtubeId) stage.play(current.youtubeId, current.title);
@@ -1272,8 +1254,7 @@ const description = fitDescription(
     outline: 2px solid var(--color-accent-text, #ef4444);
     outline-offset: -4px;
   }
-  /* Boxed like the hero's Watch on YouTube (.hero-action-btn.fyc-hero-yt-btn,
-     the owner, 2026-12-13): an outline beside the red CTA, the same padding
+  /* Boxed (the owner, 2026-12-13): an outline beside the red CTA, the same padding
      and type as .fyc-ed-cta so the two are one height, and the red mark. */
   .fyc-page .fyc-stage-watch {
     display: inline-flex;
@@ -1764,7 +1745,6 @@ const description = fitDescription(
         --fyc-clear: radial-gradient(78px 34px at 250px 205px, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.05) 62%, #000 100%);
       }
     }
-    .fyc-feed-hero .fyc-hero-yt-btn,
     .fyc-feed-hero .hero-meta-tag:not(.hero-meta-tag--brand) { background: #101011; }
   }
   .fyc-hero-grain {
@@ -2091,12 +2071,6 @@ const description = fitDescription(
     border-color: var(--color-accent, #cc0000);
     background: var(--color-accent-dim, #990000);
     color: #ffffff;
-  }
-  .fyc-hero-yt-btn :global(svg) {
-    width: 15px;
-    height: 15px;
-    color: var(--color-accent-text, #ef4444);
-    flex-shrink: 0;
   }
   @media (hover: hover) and (pointer: fine) {
     .hero-action-btn:hover,

@@ -152,16 +152,33 @@ The hero's three date tiles are gone. In their place is
   - Next;
   - Upcoming.
 
-The dialog:
+The dialog is "The Road to Oscar Night" (the owner's cinematic brief,
+2026-12-14):
 
-- It is a bottom sheet below 768px (about 78% of the screen at most, with
-  safe-area padding) and a compact centred panel above that.
+- Its title and the ceremony phase come from the season: `timelineTitle`
+  ("The Road to Oscar Night") and `ceremonyNight` ("Oscar Night"), through
+  `seasonInfo()`. The component names no award.
+- A last / next / progress summary, then the milestones in three phases,
+  grouped by KIND (`timelinePhaseOf()`): period and deadline are Eligibility
+  & Entries, voting and announcement are The Awards Race, the ceremony is
+  its own phase, set as a large date panel. Each step shows its verified
+  clock times (`formatMilestoneTimes()`), only those the schedule records.
+- Type: the FYC display face (`--font-fyc-display`, the Cover Story's and
+  the Film Collection's) on the title, phase headings and ceremony date;
+  the HQ metadata type everywhere else. The next milestone is in HQ red.
+- Size: a 1,120px panel on a desktop (never wider than 1,160) that shows
+  everything with NO scrolling at 1920x1080, 1440x900, 1366x768 and
+  1280x720; a short window tightens the spacing first. Two columns plus a
+  full-width ceremony at 768 to 959px. Below 768px it is a bottom sheet
+  (84% of the screen at most, with safe-area padding), phases stacked.
+- The dialog itself is the ONE scroller, and only as a fallback (a phone,
+  a very short window, zoom), with the dark thin scrollbar. It opens at the
+  top, where the summary names the next milestone; opened from a stage on
+  the bar, it brings that stage fully into view.
 - Escape, the close button and a press outside all close it, and focus
   returns to whatever opened it.
 - The page is never scroll-locked (hard rule 3: the hero holds a YouTube
-  stage). The list scrolls inside the sheet instead. It opens scrolled to the
-  current stage, starting the view on a WHOLE row; `scrollIntoView` cut the
-  row above it in half under the header on iPhone SE and 13 sizes.
+  stage).
 - The X is the site's X (CLAUDE.md hard rule 14): a bare white glyph that
   turns red a quarter turn on tap before the sheet closes. It is never the
   first focus; the dialog takes it.
