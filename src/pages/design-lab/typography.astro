@@ -519,7 +519,8 @@ const PROTOTYPES = [
           tiles[i].style.fontSize = Math.round(families.tBase * ts) + 'px';
           tiles[i].style.lineHeight = String(1.15 + lhOff);
           tiles[i].style.textTransform = 'none';
-          metas[i].style.fontFamily = families.meta;
+          // Metadata tags are Baseline A in every prototype (owner, 2026-12-15).
+          metas[i].style.fontFamily = "'Inter', sans-serif";
           metas[i].style.fontSize = ms;
         }
       }

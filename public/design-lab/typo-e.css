@@ -12,6 +12,11 @@
      Barlow Condensed 700 + 3px HQ red bar + JetBrains Mono count/link
    - Events (/events, /events/[slug]), About, Author, Links, FYC, Kits:
      Full E. Recommended Hybrid typography
+   - METADATA TAGS ARE BASELINE A EVERYWHERE (owner, 2026-12-15): event hero
+     tags, card/tile format and meta chips, hub badge chips, /links tile
+     badges, spotlight eyebrows and details, and the FYC meta line keep the
+     production Inter plates. This file must never restyle them; see
+     scripts/typo-lab-baseline-tags.test.mjs.
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 @font-face {
@@ -241,14 +246,6 @@ html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event
   text-transform: none;
 }
 
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page):not(.fyc-page) .event-hero .hero-meta-tag {
-  font-family: var(--type-trade-data);
-  font-size: var(--lab-meta-out);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Department Section Headers on Events, Author, Links, Event Hubs */
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-break-title {
   font-family: var(--type-trade-condensed);
@@ -359,10 +356,7 @@ html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .conte
   letter-spacing: 0;
 }
 
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-feature-meta,
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-feature-cta,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .spotlight--compact .spotlight-eyebrow,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .spotlight--compact .spotlight-detail,
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .spotlight--compact .spotlight-cta {
   font-family: var(--type-trade-data);
   font-size: var(--lab-meta-out);
@@ -389,19 +383,6 @@ html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event
   font-weight: 600;
   line-height: 1.15;
   text-transform: none;
-}
-
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .events-latest-meta,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .content-card.content-card--condensed .content-card-dynamic-tags,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .tile-meta,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .tile-format,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .content-card.content-card--condensed .content-card-format,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .hub-badge-chip,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .links-tile-badge {
-  font-family: var(--type-trade-data);
-  font-size: var(--lab-meta-out);
-  letter-spacing: 0.06em;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Body, Metadata, Stats, Buttons, FYC, Kits */
@@ -509,11 +490,6 @@ html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .links
 
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .links-enter-cta {
   font-size: 15.5px;
-}
-
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .fyc-page .fyc-meta {
-  font-family: var(--type-trade-data);
-  font-size: var(--lab-meta-out);
 }
 
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .fyc-page .hero-tagline.fyc-hero-deck {
