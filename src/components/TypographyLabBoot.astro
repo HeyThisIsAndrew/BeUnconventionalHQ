@@ -1,0 +1,80 @@
+---
+/*
+  Typography Design Lab boot. Prototype E is the site's design (2026-12-15):
+  its CSS is bundled into every page and the server renders
+  <html data-typo="e">, so a normal visit needs nothing from this script
+  and it loads nothing (no bridge, no CSS, no fonts).
+
+  It exists for the lab's comparison only. `?typo=a` removes the attribute
+  to show Baseline A (and keeps A for the rest of the tab's session),
+  `?typo=e` puts it back. Inside the lab's iframes, or with a stored
+  preview choice, it also loads the metrics bridge the lab talks to.
+*/
+---
+<script is:inline>
+  (function () {
+    var PK = 'hq_typo_preview', VK = 'hq_typo_vars', framed = false;
+    try { framed = window.self !== window.top; } catch (e) { framed = true; }
+    function qTypo(s) {
+      try { var v = new URLSearchParams(s || location.search).get('typo'); return v ? v.toLowerCase() : ''; } catch (e) { return ''; }
+    }
+    function store(k, v) {
+      if (framed) return;
+      try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) {}
+    }
+    function read(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+    function applyVars(r, raw) {
+      if (!raw) return;
+      try {
+        var o = JSON.parse(raw), k = Object.keys(o || {});
+        for (var i = 0; i < k.length; i++) if (k[i].indexOf('--lab-') === 0) r.style.setProperty(k[i], String(o[k[i]]));
+      } catch (e) {}
+    }
+    /* 'a' or 'e'. E unless the URL or (outside the lab's frames) the
+       session asked for Baseline A. */
+    function resolve(search, current) {
+      var q = qTypo(search);
+      if (q === 'a') { store(PK, 'a'); store(VK, ''); return 'a'; }
+      if (q === 'e') { store(PK, 'e'); return 'e'; }
+      if (framed) return current || 'e';
+      return read(PK) === 'a' ? 'a' : 'e';
+    }
+    function apply(root, t) {
+      if (t === 'a') root.removeAttribute('data-typo');
+      else { root.setAttribute('data-typo', 'e'); applyVars(root, read(VK)); }
+    }
+
+    var hadQuery = !!qTypo(location.search), hadStored = !!read(PK);
+    var active = resolve(location.search, '');
+    window.__hqActiveTypo = active;
+    apply(document.documentElement, active);
+
+    if ((framed || hadQuery || hadStored) && !window.__hqTypoBridgeInit) {
+      window.__hqTypoBridgeInit = true;
+      window.__hqLabQueue = [];
+      window.addEventListener('message', function (ev) {
+        if (!window.__hqMetricsBridgeBound && ev.origin === location.origin && ev.data && ev.data.type === 'hq-lab-update') {
+          window.__hqLabQueue.push({ data: ev.data, source: ev.source });
+        }
+      });
+      var s = document.createElement('script');
+      s.async = true; s.src = '/design-lab/metrics-bridge.js';
+      document.head.appendChild(s);
+    }
+
+    if (!window.__hqTypoSwapInit) {
+      window.__hqTypoSwapInit = true;
+      document.addEventListener('astro:before-swap', function (ev) {
+        if (!ev || !ev.newDocument) return;
+        var na = resolve(ev.to ? ev.to.search : '', window.__hqActiveTypo);
+        window.__hqActiveTypo = na;
+        var nr = ev.newDocument.documentElement;
+        apply(nr, na);
+        if (na === 'e') {
+          var cs = document.documentElement.style;
+          for (var i = 0; i < cs.length; i++) if (cs[i].indexOf('--lab-') === 0) nr.style.setProperty(cs[i], cs.getPropertyValue(cs[i]));
+        }
+      });
+    }
+  })();
+</script>

@@ -64,22 +64,23 @@
   display: inline-block;
 }
 .nav-logo img,
+.nav-logo svg,
 .footer-logo-wrapper img {
   transition:
     filter 0.3s ease,
     transform 0.3s ease !important;
 }
 .nav-logo:hover img,
+.nav-logo:hover svg,
 .footer-logo-wrapper:hover img {
   /* No drop-shadow glow: hard rule 6 (iOS Safari) and the 2026-12-14 brief. */
   filter: brightness(1.1) !important;
   transform: scale(1.05) !important;
 }
 
-.nav-logo img {
-  /* The cropped wordmark is ~2.2:1, so this is ~105px x 48px on desktop and
-     ~84px x 38px on a small phone: the words are legible at both. */
-  height: clamp(38px, 2vw + 30px, 48px);
+.nav-logo img,
+.nav-logo svg {
+  height: clamp(34px, 1.5vw + 28px, 40px);
   width: auto;
   max-width: 240px;
   flex-shrink: 0 !important;

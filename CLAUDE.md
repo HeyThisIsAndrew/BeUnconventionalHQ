@@ -812,8 +812,20 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `global-base.css`, each defined twice (100% root, then the 80% desktop
   root) so a rem value lands on the same pixel target. Read a token rather
   than typing a size. Hero descriptions are Inter sentence case, never
-  tracked capitals. JetBrains Mono is NOT a label face (it no longer loads
-  on any public page); Cinzel stays the FYC serif.
+  tracked capitals. Cinzel stays the FYC serif.
+- **Prototype E is the site's design (owner, 2026-12-15).** The Typography
+  Design Lab's recommended hybrid, `src/styles/typo-e.css`, is bundled into
+  Layout, /media-kit and the press kit, and every page renders
+  `<html data-typo="e">` server-side. Its rules stay gated on that
+  attribute so `/design-lab/typography` can show Baseline A beside it
+  (`?typo=a` removes it, `TypographyLabBoot.astro`). E brings Barlow
+  Condensed section headers with a 3px red bar and straight 1px rules,
+  Cinzel and Source Serif 4 display lines, and JetBrains Mono for section
+  descriptors, counts, kickers and stats (not preloaded). **Metadata tags
+  are Baseline A everywhere**: event hero tags, card/tile chips, hub
+  badges, /links badges, spotlight eyebrows and the FYC meta line keep the
+  Inter plates, and no `typo-*.css` may restyle them.
+  `scripts/typo-lab-baseline-tags.test.mjs` guards both.
 - `docs/` is **gitignored** — put operator docs in `scripts/*.md`.
 - Offline test suites live in `scripts/*.test.mjs`, run by plain `node`
   (Node 22 native type-stripping; src/lib imports use explicit `.ts`

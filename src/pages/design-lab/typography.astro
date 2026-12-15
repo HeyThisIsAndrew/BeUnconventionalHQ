@@ -1,0 +1,827 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/design-lab-ui.css';
+
+const ROUTES = [
+  { path: '/', label: 'Home (/)' },
+  { path: '/feed', label: 'Feed (/feed)' },
+  { path: '/intel', label: 'Intel (/intel)' },
+  { path: '/events', label: 'Events (/events)' },
+  { path: '/intel/godzilla-minus-zero-review', label: 'Article: Film Review (Godzilla Minus Zero)' },
+  { path: '/intel/the-state-of-dc-studios-under-skydance', label: 'Article: Industry Analysis (DC Studios)' },
+  { path: '/fyc/oscars-2026', label: 'FYC Oscars 2026 (/fyc/oscars-2026)' },
+  { path: '/featured', label: 'Featured Directory (/featured)' },
+  { path: '/featured/a24', label: 'Featured Hub: A24 (/featured/a24)' },
+  { path: '/about', label: 'About (/about)' },
+  { path: '/author/andrew-baxter', label: 'Author: Andrew Baxter (/author/andrew-baxter)' },
+  { path: '/links', label: 'Links Gateway (/links)' },
+  { path: '/collaborations/press-kit', label: 'Press Kit (/collaborations/press-kit)' },
+  { path: '/media-kit', label: 'Media Kit (/media-kit)' },
+];
+
+const VIEWPORTS = [
+  { group: 'Desktop', value: '1440x900', label: 'Desktop 1440 x 900 (Laptop)' },
+  { group: 'Desktop', value: '1280x720', label: 'Desktop 1280 x 720 (HD)' },
+  { group: 'Desktop', value: '1920x1080', label: 'Desktop 1920 x 1080 (FHD)' },
+  { group: 'Desktop', value: '2560x1440', label: 'Desktop 2560 x 1440 (QHD)' },
+  { group: 'Desktop', value: '3840x2160', label: 'Desktop 3840 x 2160 (4K)' },
+  { group: 'Tablet', value: '1024x768', label: 'Tablet 1024 x 768 (Landscape)' },
+  { group: 'Tablet', value: '768x1024', label: 'Tablet 768 x 1024 (Portrait)' },
+  { group: 'Mobile Portrait', value: '440x956', label: 'Mobile Portrait 440 x 956' },
+  { group: 'Mobile Portrait', value: '390x844', label: 'Mobile Portrait 390 x 844' },
+  { group: 'Mobile Portrait', value: '375x667', label: 'Mobile Portrait 375 x 667' },
+  { group: 'Mobile Portrait', value: '320x568', label: 'Mobile Portrait 320 x 568' },
+  { group: 'Mobile Landscape', value: '956x440', label: 'Mobile Landscape 956 x 440' },
+  { group: 'Mobile Landscape', value: '844x390', label: 'Mobile Landscape 844 x 390' },
+];
+
+const PROTOTYPES = [
+  {
+    id: 'a',
+    name: 'A: Baseline',
+    short: 'A (Production)',
+    summary: 'Unmodified production baseline: Oswald + Syne + Inter, 80% desktop root scaling, 0 extra bytes.',
+    fonts: 'Oswald 600, Syne 700/800, Inter 400-700, Cinzel 700 (FYC)',
+  },
+  {
+    id: 'e',
+    name: 'E: Recommended Hybrid',
+    short: 'E (Hybrid Refinement)',
+    summary: 'A+E hybrid: straight 1px rules + Barlow Condensed section headers, Cinzel Inside the HQ, Events/About/Kits upgraded, while keeping Home top carousel, /feed, /intel content, and articles on Baseline A.',
+    fonts: 'Barlow Condensed, Cinzel, Source Serif 4, JetBrains Mono, plus Baseline A (Oswald/Syne/Inter)',
+  },
+];
+---
+
+<Layout
+  title="Typography Design Lab | BE Unconventional HQ"
+  description="Internal typography prototype evaluation, side-by-side comparison, and live token lab."
+  noindex={true}
+>
+  <main class="lab-shell" id="lab-root">
+    <div class="lab-wrap">
+      <header class="lab-header">
+        <div>
+          <p class="lab-kicker">Internal Design Workbench / Noindex</p>
+          <h1 class="lab-title">Typography Design Lab</h1>
+          <p class="lab-subtitle">
+            Compare Production Baseline (A) against the refined Recommended Hybrid (E) across all 14 site routes and 13 viewport presets with live token overrides and computed metrics.
+          </p>
+        </div>
+        <div class="lab-header-actions">
+          <a id="lab-open-tab" class="lab-btn lab-btn--primary" href="/?typo=e" target="_blank" rel="noopener">
+            Open Active Preview in Tab
+          </a>
+          <button type="button" id="lab-refresh-metrics" class="lab-btn">
+            Refresh Metrics
+          </button>
+        </div>
+      </header>
+
+      <section class="lab-controls-grid" aria-label="Prototype and viewport controls">
+        <div class="lab-panel">
+          <div class="lab-panel-row">
+            <div class="lab-field lab-field--grow">
+              <span class="lab-label">Prototype Selection</span>
+              <div class="lab-tabs" role="tablist" aria-label="Typography prototypes">
+                {PROTOTYPES.map((p) => (
+                  <button
+                    type="button"
+                    role="tab"
+                    class={`lab-tab${p.id === 'e' ? ' is-active' : ''}`}
+                    data-proto-tab={p.id}
+                    aria-selected={p.id === 'e' ? 'true' : 'false'}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div class="lab-field">
+              <span class="lab-label">View Mode</span>
+              <div class="lab-tabs" role="tablist" aria-label="Lab view mode">
+                <button type="button" role="tab" class="lab-tab is-active" data-view-tab="preview" aria-selected="true">
+                  Full-Page Preview
+                </button>
+                <button type="button" role="tab" class="lab-tab" data-view-tab="compare" aria-selected="false">
+                  Side-by-Side
+                </button>
+                <button type="button" role="tab" class="lab-tab" data-view-tab="specimen" aria-selected="false">
+                  Specimen &amp; Metrics
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lab-panel-row" style="margin-top: 0.9rem;">
+            <label class="lab-field lab-field--grow">
+              <span class="lab-label">Target Page Route</span>
+              <select id="lab-route-select" class="lab-select">
+                {ROUTES.map((r) => (
+                  <option value={r.path}>{r.label}</option>
+                ))}
+              </select>
+            </label>
+
+            <label class="lab-field">
+              <span class="lab-label">Viewport Preset</span>
+              <select id="lab-viewport-select" class="lab-select">
+                {['Desktop', 'Tablet', 'Mobile Portrait', 'Mobile Landscape'].map((grp) => (
+                  <optgroup label={grp}>
+                    {VIEWPORTS.filter((v) => v.group === grp).map((v) => (
+                      <option value={v.value} selected={v.value === '1440x900'}>{v.label}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+
+            <label class="lab-field" id="lab-compare-field" hidden>
+              <span class="lab-label">Compare Left Frame</span>
+              <select id="lab-compare-select" class="lab-select">
+                <option value="a" selected>A: Production Baseline</option>
+                <option value="e">E: Recommended Hybrid</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="lab-proto-meta">
+            <div>
+              <span class="lab-proto-badge" id="lab-proto-badge">Active: E (Hybrid Refinement)</span>
+              <span id="lab-proto-summary" style="margin-left: 0.65rem;">
+                A+E hybrid: straight 1px rules + Barlow Condensed section headers, Cinzel Inside the HQ, Events/About/Kits upgraded, while keeping Home top carousel, /feed, /intel content, and articles on Baseline A.
+              </span>
+            </div>
+            <div class="lab-proto-badge" id="lab-proto-fonts">
+              Barlow Condensed, Cinzel, Source Serif 4, JetBrains Mono, plus Baseline A (Oswald/Syne/Inter)
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-panel">
+          <div class="lab-sliders-head">
+            <h2 class="lab-sliders-title">Live Token Sliders (Active Prototype E)</h2>
+            <div class="lab-header-actions">
+              <button type="button" id="lab-reset-sliders" class="lab-btn">Reset Tokens</button>
+              <button type="button" id="lab-copy-css" class="lab-btn">Copy CSS</button>
+              <button type="button" id="lab-copy-json" class="lab-btn">Copy JSON</button>
+            </div>
+          </div>
+
+          <div class="lab-sliders-grid">
+            <label class="lab-slider-card">
+              <div class="lab-slider-top">
+                <span class="lab-label">Display Hero Scale</span>
+                <span class="lab-slider-val" id="val-hero-scale">1.00x</span>
+              </div>
+              <input id="ctrl-hero-scale" class="lab-range" type="range" min="0.75" max="1.40" step="0.02" value="1.00" />
+            </label>
+
+            <label class="lab-slider-card">
+              <div class="lab-slider-top">
+                <span class="lab-label">Section Heading Scale</span>
+                <span class="lab-slider-val" id="val-section-scale">1.00x</span>
+              </div>
+              <input id="ctrl-section-scale" class="lab-range" type="range" min="0.75" max="1.40" step="0.02" value="1.00" />
+            </label>
+
+            <label class="lab-slider-card">
+              <div class="lab-slider-top">
+                <span class="lab-label">Tile Headline Scale</span>
+                <span class="lab-slider-val" id="val-tile-scale">1.00x</span>
+              </div>
+              <input id="ctrl-tile-scale" class="lab-range" type="range" min="0.80" max="1.30" step="0.02" value="1.00" />
+            </label>
+
+            <label class="lab-slider-card">
+              <div class="lab-slider-top">
+                <span class="lab-label">Headline Weight</span>
+                <span class="lab-slider-val" id="val-headline-weight">Auto</span>
+              </div>
+              <select id="ctrl-headline-weight" class="lab-select">
+                <option value="">Auto (Prototype Default)</option>
+                <option value="400">400 (Regular)</option>
+                <option value="500">500 (Medium)</option>
+                <option value="600">600 (SemiBold)</option>
+                <option value="700">700 (Bold)</option>
+                <option value="800">800 (ExtraBold)</option>
+              </select>
+            </label>
+
+            <label class="lab-slider-card">
+              <div class="lab-slider-top">
+                <span class="lab-label">Letter Spacing Offset</span>
+                <span class="lab-slider-val" id="val-ls-offset">0.000em</span>
+              </div>
+              <input id="ctrl-ls-offset" class="lab-range" type="range" min="-0.03" max="0.06" step="0.005" value="0" />
+            </label>
+
+            <label class="lab-slider-card">
+              <div class="lab-slider-top">
+                <span class="lab-label">Line Height Offset</span>
+                <span class="lab-slider-val" id="val-lh-offset">0.00</span>
+              </div>
+              <input id="ctrl-lh-offset" class="lab-range" type="range" min="-0.12" max="0.28" step="0.02" value="0" />
+            </label>
+
+            <label class="lab-slider-card">
+              <div class="lab-slider-top">
+                <span class="lab-label">Metadata Size</span>
+                <span class="lab-slider-val" id="val-meta-size">12px</span>
+              </div>
+              <input id="ctrl-meta-size" class="lab-range" type="range" min="11" max="16" step="0.5" value="12" />
+            </label>
+
+            <label class="lab-slider-card">
+              <div class="lab-slider-top">
+                <span class="lab-label">Article Body Size</span>
+                <span class="lab-slider-val" id="val-body-size">20px</span>
+              </div>
+              <input id="ctrl-body-size" class="lab-range" type="range" min="16" max="24" step="0.5" value="20" />
+            </label>
+          </div>
+
+          <div class="lab-export-box" id="lab-export-box" hidden>
+            <div class="lab-sliders-head" style="margin-bottom: 0.45rem;">
+              <span class="lab-label" id="lab-export-status">Token Export</span>
+              <button type="button" id="lab-close-export" class="lab-btn" style="min-height: 30px; padding: 0 0.65rem;">Close</button>
+            </div>
+            <pre class="lab-export-pre" id="lab-export-pre"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="lab-stage" id="lab-stage">
+        <div class="lab-stage-bar">
+          <span id="lab-stage-readout">Route: / | Viewport: 1440 x 900 | Prototype: E</span>
+          <span id="lab-frame-metrics-summary">Waiting for preview frame metrics...</span>
+        </div>
+
+        <div class="lab-frames-grid" id="lab-frames-grid">
+          <div class="lab-frame-pane" id="lab-pane-left" hidden>
+            <div class="lab-frame-pane-head">
+              <span id="lab-pane-left-label">Baseline: A</span>
+              <span id="lab-pane-left-root">html: ...</span>
+            </div>
+            <div class="lab-frame-viewport-box" data-viewport-box="left">
+              <div class="lab-frame-scale-wrap" id="lab-wrap-left">
+                <iframe
+                  id="lab-iframe-left"
+                  class="lab-iframe"
+                  src="/?typo=a"
+                  title="Comparison baseline preview"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            </div>
+          </div>
+
+          <div class="lab-frame-pane" id="lab-pane-right">
+            <div class="lab-frame-pane-head">
+              <span id="lab-pane-right-label">Active: E (Recommended Hybrid)</span>
+              <span id="lab-pane-right-root">html: ...</span>
+            </div>
+            <div class="lab-frame-viewport-box" data-viewport-box="right">
+              <div class="lab-frame-scale-wrap" id="lab-wrap-right">
+                <iframe
+                  id="lab-iframe-right"
+                  class="lab-iframe"
+                  src="/?typo=e"
+                  title="Active prototype preview"
+                  allowfullscreen
+                ></iframe>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lab-specimen-panel lab-hidden" id="lab-specimen-section" aria-label="Specimen and computed metrics">
+        <div class="lab-specimen-card" id="lab-specimen-card">
+          <p class="lab-spec-kicker" id="spec-kicker">FILM CRITICISM / AWARDS SEASON / LIVE SPECIMEN</p>
+          <h2 class="lab-spec-hero" id="spec-hero">
+            Godzilla Minus Zero Turns Postwar Spectacle Into Operatic Cinema
+          </h2>
+          <p class="lab-spec-deck" id="spec-deck">
+            Standfirst deck: Takashi Yamazaki pairs relentless theatrical scale with quiet human devastation across IMAX auditoriums worldwide.
+          </p>
+          <h3 class="lab-spec-section" id="spec-section">Major Section Heading: Latest Intel &amp; Analysis</h3>
+          <p class="lab-spec-body" id="spec-body">
+            Article body reading specimen at 20px: Clear visual hierarchy separates editorial analysis from chrome metadata without relying on continuous all-caps or neon text glows on BE Unconventional HQ's #0a0a0a black ground.
+          </p>
+          <div class="lab-spec-tiles">
+            <div class="lab-spec-tile">
+              <div class="lab-spec-tile-meta" id="spec-tile-meta-1">FILM | REVIEW | DEC 2026</div>
+              <h3 class="lab-spec-tile-title" id="spec-tile-1">
+                The State of DC Studios Under Skydance and Warner Bros.
+              </h3>
+            </div>
+            <div class="lab-spec-tile">
+              <div class="lab-spec-tile-meta" id="spec-tile-meta-2">OSCARS 2026 | FYC | 12 MIN READ</div>
+              <h3 class="lab-spec-tile-title" id="spec-tile-2">
+                Why Original Score Contenders Are Shaping the 99th Academy Race
+              </h3>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-panel">
+          <div class="lab-sliders-head">
+            <h2 class="lab-sliders-title">Computed Style Telemetry (All 14 Roles via Live Frame getComputedStyle)</h2>
+            <span class="lab-proto-badge" id="lab-loaded-fonts-badge">Loaded fonts: pending</span>
+          </div>
+          <div class="lab-table-wrap">
+            <table class="lab-metrics-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Role</th>
+                  <th>Matched Selector</th>
+                  <th>Family</th>
+                  <th>Weight</th>
+                  <th>Size</th>
+                  <th>Line Height</th>
+                  <th>Letter Spacing</th>
+                  <th>Transform</th>
+                </tr>
+              </thead>
+              <tbody id="lab-metrics-tbody">
+                <tr>
+                  <td colspan="9" class="is-mono">Waiting for preview frame metrics...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script is:inline>
+    (function () {
+      var PROTOS = {
+        a: {
+          badge: 'Active: A (Baseline)',
+          label: 'A: Production Baseline',
+          summary: 'Unmodified production baseline: Oswald + Syne + Inter, 80% desktop root scaling, 0 extra bytes.',
+          fonts: 'Oswald 600, Syne 700/800, Inter 400-700, Cinzel 700 (FYC)'
+        },
+        e: {
+          badge: 'Active: E (Hybrid Refinement)',
+          label: 'E: Recommended Hybrid',
+          summary: 'A+E hybrid: straight 1px rules + Barlow Condensed section headers, Cinzel Inside the HQ, Events/About/Kits upgraded, while keeping Home top carousel, /feed, /intel content, and articles on Baseline A.',
+          fonts: 'Barlow Condensed, Cinzel, Source Serif 4, JetBrains Mono, plus Baseline A (Oswald/Syne/Inter)'
+        }
+      };
+
+      var state = {
+        proto: 'e',
+        compareProto: 'a',
+        view: 'preview',
+        route: '/',
+        width: 1440,
+        height: 900,
+        vars: {
+          '--lab-hero-scale': '1',
+          '--lab-section-scale': '1',
+          '--lab-tile-scale': '1',
+          '--lab-headline-weight': '',
+          '--lab-ls-offset': '0em',
+          '--lab-lh-offset': '0',
+          '--lab-meta-size': '12px',
+          '--lab-body-size': '20px'
+        }
+      };
+
+      var leftFrame = document.getElementById('lab-iframe-left');
+      var rightFrame = document.getElementById('lab-iframe-right');
+      var leftWrap = document.getElementById('lab-wrap-left');
+      var rightWrap = document.getElementById('lab-wrap-right');
+      var paneLeft = document.getElementById('lab-pane-left');
+      var framesGrid = document.getElementById('lab-frames-grid');
+      var stageSection = document.getElementById('lab-stage');
+      var specimenSection = document.getElementById('lab-specimen-section');
+      var compareField = document.getElementById('lab-compare-field');
+
+      var routeSelect = document.getElementById('lab-route-select');
+      var viewportSelect = document.getElementById('lab-viewport-select');
+      var compareSelect = document.getElementById('lab-compare-select');
+      var openTabLink = document.getElementById('lab-open-tab');
+
+      var latestRightMetrics = null;
+
+      function initFromUrl() {
+        try {
+          var sp = new URLSearchParams(window.location.search);
+          var p = (sp.get('proto') || '').toLowerCase();
+          if (PROTOS[p]) state.proto = p;
+          var r = sp.get('route') || '';
+          if (r && r.indexOf('/') === 0) state.route = r;
+          var v = sp.get('view') || '';
+          if (v === 'preview' || v === 'compare' || v === 'specimen') state.view = v;
+        } catch (e) {}
+      }
+
+      function buildFrameUrl(route, typo) {
+        var sep = route.indexOf('?') === -1 ? '?' : '&';
+        return route + sep + 'typo=' + encodeURIComponent(typo);
+      }
+
+      function sizeFrameBox(frame, wrap, box) {
+        if (!frame || !wrap || !box) return;
+        var avail = Math.max(260, box.clientWidth - 24);
+        var scale = Math.min(1, avail / state.width);
+        frame.style.width = state.width + 'px';
+        frame.style.height = state.height + 'px';
+        frame.style.transform = 'scale(' + scale + ')';
+        wrap.style.width = Math.round(state.width * scale) + 'px';
+        wrap.style.height = Math.round(state.height * scale) + 'px';
+      }
+
+      function resizeAllFrames() {
+        sizeFrameBox(rightFrame, rightWrap, document.querySelector('[data-viewport-box="right"]'));
+        if (!paneLeft.hidden) {
+          sizeFrameBox(leftFrame, leftWrap, document.querySelector('[data-viewport-box="left"]'));
+        }
+      }
+
+      function sendUpdate(frame, typo, varsObj, resetVars) {
+        if (!frame || !frame.contentWindow) return;
+        try {
+          frame.contentWindow.postMessage(
+            {
+              type: 'hq-lab-update',
+              typo: typo,
+              vars: varsObj,
+              resetVars: !!resetVars,
+              persist: false,
+              requestMetrics: true
+            },
+            window.location.origin
+          );
+        } catch (e) {}
+      }
+
+      function syncSpecimenPreview() {
+        var p = state.proto;
+        var hero = document.getElementById('spec-hero');
+        var sec = document.getElementById('spec-section');
+        var deck = document.getElementById('spec-deck');
+        var body = document.getElementById('spec-body');
+        var kicker = document.getElementById('spec-kicker');
+        var tiles = [document.getElementById('spec-tile-1'), document.getElementById('spec-tile-2')];
+        var metas = [document.getElementById('spec-tile-meta-1'), document.getElementById('spec-tile-meta-2')];
+
+        var hs = parseFloat(state.vars['--lab-hero-scale'] || '1');
+        var ss = parseFloat(state.vars['--lab-section-scale'] || '1');
+        var ts = parseFloat(state.vars['--lab-tile-scale'] || '1');
+        var ls = state.vars['--lab-ls-offset'] || '0em';
+        var lhOff = parseFloat(state.vars['--lab-lh-offset'] || '0');
+        var ms = state.vars['--lab-meta-size'] || '12px';
+        var bs = state.vars['--lab-body-size'] || '20px';
+        var wOverride = state.vars['--lab-headline-weight'];
+
+        var families = {
+          a: { hero: "'Oswald', sans-serif", sec: "'Syne', sans-serif", tile: "'Oswald', sans-serif", meta: "'Inter', sans-serif", hw: '600', sw: '800', hBase: 44.6, sBase: 23.7, tBase: 20.5, upper: 'uppercase' },
+          e: { hero: "'Oswald', sans-serif", sec: "'LabBarlowCondensed', sans-serif", tile: "'Oswald', sans-serif", meta: "'LabJetBrainsMono', monospace", hw: '600', sw: '700', hBase: 44.6, sBase: 31.7, tBase: 20.5, upper: 'uppercase' }
+        }[p];
+
+        hero.style.fontFamily = families.hero;
+        hero.style.fontWeight = wOverride || families.hw;
+        hero.style.fontSize = Math.round(families.hBase * hs) + 'px';
+        hero.style.lineHeight = String(1.06 + lhOff);
+        hero.style.letterSpacing = p === 'c' ? 'calc(-0.02em + ' + ls + ')' : ls;
+        hero.style.textTransform = families.upper;
+
+        sec.style.fontFamily = families.sec;
+        sec.style.fontWeight = families.sw;
+        sec.style.fontSize = Math.round(families.sBase * ss) + 'px';
+        sec.style.textTransform = 'uppercase';
+        sec.style.letterSpacing = p === 'c' ? 'calc(0.10em + ' + ls + ')' : 'calc(0.06em + ' + ls + ')';
+        sec.style.borderLeft = p === 'e' ? '3px solid #cc0000' : 'none';
+        sec.style.paddingLeft = p === 'e' ? '0.65rem' : '0';
+
+        deck.style.fontFamily = "'Inter', sans-serif";
+        deck.style.fontSize = (parseFloat(bs) + 1) + 'px';
+        deck.style.lineHeight = '1.56';
+
+        body.style.fontFamily = "'Inter', sans-serif";
+        body.style.fontSize = bs;
+        body.style.lineHeight = String(1.76 + lhOff);
+
+        kicker.style.fontFamily = families.meta;
+        kicker.style.fontSize = ms;
+
+        for (var i = 0; i < tiles.length; i++) {
+          tiles[i].style.fontFamily = families.tile;
+          tiles[i].style.fontWeight = wOverride || families.hw;
+          tiles[i].style.fontSize = Math.round(families.tBase * ts) + 'px';
+          tiles[i].style.lineHeight = String(1.15 + lhOff);
+          tiles[i].style.textTransform = 'none';
+          // Metadata tags are Baseline A in every prototype (owner, 2026-12-15).
+          metas[i].style.fontFamily = "'Inter', sans-serif";
+          metas[i].style.fontSize = ms;
+        }
+      }
+
+      function renderMetricsTable(m) {
+        var tbody = document.getElementById('lab-metrics-tbody');
+        var fontsBadge = document.getElementById('lab-loaded-fonts-badge');
+        if (!tbody || !m) return;
+        if (fontsBadge) {
+          var names = [];
+          var seen = {};
+          for (var f = 0; f < (m.loadedFonts || []).length; f++) {
+            var fam = m.loadedFonts[f].family;
+            if (!seen[fam]) {
+              seen[fam] = true;
+              names.push(fam);
+            }
+          }
+          fontsBadge.textContent = 'Loaded fonts (' + names.length + '): ' + (names.join(', ') || 'none');
+        }
+        var html = '';
+        for (var i = 0; i < (m.roles || []).length; i++) {
+          var r = m.roles[i];
+          if (!r.found) {
+            html += '<tr><td class="is-mono">' + (i + 1) + '</td><td>' + r.label + '</td><td colspan="7" class="is-mono">Not present on ' + m.route + '</td></tr>';
+            continue;
+          }
+          html += '<tr>' +
+            '<td class="is-mono">' + (i + 1) + '</td>' +
+            '<td><strong>' + r.label + '</strong></td>' +
+            '<td class="is-mono">&lt;' + r.tag + '&gt; ' + (r.className ? '.' + r.className : '') + '</td>' +
+            '<td>' + r.fontFamily + '</td>' +
+            '<td class="is-mono">' + r.fontWeight + '</td>' +
+            '<td class="is-mono">' + r.fontSize + '</td>' +
+            '<td class="is-mono">' + r.lineHeight + '</td>' +
+            '<td class="is-mono">' + r.letterSpacing + '</td>' +
+            '<td class="is-mono">' + r.textTransform + '</td>' +
+          '</tr>';
+        }
+        tbody.innerHTML = html;
+      }
+
+      function updateReadout() {
+        var pInfo = PROTOS[state.proto];
+        document.getElementById('lab-proto-badge').textContent = pInfo.badge;
+        document.getElementById('lab-proto-summary').textContent = pInfo.summary;
+        document.getElementById('lab-proto-fonts').textContent = pInfo.fonts;
+        document.getElementById('lab-pane-right-label').textContent = 'Active: ' + pInfo.label;
+        document.getElementById('lab-pane-left-label').textContent = 'Compare: ' + PROTOS[state.compareProto].label;
+        document.getElementById('lab-stage-readout').textContent =
+          'Route: ' + state.route + ' | Viewport: ' + state.width + ' x ' + state.height + ' | Prototype: ' + state.proto.toUpperCase();
+        if (openTabLink) openTabLink.href = buildFrameUrl(state.route, state.proto);
+      }
+
+      function applyViewMode() {
+        var isCompare = state.view === 'compare';
+        var isSpecimen = state.view === 'specimen';
+        compareField.hidden = !isCompare;
+        paneLeft.hidden = !isCompare;
+        framesGrid.classList.toggle('is-compare', isCompare);
+        stageSection.classList.toggle('lab-hidden', isSpecimen);
+        specimenSection.classList.toggle('lab-hidden', !isSpecimen);
+        resizeAllFrames();
+        if (isSpecimen) {
+          syncSpecimenPreview();
+          sendUpdate(rightFrame, null, null, false);
+        }
+      }
+
+      function reloadRouteFrames() {
+        var rUrl = buildFrameUrl(state.route, state.proto);
+        if (rightFrame.getAttribute('src') !== rUrl) rightFrame.src = rUrl;
+        if (state.view === 'compare') {
+          var lUrl = buildFrameUrl(state.route, state.compareProto);
+          if (leftFrame.getAttribute('src') !== lUrl) leftFrame.src = lUrl;
+        }
+        updateReadout();
+      }
+
+      document.querySelectorAll('[data-proto-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var next = btn.getAttribute('data-proto-tab');
+          if (!PROTOS[next]) return;
+          state.proto = next;
+          document.querySelectorAll('[data-proto-tab]').forEach(function (b) {
+            var active = b.getAttribute('data-proto-tab') === next;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          updateReadout();
+          syncSpecimenPreview();
+          sendUpdate(rightFrame, state.proto, state.proto === 'a' ? null : state.vars, state.proto === 'a');
+        });
+      });
+
+      document.querySelectorAll('[data-view-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var next = btn.getAttribute('data-view-tab');
+          state.view = next;
+          document.querySelectorAll('[data-view-tab]').forEach(function (b) {
+            var active = b.getAttribute('data-view-tab') === next;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          applyViewMode();
+          reloadRouteFrames();
+        });
+      });
+
+      routeSelect.addEventListener('change', function () {
+        state.route = routeSelect.value;
+        reloadRouteFrames();
+      });
+
+      viewportSelect.addEventListener('change', function () {
+        var parts = viewportSelect.value.split('x');
+        state.width = Number(parts[0]) || 1440;
+        state.height = Number(parts[1]) || 900;
+        resizeAllFrames();
+        updateReadout();
+        window.setTimeout(function () {
+          sendUpdate(rightFrame, null, null, false);
+        }, 120);
+      });
+
+      compareSelect.addEventListener('change', function () {
+        state.compareProto = compareSelect.value;
+        updateReadout();
+        sendUpdate(leftFrame, state.compareProto, state.compareProto === 'a' ? null : state.vars, state.compareProto === 'a');
+      });
+
+      function bindControl(id, valId, varName, formatFn) {
+        var el = document.getElementById(id);
+        var valEl = document.getElementById(valId);
+        if (!el) return;
+        var evt = el.tagName === 'SELECT' ? 'change' : 'input';
+        el.addEventListener(evt, function () {
+          var formatted = formatFn(el.value);
+          state.vars[varName] = formatted.cssVal;
+          if (valEl) valEl.textContent = formatted.display;
+          syncSpecimenPreview();
+          if (state.proto !== 'a') {
+            var patch = {};
+            patch[varName] = formatted.cssVal;
+            sendUpdate(rightFrame, null, patch, false);
+          }
+          if (state.view === 'compare' && state.compareProto !== 'a') {
+            var patch2 = {};
+            patch2[varName] = formatted.cssVal;
+            sendUpdate(leftFrame, null, patch2, false);
+          }
+        });
+      }
+
+      bindControl('ctrl-hero-scale', 'val-hero-scale', '--lab-hero-scale', function (v) {
+        return { cssVal: String(v), display: Number(v).toFixed(2) + 'x' };
+      });
+      bindControl('ctrl-section-scale', 'val-section-scale', '--lab-section-scale', function (v) {
+        return { cssVal: String(v), display: Number(v).toFixed(2) + 'x' };
+      });
+      bindControl('ctrl-tile-scale', 'val-tile-scale', '--lab-tile-scale', function (v) {
+        return { cssVal: String(v), display: Number(v).toFixed(2) + 'x' };
+      });
+      bindControl('ctrl-headline-weight', 'val-headline-weight', '--lab-headline-weight', function (v) {
+        return { cssVal: v, display: v || 'Auto' };
+      });
+      bindControl('ctrl-ls-offset', 'val-ls-offset', '--lab-ls-offset', function (v) {
+        return { cssVal: Number(v).toFixed(3) + 'em', display: Number(v).toFixed(3) + 'em' };
+      });
+      bindControl('ctrl-lh-offset', 'val-lh-offset', '--lab-lh-offset', function (v) {
+        return { cssVal: Number(v).toFixed(2), display: Number(v).toFixed(2) };
+      });
+      bindControl('ctrl-meta-size', 'val-meta-size', '--lab-meta-size', function (v) {
+        return { cssVal: v + 'px', display: v + 'px' };
+      });
+      bindControl('ctrl-body-size', 'val-body-size', '--lab-body-size', function (v) {
+        return { cssVal: v + 'px', display: v + 'px' };
+      });
+
+      document.getElementById('lab-reset-sliders').addEventListener('click', function () {
+        document.getElementById('ctrl-hero-scale').value = '1.00';
+        document.getElementById('val-hero-scale').textContent = '1.00x';
+        document.getElementById('ctrl-section-scale').value = '1.00';
+        document.getElementById('val-section-scale').textContent = '1.00x';
+        document.getElementById('ctrl-tile-scale').value = '1.00';
+        document.getElementById('val-tile-scale').textContent = '1.00x';
+        document.getElementById('ctrl-headline-weight').value = '';
+        document.getElementById('val-headline-weight').textContent = 'Auto';
+        document.getElementById('ctrl-ls-offset').value = '0';
+        document.getElementById('val-ls-offset').textContent = '0.000em';
+        document.getElementById('ctrl-lh-offset').value = '0';
+        document.getElementById('val-lh-offset').textContent = '0.00';
+        document.getElementById('ctrl-meta-size').value = '12';
+        document.getElementById('val-meta-size').textContent = '12px';
+        document.getElementById('ctrl-body-size').value = '20';
+        document.getElementById('val-body-size').textContent = '20px';
+
+        state.vars = {
+          '--lab-hero-scale': '1',
+          '--lab-section-scale': '1',
+          '--lab-tile-scale': '1',
+          '--lab-headline-weight': '',
+          '--lab-ls-offset': '0em',
+          '--lab-lh-offset': '0',
+          '--lab-meta-size': '12px',
+          '--lab-body-size': '20px'
+        };
+        syncSpecimenPreview();
+        sendUpdate(rightFrame, null, null, true);
+        if (!paneLeft.hidden) sendUpdate(leftFrame, null, null, true);
+      });
+
+      function showExport(label, text) {
+        var box = document.getElementById('lab-export-box');
+        var pre = document.getElementById('lab-export-pre');
+        var status = document.getElementById('lab-export-status');
+        box.hidden = false;
+        pre.textContent = text;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            function () { status.textContent = label + ' (Copied to clipboard)'; },
+            function () { status.textContent = label + ' (Ready to copy)'; }
+          );
+        } else {
+          status.textContent = label;
+        }
+      }
+
+      document.getElementById('lab-copy-css').addEventListener('click', function () {
+        var lines = ['html[data-typo="' + state.proto + '"] {'];
+        Object.keys(state.vars).forEach(function (k) {
+          if (state.vars[k]) lines.push('  ' + k + ': ' + state.vars[k] + ';');
+        });
+        lines.push('}');
+        showExport('CSS Token Block', lines.join('\n'));
+      });
+
+      document.getElementById('lab-copy-json').addEventListener('click', function () {
+        var payload = {
+          prototype: state.proto,
+          route: state.route,
+          viewport: state.width + 'x' + state.height,
+          tokens: state.vars,
+          computedRoles: latestRightMetrics ? latestRightMetrics.roles : []
+        };
+        showExport('JSON Token Config', JSON.stringify(payload, null, 2));
+      });
+
+      document.getElementById('lab-close-export').addEventListener('click', function () {
+        document.getElementById('lab-export-box').hidden = true;
+      });
+
+      document.getElementById('lab-refresh-metrics').addEventListener('click', function () {
+        sendUpdate(rightFrame, null, null, false);
+        if (!paneLeft.hidden) sendUpdate(leftFrame, null, null, false);
+      });
+
+      rightFrame.addEventListener('load', function () {
+        sendUpdate(rightFrame, state.proto, state.proto === 'a' ? null : state.vars, false);
+      });
+
+      leftFrame.addEventListener('load', function () {
+        sendUpdate(leftFrame, state.compareProto, state.compareProto === 'a' ? null : state.vars, false);
+      });
+
+      window.addEventListener('message', function (ev) {
+        if (ev.origin !== window.location.origin) return;
+        var d = ev.data;
+        if (!d || d.type !== 'hq-lab-metrics') return;
+        if (ev.source === rightFrame.contentWindow) {
+          latestRightMetrics = d;
+          document.getElementById('lab-pane-right-root').textContent = 'html: ' + d.htmlFontSize + ' | ' + d.viewportWidth + 'px';
+          var heroRole = (d.roles || []).find(function (r) { return r.id === 'hero' && r.found; });
+          var bodyRole = (d.roles || []).find(function (r) { return r.id === 'body' && r.found; });
+          var parts = ['root ' + d.htmlFontSize];
+          if (heroRole) parts.push('hero ' + heroRole.fontSize + ' ' + heroRole.fontFamily.split(',')[0]);
+          if (bodyRole) parts.push('body ' + bodyRole.fontSize);
+          document.getElementById('lab-frame-metrics-summary').textContent = parts.join(' | ');
+          renderMetricsTable(d);
+        } else if (ev.source === leftFrame.contentWindow) {
+          document.getElementById('lab-pane-left-root').textContent = 'html: ' + d.htmlFontSize + ' | ' + d.viewportWidth + 'px';
+        }
+      });
+
+      window.addEventListener('resize', resizeAllFrames);
+
+      initFromUrl();
+      routeSelect.value = state.route;
+      document.querySelectorAll('[data-proto-tab]').forEach(function (b) {
+        var active = b.getAttribute('data-proto-tab') === state.proto;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-view-tab]').forEach(function (b) {
+        var active = b.getAttribute('data-view-tab') === state.view;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      applyViewMode();
+      reloadRouteFrames();
+      syncSpecimenPreview();
+    })();
+  </script>
+</Layout>

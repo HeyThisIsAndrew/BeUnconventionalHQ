@@ -201,12 +201,6 @@
   row-gap: 0.4rem;
   margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
 }
-.home-v4 .hsh-icon {
-  /* The section's ONE red: its chalk icon. */
-  color: var(--home-red-text);
-  width: 30px;
-  height: 30px;
-}
 .home-v4 .hsh-title {
   /* White on every section, as the event and featured pages set their
      headings. Intel used to be the only white one (a "one red per viewport"
@@ -292,16 +286,13 @@
 @media (max-width: 767px) {
   .home-v4 .hsh {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      'icon title title'
-      'desc desc link';
+      'title title'
+      'desc link';
     align-items: center;
     column-gap: 0.7rem;
     row-gap: 0.55rem;
-  }
-  .home-v4 .hsh-icon {
-    grid-area: icon;
   }
   .home-v4 .hsh-title {
     grid-area: title;

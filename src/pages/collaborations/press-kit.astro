@@ -26,6 +26,8 @@ const optimizedBg = await getImage({ src: logoImage, format: 'webp', width: 400 
 // static asset imports, no fetch of any kind.
 import { categories } from '../../data/categories.js';
 import GtmStandalone from '../../components/analytics/GtmStandalone.astro';
+import TypographyLabBoot from '../../components/TypographyLabBoot.astro';
+import '../../styles/typo-e.css';
 const categoryBySlug = Object.fromEntries(categories.map((cat) => [cat.slug, cat]));
 const [filmArt, tvArt, gamesArt] = await Promise.all(
   ['film', 'tv', 'games'].map((slug) =>
@@ -34,7 +36,7 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
 );
 ---
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-typo="e">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -826,6 +828,7 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
         }
 
     </style>
+    <TypographyLabBoot />
 </head>
 <body class="mk-body" style={`--bgUrl: url('${optimizedBg.src}')`}>
     <GtmStandalone noscript />
