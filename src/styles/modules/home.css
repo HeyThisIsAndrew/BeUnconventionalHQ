@@ -1907,10 +1907,10 @@
   margin: 0;
   padding: 0.1rem 0 0.1rem 1rem;
   border-left: 2px solid var(--home-crimson);
-  /* The /about motto's face (owner, 2026-12-15): Syne, wide-tracked
-     capitals. Brand lockup, not a story headline, so it is the editorial
-     face rather than Oswald. */
-  font: 700 min(1rem, 3.7vw) / 1.5 var(--type-editorial);
+  /* EXACTLY the /about motto (owner, 2026-12-15): same face, size,
+     tracking and leading as `.about-motto` in about.astro, at every
+     width. Keep the two in step; no per-breakpoint sizes here. */
+  font: 700 clamp(0.72rem, calc(0.45rem + 0.65vw), 0.9rem) / 1.65 var(--type-editorial);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: #fff;
@@ -2007,9 +2007,6 @@
   .home-v4 .ihq-statement {
     font-size: max(1rem, min(1.02vw, 18px));
   }
-  .home-v4 .ihq-motto {
-    font-size: clamp(0.9rem, 0.95vw, 1.1rem);
-  }
   .home-v4 .ihq-actions {
     align-self: start;
     margin-top: 0.2rem;
@@ -2044,9 +2041,6 @@
   .home-v4 .ihq-statement {
     font-size: 14.5px;
     line-height: 1.5;
-  }
-  .home-v4 .ihq-motto {
-    font-size: clamp(12px, 1.6vw, 14px);
   }
   .home-v4 .ihq-cta {
     font-size: 11px;
