@@ -40,11 +40,14 @@ const isActive = (href: string) =>
         <Image src={logoImage} alt="BE Unconventional HQ" widths={[110, 150, 220, 300]} sizes="(max-width: 768px) 110px, 150px" loading="eager" />
       </a>
       {/* HOME, in the exact slot the stacked "BE UNCONVENTIONAL HQ" text held
-          (owner, 2026-12-14). A home link like the logo, always shown; the H
-          is HQ red. Written "Home" and uppercased in CSS so a screen reader
-          says the word rather than spelling it. */}
-      <a href="/" class="nav-identity-wrapper" id="nav-identity">
-        <span class="nav-home-word"><span class="nav-home-h">H</span>ome</span>
+          (owner, 2026-12-14). A home link like the logo. It slides in past
+          100px of scroll exactly as the old wordmark did, and it is set like
+          the other nav links: all white, same face and size (owner,
+          2026-12-15). Written "Home" and uppercased in CSS so a screen
+          reader says the word rather than spelling it. tabindex -1 until it
+          is revealed; the script below hands focus back on scroll. */}
+      <a href="/" class="nav-identity-wrapper" id="nav-identity" tabindex="-1">
+        <span class="nav-home-word">Home</span>
       </a>
     </div>
     <div class="nav-right-group">
@@ -135,7 +138,8 @@ const isActive = (href: string) =>
 
         Until 2026-12-14 the text beside the logo was a scroll-to-top control
         that slid in past 100px. The owner replaced it with HOME, a home link
-        in the same slot, so neither brand control is intercepted: both
+        in the same slot that still slides in past 100px (owner, 2026-12-15:
+        the reveal is part of it), so neither brand control is intercepted: both
         navigate to the homepage on every page (an open menu still closes
         behind them). Any OTHER `a[href="/"]` (the footer logo) keeps the
         homepage-only jump to the top, which avoids the SPA re-render
@@ -194,9 +198,11 @@ const isActive = (href: string) =>
         if (isVisible === currentVisibility) return;
         currentVisibility = isVisible;
 
-        /* `.scrolled` still marks the scrolled bar. HOME itself never hides:
-           it is a home link, not the old scroll-reveal wordmark. */
+        /* `.scrolled` reveals HOME (nav-identity.css), exactly as it revealed
+           the old wordmark past 100px. While hidden it leaves the tab order. */
         navbar.classList.toggle('scrolled', !!isVisible);
+        if (isVisible) identity.removeAttribute('tabindex');
+        else identity.setAttribute('tabindex', '-1');
 
         // Restore transitions after state is instantly applied
         if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
@@ -205,6 +211,7 @@ const isActive = (href: string) =>
         window['__hqNavFrame1'] = requestAnimationFrame(() => {
           window['__hqNavFrame2'] = requestAnimationFrame(() => {
             navbar.style.transition = '';
+            identity.style.transition = '';
           });
         });
       }
@@ -374,6 +381,12 @@ const isActive = (href: string) =>
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
       }
 
+      /* Hide HOME instantly on a page swap, as the old wordmark did; the
+         scroll handler reveals it again on the new page if it is past 100px. */
+      if (identity) {
+        identity.style.transition = 'none';
+        identity.setAttribute('tabindex', '-1');
+      }
 
       currentVisibility = null;
     }

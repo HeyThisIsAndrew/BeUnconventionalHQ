@@ -55,7 +55,6 @@
   --type-data: var(--font-mono, ui-monospace), 'SF Mono', monospace;
 
   --fs-nav: 0.95rem;            /* phone menu */
-  --fs-home: 1rem;
   --fs-hero-headline: 1.85rem;
   --fs-section: 1.6rem;
   --fs-spotlight-intel: 1.75rem;
@@ -134,7 +133,6 @@
 @media (min-width: 768px) {
   :root {
     --fs-nav: 1.13rem;            /* 14.5px at 1519 */
-    --fs-home: 1.25rem;           /* 16px */
     --fs-hero-headline: 3.75rem;  /* 48px */
     --fs-section: 2.4rem;         /* 30.7px */
     --fs-spotlight-intel: 2.95rem;/* 37.8px */

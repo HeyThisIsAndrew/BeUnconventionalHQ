@@ -7,10 +7,14 @@
 
   THE CONTRACT
     .nav-logo     — navigation is NEVER prevented, on any page.
-    #nav-identity — (HOME) the same: never prevented, always visible and
-                    focusable without scrolling, and it reads "HOME" with
-                    the H in HQ red. It is never a second item in the
-                    desktop link list.
+    #nav-identity — (HOME) the same: never prevented. It SLIDES IN past
+                    100px of scroll exactly as the old wordmark did, so at
+                    the top it is invisible and out of the tab order, and
+                    once revealed it is visible and focusable. It reads
+                    "HOME", all white in the same face, size, weight and
+                    tracking as the other nav links, and its hover underline
+                    draws on like theirs (owner, 2026-12-15: no red H).
+                    It is never a second item in the desktop link list.
 
   Why the click is checked at the router: the navbar's handler binds every
   `a[href="/"]` and on the homepage jumps to the top. A brand control that
@@ -134,27 +138,44 @@ async function runTests() {
         await page.close();
       }
 
-      /* ─── HOME IS A HOME LINK, VISIBLE BEFORE ANY SCROLL ────────────── */
+      /* ─── HOME: A HOME LINK THAT SLIDES IN ON SCROLL ────────────────── */
       {
         const page = await browser.newPage();
         await page.setViewport(VIEWPORT);
         await page.goto(`http://localhost:4321${route}`, { waitUntil: 'networkidle2' });
 
-        const shape = await page.evaluate(() => {
+        const readShape = () => page.evaluate(() => {
           const el = document.getElementById('nav-identity');
           if (!el) return null;
           const cs = getComputedStyle(el);
-          const h = el.querySelector('.nav-home-h');
+          const word = el.querySelector('.nav-home-word');
+          const ws = getComputedStyle(word);
+          const line = getComputedStyle(word, '::after');
+          const navLink = [...document.querySelectorAll('#navbar .nav-list .nav-item a')]
+            .find((a) => a.getAttribute('href') !== '/' && a.getBoundingClientRect().width > 0 &&
+              !a.classList.contains('active') && !a.hasAttribute('aria-current'));
+          const ns = navLink ? getComputedStyle(navLink) : null;
           const r = el.getBoundingClientRect();
           const desktopHomeItems = [...document.querySelectorAll('#navbar .nav-list a')]
             .filter((a) => a.getAttribute('href') === '/' && a.getBoundingClientRect().width > 0).length;
+          const colours = new Set(
+            [...el.querySelectorAll('*')].map((n) => getComputedStyle(n).color).concat(ws.color)
+          );
           return {
             text: el.innerText.trim(),
+            opacity: Number(cs.opacity),
+            hidden: Number(cs.opacity) < 0.01 && cs.pointerEvents === 'none',
             visible: cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.99 && r.width > 0,
             focusable: el.tabIndex >= 0,
             href: el.getAttribute('href'),
-            hRed: h ? getComputedStyle(h).color : null,
-            restColor: getComputedStyle(el.querySelector('.nav-home-word')).color,
+            oneColour: colours.size === 1,
+            type: [ws.fontFamily, ws.fontSize, ws.fontWeight, ws.letterSpacing, ws.textTransform].join(' / '),
+            navType: ns ? [ns.fontFamily, ns.fontSize, ns.fontWeight, ns.letterSpacing, ns.textTransform].join(' / ') : null,
+            navColour: ns ? ns.color : null,
+            colour: ws.color,
+            lineDraws: line.content !== 'none' && /transform/.test(line.transitionProperty) &&
+              parseFloat(line.transitionDuration) > 0 && line.transform !== 'none',
+            noDecoration: !/underline/.test(ws.textDecorationLine),
             desktopHomeItems,
             sameRowAsLogo: Math.abs(
               (r.top + r.bottom) / 2 -
@@ -162,16 +183,29 @@ async function runTests() {
             ) < 6,
           };
         });
-        assert.ok(shape, `${route}: no #nav-identity (HOME) in the navbar.`);
-        assert.equal(shape.text, 'HOME', `${route}: the mark beside the logo reads "${shape.text}", not HOME.`);
-        assert.equal(shape.visible, true, `${route}: HOME is hidden at scrollY 0. It is a home link, never a scroll reveal.`);
-        assert.equal(shape.focusable, true, `${route}: HOME is not keyboard focusable.`);
-        assert.equal(shape.href, '/', `${route}: HOME points at "${shape.href}".`);
-        assert.notEqual(shape.hRed, shape.restColor, `${route}: the H of HOME is not set apart in red.`);
-        assert.equal(shape.desktopHomeItems, 0, `${route}: a second HOME is showing in the desktop link list.`);
-        assert.equal(shape.sameRowAsLogo, true, `${route}: HOME has left the logo's row.`);
+        const top = await readShape();
+        assert.ok(top, `${route}: no #nav-identity (HOME) in the navbar.`);
+        assert.equal(top.hidden, true, `${route}: HOME shows at scrollY 0 (opacity ${top.opacity}); it slides in past 100px.`);
+        assert.equal(top.focusable, false, `${route}: HOME is in the tab order before it is revealed.`);
+        assert.equal(top.href, '/', `${route}: HOME points at "${top.href}".`);
+        assert.equal(top.desktopHomeItems, 0, `${route}: a second HOME is showing in the desktop link list.`);
 
         await settle(page);
+        await page.waitForFunction(
+          () => Number(getComputedStyle(document.getElementById('nav-identity')).opacity) > 0.99,
+          { timeout: 3000 }
+        ).catch(() => {});
+        const shape = await readShape();
+        assert.equal(shape.text, 'HOME', `${route}: the mark beside the logo reads "${shape.text}", not HOME.`);
+        assert.equal(shape.visible, true, `${route}: HOME did not slide in after scrolling past 100px.`);
+        assert.equal(shape.focusable, true, `${route}: HOME is not keyboard focusable once revealed.`);
+        assert.equal(shape.oneColour, true, `${route}: HOME has more than one text colour (no red H).`);
+        assert.equal(shape.colour, shape.navColour, `${route}: HOME is ${shape.colour}, the nav links are ${shape.navColour}.`);
+        assert.equal(shape.type, shape.navType, `${route}: HOME is set "${shape.type}", the nav links "${shape.navType}".`);
+        assert.equal(shape.lineDraws, true, `${route}: HOME's underline does not draw on like the nav links'.`);
+        assert.equal(shape.noDecoration, true, `${route}: HOME uses a text-decoration underline that pops in.`);
+        assert.equal(shape.sameRowAsLogo, true, `${route}: HOME has left the logo's row.`);
+
         const home = await clickAndReport(page, '#nav-identity');
         assert.equal(
           home.reachedRouter,
@@ -185,7 +219,7 @@ async function runTests() {
           const path = await page.evaluate(() => location.pathname);
           assert.equal(path, '/', `${route}: clicking HOME left the reader on ${path}, not the homepage.`);
         }
-        pass(`${route}: HOME is visible, focusable, red H, and navigates home`);
+        pass(`${route}: HOME slides in on scroll, matches the nav links, and navigates home`);
         await page.close();
       }
     }

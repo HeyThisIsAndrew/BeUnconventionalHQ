@@ -15,10 +15,12 @@
 /* ─── HOME (owner, 2026-12-14) ──────────────────────────────────────────────
    The stacked "BE UNCONVENTIONAL HQ" text beside the logo repeated the logo,
    so it is replaced IN PLACE by HOME: same anchor, same slot in
-   .nav-brand-group, nothing in the link list moves. Syne 800, the H in HQ
-   red. It is a home link like the logo (it used to be a scroll-to-top
-   control that only appeared after 100px of scroll), so it is always shown
-   and always focusable. A hairline divider separates it from the mark. */
+   .nav-brand-group, nothing in the link list moves. It is a home link like
+   the logo. Owner, 2026-12-15: all white, the same face, size, weight and
+   tracking as the other nav links (no red H), and it SLIDES IN past 100px
+   of scroll exactly as the old wordmark did (fade up from -10px, 0.95
+   scale, 0.4s). Without JS it simply shows. A hairline divider separates
+   it from the mark. */
 .nav-identity-wrapper {
   display: inline-flex;
   align-items: center;
@@ -29,29 +31,54 @@
   border-left: 1px solid rgba(255, 255, 255, 0.18);
   text-decoration: none;
   color: var(--color-white);
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
 }
+.js .nav-identity-wrapper {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.95);
+  pointer-events: none;
+}
+.js #navbar.scrolled .nav-identity-wrapper {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+/* The same type as `#navbar nav ul li a` (navbar.css): Syne 700 at
+   --fs-nav with --ls-nav, uppercase, the same white. */
 .nav-home-word {
   font-family: var(--type-editorial);
-  font-size: var(--fs-home);
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  line-height: 1;
+  font-size: var(--fs-nav);
+  font-weight: 700;
+  letter-spacing: var(--ls-nav);
+  line-height: 1.1;
   text-transform: uppercase;
-  color: var(--color-white);
-  transition: color 0.2s ease;
+  color: rgba(245, 245, 245, 0.8);
+  transition: color 0.3s ease;
+  position: relative;
 }
-.nav-home-h {
-  color: var(--color-accent-text);
+/* The underline DRAWS ON from the left, the same line and the same curve as
+   every other nav link (`#navbar nav ul li a::after`, navbar.css), never a
+   text-decoration that pops in (owner, 2026-12-15). */
+.nav-home-word::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -0.45em;
+  width: 100%;
+  height: 1px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.2, 1);
 }
 @media (hover: hover) {
   .nav-identity-wrapper:hover .nav-home-word {
-    color: #ffffff;
+    color: var(--color-white);
   }
-  .nav-identity-wrapper:hover .nav-home-word {
-    text-decoration: underline;
-    text-decoration-color: var(--color-accent);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.45em;
+  .nav-identity-wrapper:hover .nav-home-word::after {
+    transform: scaleX(1);
   }
 }
 .nav-identity-wrapper:focus-visible {
