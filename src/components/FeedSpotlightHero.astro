@@ -326,7 +326,7 @@ const heroBadges = heroLinks.badges;
             id="hero-brand-logo" 
             src={brandLogo || fallbackLogoSrc} 
             alt={brandLabel} 
-            class={`hero-logo`}
+            class:list={['hero-logo', { 'hero-logo--house': (brandLogo || fallbackLogoSrc) === fallbackLogoSrc }]}
             data-fallback-logo={fallbackLogoSrc}
             loading="eager"
             decoding="async"
@@ -2134,7 +2134,10 @@ const heroBadges = heroLinks.badges;
   .hero-logo {
     /* Responsive + width-capped so wide logos (e.g. Comic-Con) never overflow
        the column or force the banner taller than the viewport on mobile. */
-    max-height: clamp(84px, 46px + 12vw, 180px);
+    /* The svh term keeps a landscape phone's headline above the fold: at
+       932x430 the mark alone was 158px of a 430px screen. It never binds on
+       a desktop (24% of 900px is 216px, over the 180px cap). */
+    max-height: min(clamp(84px, 46px + 12vw, 180px), 24svh);
     max-width: min(100%, 420px);
     width: auto;
     height: auto;
@@ -2142,6 +2145,13 @@ const heroBadges = heroLinks.badges;
     margin-bottom: 1.5rem;
     /* Removed filter: drop-shadow due to known iOS Safari rendering bugs 
        causing the image to completely fail to load/display as broken on mobile */
+  }
+  /* The house mark (the story has no brand of its own, so the HQ's crest
+     stands in) is the same logo the navbar already shows, at 392x180 it was
+     the largest thing in the column, bigger than the headline it introduces.
+     A brand's own mark keeps the full size above: that one IS information. */
+  .hero-logo.hero-logo--house {
+    max-height: min(clamp(64px, 34px + 7vw, 120px), 20svh);
   }
   .hero-title {
     font-family: var(--font-story, 'Syncopate', sans-serif);
@@ -2719,6 +2729,7 @@ const heroBadges = heroLinks.badges;
       if (heroBrandLogo) {
         const fallbackLogo = heroBrandLogo.getAttribute('data-fallback-logo') || '';
         heroBrandLogo.src = brandLogo || fallbackLogo;
+        heroBrandLogo.classList.toggle('hero-logo--house', !brandLogo);
         /* Name the mark for a screen reader. The crown fallback is the site's
            own, so it is labelled as such rather than left with whatever hub the
            previous item happened to have. */
