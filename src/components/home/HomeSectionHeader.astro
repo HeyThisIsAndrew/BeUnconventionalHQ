@@ -1,16 +1,17 @@
 ---
 /**
  * The homepage's ONE section header system:
- *   [chalk icon] + [section name] + [small-caps descriptor] + [1px hairline]
+ *   [section name] + [small-caps descriptor] + [rule] + [optional link]
  *
- * One treatment for every section: a white name, a red icon. (There used to
- * be a `tone` prop that set only Intel's name in white; it made the headers
- * disagree with each other and is gone.)
+ * One treatment for every section: a white name. There is NO icon: each
+ * header used to open with a hand-drawn chalk glyph (pencil, star, screen,
+ * mic, Instagram), and the owner removed them as childish (2026-12-15).
+ * Prototype E's 3px red bar on the title is the section's one marker. (There
+ * used to be a `tone` prop that set only Intel's name in white; it made the
+ * headers disagree with each other and is gone.)
  */
-import ChalkIcon, { type ChalkIconName } from './ChalkIcon.astro';
 
 interface Props {
-  icon: ChalkIconName;
   title: string;
   descriptor?: string;
   /** Heading id, for the section's aria-labelledby. */
@@ -20,11 +21,10 @@ interface Props {
   linkLabel?: string;
 }
 
-const { icon, title, descriptor, id, href, linkLabel } = Astro.props;
+const { title, descriptor, id, href, linkLabel } = Astro.props;
 ---
 
 <header class="hsh">
-  <ChalkIcon name={icon} size={30} class="hsh-icon" />
   <h2 id={id} class="hsh-title">{title}</h2>
   {descriptor && <p class="hsh-descriptor">{descriptor}</p>}
   {/* A chalk stroke, not a hairline: drawn freehand and roughened by the
