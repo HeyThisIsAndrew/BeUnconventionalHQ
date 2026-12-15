@@ -79,6 +79,7 @@ let searchString = pct(analytics.searchTrafficPercent);
 
 import socialStats from '../data/cache/social-stats.json';
 import GtmStandalone from '../components/analytics/GtmStandalone.astro';
+import TypographyLabBoot from '../components/TypographyLabBoot.astro';
 
 const igFollowers = compact(sanityStats?.instagram?.followerCount || socialStats.instagram?.followerCount || 0);
 const tiktokFollowers = compact(sanityStats?.tiktok?.followerCount || socialStats.tiktok?.followerCount || 0);
@@ -898,6 +899,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
         }
 
     </style>
+    <TypographyLabBoot />
 </head>
 <body class="mk-body" style={`--bgUrl: url('${optimizedBg.src}')`}>
     <GtmStandalone noscript />

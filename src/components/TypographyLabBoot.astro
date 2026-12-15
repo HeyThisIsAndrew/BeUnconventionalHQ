@@ -1,0 +1,88 @@
+---
+/*
+  Ultra-lean conditional Typography Design Lab boot (< ~650 B minified).
+  Zero overhead on production (?typo=a or no ?typo= and no preview session):
+  emits no CSS/font/bridge requests and performs no DOM mutations unless
+  ?typo=b|c|d|e, sessionStorage 'hq_typo_preview', or iframe framing is active.
+*/
+---
+<script is:inline>
+  (function () {
+    var PK = 'hq_typo_preview', VK = 'hq_typo_vars', OK = /^[bcde]$/, framed = false;
+    try { framed = window.self !== window.top; } catch (e) { framed = true; }
+    function qTypo(s) {
+      try { var v = new URLSearchParams(s || location.search).get('typo'); return v ? v.toLowerCase() : ''; } catch (e) { return ''; }
+    }
+    function store(k, v) {
+      if (framed) return;
+      try { if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) {}
+    }
+    function read(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+    function setLink(doc, t) {
+      var h = doc.head || doc.getElementsByTagName('head')[0], ex = h && h.querySelector('link[data-typo-css]');
+      if (!OK.test(t)) { if (ex) ex.remove(); return; }
+      if (ex && ex.getAttribute('data-typo-css') === t) return;
+      if (ex) ex.remove();
+      var l = doc.createElement('link');
+      l.rel = 'stylesheet'; l.href = '/design-lab/typo-' + t + '.css'; l.setAttribute('data-typo-css', t);
+      h.appendChild(l);
+    }
+    function applyVars(r, raw) {
+      if (!raw) return;
+      try {
+        var o = JSON.parse(raw), k = Object.keys(o || {});
+        for (var i = 0; i < k.length; i++) if (k[i].indexOf('--lab-') === 0) r.style.setProperty(k[i], String(o[k[i]]));
+      } catch (e) {}
+    }
+    var q = qTypo(location.search), active = '';
+    if (q === 'a') { store(PK, ''); store(VK, ''); }
+    else if (OK.test(q)) { store(PK, q); active = q; }
+    else if (!framed) { var st = read(PK); if (OK.test(st)) active = st; }
+
+    if (active) {
+      window.__hqActiveTypo = active;
+      document.documentElement.setAttribute('data-typo', active);
+      setLink(document, active);
+      applyVars(document.documentElement, read(VK));
+    } else {
+      window.__hqActiveTypo = 'a';
+    }
+
+    if ((active || framed) && !window.__hqTypoBridgeInit) {
+      window.__hqTypoBridgeInit = true;
+      window.__hqLabQueue = [];
+      window.addEventListener('message', function (ev) {
+        if (!window.__hqMetricsBridgeBound && ev.origin === location.origin && ev.data && ev.data.type === 'hq-lab-update') {
+          window.__hqLabQueue.push({ data: ev.data, source: ev.source });
+        }
+      });
+      var s = document.createElement('script');
+      s.async = true; s.src = '/design-lab/metrics-bridge.js';
+      document.head.appendChild(s);
+    }
+
+    if (!window.__hqTypoSwapInit) {
+      window.__hqTypoSwapInit = true;
+      document.addEventListener('astro:before-swap', function (ev) {
+        if (!ev || !ev.newDocument) return;
+        var nq = qTypo(ev.to ? ev.to.search : ''), na = '';
+        if (nq === 'a') { store(PK, ''); store(VK, ''); }
+        else if (OK.test(nq)) { store(PK, nq); na = nq; }
+        else if (framed) { na = OK.test(window.__hqActiveTypo || '') ? window.__hqActiveTypo : ''; }
+        else { var nst = read(PK); if (OK.test(nst)) na = nst; }
+        window.__hqActiveTypo = na || 'a';
+        var nr = ev.newDocument.documentElement;
+        if (na) {
+          nr.setAttribute('data-typo', na);
+          setLink(ev.newDocument, na);
+          applyVars(nr, read(VK));
+          var cs = document.documentElement.style;
+          for (var i = 0; i < cs.length; i++) if (cs[i].indexOf('--lab-') === 0) nr.style.setProperty(cs[i], cs.getPropertyValue(cs[i]));
+        } else {
+          nr.removeAttribute('data-typo');
+          setLink(ev.newDocument, '');
+        }
+      });
+    }
+  })();
+</script>

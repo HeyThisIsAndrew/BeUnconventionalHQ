@@ -914,6 +914,7 @@ export default defineConfig({
           '/lab/player-test-nocover',
           '/lab/player-test-standalone',
           '/lab/player-test-standalone-nocover',
+          '/design-lab/typography',
           // The legacy /feed/<category> paths now redirect to /category/<slug>
           // (see `redirects` above). A redirect must never be advertised as a
           // canonical destination, which is the whole reason the four entries

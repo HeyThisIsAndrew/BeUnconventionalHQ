@@ -16,8 +16,9 @@ import logoImage from '../assets/logo.webp';
 import logoMark from '../assets/logo-mark.webp';
 import { getImage, Font } from 'astro:assets';
 import { SOCIAL_ICONS } from '../data/icons.js';
+import TypographyLabBoot from '../components/TypographyLabBoot.astro';
 /* Cache-buster for the tab and home-screen icons (see the note at the icon links). */
-const ICON_VERSION = 2;
+const ICON_VERSION = 3;
 
 /* The org logo a crawler is told to fetch. `logoImage.src` is never emitted
    when compile-time image optimization is on — see the note in ContentCard. */
@@ -576,6 +577,7 @@ const fallbackMark = await getImage({
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
     {imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
+    <TypographyLabBoot />
   </head>
   <body transition:animate="none">
     {/* In-app-browser escape hatch (#198). Styling and behaviour live in the

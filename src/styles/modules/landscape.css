@@ -29,7 +29,8 @@
     padding-bottom: 0.4rem;
   }
 
-  .nav-logo img {
+  .nav-logo img,
+  .nav-logo svg {
     height: clamp(28px, 9vh, 40px);
   }
 
