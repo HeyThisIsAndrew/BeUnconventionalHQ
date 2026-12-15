@@ -653,7 +653,8 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
        piece reads the same on /fyc as on its card, in Intel and in search.
        FYC used to read Substack's contentType first, which made The Invite
        ANALYSIS here and REVIEW everywhere else. */
-    const type = String(getDisplayTagSlots(a).type || '').trim();
+    const explicitFormat = String(a?.fycFormat || a?.editorial?.fycFormat || '').trim();
+    const type = explicitFormat || String(getDisplayTagSlots(a).type || '').trim();
     const ymd = isoToYmd(a.isoDate);
     const explicitOutlet = String(a?.fycOutlet || a?.editorial?.fycOutlet || '').trim();
     const company = (explicitOutlet ? companyByKey.get(explicitOutlet) : null) ?? companyFor(tags, [], input.companies);
@@ -716,7 +717,8 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
        "VIDEO": the play mark and runtime already say it is a video (the
        owner, 2026-12-12). VIDEO stays only as the floor when there is none. */
     const siteType = short ? '' : String(getDisplayTagSlots(v).type || '').trim().toUpperCase();
-    const typeLabel = short ? coverage || 'SHORT' : siteType || 'VIDEO';
+    const explicitFormat = String(v?.fycFormat || v?.editorial?.fycFormat || '').trim().toUpperCase();
+    const typeLabel = short ? coverage || 'SHORT' : explicitFormat || siteType || 'VIDEO';
     const film = inferFilmInfo(v.title, tags);
     const durSec = typeof v.durationSeconds === 'number' ? v.durationSeconds : undefined;
     const durLabel = formatDuration(durSec);

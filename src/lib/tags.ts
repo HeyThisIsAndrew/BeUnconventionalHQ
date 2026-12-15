@@ -174,12 +174,13 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
   */
   let type = String(item.badge2 ?? '').trim();
   /*
-    The editor's format word for the item (`fycFormat`, set in the CMS, e.g.
-    "Q&A"). It was read only by the FYC hub, so the same video was Q&A on
-    /fyc and REACTION on every card (stabilisation audit, 2026-12-15). An
-    editor's explicit word outranks anything inferred, everywhere.
+    The editor's format word for the item (`fycFormat`, set in the CMS). It
+    was read only by the FYC hub. Where it is one of the eight coverage
+    types it now wins on every surface (stabilisation audit, 2026-12-15).
+    A word outside the closed set ("Q&A") stays FYC's own vocabulary: the
+    card keeps one of the eight, and the owner decides whether Q&A joins.
   */
-  if (!type) type = String(item.fycFormat ?? item.editorial?.fycFormat ?? '').trim().toUpperCase();
+  if (!type) type = normalizeCoverageType(item.fycFormat ?? item.editorial?.fycFormat);
   if (!type) type = normalizeCoverageType(item.coverageType);
   if (!type) {
     type = TYPE_PATTERNS.find((p) => tokens.some((t) => p.regex.test(t)))?.label ?? '';

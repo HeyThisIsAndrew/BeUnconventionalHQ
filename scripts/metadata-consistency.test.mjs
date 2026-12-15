@@ -17,7 +17,8 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { getDisplayTagSlots } = await import(join(ROOT, 'src/lib/tags.ts'));
+const { getDisplayTagSlots, COVERAGE_TYPES } = await import(join(ROOT, 'src/lib/tags.ts'));
+const ownerDecisions = [];
 const { collectSeasonCoverage, fycTypeLabel } = await import(join(ROOT, 'src/lib/fyc.ts'));
 
 const fyc = JSON.parse(readFileSync(join(ROOT, 'src/data/fyc.json'), 'utf8'));
@@ -51,6 +52,11 @@ test('every FYC item carries the same TYPE the rest of the site gives it', () =>
       checked += 1;
       const site = String(getDisplayTagSlots(source).type || '').toUpperCase();
       const shown = fycTypeLabel(item);
+      /* An editor's FYC word outside the eight types ("Q&A") is FYC's own
+         vocabulary until the owner decides it joins the closed set. Listed,
+         never silently passed. */
+      const explicit = String(source.fycFormat || source.editorial?.fycFormat || '').trim().toUpperCase();
+      if (explicit && !COVERAGE_TYPES.includes(explicit)) { ownerDecisions.push(`${item.title}: /fyc ${shown}, cards ${site}`); continue; }
       const expected = site || (item.kind === 'article' ? 'ARTICLE' : 'VIDEO');
       if (shown !== expected) mismatches.push(`${item.title}: /fyc ${shown}, site ${expected}`);
     }
@@ -59,11 +65,10 @@ test('every FYC item carries the same TYPE the rest of the site gives it', () =>
   assert.deepEqual(mismatches, []);
 });
 
-test('an editor\'s explicit format (fycFormat) wins on every card, not only on /fyc', () => {
-  const qa = videos.find((v) => (v.fycFormat || v.editorial?.fycFormat) === 'Q&A');
-  if (!qa) return; // the store no longer has one; the rule is still pinned below
-  assert.equal(getDisplayTagSlots(qa).type, 'Q&A');
-  assert.equal(getDisplayTagSlots({ editorial: { fycFormat: 'Q&A' }, youtubeTags: ['Reaction'] }).type, 'Q&A');
+test('an editor\'s fycFormat in the closed set wins on every card, not only on /fyc', () => {
+  assert.equal(getDisplayTagSlots({ editorial: { fycFormat: 'Review' }, youtubeTags: ['Reaction'] }).type, 'REVIEW');
+  /* Outside the set it never reaches a card: the card type stays one of eight. */
+  assert.equal(getDisplayTagSlots({ editorial: { fycFormat: 'Q&A' }, youtubeTags: ['Reaction'] }).type, 'REACTION');
 });
 
 test('badge2 still outranks the editor format, and patterns still apply without one', () => {
@@ -71,5 +76,6 @@ test('badge2 still outranks the editor format, and patterns still apply without 
   assert.equal(getDisplayTagSlots({ tags: ['Movie Review'], contentType: 'Analysis' }).type, 'REVIEW');
 });
 
+if (ownerDecisions.length) console.log(`\n  Owner decision pending (FYC word outside the 8 types):\n    ${ownerDecisions.join('\n    ')}`);
 console.log(`\n${failed ? '❌' : '✅'} ${passed} passed, ${failed} failed.`);
 if (failed) process.exit(1);
