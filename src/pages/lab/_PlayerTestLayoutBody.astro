@@ -1,0 +1,23 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PlayerTestContent from './_PlayerTestContent.astro';
+import { SITE_VIEWPORT, type PtRouteKind } from './_player-test-configs';
+
+interface Props {
+  title?: string;
+  description?: string;
+  viewport?: string;
+  routeKind?: PtRouteKind;
+}
+
+const {
+  title = 'Player test | BE Unconventional HQ',
+  description = 'Internal playback test page.',
+  viewport = SITE_VIEWPORT,
+  routeKind = 'layout',
+} = Astro.props;
+---
+
+<Layout title={title} description={description} noindex={true} viewport={viewport}>
+  <PlayerTestContent routeKind={routeKind} standalone={false} />
+</Layout>

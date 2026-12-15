@@ -1,0 +1,14 @@
+---
+/*
+  /lab/player-test: configs A and B inside site Layout (noindex, out of sitemap).
+*/
+import PlayerTestLayoutBody from './_PlayerTestLayoutBody.astro';
+import { SITE_VIEWPORT } from './_player-test-configs';
+---
+
+<PlayerTestLayoutBody
+  title="Player test | BE Unconventional HQ"
+  description="Internal playback test page for Layout configs A and B."
+  viewport={SITE_VIEWPORT}
+  routeKind="layout"
+/>

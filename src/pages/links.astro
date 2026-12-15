@@ -1,45 +1,39 @@
 ---
-import { getCardImageSources } from '../lib/card-images.js';
-import { META, pageTitle } from '../data/content.js';
-import Layout from '../layouts/Layout.astro';
-import { site } from '../data/site.js';
-import { SOCIAL_ICONS } from '../data/icons.js';
-import { getArticleItems } from '../lib/feed-items';
-import { getVideosUnified } from '../lib/videos-source';
-import { parseVideoId } from '../lib/platforms/youtube';
 import { Image } from 'astro:assets';
-import logoImage from '../assets/logo.webp';
-import '../styles/links.css';
+import Layout from '../layouts/Layout.astro';
 import SubscribeCTA from '../components/SubscribeCTA.astro';
-
+import OfficialSocials from '../components/OfficialSocials.astro';
+import HomeSpotlightBar from '../components/HomeSpotlightBar.astro';
+import HubBadges from '../components/HubBadges.astro';
+import logoMark from '../assets/logo-mark.webp';
+import fycConfig from '../data/fyc.json';
+import { META, pageTitle } from '../data/content.js';
+import { site } from '../data/site.js';
+import { getCardImageSources } from '../lib/card-images';
+import { getAllFeedItems } from '../lib/feed-items';
+import { activeSeason, seasonInfo, FYC_HOME_ART, type FycSeason } from '../lib/fyc.ts';
+import { getHubBadges } from '../lib/hub-badges';
+import '../styles/links.css';
 
 const title = pageTitle(META.links.title);
 const description = META.links.description;
 
-const articles = getArticleItems();
-const videos = await getVideosUnified();
+const fycSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+const fycInfo = fycSeason ? seasonInfo(fycSeason) : null;
+const [fycMarkLeft, fycMarkRight = ''] = fycInfo ? fycInfo.heroMark.split('/') : ['FYC', ''];
 
-const featuredArticles = articles.slice(0, 2);
-const featuredVideos = videos.slice(0, 2);
+const latestCoverage = await Promise.all(
+  (await getAllFeedItems()).slice(0, 4).map(async (item) => ({
+    item,
+    badges: await getHubBadges(item),
+    sources: item.image ? getCardImageSources(item.image) : null,
+  }))
+);
 
-const mainLinks = [
-  { label: 'The Feed', href: '/feed' },
-  { label: 'Amazon Storefront', href: site.socials.amazon },
-];
-
-/* Platform marks come from the shared icon library — src/data/icons.js.
-   This page used to carry its own copy of the whole set. */
-const socialIcons = SOCIAL_ICONS;
-
-const socialLinks = [
-  { label: 'YouTube', href: site.socials.youtube },
-  { label: 'Instagram', href: site.socials.instagram },
-  { label: 'TikTok', href: site.socials.tiktok },
-  { label: 'Threads', href: site.socials.threads },
-  { label: 'Twitter', href: site.socials.twitter },
-  { label: 'Facebook', href: site.socials.facebook },
-  { label: 'Substack', href: site.socials.substack },
-  { label: 'Letterboxd', href: site.socials.letterboxd },
+const compactLinks = [
+  { label: 'Press & Publicity', href: '/collaborations', external: false },
+  { label: 'Amazon Storefront', href: site.socials.amazon, external: true },
+  { label: 'About', href: '/about', external: false },
 ];
 ---
 
@@ -49,253 +43,305 @@ const socialLinks = [
     linked URLs indexed with no description). */}
 <Layout title={title} description={description} noindex={true}>
   <main class="links-hub">
-    <div class="links-container">
-      <!-- Profile & Brand Section -->
-      <section class="links-profile-header animate-on-scroll" data-nav-anchor>
-        <a href="/" class="links-brand-link" aria-label="Return to homepage">
-          <div class="links-brand-stack">
-            <p class="links-kicker">WHERE NERD CULTURE GETS CINEMATIC</p>
-            <h1 class="links-title-stack">
-              <span class="links-word-be">Be</span>
-              <span class="links-word-unconventional">Unconventional</span>
-              <span class="links-word-hq">HQ</span>
-            </h1>
-            <p class="links-subtitle">
-              Stories Craft and Culture Through A Different Lens
-            </p>
-          </div>
-        </a>
-      </section>
+    <div class="links-shell">
+      <div class="links-col links-col--gateway">
+        {/* 1. Compact brand header */}
+        <header class="links-header">
+          <a href="/" class="links-brand-home" aria-label="BE Unconventional HQ home">
+            <Image
+              src={logoMark}
+              alt="BE Unconventional HQ"
+              class="links-logo"
+              width={220}
+              densities={[1, 2]}
+              loading="eager"
+              decoding="async"
+              fetchpriority="high"
+            />
+          </a>
+          <h1 class="sr-only">BE Unconventional HQ</h1>
+          <p class="links-tagline">Where Nerd Culture Gets Cinematic.</p>
+        </header>
 
-      <!-- Main Navigation -->
-      <section class="animate-on-scroll" data-delay="100">
-        <div class="links-grid">
+        {/* 2. Primary CTA: Enter the HQ */}
+        <div class="links-enter-wrap">
+          <a href="/" class="links-enter-cta">
+            <span>Enter the HQ</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </a>
+        </div>
+
+        {/* 3. Prominent FYC banner (active season only, no tracker or filters) */}
+        {fycSeason && fycInfo && (
+          <section class="links-fyc-section" id="links-fyc" data-contents="For Your Consideration" aria-label="For Your Consideration coverage hub">
+            <a href={`/fyc/${fycSeason.slug}`} class="links-fyc-banner">
+              <img
+                src={FYC_HOME_ART.src}
+                srcset={FYC_HOME_ART.srcset}
+                sizes="(min-width: 960px) 560px, 95vw"
+                alt=""
+                aria-hidden="true"
+                class="links-fyc-art"
+                loading="eager"
+                decoding="async"
+              />
+              <span class="links-fyc-scrim" aria-hidden="true"></span>
+              <div class="links-fyc-content">
+                <div class="links-fyc-top">
+                  {fycInfo.eyebrow && <span class="links-fyc-eyebrow">{fycInfo.eyebrow}</span>}
+                  {fycInfo.seasonLabel && <span class="links-fyc-season">{fycInfo.seasonLabel}</span>}
+                </div>
+
+                <div class="links-fyc-lockup">
+                  <p class="links-fyc-mark" aria-label={fycInfo.heroMark}>
+                    <span class="links-fyc-mark-word" aria-hidden="true">{fycMarkLeft}</span>
+                    {fycMarkRight && (
+                      <>
+                        <svg
+                          class="links-fyc-slash"
+                          xmlns="http://www.w3.org/2000/svg"
+                          viewBox="0 0 28 64"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <polygon points="18,2 25,2 10,62 3,62" fill="#E60000" />
+                        </svg>
+                        <span class="links-fyc-mark-word" aria-hidden="true">{fycMarkRight}</span>
+                      </>
+                    )}
+                  </p>
+                  <p class="links-fyc-award">{fycInfo.awardName}</p>
+                </div>
+
+                <p class="links-fyc-deck">{fycInfo.heroDeck}</p>
+
+                <span class="links-fyc-cta">
+                  <span>Explore FYC Hub</span>
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true" focusable="false">
+                    <path d="M5 12h14M12 5l7 7-7 7" />
+                  </svg>
+                </span>
+              </div>
+            </a>
+          </section>
+        )}
+
+        {/* 4 + 5. The YouTube call to action and the other eight official
+            accounts, through the component /about shares (inline layout:
+            icon beside name). */}
+        <section class="links-socials-section" id="links-channels" data-contents="Official Channels" aria-labelledby="links-socials-heading">
+          <OfficialSocials layout="inline" listLabel="Official channels">
+            <h2 slot="between" id="links-socials-heading" class="links-section-heading">Official Channels</h2>
+          </OfficialSocials>
+        </section>
+
+        {/* Under the channels: the compact rotating spotlight, the homepage band's own slides and
+            clock, in a card sized for this column. */}
+        <HomeSpotlightBar
+          variant="compact"
+          label="Spotlight"
+          contents="Spotlight"
+          kinds={['event', 'series']}
+          events={3}
+          class="links-spotlight"
+        />
+      </div>
+
+      <div class="links-col links-col--editorial">
+        {/* 6. Latest coverage condensed tiles + View Feed */}
+        <section class="links-coverage-section" id="links-coverage" data-contents="Latest Coverage" aria-labelledby="links-coverage-heading">
+          <h2 id="links-coverage-heading" class="links-section-heading">Latest Coverage</h2>
+          <div class="links-coverage-list">
+            {
+              latestCoverage.map(({ item, badges, sources }) => {
+                const isVideo = item.type === 'video';
+                const opensNewTab = isVideo || Boolean(item.isExternal);
+                return (
+                  <div class="links-coverage-cell">
+                    <a
+                      href={item.link}
+                      class="links-coverage-tile"
+                      {...(opensNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                    >
+                      <div class="links-tile-media">
+                        {item.image ? (
+                          <img
+                            src={sources?.src || item.image}
+                            srcset={sources?.srcset || undefined}
+                            sizes="(max-width: 767px) 112px, 148px"
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        ) : (
+                          <Image
+                            src={logoMark}
+                            alt=""
+                            width={148}
+                            densities={[1, 2]}
+                            class="links-tile-fallback"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        )}
+                      </div>
+                      <div class="links-tile-body">
+                        <div class="links-tile-meta">
+                          <span class="links-tile-badge">{isVideo ? 'VIDEO' : 'ARTICLE'}</span>
+                          {item.category && <span class="links-tile-cat">{item.category}</span>}
+                        </div>
+                        <h3 class="links-tile-title">{item.title}</h3>
+                      </div>
+                    </a>
+                    <HubBadges badges={badges} variant="overlay" class="links-tile-badges" />
+                  </div>
+                );
+              })
+            }
+          </div>
+          <a href="/feed" class="links-view-feed">
+            <span>View Feed</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+              <path d="M5 12h14M12 5l7 7-7 7" />
+            </svg>
+          </a>
+        </section>
+
+        {/* 7. SubscribeCTA unchanged */}
+        <div class="links-subscribe">
+          <SubscribeCTA variant="compact" />
+        </div>
+
+        {/* 8. Compact links: Press & Publicity, Amazon Storefront, About */}
+        <nav class="links-utility-nav" aria-label="HQ Resources">
           {
-            mainLinks.map((link) => (
-              /*
-                This row mixes an internal route with an off-site one, so the
-                target cannot be hardcoded either way. The Amazon storefront
-                was navigating IN PLACE while every one of its siblings on this
-                page — the social row directly beneath it and the bento
-                articles below that — opened in a new tab, which is both
-                inconsistent and the one link on the page that could hand the
-                reader's tab to another origin. `/feed` must stay in place.
-              */
+            compactLinks.map((link) => (
               <a
                 href={link.href}
-                class="links-card"
-                target={link.href.startsWith('http') ? '_blank' : undefined}
-                rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                class="links-utility-link"
+                {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               >
-                <span class="links-label">{link.label}</span>
-                <span class="links-arrow">→</span>
+                <span>{link.label}</span>
+                <span class="links-utility-arrow" aria-hidden="true">&rarr;</span>
               </a>
             ))
           }
+        </nav>
+
+        {/* 9. Affiliate disclosure + minor QR modal trigger */}
+        <div class="links-disclosure-row">
+          <p class="links-disclosure">
+            Self-funded and independent. Some links on this page are affiliate links at no extra cost to you.
+          </p>
+          <button
+            type="button"
+            id="qr-trigger"
+            class="links-qr-trigger"
+            aria-haspopup="dialog"
+            aria-controls="qr-modal"
+          >
+            Share QR Code
+          </button>
         </div>
-      </section>
+      </div>
 
-      <!-- Social Icons -->
-      <section class="animate-on-scroll" data-delay="200">
-        <div class="links-socials-row">
-          {
-            socialLinks.map((social) => (
-              <a
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="links-social-icon"
-                aria-label={social.label}
-                set:html={socialIcons[social.label]}
-              />
-            ))
-          }
+      {/* 10. Permanent 3-line motto + legal footer */}
+      <div class="links-footer">
+        <p class="links-motto">
+          <span>BE YOURSELF.</span>
+          <span>BE PASSIONATE.</span>
+          <span class="links-motto-last">BE UNCONVENTIONAL.</span>
+        </p>
+        <div class="links-legal-row">
+          <p class="links-copyright">
+            &copy; {new Date().getFullYear()} BE Unconventional HQ. All rights reserved.
+          </p>
+          <p class="links-legal-links">
+            <a href="/privacy" class="links-legal-link">Privacy Policy</a>
+            <span class="links-legal-sep" aria-hidden="true">|</span>
+            <a href="/ethics" class="links-legal-link">Ethics Policy</a>
+          </p>
         </div>
-      </section>
-
-      <!-- Featured Content Bento -->
-      <section class="animate-on-scroll" data-delay="300">
-        <h2 class="links-section-title">Featured Content</h2>
-        <div class="links-bento-grid">
-          <!-- Featured Videos -->
-          {
-            featuredVideos.map((video) => (
-              <div
-                class="links-bento-item"
-                data-video-id={parseVideoId(video.link)}
-                data-action="open-video"
-                style="cursor: pointer;"
-                role="button"
-                tabindex="0"
-                aria-label={`Play video: ${video.title}`}
-              >
-                <div class="links-bento-image">
-                  {/* Matches the article tiles directly below, which were
-                      already lazy — these sit in the same grid, at the same
-                      scroll depth, and were the only ones still eager. */}
-                  <img
-                    src={getCardImageSources(video.thumbnail).src || video.thumbnail}
-                    srcset={getCardImageSources(video.thumbnail).srcset || undefined}
-                    sizes="(max-width: 899px) 92vw, 280px"
-                    alt={video.title}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span class="links-bento-badge">VIDEO</span>
-                </div>
-                <div class="links-bento-content">
-                  <h3 class="links-bento-title">{video.title}</h3>
-                </div>
-              </div>
-            ))
-          }
-
-          <!-- Featured Articles -->
-          {
-            featuredArticles.map((article) => (
-              <a href={article.link} target="_blank" rel="noopener noreferrer" class="links-bento-item">
-                <div class="links-bento-image">
-                  {/* A rendition, not the raw Substack original — the same
-                      3840x2160 upload the article pages were loading. */}
-                  <img
-                    src={getCardImageSources(article.image).src || article.image}
-                    srcset={getCardImageSources(article.image).srcset || undefined}
-                    sizes="(max-width: 899px) 92vw, 280px"
-                    alt={article.title}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <span class="links-bento-badge">ARTICLE</span>
-                </div>
-                <div class="links-bento-content">
-                  <h3 class="links-bento-title">{article.title}</h3>
-                </div>
-              </a>
-            ))
-          }
-        </div>
-      </section>
-
-      <section class="links-footer-logo animate-on-scroll" data-delay="400" style="display: flex; justify-content: center;">
-        <button
-          id="qr-trigger"
-          class="links-logo-trigger"
-          aria-label="Open QR Code Modal"
-        >
-          {/* width + densities matter here. logo.webp is a 2000x2000 source and
-              this <Image> carried no width, so Astro emitted width="2000" and
-              requested the image endpoint at w=2000 - a 4-megapixel render to
-              fill a box that is never wider than 340 CSS px. 340 with 1x/2x
-              densities gives a srcset topping out at 680px, which is exactly
-              what a retina screen needs and nothing more.
-
-              eager, not lazy: at the corrected size this is a small file, and
-              lazy-loading it meant the mark visibly popped in as you scrolled
-              to the bottom of the page. fetchpriority="low" keeps it from
-              competing with above-the-fold work while still loading up front. */}
-          <Image
-            src={logoImage}
-            alt="BE Unconventional HQ Logo"
-            class="links-main-logo"
-            width={340}
-            densities={[1, 2]}
-            loading="eager"
-            decoding="async"
-            fetchpriority="low"
-          />
-        </button>
-        {/* The glow is a sibling of the button, not a child of it, and that is
-            deliberate. .links-logo-trigger scales on hover, and a non-none
-            transform creates a stacking context, which would trap the glow's
-            negative z-index inside the button and float it back over the
-            neighbouring tiles the moment the pointer landed on it. Out here it
-            stays in .links-hub's stacking context, underneath every tile. */}
-        <div class="links-logo-glow" aria-hidden="true"></div>
-      </section>
-
-      <SubscribeCTA variant="compact" />
-
-      <div class="links-copyright animate-on-scroll" data-delay="500">
-        <p>&copy; {new Date().getFullYear()} BE Unconventional HQ. All rights reserved.</p>
       </div>
     </div>
   </main>
 
-  <!-- QR Modal -->
-  <div
-    id="qr-modal"
-    class="qr-modal-overlay"
-    aria-hidden="true"
-    inert
-    role="dialog"
-    aria-modal="true"
-  >
-    <div class="qr-modal-content">
-      <button id="close-modal" class="qr-modal-close" aria-label="Close modal"
-        >&times;</button
-      >
+  {/* Native <dialog> QR Modal (Hard Rule 14: bare × glyph, never autofocused, turns 90deg red on tap) */}
+  <dialog id="qr-modal" class="qr-dialog" aria-labelledby="qr-modal-title" tabindex="-1">
+    <div class="qr-dialog-panel">
+      <button
+        type="button"
+        id="close-modal"
+        class="qr-modal-close"
+        aria-label="Close QR code modal"
+      >&times;</button>
       <div class="qr-container">
+        <p class="qr-kicker">BE Unconventional HQ</p>
+        <h2 id="qr-modal-title" class="qr-title">Scan &amp; Share</h2>
         <div class="qr-image-wrapper">
-          {/* This lives inside a CLOSED modal, so it was fetching a
-              cross-origin image from api.qrserver.com on every page load for
-              a picture nobody had asked to see yet. Lazy defers it until the
-              modal is actually opened. */}
           <img
             src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=https://beunconventionalhq.com/collaborations"
-            alt="Collaborations QR Code"
+            alt="QR code linking to BE Unconventional HQ Collaborations"
             class="qr-code-img"
+            width="220"
+            height="220"
             loading="lazy"
             decoding="async"
           />
         </div>
-        <div class="qr-brand-stack">
-          <a href="/collaborations" class="qr-collabs-link">COLLABS</a>
-        </div>
-        <p class="qr-subtext">Scan or click to view collaborations</p>
+        <a href="/collaborations" class="qr-collabs-link">Press &amp; Collaborations &rarr;</a>
+        <p class="qr-subtext">Scan with your camera or tap above to visit collaborations.</p>
       </div>
     </div>
-  </div>
+  </dialog>
 </Layout>
 
 <script>
-  import { lockScroll, unlockScroll } from '../lib/scroll-lock';
+  import { turnThenClose, resetX } from '../lib/close-x';
+
   document.addEventListener('astro:page-load', () => {
     const trigger = document.getElementById('qr-trigger');
-    const modal = document.getElementById('qr-modal');
+    const modal = document.getElementById('qr-modal') as HTMLDialogElement | null;
     const closeBtn = document.getElementById('close-modal');
 
     if (!trigger || !modal || !closeBtn) return;
 
-    const openModal = () => {
-      modal.classList.add('is-active');
-      modal.setAttribute('aria-hidden', 'false');
-      modal.removeAttribute('inert');
-      lockScroll();
-      // Focus close button for accessibility
-      setTimeout(() => closeBtn.focus(), 100);
+    let closing = false;
+    const requestClose = () => {
+      if (closing || !modal.open) return;
+      closing = true;
+      turnThenClose(closeBtn, () => {
+        if (modal.open) modal.close();
+        closing = false;
+      });
     };
 
-    const closeModal = () => {
-      modal.classList.remove('is-active');
-      modal.setAttribute('aria-hidden', 'true');
-      modal.setAttribute('inert', '');
-      unlockScroll();
-      trigger.focus();
-    };
-
-    // Clean up old listeners by cloning or just rely on astro:page-load removing elements
-    // Astro replaces the DOM, so the elements are new and won't have the old listeners.
-    trigger.addEventListener('click', openModal);
-    closeBtn.addEventListener('click', closeModal);
-
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
+    trigger.addEventListener('click', () => {
+      closing = false;
+      resetX(closeBtn);
+      if (!modal.open) {
+        modal.showModal();
+      }
+      modal.focus({ preventScroll: true });
     });
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && modal.classList.contains('is-active')) {
-        closeModal();
-      }
+    closeBtn.addEventListener('click', requestClose);
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) requestClose();
+    });
+
+    modal.addEventListener('cancel', (e) => {
+      e.preventDefault();
+      requestClose();
+    });
+
+    modal.addEventListener('close', () => {
+      closing = false;
+      resetX(closeBtn);
+      trigger.focus();
     });
   });
 </script>

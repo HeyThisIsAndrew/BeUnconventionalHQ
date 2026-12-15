@@ -4,11 +4,12 @@
 const headshotOg = new URL('/og/andrew-baxter.jpg', Astro.site).href;
 import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site.js';
+import { DEFAULT_BYLINE } from '../data/sections.js';
 import SocialsSection from '../components/SocialsSection.astro';
 import SectionHeader from '../components/SectionHeader.astro';
 import PageTitle from '../components/PageTitle.astro';
 import { SOCIAL_ICONS } from '../data/icons.js';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import Button from '../components/Button.astro';
 import CtaPanel from '../components/CtaPanel.astro';
 /*
@@ -77,28 +78,21 @@ const mobileSocialRows = [
 ];
 
 
-const founderSocialsList = [
-  'https://www.youtube.com/@HeyThisIsAndrew',
-  'https://www.tiktok.com/@hey_thisisandrew',
-  'https://www.threads.net/@hey_thisisandrew',
-  'https://www.facebook.com/thisisandrew',
-  'https://twitter.com/_ThisIsAndrew',
-  'https://bsky.app/profile/thisisandrew.bsky.social',
-  'https://www.linkedin.com/in/andrewlwyrbaxter/',
-  'https://thisiscoffeetalk.substack.com/'
-];
+const headshotSchemaSrc = (await getImage({ src: andrewHeadshot, width: 400, format: 'webp', quality: 80 })).src;
+const authorUrl = new URL('/author/andrew-baxter', site.url).toString();
 
 const aboutSchema = {
   '@context': 'https://schema.org',
   '@type': 'AboutPage',
   'mainEntity': {
     '@type': 'Person',
+    '@id': `${authorUrl}#person`,
     'name': 'Andrew Baxter',
-    'description': 'Founder & Editor of BE Unconventional HQ',
-    'jobTitle': 'Founder & Editor',
-    'image': new URL('/_astro/andrew-headshot.webp', site.url).toString(),
-    'url': site.url,
-    'sameAs': founderSocialsList
+    'description': `${DEFAULT_BYLINE.role} of BE Unconventional HQ`,
+    'jobTitle': DEFAULT_BYLINE.role,
+    'image': new URL(headshotSchemaSrc, site.url).toString(),
+    'url': authorUrl,
+    'sameAs': founderSocials.map((s) => s.url)
   }
 };
 
@@ -109,7 +103,7 @@ const aboutSchema = {
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(aboutSchema)} />
   <main class="about-page">
 
-    <section class="about-hero">
+    <section class="about-hero" id="about-the-hq" data-contents="About the HQ">
       <div class="about-image-container ">
         <Image
           src={logoImage}
@@ -133,22 +127,22 @@ const aboutSchema = {
             From breaking down the cinematography of a new film or show to exploring game design, covering live events, and diving into the filmmaking process, our goal is to slow down, appreciate the details, and have genuine conversations.
           </p>
           <p>
-            No clickbait, no artificial outrage, just unfiltered honesty and expertise-driven industry analysis.
+            No clickbait and no artificial outrage. Just unfiltered honesty and informed industry analysis.
           </p>
           <p>
-            If you're passionate about Movies, TV, Games, and Events you're in the right place.
+            If you're passionate about movies, television, games, and live events, you're in the right place.
           </p>
           <p class="about-motto">
-            BE YOURSELF. <br />
-            BE PASSIONATE. <br />
-            BE UNCONVENTIONAL.
+            <span>BE YOURSELF.</span><br />
+            <span>BE PASSIONATE.</span><br />
+            <span class="about-motto-accent">BE UNCONVENTIONAL.</span>
           </p>
         </div>
       </div>
     </section>
 
     {/* The id is the /masthead redirect's target (astro.config.mjs). */}
-    <section id="masthead" class="masthead-section">
+    <section id="masthead" class="masthead-section" data-contents="Masthead">
       <SectionHeader class="about-section-header">
         <PageTitle
           kicker="MASTHEAD"
@@ -175,7 +169,7 @@ const aboutSchema = {
         </div>
         <div class="masthead-bio">
           <h2 class="founder-name"><a href="/author/andrew-baxter">Andrew Baxter</a></h2>
-          <h3 class="founder-title">Founder & Editor</h3>
+          <h3 class="founder-title">{DEFAULT_BYLINE.role}</h3>
           <div class="founder-socials desktop-socials">
             {founderSocials.map((social, index) => (
               <>
@@ -205,6 +199,10 @@ const aboutSchema = {
             <p>
               He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. That background informs the coverage: not access, but a working knowledge of how these products are built, tested, and shipped, and what that means for the people who play and watch them. He founded BE Unconventional HQ in 2026 and edits its film, television, and games coverage.
             </p>
+          </div>
+          <div class="masthead-links">
+            <a href="/author/andrew-baxter" class="masthead-link">Full Author Profile</a>
+            <a href="/ethics" class="masthead-link">Editorial Standards</a>
           </div>
         </div>
       </div>
@@ -262,6 +260,8 @@ const aboutSchema = {
         the lockup's default tuck would run it through the line above. */}
     <CtaPanel
       class="press-inquiries-section"
+      id="press"
+      contents="Press & Editorial Inquiries"
       kicker="Media"
       primary="Press and"
       secondary="Editorial Inquiries"
@@ -285,23 +285,27 @@ const aboutSchema = {
   }
 
   .about-kicker {
+    font-family: var(--type-ui);
     color: var(--color-accent-text);
-    font-size: clamp(0.75rem, calc(0.375rem + 0.9vw), 1.1rem);
-    letter-spacing: 0.3em;
+    font-size: clamp(0.72rem, calc(0.375rem + 0.8vw), 0.95rem);
+    font-weight: 600;
+    letter-spacing: 0.28em;
     text-transform: uppercase;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.1rem;
     text-align: center;
   }
 
   .about-story h1.about-title-main {
     text-align: center;
     text-wrap: balance;
-    font-size: clamp(1.2rem, calc(0.75rem + 1.2vw), 2.2rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-size: clamp(1.75rem, calc(1rem + 2vw), 3.1rem);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
     color: var(--color-white);
-    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-    line-height: 1.2;
+    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.75);
+    line-height: 1.04;
     /* NOT `white-space: nowrap`. See the grid note in about.css: nowrap made
        this heading's min-content width the hero's column sizer and starved
        the logo beside it. `text-wrap: balance` above splits it evenly when it
@@ -310,10 +314,12 @@ const aboutSchema = {
   }
 
   .about-title-sub {
+    font-family: var(--type-ui);
     text-align: center;
-    color: rgba(255, 255, 255, 0.9);
-    font-size: clamp(0.6rem, calc(0.4rem + 1vw), 1rem);
-    letter-spacing: 0.3em;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: clamp(0.68rem, calc(0.45rem + 0.65vw), 0.9rem);
+    font-weight: 500;
+    letter-spacing: 0.26em;
     text-transform: uppercase;
     text-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
     margin-top: 0.5rem;
@@ -322,19 +328,18 @@ const aboutSchema = {
   }
 
   .about-motto {
-    color: rgba(255, 255, 255, 0.9);
-    font-size: clamp(0.6rem, calc(0.4rem + 1vw), 1rem);
-    letter-spacing: 0.3em;
+    font-family: var(--motto-font);
+    color: var(--color-white);
+    font-size: var(--motto-size);
+    font-weight: var(--motto-weight);
+    letter-spacing: var(--motto-tracking);
+    line-height: var(--motto-leading);
     text-transform: uppercase;
-    text-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
-    margin-top: 2.5rem;
-    /* Do not force nowrap so it can wrap on mobile gracefully */
+    margin-top: 2.25rem;
   }
 
-  @media (min-width: 769px) {
-    .about-motto br {
-      display: none;
-    }
+  .about-motto-accent {
+    color: var(--color-accent-text);
   }
 
   /* "FILM · TV · GAMES" cannot ride the numeric `.stat-value` scale without
@@ -361,14 +366,46 @@ const aboutSchema = {
   }
 
   .masthead-container {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 3rem;
-    background: rgba(25, 25, 25, 0.5);
+    background: var(--color-surface-elevated, #111112);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 3px solid var(--color-accent);
     padding: 3rem;
     border-radius: 0;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .masthead-container::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--surface-uplight-red);
+    opacity: 0.75;
+    transition: opacity 0.4s ease;
+  }
+
+  .masthead-container > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (hover: hover) {
+    .masthead-container:hover {
+      border-color: var(--border-rim-hover);
+      border-left-color: var(--color-accent-text);
+      box-shadow: var(--glow-crimson-hover);
+    }
+
+    .masthead-container:hover::before {
+      opacity: 1;
+    }
   }
 
   @media (min-width: 768px) {
@@ -403,8 +440,11 @@ const aboutSchema = {
   }
 
   .founder-name {
-    font-size: 2rem;
-    font-weight: 800;
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
     color: var(--color-white);
     margin-bottom: 0.25rem;
   }
@@ -419,10 +459,12 @@ const aboutSchema = {
   }
 
   .founder-title {
-    font-size: 1rem;
+    font-family: var(--type-ui);
+    font-size: 0.85rem;
+    font-weight: 600;
     color: var(--color-accent-text);
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.16em;
     margin-bottom: 1rem;
   }
 
@@ -486,6 +528,57 @@ const aboutSchema = {
     margin-bottom: 1rem;
   }
 
+  /* The pair is always the same size (owner, 2026-12-15): equal columns
+     as wide as the longer label, stacked full width when a phone has no
+     room for two. */
+  .masthead-links {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  @media (max-width: 480px) {
+    .masthead-links {
+      display: grid;
+      grid-auto-flow: row;
+    }
+  }
+
+  .masthead-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 44px;
+    padding: 0 0.95rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.03);
+    font-family: var(--type-ui);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-white);
+    text-decoration: none;
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    .masthead-link:hover {
+      border-color: var(--border-rim-hover);
+      background: rgba(204, 0, 0, 0.08);
+      color: var(--color-accent-text);
+    }
+  }
+
+  .masthead-link:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+    border-color: var(--border-rim-hover);
+    color: var(--color-accent-text);
+  }
+
   /*
     The flip affordance.
 
@@ -499,14 +592,18 @@ const aboutSchema = {
     right: 0.85rem;
     bottom: 0.85rem;
     display: inline-flex;
-    color: var(--color-white-muted);
-    opacity: 0.45;
-    transition: opacity 0.3s ease, color 0.3s ease;
+    color: rgba(255, 255, 255, 0.78);
+    background: rgba(10, 10, 10, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    padding: 0.2rem 0.35rem;
+    opacity: 0.72;
+    transition: opacity 0.3s ease, color 0.3s ease, border-color 0.3s ease;
   }
 
   .flip-card:hover .flip-hint,
   .flip-card:focus-visible .flip-hint {
     color: var(--color-accent-text);
+    border-color: var(--border-rim-hover);
     opacity: 1;
   }
 
@@ -534,6 +631,7 @@ const aboutSchema = {
     height: 100%;
     text-align: center;
     transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    -webkit-transform-style: preserve-3d;
     transform-style: preserve-3d;
   }
 
@@ -572,25 +670,43 @@ const aboutSchema = {
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    background: var(--color-surface);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: var(--color-surface-elevated, #111112);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(204, 0, 0, 0.55);
     transition: border-color 0.3s ease, box-shadow 0.3s ease;
   }
 
   .flip-card:hover .flip-card-front,
-  .flip-card:hover .flip-card-back {
-    border-color: var(--color-accent);
-    box-shadow: 0 8px 30px rgba(204, 0, 0, 0.1);
+  .flip-card:hover .flip-card-back,
+  .flip-card:focus-visible .flip-card-front,
+  .flip-card:focus-visible .flip-card-back,
+  .flip-card:focus-within .flip-card-front,
+  .flip-card:focus-within .flip-card-back {
+    border-color: var(--border-rim-hover);
+    border-top-color: var(--color-accent-text);
+    box-shadow: var(--glow-crimson-hover);
   }
 
-  /* The front needs position relative to dictate the total height of the container */
+  /* The front needs position relative to dictate the total height of the container.
+     Keep overflow visible and paint the crimson stage uplight directly as an opaque
+     layered background so iOS WebKit preserves backface-visibility: hidden on flip. */
   .flip-card-front {
-    position: relative; 
+    position: relative;
+    -webkit-transform: rotateY(0deg);
+    transform: rotateY(0deg);
+    background: radial-gradient(circle at 50% 100%, rgba(230, 0, 0, 0.21) 0%, transparent 68%), #111112;
+  }
+
+  .flip-card:hover .flip-card-front,
+  .flip-card:focus-visible .flip-card-front,
+  .flip-card:focus-within .flip-card-front {
+    background: radial-gradient(circle at 50% 100%, rgba(230, 0, 0, 0.28) 0%, transparent 68%), #111112;
   }
 
   .flip-card-back {
-    transform: rotateY(180deg);
-    background: rgba(25, 25, 25, 0.95);
+    -webkit-transform: rotateY(180deg) translateZ(1px);
+    transform: rotateY(180deg) translateZ(1px);
+    background: var(--surface-back-crimson);
     text-align: center;
   }
 
@@ -605,7 +721,7 @@ const aboutSchema = {
 
   @media (max-width: 768px) {
     .about-story h1.about-title-main {
-      font-size: clamp(1.2rem, calc(0.5rem + 3vw), 1.6rem);
+      font-size: clamp(1.5rem, calc(0.75rem + 3vw), 2.1rem);
       text-align: center;
     }
     .masthead-container {
@@ -620,6 +736,9 @@ const aboutSchema = {
     }
     .founder-text p {
       font-size: 0.95rem;
+    }
+    .masthead-links {
+      justify-content: center;
     }
     .flip-card-back p {
       font-size: 0.9rem;

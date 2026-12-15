@@ -47,6 +47,29 @@ export interface PlayWhenReadyOptions {
   handshakeEveryMs?: number;
   /** How often to re-send `playVideo` until the player reports playing. */
   retryEveryMs?: number;
+  /** The frame has ALREADY loaded (a player built earlier, now being started
+      by a press). Its `load` event will not fire again, so the handshake
+      starts at once instead of waiting for it. */
+  alreadyLoaded?: boolean;
+  /** Ask the player to unmute (and set full volume) as soon as it is ready,
+      before `playVideo`: for a frame that was loaded muted as a preview and
+      is now the reader's own video. */
+  unmute?: boolean;
+}
+
+/* The origin the frame's player posts from: the frame's own host when it is
+   one of YouTube's two embed hosts, else the privacy-enhanced one the site
+   writes everywhere. Never taken from anything but those two, so a frame
+   pointed elsewhere cannot widen what this listens to. */
+const YOUTUBE_ORIGINS = new Set(['https://www.youtube-nocookie.com', 'https://www.youtube.com']);
+function originOf(frame: HTMLIFrameElement): string {
+  try {
+    const origin = new URL(frame.src).origin;
+    if (YOUTUBE_ORIGINS.has(origin)) return origin;
+  } catch {
+    /* about:blank or a relative src: fall through */
+  }
+  return PLAYER_ORIGIN;
 }
 
 /**
@@ -55,7 +78,16 @@ export interface PlayWhenReadyOptions {
  * is removed or replaced before it ever played.
  */
 export function playWhenReady(frame: HTMLIFrameElement, options: PlayWhenReadyOptions = {}): () => void {
-  const { onReady, giveUpMs = 8000, revealAfterMs = 3000, handshakeEveryMs = 250, retryEveryMs = 700 } = options;
+  const {
+    onReady,
+    giveUpMs = 8000,
+    revealAfterMs = 3000,
+    handshakeEveryMs = 250,
+    retryEveryMs = 700,
+    alreadyLoaded = false,
+    unmute = false,
+  } = options;
+  const playerOrigin = originOf(frame);
 
   let finished = false;
   let ready = false;
@@ -63,10 +95,18 @@ export function playWhenReady(frame: HTMLIFrameElement, options: PlayWhenReadyOp
   let retryTimer: ReturnType<typeof setInterval> | undefined;
 
   const send = (payload: Record<string, unknown>) => {
-    frame.contentWindow?.postMessage(JSON.stringify(payload), PLAYER_ORIGIN);
+    frame.contentWindow?.postMessage(JSON.stringify(payload), playerOrigin);
   };
   const offerHandshake = () => send({ event: 'listening', id: 1, channel: 'widget' });
-  const askToPlay = () => send({ event: 'command', func: 'playVideo', args: [], id: 1, channel: 'widget' });
+  const command = (func: string, args: unknown[] = []) =>
+    send({ event: 'command', func, args, id: 1, channel: 'widget' });
+  const askToPlay = () => {
+    if (unmute) {
+      command('unMute');
+      command('setVolume', [100]);
+    }
+    command('playVideo');
+  };
 
   let revealed = false;
   const reveal = () => {
@@ -91,7 +131,7 @@ export function playWhenReady(frame: HTMLIFrameElement, options: PlayWhenReadyOp
 
   function onMessage(event: MessageEvent) {
     /* Only this frame's own player: any page can postMessage to any window. */
-    if (event.origin !== PLAYER_ORIGIN || event.source !== frame.contentWindow) return;
+    if (event.origin !== playerOrigin || event.source !== frame.contentWindow) return;
 
     let payload: any;
     try {
@@ -125,6 +165,7 @@ export function playWhenReady(frame: HTMLIFrameElement, options: PlayWhenReadyOp
   frame.addEventListener('load', onLoad);
   const giveUpTimer = setTimeout(() => finish(), giveUpMs);
   const revealTimer = setTimeout(reveal, revealAfterMs);
+  if (alreadyLoaded) onLoad();
 
   return () => finish(false);
 }

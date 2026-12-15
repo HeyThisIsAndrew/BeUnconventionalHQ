@@ -177,11 +177,15 @@ for (const player of PLAYERS) {
     );
     assert.match(
       H,
-      /postMessage\([\s\S]{0,200}?(PLAYER_ORIGIN|'https:\/\/www\.youtube-nocookie\.com')/,
+      /postMessage\([\s\S]{0,200}?(PLAYER_ORIGIN|playerOrigin|'https:\/\/www\.youtube-nocookie\.com')/,
       'the handshake must be targeted at the player origin, never "*"',
     );
     if (H !== SRC) {
       assert.match(H, /const PLAYER_ORIGIN = 'https:\/\/www\.youtube-nocookie\.com'/);
+      /* The starter follows the frame's own host, but only ever one of
+         YouTube's two embed hosts: anything else falls back to nocookie. */
+      assert.match(H, /const YOUTUBE_ORIGINS = new Set\(\['https:\/\/www\.youtube-nocookie\.com', 'https:\/\/www\.youtube\.com'\]\)/);
+      assert.match(H, /if \(YOUTUBE_ORIGINS\.has\(origin\)\) return origin;[\s\S]{0,200}return PLAYER_ORIGIN;/);
     }
   });
 
@@ -338,19 +342,23 @@ test('parseVideoId recognises the host this site actually embeds from', () => {
   );
 });
 
-test('the homepage Featured box (FeaturedHighlights) has its way out: the card\'s own Watch now', () => {
-  /* The lead card's "Watch now" (with the YouTube mark) is a real link to the
-     video on YouTube. It cannot sit inside a role="button" (axe nested-
-     interactive), so a hero video card is not one: its play mark is the
-     <button>. A second link under the card duplicated it, and was removed. */
+test('the homepage Featured box (FeaturedHighlights) has its way out: the red Watch on YouTube bar', () => {
+  /* The spotlight's full-width red bar under the media (owner, 2026-12-14;
+     it replaced the card's "Watch now") is a real link to the video on
+     YouTube, rendered for every hero video and never gated on a failure. It
+     cannot sit inside a role="button" (axe nested-interactive), so a hero
+     video card is not one: its play mark is the <button>. */
   const CARD = code(read('src/components/ContentCard.astro'));
   const FH = code(read('src/components/FeaturedHighlights.astro'));
   assert.match(CARD, /const isHeroPlayer = variant === 'hero' && isPlayable/);
   assert.match(CARD, /isHeroPlayer \? \{\} : \{ role: 'button'/, 'a hero video card must not be role=button');
-  const link = CARD.match(/<a\s+class="watch-now-btn"[\s\S]*?>/)?.[0] ?? '';
-  assert.match(link, /href=\{`https:\/\/www\.youtube\.com\/watch\?v=/, 'Watch now must link to the video on YouTube');
+  assert.match(CARD, /\{isHeroPlayer && \(\s*<a\s+class="spotlight-yt-bar"/, 'the bar renders for every hero video, ungated');
+  const link = CARD.match(/<a\s+class="spotlight-yt-bar"[\s\S]*?<\/a>/)?.[0] ?? '';
+  assert.match(link, /href=\{`https:\/\/www\.youtube\.com\/watch\?v=/, 'the bar must link to the video on YouTube');
   assert.match(link, /target="_blank"/);
   assert.match(link, /rel="noopener noreferrer"/);
+  assert.match(link, /<span class="yt-mark"[^>]*\/><span>Watch on YouTube<\/span>/, 'the bar leads with the YouTube mark');
+  assert.ok(!/isHeroPlayer && \(\s*<a\s+class="watch-now-btn"/.test(CARD), 'the hero must not also carry a Watch now link');
   assert.match(CARD, /<button type="button" class="play-button-wrapper play-button-wrapper--control"/, 'the play mark must be a real button');
   assert.ok(!/fh-watch-yt/.test(FH), 'the duplicate link under the card is back');
   assert.match(FH, /closest\?\.\('a\[href\]'\)\) return;/, 'the inline player must let the link navigate');
@@ -376,6 +384,9 @@ const IFRAME_FILES = [
   'src/lib/fyc-stage.ts',
   'src/components/YouTubeEmbed.astro',
   'src/components/InstagramEmbed.astro',
+  // The Featured V2 decision gate (owner, 2026-12-14): a test page, not a feature.
+  'src/pages/lab/_player-test-diag.ts',
+  'src/components/FeaturedHighlights.astro',
 ];
 for (const rel of IFRAME_FILES) {
   test(`${rel}: every iframe allows fullscreen`, () => {
@@ -397,7 +408,13 @@ test('no other file writes an iframe the list above does not cover', () => {
     fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) =>
       d.isDirectory() ? walk(path.join(dir, d.name)) : /\.(astro|ts|tsx)$/.test(d.name) ? [path.join(dir, d.name)] : [],
     );
-  const writers = walk('src').filter((rel) => /<iframe\b|createElement\('iframe'\)/.test(code(read(rel))));
+  /* GTM's <noscript> ns.html frame is not a player: the per-file check above
+     already drops it, and the standalone print documents' GTM component
+     (analytics/GtmStandalone.astro) writes nothing else. */
+  const writesPlayer = (src) =>
+    /createElement\('iframe'\)/.test(src) ||
+    (src.match(/<iframe\b[\s\S]*?>/g) ?? []).some((t) => !/googletagmanager/.test(t));
+  const writers = walk('src').filter((rel) => writesPlayer(code(read(rel))));
   /* articles-transform READS Substack's iframes (a regex) and replaces them;
      it writes none. */
   const READERS = ['src/lib/articles-transform.ts'];
@@ -503,7 +520,8 @@ test('the stage starts playback through the jsapi, so dropping autoplay costs no
 */
 test('the shared starter waits for the player to be ready before playVideo', () => {
   const S = code(read('src/lib/youtube-start.ts'));
-  assert.match(S, /event\.origin !== PLAYER_ORIGIN/, 'messages must come from the player origin');
+  assert.match(S, /event\.origin !== playerOrigin/, 'messages must come from the player origin');
+  assert.match(S, /const playerOrigin = originOf\(frame\)/, 'the origin is the frame\'s own YouTube host');
   assert.match(S, /event\.source !== frame\.contentWindow/, 'and from THIS frame');
   assert.match(S, /payload\.event === 'onReady'/, 'playVideo waits for onReady');
   assert.ok(!/autoplay=1/.test(S), 'the starter never uses autoplay=1');

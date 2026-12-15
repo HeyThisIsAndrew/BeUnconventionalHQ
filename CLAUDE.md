@@ -97,8 +97,15 @@ features unless the owner asks.
    seventh: it opened `#video-modal` until 2026-10 and now plays in place
    (the owner is retiring the modal on desktop), through `playWhenReady`,
    with its "Watch on YouTube" link rendered under the tile from the start. FeaturedHighlights (the homepage Featured box) went
-   without one until the site-wide audit: its door is the lead card's own
-   "Watch now" (with the YouTube mark), a real link to the video on YouTube.
+   without one until the site-wide audit: its door is the spotlight's
+   full-width red "Watch on YouTube" bar directly under the media (owner,
+   2026-12-14; it replaced the card's "Watch now"), a real link to the video
+   on YouTube, rendered always. A press on Featured plays IN THE BOX and never
+   opens `#video-modal`, even when YT.Player has not reported `onReady` (after
+   a ClientRouter return it may not: GTM's YouTube trigger rebinds jsapi
+   frames on the history change). `startInPlace()` starts the frame through
+   `playWhenReady` (`alreadyLoaded`, `unmute`), which follows the frame's own
+   YouTube host; `scripts/featured-player-frame.test.mjs`.
    A link cannot sit in a `role="button"` (axe nested-interactive), so a hero
    video card (`isHeroPlayer` in ContentCard) is NOT the button: its play
    mark is a real `<button>` and the card's inline-play handler ignores
@@ -206,6 +213,20 @@ features unless the owner asks.
    Keyboard focus on the X itself shows a thin ring, `:focus-visible` only.
    Reference X: the video modal's `.modal-close` and the newsletter's
    `.nl-dialog-x`. `scripts/close-x.test.mjs` checks every `<dialog>`.
+
+15. **No `viewport-fit=cover`, anywhere outside `/lab`.** With it, iPhone
+   Safari in landscape exposes the notch inset (~62px) and YouTube's
+   cross-origin inline iframe paints shifted right with a black strip down its
+   left edge. It is NOT clipping (an earlier note blamed `overflow`), it is not
+   Brave (Brave never showed it), and it is not the Featured component: on a
+   physical iPhone on 2026-12-14, every `/lab/player-test` configuration WITH
+   cover failed and the same configurations WITHOUT it passed
+   (`scripts/ios-player-investigation.md`). It arrived silently once already,
+   in PR #299, for one Instagram overlay. Without cover Safari letterboxes the
+   page and every `env(safe-area-inset-*)` reads 0, which is safe because all
+   of them are written as `max(<fixed>, env(...))` or with a fallback. Keep
+   them that way. `scripts/viewport-fit.test.mjs` guards it; `/lab/player-test`
+   keeps cover deliberately, as the control that reproduces the bug.
 
 ## Data flow
 
@@ -563,6 +584,8 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   `/nlsh` is the gateway's path, excluded from the Worker in
   `public/_routes.json`: never redirect, route or 404 it. Pages push
   `{ event: 'page_view' }` on `astro:page-load`. Local dev loads no GTM.
+  The two print documents (`/media-kit`, `/collaborations/press-kit`) have
+  no Layout and load the same container through `GtmStandalone.astro`.
   `scripts/gtm-single-loader.test.mjs` guards it.
   **GTM's YouTube trigger defines `window.onYouTubeIframeAPIReady` on every
   production page and then waits for a jsapi player to appear.** A loader that
@@ -612,6 +635,41 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
 
 ## Conventions
 
+- **The HQ's official accounts render through `OfficialSocials.astro`**
+  (one ordered list, `OFFICIAL_SOCIALS` in `src/data/site.js`): the full-width
+  red YouTube call to action, then the other eight in two rows of four.
+  `layout="stacked"` (icon above name) on /about, `layout="inline"` (icon
+  beside name) on /links. Never a second hand-typed list, and never the
+  founder's personal accounts (`scripts/socials.test.mjs`).
+- **The Contents menu is permanent and page-aware (owner, 2026-12-14).**
+  The navbar's `#nav-contents-btn` is never hidden, so the header has the
+  same shape on every Layout page. Layout renders ONE menu shell
+  (`<FloatingPageNav shell />`); its script fills it on every page load from
+  the page's own list (/feed and an article pass `entries`, rendered as JSON),
+  else the page's `data-contents="Label"` section markers in DOM order
+  (hidden, inert and nested markers are skipped; "Back to top" is appended),
+  else "Top of page" and "Footer". To add a section to the menu, put
+  `data-contents` on its real, visible section with a stable `id`; never list
+  a section the page does not render. Jumps keep `history.state` in
+  `replaceState`: a null state broke Back after a jump under ClientRouter.
+  /links hides the site header by design and the print documents have no
+  Layout, so none of the three has the button.
+  `scripts/e2e-contents-menu.test.mjs` guards it.
+- **The /links spotlight is HomeSpotlightBar `variant="compact"`**, not a
+  second promotion system: the same slides, eligibility and CSS clock, drawn
+  as a framed 16:9 card. /links asks for `kinds={['event', 'series']}`
+  because the page already shows the FYC banner, the latest coverage and the
+  newsletter; the FYC season's own event (the Oscars) is skipped for the same
+  reason. Only live or upcoming events, by `getEventStatus`. No eligible slide
+  renders nothing, one renders a static card with no controls. Every bar
+  pauses when scrolled off screen or the tab is hidden.
+  The compact card is three areas: art under everything, the copy, and a
+  RESERVED control row (a real grid row, never absolutely positioned over
+  the copy) with the slide's CTA seated on its right; below 480px the CTA
+  takes its own row above it. The art cross-fades, the copy does not (out in
+  180ms, in from 320ms), so two headlines are never legible at once.
+  `scripts/e2e-links-spotlight.test.mjs` checks it with bounding rects.
+
 - **The global QA sweep (`npm run test:dist`, `scripts/e2e-global-qa-sweep.test.mjs`)
   runs over the BUILT site**, in CI straight after the build and again in
   the e2e job. It exists because a fix to one component kept missing its
@@ -659,7 +717,11 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   them freely. PageSpeed's mobile simulation and a real throttled phone
   disagree about two tempting changes, measured both ways: removing BOTH font
   preloads and externalising the inlined CSS each look better in one and worse
-  in the other. Neither was done.
+  in the other. Neither was done. `inlineStylesheets: 'auto'` was measured
+  again on 2026-12-14 (throttled phone, brotli and the production cache
+  headers, median of 7): every first visit painted 220-310ms LATER, and only a
+  second page whose CSS was already cached got faster. It stays `'always'`;
+  the numbers are in astro.config.mjs.
 - **A card's image does what the card does.** A user test found readers
   tapping the art on heroes, cards and stage panes and getting nothing,
   because only the small title or button was live. Now every card and hero
@@ -675,6 +737,38 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   owner's call). `scripts/e2e-tap-targets.test.mjs` taps each one on phone
   and desktop and asserts what happened, so add a check there for a new
   card type.
+- **The condensed tile is every content tile, Intel included (owner,
+  2026-12-14).** ContentCard's `.content-card--condensed` is the reference;
+  tiles outside a ContentCard (MagazineRail, the Intel cover) use the same
+  rules through the `.tile-*` aliases in `modules/home-cards.css`. An Intel
+  rail tile picks its layout from its OWN width (`@container rail-tile`,
+  intel.css), never the viewport: under 300px it keeps only the metadata on
+  the art (short form: studio logo, "DEC 13, 2026") with the headline
+  beneath; under 140px the metadata steps under the art too. This is the
+  owner's "don't sacrifice readability to enforce identical layouts", not
+  drift: do not force the full overlay onto the small tiles. **The homepage
+  Featured section (FeaturedHighlights and ContentCard `variant="hero"`) is
+  the condensed design again** (owner, 2026-12-14): it was put back to
+  production's version while the iOS landscape player band was unresolved.
+  That band was traced to `viewport-fit=cover` (hard rule 15), not to this
+  component, so the approved condensed spotlight and selector tiles are
+  restored on top of that fix. It is NOT merged until the owner has checked
+  it on a physical iPhone, portrait and landscape.
+- **Permanent brand lines and the founder's title (owner, 2026-12-14).** The
+  tagline "Where Nerd Culture Gets Cinematic." and the three-line motto
+  BE YOURSELF. / BE PASSIONATE. / BE UNCONVENTIONAL. (one per line, the last
+  in HQ red) are permanent: restyle them, never reword, reorder or drop them.
+  The motto is ONE size everywhere (/about, Inside the HQ, /links): every
+  rule reads the `--motto-*` tokens in `global-base.css` and types no size
+  of its own (owner, 2026-12-15; `scripts/brand-motto.test.mjs`).
+  The founder's title is ONE string, `DEFAULT_BYLINE.role` in
+  `src/data/sections.js` ("Founder & Editor", owner 2026-12-15; the
+  longer critic title was too long, and a new one goes past him first),
+  read by the article byline, the author page, /about and the homepage's
+  Inside the HQ. Never retype it, and never word it as a membership,
+  accreditation or endorsement. Inside the HQ uses the UNCROPPED portrait
+  (`src/assets/andrew-portrait-wide.jpg`); the square headshot is a crop of
+  it kept for /about, the author page and the byline.
 - **Story headlines are Oswald SemiBold (`--font-story`), owner's call
   2026-12.** It covers the titles of a STORY: both heroes (home accordion,
   /feed and category), story cards, article and Intel feature titles,
@@ -685,6 +779,15 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `data-story-font="off"` puts a page back exactly: both /featured pages carry
   it (the owner keeps their fonts). Oswald is the one preloaded font now (it
   is the hero headline face; see Layout.astro and home-lcp-budget.test.mjs).
+- **The rest of the type scale is tokens (owner-approved Direction C,
+  2026-12-14).** `--type-cinematic` (Oswald), `--type-editorial` (Syne: nav,
+  section headings, brand), `--type-ui` (Inter: metadata, badges, buttons,
+  hero descriptions, search, footer) and the `--fs-*` steps in
+  `global-base.css`, each defined twice (100% root, then the 80% desktop
+  root) so a rem value lands on the same pixel target. Read a token rather
+  than typing a size. Hero descriptions are Inter sentence case, never
+  tracked capitals. JetBrains Mono is NOT a label face (it no longer loads
+  on any public page); Cinzel stays the FYC serif.
 - `docs/` is **gitignored** — put operator docs in `scripts/*.md`.
 - Offline test suites live in `scripts/*.test.mjs`, run by plain `node`
   (Node 22 native type-stripping; src/lib imports use explicit `.ts`
@@ -704,8 +807,19 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   "Restricted Access" message in prod), `/media-kit` and
   `/collaborations/press-kit` (standalone print/sales documents that do not
   use `<Layout>`; since 2026-12, owner's call, `/media-kit` is INDEXABLE,
-  self-canonical and in the sitemap, and the press kit has no noindex but
-  canonicalises to `/media-kit` and stays out of the sitemap).
+  self-canonical and in the sitemap; since 2026-12-14 the press kit is too.
+  It canonicalised to `/media-kit` for two weeks, but the two are different
+  documents, and a canonical across non-duplicates is a hint Google discards).
+  Neither renders `<Layout>`, so each loads GTM itself through
+  `src/components/analytics/GtmStandalone.astro` (one loader, one
+  page_view); until then both sent GA4 nothing.
+- **Every trailing slash is ONE 301**, from the last hand-written rule in
+  `public/_redirects` (`/*/  /:splat  301`). Workers assets'
+  drop-trailing-slash answers 307 otherwise. Rules above it win; `/` never
+  matches it. The one exception sits above it: `/_actions/:name/` is a
+  **308**, because Astro's action client always POSTs WITH the slash and a
+  301 turns that POST into a GET of a page (the newsletter form broke).
+  `scripts/seo-routing.test.mjs`.
 - The muted-grey text palette is a deliberate design trade-off; don't "fix" it
   without the owner. It does NOT, however, fail WCAG the way this note used to
   claim: an automated pass over six routes found zero failures at rest.

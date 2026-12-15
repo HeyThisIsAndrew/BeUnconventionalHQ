@@ -1330,8 +1330,11 @@ const heroBadges = heroLinks.badges;
     background: rgba(0, 0, 0, 0.32);
     color: var(--color-white, #f0f0f0);
     font-family: var(--font-body);
-    font-size: 0.62rem;
-    letter-spacing: 0.14em;
+    /* Typography brief P1: buttons are Inter 600 at --fs-button (13-14px).
+       They were 0.62rem, 8px on a desktop. */
+    font-size: var(--fs-button);
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
@@ -2142,7 +2145,8 @@ const heroBadges = heroLinks.badges;
   }
   .hero-title {
     font-family: var(--font-story, 'Syncopate', sans-serif);
-    font-size: clamp(1.2rem, calc(0.8rem + 1vw), 1.8rem);
+    /* Typography brief P1: up to --fs-hero-headline on desktop. */
+    font-size: clamp(1.2rem, calc(0.6rem + 2.4vw), var(--fs-hero-headline));
     font-weight: var(--font-story-weight, 900);
     letter-spacing: var(--font-story-tracking, -0.04em);
     line-height: var(--font-story-leading, 0.95);
@@ -2228,12 +2232,15 @@ const heroBadges = heroLinks.badges;
     /* 0.85rem, down from 0.95rem: under an Oswald headline, narrower than
        the Syncopate it replaced, the billing block read too large beside it
        (owner, 2026-12). Same step as the home hero's .acc-deck. */
-    font-size: 0.85rem;
-    font-weight: 500;
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.58);
-    line-height: 1.7;
+    /* Typography brief P1 (2026-12-14): this is the story's description,
+       so Inter, sentence case, --fs-hero-desc. It was tracked capitals. */
+    font-family: var(--type-ui);
+    font-size: var(--fs-hero-desc);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: rgba(255, 255, 255, 0.78);
+    line-height: 1.55;
     /*
       ─── `min(…, 100%)`, NOT A BARE `52ch` ─────────────────────────────────
 

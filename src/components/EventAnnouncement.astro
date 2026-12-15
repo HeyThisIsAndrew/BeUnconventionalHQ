@@ -376,7 +376,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
   <main class="event-dashboard" style={`--brand-color: ${brandColor}; --brand-rgb: ${brandRgb};`} data-trailer={trailerId}>
     
     {/* 1. TOP HALF: Featured Hub Hero Layout (e.g. DC Page) */}
-    <section class="event-hero">
+    <section class="event-hero" id="event-overview" data-contents="Overview">
       {/* Two layers (issue #22): the wrapper owns clipping/coverage and stays
           static; the inner layer owns the background image and the slow Ken
           Burns transform. Animating a single element caused edge slivers. */}
@@ -501,11 +501,19 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                 land where the mark would have, not as a browser-default 2em
                 block that moves everything under it.
               */}
+              {/* The heading's NAME is the sr-only text ("The Oscars 2027
+                  Event Guide", the same words as the page title): the mark
+                  alone named it "The Oscars", with no year and nothing to say
+                  what the page is. The image is aria-hidden so the name is not
+                  read twice; its alt stays, because alt text is what paints if
+                  the mark fails to load. */}
               <h1 class="hero-title-lockup">
+                <span class="sr-only">{buildEventPageTitleName(event)}</span>
                 <span class="hero-logo-wrap">
                   <img
                     src={resolvedLogoSrc}
                     alt={resolvedLabel}
+                    aria-hidden="true"
                     width={resolvedLogoBox?.width}
                     height={resolvedLogoBox?.height}
                     class="hero-logo"
@@ -920,7 +928,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
         <article class="article-column">
           
           {/* Section: About */}
-          <section id="event-description" class="scroll-mt-32 intel-break">
+          <section id="event-description" data-contents="About" class="scroll-mt-32 intel-break">
             <div class="intel-break-head">
               <h2 class="intel-break-title">ABOUT</h2>
             </div>
@@ -949,7 +957,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
           
 
           {/* Section: Event Details & Venue */}
-          <section id="event-details" class="scroll-mt-32 intel-break">
+          <section id="event-details" data-contents="Details" class="scroll-mt-32 intel-break">
             <div class="intel-break-head">
               <h2 class="intel-break-title">DETAILS</h2>
             </div>
@@ -1012,7 +1020,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             old event-page filter emptied the hub page it leaked onto.
           */}
           {unifiedContent.length > 0 && (
-            <section id="event-coverage" class="scroll-mt-32 intel-break" data-coverage="event">
+            <section id="event-coverage" data-contents="Coverage" class="scroll-mt-32 intel-break" data-coverage="event">
               <div class="intel-break-head">
                 <h2 class="intel-break-title">COVERAGE</h2>
               </div>

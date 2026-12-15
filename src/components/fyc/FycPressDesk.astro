@@ -23,7 +23,7 @@ const { subject = 'FYC Awards Season' } = Astro.props;
 const INBOX = 'press@beunconventionalhq.com';
 const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
 ---
-<section class="fyc-press" id="press" aria-labelledby="fyc-press-title">
+<section class="fyc-press" id="press" data-contents="Press & Publicity" aria-labelledby="fyc-press-title">
   <div class="container-page fyc-press__inner">
     <div class="fyc-press__copy">
       <h2 class="fyc-press__title" id="fyc-press-title">Press &amp; Publicity</h2>

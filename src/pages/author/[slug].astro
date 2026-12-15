@@ -10,7 +10,7 @@ import { DEFAULT_BYLINE } from '../../data/sections.js';
 import CardGrid from '../../components/CardGrid.astro';
 import ContentCard from '../../components/ContentCard.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { Image } from 'astro:assets';
+import { Image, getImage } from 'astro:assets';
 import andrewHeadshot from '../../assets/andrew-headshot.webp';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 
@@ -27,6 +27,14 @@ const { author } = Astro.props;
 
 // Use 4 items instead of 5 so they form a perfect single row on desktop (which is a 4-column grid).
 const latestArticles = getArticleFeedItems().slice(0, 4);
+/* The critic's portfolio (typography brief P2, review discoverability,
+   2026-12-14): the film and TV REVIEWS, as Substack's tags classify them
+   (contentType 'Review'), newest first. Real pieces only; the section is not
+   rendered at all if there are none. A review already in Latest Articles is
+   kept: this list answers "what has he reviewed", that one "what is new". */
+const reviews = getArticleFeedItems()
+  .filter((a: any) => a.contentType === 'Review' && (a.category === 'Film' || a.category === 'TV'))
+  .slice(0, 8);
 const latestVideos = (await getVideoItems()).slice(0, 4);
 
 const founderSocials = [
@@ -50,17 +58,20 @@ const mobileSocialRows = [
 import { site } from '../../data/site.js';
 const title = `${author.name} | BE UNCONVENTIONAL HQ`;
 const description = fitDescription(author.bio, [`Reviews, analysis and convention coverage from ${author.name ?? 'the editor'} at BE Unconventional HQ.`, 'Read every story on BE Unconventional HQ.']);
+const headshotSchemaSrc = (await getImage({ src: andrewHeadshot, width: 400, format: 'webp', quality: 80 })).src;
+const authorUrl = new URL(`/author/${author.slug}`, site.url).toString();
 
 const profileSchema = {
   '@context': 'https://schema.org',
   '@type': 'ProfilePage',
   'mainEntity': {
     '@type': 'Person',
+    '@id': `${authorUrl}#person`,
     'name': author.name,
     'description': author.bio,
     'jobTitle': author.role,
-    'url': new URL(Astro.url.pathname, site.url).toString(),
-    'image': new URL('/_astro/andrew-headshot.webp', site.url).toString(),
+    'url': authorUrl,
+    'image': new URL(headshotSchemaSrc, site.url).toString(),
     'sameAs': founderSocials.map(s => s.url)
   }
 };
@@ -72,7 +83,7 @@ const profileSchema = {
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(profileSchema)} />
   <main class="author-page">
 
-    <section class="masthead-section">
+    <section class="masthead-section" id="introduction" data-contents="Introduction">
       <div class="masthead-container">
         <div class="masthead-image">
           <div class="masthead-image-wrapper">
@@ -120,12 +131,16 @@ const profileSchema = {
               He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. That background informs the coverage: not access, but a working knowledge of how these products are built, tested, and shipped, and what that means for the people who play and watch them. He founded BE Unconventional HQ in 2026 and edits its film, television, and games coverage.
             </p>
           </div>
+          <div class="masthead-links">
+            <a href="/about#masthead" class="masthead-link">About the HQ</a>
+            <a href="/ethics" class="masthead-link">Editorial Standards</a>
+          </div>
         </div>
       </div>
     </section>
 
     {latestArticles.length > 0 && (
-      <section class="highlights-section">
+      <section class="highlights-section" id="latest-articles" data-contents="Latest Articles">
         <SectionHeading title="LATEST ARTICLES" />
         <CardGrid columns={4}>
           {latestArticles.map((item: any, index: number) => (
@@ -135,8 +150,19 @@ const profileSchema = {
       </section>
     )}
 
+    {reviews.length > 0 && (
+      <section class="highlights-section" id="film-tv-reviews" data-contents="Film & TV Reviews">
+        <SectionHeading title="FILM & TV REVIEWS" />
+        <CardGrid columns={4}>
+          {reviews.map((item: any, index: number) => (
+            <ContentCard item={item} index={index} />
+          ))}
+        </CardGrid>
+      </section>
+    )}
+
     {latestVideos.length > 0 && (
-      <section class="highlights-section">
+      <section class="highlights-section" id="latest-videos" data-contents="Latest Videos">
         <SectionHeading title="LATEST VIDEOS" />
         <CardGrid columns={4}>
           {latestVideos.map((item: any, index: number) => (
@@ -162,14 +188,46 @@ const profileSchema = {
   }
 
   .masthead-container {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 3rem;
-    background: rgba(25, 25, 25, 0.5);
+    background: var(--color-surface-elevated, #111112);
     border: 1px solid rgba(255, 255, 255, 0.1);
+    border-left: 3px solid var(--color-accent);
     padding: 3rem;
     border-radius: 0;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .masthead-container::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--surface-uplight-red);
+    opacity: 0.75;
+    transition: opacity 0.4s ease;
+  }
+
+  .masthead-container > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (hover: hover) {
+    .masthead-container:hover {
+      border-color: var(--border-rim-hover);
+      border-left-color: var(--color-accent-text);
+      box-shadow: var(--glow-crimson-hover);
+    }
+
+    .masthead-container:hover::before {
+      opacity: 1;
+    }
   }
 
   @media (min-width: 768px) {
@@ -203,8 +261,11 @@ const profileSchema = {
   }
 
   .founder-name {
-    font-size: 2rem;
-    font-weight: 800;
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
     color: var(--color-white);
     margin-bottom: 0.25rem;
   }
@@ -219,10 +280,12 @@ const profileSchema = {
   }
 
   .founder-title {
-    font-size: 1rem;
+    font-family: var(--type-ui);
+    font-size: 0.85rem;
+    font-weight: 600;
     color: var(--color-accent-text);
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.16em;
     margin-bottom: 1rem;
   }
 
@@ -277,6 +340,57 @@ const profileSchema = {
     margin-bottom: 1rem;
   }
 
+  /* The pair is always the same size (owner, 2026-12-15): equal columns
+     as wide as the longer label, stacked full width when a phone has no
+     room for two. */
+  .masthead-links {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+  }
+  @media (max-width: 480px) {
+    .masthead-links {
+      display: grid;
+      grid-auto-flow: row;
+    }
+  }
+
+  .masthead-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 44px;
+    padding: 0 0.95rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.03);
+    font-family: var(--type-ui);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-white);
+    text-decoration: none;
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    .masthead-link:hover {
+      border-color: var(--border-rim-hover);
+      background: rgba(204, 0, 0, 0.08);
+      color: var(--color-accent-text);
+    }
+  }
+
+  .masthead-link:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+    border-color: var(--border-rim-hover);
+    color: var(--color-accent-text);
+  }
+
   .highlights-section {
     padding: 0 2rem;
     max-width: 1536px;
@@ -297,6 +411,9 @@ const profileSchema = {
     }
     .founder-text p {
       font-size: 0.95rem;
+    }
+    .masthead-links {
+      justify-content: center;
     }
     .desktop-socials {
       display: none;

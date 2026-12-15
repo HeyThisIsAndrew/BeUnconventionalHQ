@@ -200,7 +200,7 @@ const isEmpty = !hasMagazine && !hasArchive;
     hasVideos && (
       /* aria-labelledby points at the heading's id so screen readers announce
          this region by name rather than as an anonymous "section". */
-      <section class="intel-break pt-16" aria-labelledby="intel-video-head">
+      <section class="intel-break pt-16" id="intel-latest-videos" data-contents="Latest From The Channel" aria-labelledby="intel-video-head">
         {/*
           The link is /feed#all-videos, NOT /feed/videos.
 
@@ -230,7 +230,7 @@ const isEmpty = !hasMagazine && !hasArchive;
 
   {
     hasArchive && (
-      <section class="intel-archive pt-16 mt-16" aria-labelledby="intel-archive-head">
+      <section class="intel-archive pt-16 mt-16" id="intel-archive" data-contents={archiveHeading} aria-labelledby="intel-archive-head">
         <SectionHeading title={archiveHeading} id="intel-archive-head" />
         <CardGrid>
           {page.data.map((item: any, index: number) => (

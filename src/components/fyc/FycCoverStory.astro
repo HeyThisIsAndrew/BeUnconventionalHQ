@@ -66,6 +66,7 @@ const lead = pieces[0];
 <section
   class="fyc-ed-section fyc-ed-section--black fyc-cover-section"
   id="cover-story"
+  data-contents="The Cover Story"
   data-fyc-section="cover"
   data-fyc-company={fycStudioKey(item)}
   data-fyc-nav={fycNavKey(item)}
@@ -301,8 +302,15 @@ const lead = pieces[0];
     }
 
     /* The studio filter hid or showed items (or this whole section): re-count,
-       so one visible item drops the controls and the progress bar. */
-    section.addEventListener('fyc:filter-change', () => rotator?.refresh());
+       so one visible item drops the controls and the progress bar. A video
+       the filter has taken off the page stops with it: hidden, it played on
+       behind the filter, and showing the section again brought back a stale
+       frame instead of an idle stage. */
+    section.addEventListener('fyc:filter-change', () => {
+      const currentEl = items.find((el) => Number(el.dataset.coverItem) === current);
+      if (section.hidden || Boolean(currentEl?.closest('[hidden]'))) stage.stop();
+      rotator?.refresh();
+    });
   }
 
   document.addEventListener('astro:page-load', initFycCoverStory);

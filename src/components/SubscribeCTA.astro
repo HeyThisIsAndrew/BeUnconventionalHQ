@@ -59,6 +59,7 @@ const isCompact = variant === 'compact';
 <section
   id="subscribe"
   aria-label="Newsletter"
+  data-contents="Newsletter"
   class:list={['subscribe-cta', { 'is-compact': isCompact, container: !isCompact, reveal: isCompact }]}
   data-delay={isCompact ? '400' : undefined}
   style="scroll-margin-top: 7rem;"

@@ -305,7 +305,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
         the event detail page. Follow up with: "Can you walk me through creating
         a reusable component for the hero section?" */}
     {/* Cinematic Hero */}
-    <section class="event-hero">
+    <section class="event-hero" id="hub-overview" data-contents="Overview">
       {/* Two layers (issue #22): the wrapper owns clipping/coverage and stays
           static; the inner layer owns the background image and the slow Ken
           Burns transform. Animating a single element caused edge slivers. */}
@@ -862,7 +862,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
           is left-aligned, full width, and cannot be picked up by a filter
           query.
         */
-        <section class="content-section" aria-labelledby="hub-upcoming-heading">
+        <section class="content-section" id="hub-upcoming" data-contents="Upcoming Events" aria-labelledby="hub-upcoming-heading">
           <SectionHeading title="Upcoming Events" id="hub-upcoming-heading" />
           <div class="hub-events-grid ">
             {associatedUpcomingEvents.map((e: any, index: number) => (
@@ -876,7 +876,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
         /* A series hub's schedule (src/lib/episode-guide.ts): air dates only,
            as the owner supplied them, and "Episode N" until a title is added.
            A list, not a filter: nothing here is a `.filter-btn`. */
-        <section class="content-section hub-episodes" aria-labelledby="hub-episodes-heading">
+        <section class="content-section hub-episodes" id="hub-episodes" data-contents="Episode Guide" aria-labelledby="hub-episodes-heading">
           <SectionHeading title="Episode Guide" id="hub-episodes-heading" />
           <p class="hub-episodes-summary">{episodeGuide.summary}</p>
           <ol class="hub-episodes-list">
@@ -895,7 +895,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
 
       {unifiedContent.length > 0 ? (
         <section class="content-section" data-coverage="hub">
-          <h2 class="sr-only">Event coverage</h2>
+          <h2 class="sr-only" id="hub-coverage" data-contents="Coverage">Event coverage</h2>
 
           {showFilters && (
             <div class="filter-controls ">
@@ -911,8 +911,21 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
           </div>
         </section>
       ) : (
-        <div class="empty-state ">
-          <p>{event.title} content is coming soon.</p>
+        <div class="empty-state">
+          {/*
+            A legitimately empty hub (typography brief P2, 2026-12-14). "X
+            content is coming soon." read as an abandoned page; this says
+            what the hub is for and hands the reader to coverage that
+            exists. Nothing is invented: no placeholder stories, no dates.
+          */}
+          <p class="empty-state-title">No {event.title} coverage yet</p>
+          <p class="empty-state-body">
+            This hub gathers the HQ's reviews, analysis and videos about {event.title} as they publish. Until the first one lands, the latest coverage is in the Intel and the Feed.
+          </p>
+          <div class="empty-state-actions">
+            <a class="cta-button-primary" href="/intel">Read the Intel</a>
+            <a class="empty-state-link" href="/featured">All hubs &rarr;</a>
+          </div>
         </div>
       )}
     </div>
@@ -2284,9 +2297,44 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
   
   .empty-state {
     text-align: center;
-    padding: 4rem;
-    color: #a0a0a0;
-    font-size: 1.2rem;
+    padding: clamp(2.5rem, 6vw, 4rem) 1.25rem;
+    max-width: 40rem;
+    margin: 0 auto;
+  }
+  .empty-state-title {
+    margin: 0 0 0.75rem;
+    font-family: var(--type-editorial);
+    font-weight: 800;
+    font-size: var(--fs-section);
+    line-height: 1.1;
+    text-transform: uppercase;
+    color: var(--color-white, #ffffff);
+  }
+  .empty-state-body {
+    margin: 0 auto 1.75rem;
+    font-family: var(--type-ui);
+    font-size: var(--fs-body-ui);
+    line-height: 1.6;
+    color: var(--color-white-muted, #888888);
+  }
+  .empty-state-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.75rem;
+    align-items: center;
+    justify-content: center;
+  }
+  .empty-state-link {
+    font-family: var(--type-ui);
+    font-size: var(--fs-button);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-white, #ffffff);
+    text-decoration: none;
+  }
+  @media (hover: hover) {
+    .empty-state-link:hover { color: var(--color-accent-text); }
   }
 
   /* Visually hidden but exposed to assistive tech (used for the section <h2>

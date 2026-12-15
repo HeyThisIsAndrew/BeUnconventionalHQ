@@ -64,6 +64,11 @@ export interface HubRotationOptions {
   limit?: number;
   /** A hub counts as current when its newest story is this recent. */
   maxAgeDays?: number;
+  /** At least one pick must satisfy this when any eligible item does (the
+      homepage shelf: its lead is its one player, so it needs a video). On a
+      day whose rotated hub leads are all articles, the newest eligible match
+      takes the last slot. */
+  mustInclude?: (item: any) => boolean;
 }
 
 export interface HubRotationPick {
@@ -115,6 +120,21 @@ export function pickHubRotation(items: any[], hubs: HubRef[], opts: HubRotationO
     if (seen.has(item)) continue;
     seen.add(item);
     picked.push({ item, hub: null });
+  }
+  /* The rotation moves by day, so some days every hub's newest story is an
+     article and the shelf had no video to lead with (CI, 2026-12-15). Prefer
+     a hub-tagged match, else any eligible one; never past maxAgeDays. */
+  const must = opts.mustInclude;
+  if (must && limit > 0 && !picked.some((p) => must(p.item))) {
+    const fresh = (i: any) => now - sortTime(i) <= maxAge;
+    const onHub = (i: any) => hubs.some((h) => h?.slug && !excludedHubs.has(h.slug) && opts.matchesHub(i, h.slug));
+    const match = eligible.find((i) => must(i) && fresh(i) && onHub(i))
+      ?? eligible.find((i) => must(i) && fresh(i));
+    if (match) {
+      if (picked.length >= limit) picked.pop();
+      const hub = hubs.find((h) => h?.slug && opts.matchesHub(match, h.slug)) ?? null;
+      picked.push({ item: match, hub });
+    }
   }
   return picked;
 }

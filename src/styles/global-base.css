@@ -13,12 +13,74 @@
   --font-story-tracking: 0.01em;
   --font-story-leading: 1.05;
   --font-cinema-wide: var(--font-display, 'Syne', sans-serif);
+
+  /*
+    ─── TYPOGRAPHY ROLES (Direction C, Hybrid Cinematic Editorial) ─────────
+    Owner-approved 2026-12-14. Three voices, one job each. Components read a
+    ROLE, never a family, so a role can be retuned here once.
+
+      --type-cinematic  Oswald 600-700: hero, section, spotlight and tile
+                        headlines, promotional and event headlines. The
+                        brief named "Barlow Condensed"; Barlow was never
+                        installed, Oswald is what the audit saw, and the
+                        owner chose it (no new font family).
+      --type-editorial  Syne 700-800: global navigation, the HOME mark,
+                        brand statements, Syne-set editorial headings.
+      --type-ui         Inter 400-700: metadata, dates, bylines, badges,
+                        buttons, filters, forms, search, footer, descriptions
+                        and body copy outside the article reader.
+      --type-serif      the FYC hub's cinematic serif (Cinzel): awards season
+                        and selected premium statements only.
+      --type-data       JetBrains Mono: scores and data values only.
+
+    Sizes are rem, written against the type-density root (html is 80% from
+    768px, so 1rem = 12.8px on a laptop; 16px on a phone). Each desktop value
+    is the brief's target measured at 1519px; the 1920 and 4K rungs scale it
+    with the rest of the page. The phone values are set in their own block
+    below, never inherited from the desktop numbers.
+  */
+  --type-cinematic: var(--font-story, 'Oswald'), 'Arial Narrow', sans-serif;
+  --type-editorial: var(--font-display, 'Syne'), system-ui, sans-serif;
+  /* The motto (BE YOURSELF. / BE PASSIONATE. / BE UNCONVENTIONAL.) is ONE
+     size everywhere it appears: /about, the homepage's Inside the HQ and the
+     /links footer all read these (owner, 2026-12-15). rem, so it follows the
+     80% desktop root like every other step. scripts/brand-motto.test.mjs. */
+  --motto-font: var(--type-editorial);
+  --motto-size: clamp(0.72rem, calc(0.45rem + 0.65vw), 0.9rem);
+  --motto-weight: 700;
+  --motto-tracking: 0.22em;
+  --motto-leading: 1.65;
+  --type-ui: var(--font-body, 'Inter'), system-ui, sans-serif;
+  --type-serif: var(--font-fyc-display, 'Cinzel'), 'Baskerville', Georgia, serif;
+  --type-data: var(--font-mono, ui-monospace), 'SF Mono', monospace;
+
+  --fs-nav: 0.95rem;            /* phone menu */
+  --fs-hero-headline: 1.85rem;
+  --fs-section: 1.6rem;
+  --fs-spotlight-intel: 1.75rem;
+  --fs-spotlight-featured: 1.3rem;
+  --fs-tile: 1.06rem;           /* 17px */
+  --fs-article-h1: 2rem;
+  --fs-meta: 0.75rem;           /* 12px */
+  --fs-badge: 0.69rem;          /* 11px */
+  --fs-button: 0.82rem;         /* 13px */
+  --fs-hero-desc: 0.94rem;      /* 15px */
+  --fs-body-ui: 1rem;           /* 16px */
+  --fs-search: 1rem;            /* 16px: iOS never zooms an input at 16 */
+  --fs-footer: 0.82rem;         /* 13px */
+  --ls-label: 0.08em;           /* uppercase functional labels */
+  --ls-nav: 0.06em;
   --font-sans: var(--font-body, 'Inter', sans-serif);
   --color-black: #0a0a0a;
   --color-surface: #111111;
+  --color-surface-elevated: #111112;
   --color-surface-2: #1a1a1a;
   --color-white: #f0f0f0;
   --color-white-muted: #888888;
+  --surface-uplight-red: radial-gradient(circle at 50% 100%, rgba(230, 0, 0, 0.28) 0%, transparent 68%);
+  --surface-back-crimson: linear-gradient(180deg, #180c0e 0%, #0a0a0d 100%);
+  --border-rim-hover: rgba(230, 0, 0, 0.65);
+  --glow-crimson-hover: 0 0 30px rgba(230, 0, 0, 0.28);
 
   /*
     ─── THE TILE SHADOW ────────────────────────────────────────────────────
@@ -67,6 +129,25 @@
   --space-section-header: clamp(40px, calc(24px + 2vw), 64px);
 }
 
+
+@media (min-width: 768px) {
+  :root {
+    --fs-nav: 1.13rem;            /* 14.5px at 1519 */
+    --fs-hero-headline: 3.75rem;  /* 48px */
+    --fs-section: 2.4rem;         /* 30.7px */
+    --fs-spotlight-intel: 2.95rem;/* 37.8px */
+    --fs-spotlight-featured: 2rem;/* 25.6px */
+    --fs-tile: 1.6rem;            /* 20.5px */
+    --fs-article-h1: 3.2rem;      /* 41px */
+    --fs-meta: 0.98rem;           /* 12.5px */
+    --fs-badge: 0.9rem;           /* 11.5px */
+    --fs-button: 1.06rem;         /* 13.6px */
+    --fs-hero-desc: 1.32rem;      /* 16.9px */
+    --fs-body-ui: 1.28rem;        /* 16.4px */
+    --fs-search: 1.25rem;         /* 16px */
+    --fs-footer: 1.06rem;         /* 13.6px */
+  }
+}
 * {
   box-sizing: border-box;
   margin: 0;
@@ -482,6 +563,26 @@ body {
 
 /* Visually-hidden helper for screen-reader-only content (e.g. structural
    headings above card grids). Global so pages stop re-declaring it. */
+/* A page's own visible title where the page has no hero lockup
+   (FeedLayout hideHero: /intel, /category/*). One line, Syne 800, the
+   section-heading size; never a second competing heading. */
+.page-heading {
+  margin: 0 auto clamp(1rem, 2vw, 1.75rem);
+  text-align: center;
+  font-family: var(--type-editorial);
+  font-weight: 800;
+  font-size: var(--fs-section);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.feed-page.has-spotlight-hero .page-heading {
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

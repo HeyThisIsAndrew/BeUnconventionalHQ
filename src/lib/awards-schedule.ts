@@ -76,6 +76,24 @@ const HM = /^\d{2}:\d{2}$/;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /** 'YYYY-MM-DDTHH:MM' for an instant, as a wall clock in `timeZone`. */
+/**
+ * The schedule as it may be shipped to the browser: what the timeline needs
+ * and the sources it cites, and nothing written for the owner. A
+ * `verificationNote` (how and when the dates were checked) and a milestone's
+ * `note` (what is not yet published, and why a zone is stored) are the
+ * ledger's working notes; the season tracker used to serialise them whole
+ * into a public `<script type="application/json">`. Sources stay: they are
+ * the attribution.
+ */
+export function publicSchedule(schedule: AwardsSchedule | null | undefined): AwardsSchedule | null {
+  if (!schedule) return null;
+  const { verificationNote: _note, milestones, ...rest } = schedule;
+  return {
+    ...rest,
+    milestones: (milestones ?? []).map(({ note: _m, ...m }) => m as AwardsMilestone),
+  };
+}
+
 export function zonedStamp(now: Date | number = Date.now(), timeZone = 'America/Los_Angeles'): string {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,

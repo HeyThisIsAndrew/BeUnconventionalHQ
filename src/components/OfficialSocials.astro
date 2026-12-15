@@ -1,0 +1,82 @@
+---
+/**
+ * THE HQ'S OFFICIAL ACCOUNTS: the YouTube call to action plus the other eight
+ * platforms, in the order OFFICIAL_SOCIALS gives them.
+ *
+ * One component, two layouts, so /about and /links cannot drift apart again
+ * (they had different lists, then the same list in two designs):
+ *
+ *   layout="stacked"  icon centred ABOVE the name (/about)
+ *   layout="inline"   icon BESIDE the name (/links)
+ *
+ * YouTube is not a card. It is the HQ's primary platform, so it renders as the
+ * full-width red call to action above the grid, and the grid is the remaining
+ * eight: two even rows of four, never eight and an orphan.
+ *
+ * Official HQ accounts only. The founder's personal accounts live in
+ * about.astro and the author page and must never be passed through here
+ * (scripts/socials.test.mjs).
+ */
+import { site, OFFICIAL_SOCIALS } from '../data/site.js';
+import { SOCIAL_ICONS } from '../data/icons.js';
+import '../styles/modules/official-socials.css';
+
+interface Props {
+  layout?: 'stacked' | 'inline';
+  /** Render the YouTube call to action above the grid. */
+  youtube?: boolean;
+  /** Accessible name for the list of platforms. */
+  listLabel?: string;
+  class?: string;
+}
+
+const {
+  layout = 'inline',
+  youtube = true,
+  listLabel = 'BE Unconventional HQ on social platforms',
+  class: className,
+} = Astro.props;
+
+const gridSocials = OFFICIAL_SOCIALS.filter((s) => s.key !== 'youtube');
+---
+
+<div class:list={['hq-socials', `hq-socials--${layout}`, className]}>
+  {youtube && (
+    <a
+      href={site.socials.youtubeSubscribe}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="hq-yt-cta"
+      aria-label="Subscribe on YouTube"
+    >
+      {/* The owner's call (2026-12-14): YouTube's own button, the play mark
+          and one word. "Watch & Subscribe on YouTube" ran to two lines on a
+          phone, and the mark already says where it goes. */}
+      <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />
+      <span class="hq-yt-cta-label">Subscribe</span>
+    </a>
+  )}
+
+  <slot name="between" />
+
+  <ul class="hq-socials-grid" aria-label={listLabel}>
+    {gridSocials.map((social) => (
+      <li class="hq-socials-item">
+        <a
+          href={social.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hq-social-card"
+          data-social={social.key}
+        >
+          <span
+            class="hq-social-icon"
+            aria-hidden="true"
+            set:html={SOCIAL_ICONS[social.icon as keyof typeof SOCIAL_ICONS]}
+          />
+          <span class="hq-social-label">{social.label}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</div>

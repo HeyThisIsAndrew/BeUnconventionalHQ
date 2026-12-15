@@ -20,6 +20,7 @@ const {
   scale = 'default',
   as = 'h2',
   stagger = true,
+  id,
 } = Astro.props;
 
 // Render as a section heading (<h2>) by default; pass as="h1" on the single
@@ -28,6 +29,7 @@ const Heading = as;
 ---
 
 <Heading
+  id={id}
   class:list={[
     'hero-title-stack',
     scale === 'secondary' && 'title-secondary-scale',
@@ -61,9 +63,19 @@ const Heading = as;
     margin-bottom: 0.5rem;
   }
 
+  /*
+    THE LINES STACK, THEY DO NOT OVERLAP (typography brief P0, 2026-12-14).
+    The tuck used negative margins (-0.2rem, -0.6rem on desktop) that ran
+    the second line's caps into the first line's: "THE HQ / DISPATCH" on
+    /newsletter and "CONNECT ON / SOCIAL" on /about both read as one
+    collided block. The off-axis stagger (margin-right) is kept; the
+    vertical gap is now a small positive one, in em so it scales with
+    the line: 0.24em, which clears the tail of Syne's Q ("THE HQ") above
+    the second line's caps on the newsletter card.
+  */
   .page-title-secondary {
     margin-right: -8%; /* Subtle stagger for mobile */
-    margin-top: -0.2rem !important; /* Moves text down to prevent unreadable overlap on mobile */
+    margin-top: 0.24em !important;
   }
 
   /* Secondary scale class for lower-page sections */
@@ -78,11 +90,11 @@ const Heading = as;
   @media (min-width: 768px) {
     .page-title-secondary {
       margin-right: -15%; /* Slightly more stagger on desktop */
-      margin-top: -0.6rem !important; /* Tighter overlap on desktop where fonts are larger */
+      margin-top: 0.24em !important;
     }
 
     .title-secondary-scale .page-title-secondary {
-      margin-top: -0.4rem !important; /* Tighter overlap for smaller scale */
+      margin-top: 0.24em !important;
     }
   }
 

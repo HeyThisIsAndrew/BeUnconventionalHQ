@@ -231,8 +231,11 @@ const title = pageTitle(season.title);
    404, and iMessage showed the link with a blank white card. Canonical URLs
    are not touched; they stay on production. */
 const shareOrigin = import.meta.env.PUBLIC_PREVIEW_ORIGIN || Astro.site || 'https://beunconventionalhq.com';
+/* What the hub IS, in the 120-155 characters a result snippet shows: the
+   ceremony, then the four things on the page. Never a claim about campaigns,
+   eligibility or dates (scripts/fyc.md). */
 const description = fitDescription(
-  `${season.title}: BE Unconventional HQ's independent coverage of the ${info.seasonLabel || 'awards season'} and the road to the ${awardName}.`,
+  `Independent coverage of the ${awardName} season from BE Unconventional HQ: reviews, analysis, studio-by-studio coverage and season milestones.`,
   ['Reviews, analysis, interviews and screenings.', 'Filtered by studio and streamer.'],
 );
 ---
@@ -250,6 +253,8 @@ const description = fitDescription(
     <!-- Preserved Black-to-HQ-Red Graded Hero Masthead (zero Hexed art) -->
     <section
       class="event-hero fyc-feed-hero w-full max-w-full box-border"
+      id="season-overview"
+      data-contents="Season Overview"
       data-nav-anchor
       aria-labelledby="fyc-hero-title"
       style="--brand-color: #E60000; --brand-rgb: 230, 0, 0;"

@@ -1581,16 +1581,34 @@ const navItems = [
     THE ROW CHEVRONS.
 
     Bound per rail, and re-bound on every `astro:page-load` because ClientRouter
-    swaps the document without reloading this module. Nothing is stored on
-    `window` here (unlike the delegated handlers below) because these listeners
-    live on elements that are themselves replaced by the swap, so they go with
-    the nodes they were attached to.
+    swaps the document without reloading this module. The listeners on a row's
+    own elements go with the nodes the swap replaces; the two that cannot
+    (window resize, the media query) are released by `feedRowsLife` below.
 
     `scrollBy` gets 90% of the rail's visible width rather than a fixed pixel
     count, so one press advances by roughly one screenful of cards at any
     breakpoint, and the snap points do the final alignment.
   */
+  /*
+    THE TWO LISTENERS THAT DO NOT LIVE ON A ROW: window `resize` and the
+    phone media query's `change`. Those targets outlive the swap, so they do
+    NOT go with the nodes, and each /feed visit used to leave one of each per
+    row behind, still holding that visit's detached rail: measured, +8 window
+    resize listeners per visit, every one still running on every resize. They
+    hang off one AbortController per page, aborted on astro:before-swap (and
+    on a re-init), so the count stays flat however many times /feed is
+    visited.
+  */
+  let feedRowsLife: AbortController | null = null;
+  document.addEventListener('astro:before-swap', () => {
+    feedRowsLife?.abort();
+    feedRowsLife = null;
+  });
+
   function initFeedRows() {
+    feedRowsLife?.abort();
+    const life = new AbortController();
+    feedRowsLife = life;
     document.querySelectorAll<HTMLElement>('.feed-row').forEach((row) => {
       const rail = row.querySelector<HTMLElement>('[data-rail]');
       if (!rail) return;
@@ -1719,7 +1737,10 @@ const navItems = [
       };
 
       observeCentre();
-      centreQuery.addEventListener('change', observeCentre);
+      centreQuery.addEventListener('change', observeCentre, { signal: life.signal });
+      life.signal.addEventListener('abort', () => {
+        ((rail as any).__hqRailCentreObserver as IntersectionObserver | undefined)?.disconnect();
+      });
 
       /*
         Tapping the centred tile promotes it into the hero. The ring turns from
@@ -1742,7 +1763,7 @@ const navItems = [
       window.addEventListener('resize', () => {
         syncScrollPadding();
         sync();
-      });
+      }, { signal: life.signal });
 
       syncScrollPadding();
 

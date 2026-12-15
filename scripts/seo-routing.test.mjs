@@ -335,23 +335,45 @@ test('/ethics is a real policy page, not a forward into the press kit', () => {
   assert.ok(!excluded.includes("'/ethics'"), '/ethics is a real page and belongs in the sitemap');
 });
 
-test('/media-kit is indexable and /collaborations/press-kit canonicalises to it', () => {
+test('/media-kit and /collaborations/press-kit are each indexable and self-canonical', () => {
   // Owner's call (2026-12): both were noindex print documents and Search
-  // Console listed them under "Excluded by noindex". /media-kit is now the
-  // one indexable sales document; the press kit points its canonical there
-  // and must not also say noindex (contradictory signals).
+  // Console listed them under "Excluded by noindex". 2026-12-14: the press
+  // kit's canonical pointed at /media-kit, but they are DIFFERENT documents
+  // (press: coverage, beats, editorial standards; media: audience and
+  // services), and a canonical across non-duplicates is discarded. Each
+  // now names itself, says no noindex, and is in the sitemap.
   const mediaKit = fs.readFileSync(path.join(repoRoot, 'src/pages/media-kit.astro'), 'utf8');
   const pressKit = fs.readFileSync(path.join(repoRoot, 'src/pages/collaborations/press-kit.astro'), 'utf8');
-  for (const [name, src] of [['media-kit', mediaKit], ['press-kit', pressKit]]) {
-    assert.ok(!/name="robots"[^>]*noindex/.test(src), `${name} carries noindex again`);
-    assert.ok(/<link rel="canonical" href=\{new URL\('\/media-kit', Astro\.site\)\.href\}>/.test(src), `${name} lost its canonical to /media-kit`);
-  }
   const excluded = config.slice(config.indexOf('const excludedPaths = ['), config.indexOf('...EMPTY_ARTICLE_TOPIC_PATHS'));
-  assert.ok(!excluded.includes("'/media-kit'"), '/media-kit is indexable and belongs in the sitemap');
-  assert.ok(excluded.includes("'/collaborations/press-kit'"), 'the press kit canonicalises elsewhere and must stay out of the sitemap');
-  for (const [name, src] of [['media-kit', mediaKit], ['press-kit', pressKit]]) {
+  for (const [name, src, route] of [['media-kit', mediaKit, '/media-kit'], ['press-kit', pressKit, '/collaborations/press-kit']]) {
+    assert.ok(!/name="robots"[^>]*noindex/.test(src), `${name} carries noindex again`);
+    const canon = [...src.matchAll(/<link rel="canonical" href=\{new URL\('([^']+)', Astro\.site\)\.href\}>/g)].map((m) => m[1]);
+    assert.deepEqual(canon, [route], `${name} must carry exactly one canonical, to itself`);
+    assert.ok(src.includes(`<meta property="og:url" content={new URL('${route}', Astro.site).href}>`), `${name} og:url must match its canonical`);
+    assert.ok(!excluded.includes(`'${route}'`), `${name} is indexable and belongs in the sitemap`);
     assert.ok(src.includes(`<meta property="og:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>`), `${name} lost its share image`);
   }
+  assert.ok(excluded.includes("'/press-kit'"), 'the legacy /press-kit redirect stub stays out of the sitemap');
+});
+
+test('every trailing slash is one 301, and /press-media forwards to /collaborations', () => {
+  // Workers assets' drop-trailing-slash answered 307 (temporary) for every
+  // page but /events/. One splat rule, last of the hand-written ones, makes
+  // each a single permanent hop; rules above it (specific ones) still win.
+  const lines = fs.readFileSync(path.join(repoRoot, 'public/_redirects'), 'utf8')
+    .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/));
+  const last = lines[lines.length - 1];
+  assert.deepEqual(last, ['/*/', '/:splat', '301'], 'the trailing-slash rule must be the LAST hand-written rule');
+  // Astro's action client POSTs to /_actions/<name>/; a 301 turns that into a
+  // GET of a page and the newsletter form breaks. A 308 keeps the POST.
+  const actionRule = lines.findIndex(([from, to, code]) => from === '/_actions/:name/' && to === '/_actions/:name' && code === '308');
+  assert.ok(actionRule >= 0, 'missing /_actions/:name/ -> /_actions/:name 308 (keeps the action POST)');
+  assert.ok(actionRule < lines.length - 1, 'the action rule must sit ABOVE the trailing-slash 301 so it wins');
+  assert.equal(lines.filter(([from]) => from === '/*/').length, 1);
+  for (const from of ['/press-media', '/press-media/']) {
+    assert.ok(lines.some(([f, to, code]) => f === from && to === '/collaborations' && code === '301'), `${from} -> /collaborations 301`);
+  }
+  assert.ok(!lines.some(([from]) => from.startsWith('/nlsh')), '/nlsh is the tag gateway: never redirect it');
 });
 
 test('/events/ is ONE permanent redirect to /events, never a loop', () => {

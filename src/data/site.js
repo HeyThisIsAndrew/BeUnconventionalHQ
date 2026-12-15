@@ -73,3 +73,31 @@ export const site = {
     bluesky: 'https://bsky.app/profile/beunconventionalhq.com',
   },
 };
+
+/*
+ * ─── THE OFFICIAL SOCIAL ACCOUNTS, IN ONE ORDERED LIST ────────────────────
+ *
+ * Every public list of the HQ's accounts reads this: the footer, /links,
+ * /about's socials, the media and press kits, and the Organization `sameAs`
+ * in Layout. Each used to keep its own hand-typed copy, and they drifted:
+ * on 2026-12-14 the footer had nine, /links eight (no Bluesky), /about six
+ * (no Bluesky, Facebook or X, and a TikTok handle that was not the account
+ * it linked to), the kits six and Google's `sameAs` eight. Add a platform
+ * HERE and it appears everywhere at once. `scripts/socials.test.mjs` fails
+ * if any of those files goes back to a list of its own.
+ *
+ * `icon` keys SOCIAL_ICONS (src/data/icons.js). Official HQ accounts only:
+ * the founder's personal accounts live in about.astro and the author page,
+ * and must never be mixed into this list.
+ */
+export const OFFICIAL_SOCIALS = [
+  { key: 'youtube', label: 'YouTube', icon: 'YouTube', handle: '@BeUnconventionalHQ', href: site.socials.youtube },
+  { key: 'instagram', label: 'Instagram', icon: 'Instagram', handle: '@beunconventionalhq', href: site.socials.instagram },
+  { key: 'tiktok', label: 'TikTok', icon: 'TikTok', handle: '@beunconventionalhq', href: site.socials.tiktok },
+  { key: 'bluesky', label: 'Bluesky', icon: 'Bluesky', handle: '@beunconventionalhq.com', href: site.socials.bluesky },
+  { key: 'threads', label: 'Threads', icon: 'Threads', handle: '@beunconventionalhq', href: site.socials.threads },
+  { key: 'x', label: 'X', icon: 'Twitter', handle: '@beunconhq', href: site.socials.twitter },
+  { key: 'facebook', label: 'Facebook', icon: 'Facebook', handle: 'BE Unconventional HQ', href: site.socials.facebook },
+  { key: 'substack', label: 'Substack', icon: 'Substack', handle: 'The HQ on Substack', href: site.socials.substack },
+  { key: 'letterboxd', label: 'Letterboxd', icon: 'Letterboxd', handle: '@beunconhq', href: site.socials.letterboxd },
+];

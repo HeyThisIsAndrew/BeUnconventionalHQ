@@ -100,6 +100,28 @@ check('page_view is pushed on astro:page-load with path and title', () => {
   assert.match(body, /requestIdleCallback\(pushGA,\s*\{\s*timeout:/, 'the idle callback needs a timeout, or a busy page never reports');
 });
 
+/*
+  The two print documents render no <Layout>, so they got no GTM at all and
+  their visits never reached GA4. GtmStandalone.astro is the same guarded
+  loader for them; it must never sit on a page that also renders Layout.
+*/
+const standalone = code(read('src/components/analytics/GtmStandalone.astro'));
+check('standalone documents load the same container through the same guard', () => {
+  assert.ok(/'\/nlsh\/gtm\.js\?id='/.test(standalone), 'first party from /nlsh on production');
+  assert.ok(/'https:\/\/www\.googletagmanager\.com\/gtm\.js\?id='/.test(standalone), 'googletagmanager.com on previews');
+  assert.ok(/script\[src\*="gtm\.js\?id='/.test(standalone) && /window\.google_tag_manager\[gtmId\]/.test(standalone), 'it refuses a second copy');
+  assert.ok(/import\.meta\.env\.PUBLIC_GTM_ID/.test(standalone) && /PUBLIC_DISABLE_ANALYTICS/.test(standalone), 'same container id and kill switch as Layout');
+  assert.equal((standalone.match(/event: 'page_view'/g) ?? []).length, 1, 'exactly one page_view: a standalone document has no astro:page-load');
+  assert.equal((standalone.match(/'gtm\.start'/g) ?? []).length, 1, 'exactly one start event');
+  assert.ok(!/gtag\/js\?id=/.test(standalone), 'GTM only, no gtag.js');
+  for (const rel of ['src/pages/media-kit.astro', 'src/pages/collaborations/press-kit.astro']) {
+    const page = read(rel);
+    assert.ok(!/import Layout\b/.test(page), `${rel} renders Layout now: drop GtmStandalone, Layout already loads GTM`);
+    assert.equal((page.match(/<GtmStandalone \/>/g) ?? []).length, 1, `${rel}: one loader in <head>`);
+    assert.equal((page.match(/<GtmStandalone noscript \/>/g) ?? []).length, 1, `${rel}: one noscript fallback in <body>`);
+  }
+});
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

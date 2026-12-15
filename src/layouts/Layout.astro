@@ -3,12 +3,13 @@ import '../styles/global-base.css';
 import '../styles/global.css';
 import '../styles/theme-red.css';
 import CommandPalette from '../components/CommandPalette.astro';
+import FloatingPageNav from '../components/FloatingPageNav.astro';
 import Footer from '../components/Footer.astro';
 import Navbar from '../components/Navbar.astro';
 import BrandGlow from '../components/BrandGlow.astro';
 import VideoDebugOverlay from '../components/VideoDebugOverlay.astro';
 import InAppEscape from '../components/InAppEscape.astro';
-import { site } from '../data/site.js';
+import { site, OFFICIAL_SOCIALS } from '../data/site.js';
 import { ClientRouter } from 'astro:transitions';
 import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
 import logoImage from '../assets/logo.webp';
@@ -61,6 +62,14 @@ const {
     carries 4 and scored 95%, and the three pages with none scored 97-98%.
   */
   preconnect = [],
+  /*
+    viewport-fit=cover is omitted by default (confirmed on physical iPhone
+    Safari, 2026-12-14, scripts/ios-player-investigation.md): exposing the notch
+    inset in Safari landscape causes YouTube's cross-origin inline iframe to
+    shift right with a black left strip (configs A/B/C/D/E all failed with it,
+    while A0/C0 passed without it). Lab pages can still override via `viewport`.
+  */
+  viewport = 'width=device-width, initial-scale=1, interactive-widget=resizes-content',
 } = Astro.props;
 
 // Self-referential canonical URL: absolute, no trailing slash (except root)
@@ -93,16 +102,7 @@ const structuredData = {
       url: site.url,
       logo: new URL(organizationLogoSrc, site.url).toString(),
       description: site.description,
-      sameAs: [
-        site.socials.youtube,
-        site.socials.instagram,
-        site.socials.tiktok,
-        site.socials.threads,
-        site.socials.facebook,
-        site.socials.twitter,
-        site.socials.letterboxd,
-        site.socials.substack,
-      ].filter(Boolean),
+      sameAs: OFFICIAL_SOCIALS.map((s) => s.href).filter(Boolean),
     },
     {
       '@type': 'WebSite',
@@ -181,7 +181,7 @@ const fallbackMark = await getImage({
       Keep this above the seed script. Everything that measures the viewport
       before first paint depends on it.
     */}
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="viewport" content={viewport} />
     {/*
       NO `fetchpriority` HERE. Astro's <Font> destructures exactly
       `{ cssVariable, preload }` (node_modules/astro/components/Font.astro) and
@@ -223,6 +223,12 @@ const fallbackMark = await getImage({
     <Font cssVariable="--font-story" preload={true} />
     <Font cssVariable="--font-display" preload={false} />
     <Font cssVariable="--font-body" preload={false} />
+    {/* No --font-mono here (typography brief P3 font audit, 2026-12-14):
+        JetBrains Mono had become a LABEL face on /links, /about and the
+        author page, and those labels are Inter now. Nothing public renders
+        it, so its @font-face no longer ships in every page's head.
+        `--type-data` falls back to the system monospace if a data value
+        ever needs one. */}
     {/*
       The hashed URL of the fallback brand mark, handed to CSS. A stylesheet
       cannot read Astro frontmatter, and the filename carries a content hash,
@@ -601,17 +607,52 @@ const fallbackMark = await getImage({
     */}
     <script is:inline>
       (function () {
-        var NAV_ORDER = ['/', '/feed', '/intel', '/events', '/featured', '/about'];
+        var NAV_ORDER = ['/', '/feed', '/intel', '/events', '/featured', '/about', '/fyc'];
+
+        /*
+          ROUTES THAT ARE NOT IN THE NAV STILL LIVE IN A SECTION OF IT.
+
+          Every path outside NAV_ORDER used to get one shared index past the
+          end, so any two of them "moved forward" whichever way the reader
+          went (Privacy -> Ethics, Ethics -> Privacy), and every one of them
+          sat to the right of FYC. A category page is the Feed filtered
+          (it replaced /feed/<category>), an author page belongs to Intel,
+          and the footer's pages belong to About.
+        */
+        var SECTION_OF = {
+          '/category': '/feed',
+          '/author': '/intel',
+          '/collaborations': '/about',
+          '/media-kit': '/about',
+          '/ethics': '/about',
+          '/privacy': '/about',
+          '/newsletter': '/about',
+        };
+
+        /* One spelling per path: /intel/ and /intel are the same place. */
+        function clean(pathname) {
+          return (pathname || '/').replace(/\/+$/, '') || '/';
+        }
 
         function indexOfRoute(pathname) {
-          var clean = pathname.replace(/\/+$/, '') || '/';
-          var exact = NAV_ORDER.indexOf(clean);
+          var path = clean(pathname);
+          var exact = NAV_ORDER.indexOf(path);
           if (exact !== -1) return exact;
           /* A sub-route belongs to its section: /intel/some-article is Intel,
              so moving to it from Feed still reads as going right. */
-          var section = '/' + clean.split('/')[1];
-          var prefix = NAV_ORDER.indexOf(section);
+          var section = '/' + path.split('/')[1];
+          var prefix = NAV_ORDER.indexOf(SECTION_OF[section] || section);
           return prefix !== -1 ? prefix : NAV_ORDER.length;
+        }
+
+        /* How deep a path sits: / is 0, /intel 1, /intel/a-story 2. A
+           section alias counts as one level below its section, so
+           /category/film is deeper than /feed. */
+        function depthOf(pathname) {
+          var path = clean(pathname);
+          if (path === '/') return 0;
+          var parts = path.split('/').length - 1;
+          return SECTION_OF['/' + path.split('/')[1]] ? parts + 1 : parts;
         }
 
         /*
@@ -623,6 +664,8 @@ const fallbackMark = await getImage({
         }
 
         function directionFor(fromPath, toPath, fromHash, toHash) {
+          fromPath = clean(fromPath);
+          toPath = clean(toPath);
           /* Same page: a hash, a filter, a spotlight swap. Not a journey. */
           if (fromPath === toPath) return 'none';
 
@@ -671,11 +714,12 @@ const fallbackMark = await getImage({
           var to = indexOfRoute(toPath);
 
           /* Within one section, depth decides: /intel -> /intel/<slug> is
-             going deeper, and coming back out is going back. */
+             going deeper, and coming back out is going back. Depth, not a
+             string prefix: '/events-new' starts with '/events' and is not
+             inside it. Two pages at the same depth (one story to another)
+             carry on forward. */
           if (from === to) {
-            if (toPath.indexOf(fromPath) === 0) return 'slide-forward';
-            if (fromPath.indexOf(toPath) === 0) return 'slide-backward';
-            return 'slide-forward';
+            return depthOf(toPath) < depthOf(fromPath) ? 'slide-backward' : 'slide-forward';
           }
 
           return from < to ? 'slide-forward' : 'slide-backward';
@@ -798,6 +842,9 @@ const fallbackMark = await getImage({
       <Navbar />
       <div id="page-content" class="flex-1 w-full flex flex-col">
         <slot />
+        {/* The Contents menu every page fills: see FloatingPageNav. Inside
+            #page-content so global-base.css can lift it above the footer. */}
+        <FloatingPageNav shell />
       </div>
       <CommandPalette />
       <Footer />

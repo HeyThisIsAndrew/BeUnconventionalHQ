@@ -34,16 +34,34 @@
  */
 import type { TocEntry } from '../lib/article-toc';
 
+/*
+ * ─── ONE MENU, EVERY PAGE (owner, 2026-12-14) ───────────────────────────────
+ * The navbar's Contents button is PERMANENT: it used to appear only on the two
+ * routes that rendered this component (an article, /feed), so the header moved
+ * between pages. Now Layout renders the menu SHELL once (`shell`) and a
+ * client script fills it on every page from, in order:
+ *
+ *   1. a page's own list: <FloatingPageNav entries=...> on /feed and an
+ *      article now renders only a JSON description of its sections;
+ *   2. otherwise the page's section markers, `data-contents="Label"` on a
+ *      real, rendered section (it needs an id, or one is derived);
+ *   3. with fewer than two, "Top of page" and "Footer".
+ *
+ * A section that is hidden, inert or not rendered is left out, so the menu can
+ * never point at nothing. The button is never hidden and never moves.
+ */
 interface Props {
-  entries: TocEntry[];
+  entries?: TocEntry[];
   /**
    * Page landmarks to fall back on when the article has too few headings to
    * index. Real anchors that exist on the page, never invented section names.
    */
   landmarks?: TocEntry[];
+  /** Layout only: the single menu shell every page fills. */
+  shell?: boolean;
 }
 
-const { entries, landmarks = [] } = Astro.props;
+const { entries = [], landmarks = [], shell = false } = Astro.props;
 
 /**
  * Fewer headings than this and the list is not worth the space.
@@ -68,30 +86,24 @@ const MIN_ENTRIES = 2;
 */
 const useLandmarks = entries.length < MIN_ENTRIES && landmarks.length >= 2;
 const items = entries.length >= MIN_ENTRIES ? entries : useLandmarks ? landmarks : [];
-const show = items.length >= MIN_ENTRIES;
 /* Landmarks are not sections, so they are labelled as what they are. */
 const heading = useLandmarks ? 'On This Page' : 'Contents';
+const pageList = !shell && items.length >= MIN_ENTRIES
+  ? JSON.stringify({ heading, items: items.map(({ id, text, level }) => ({ id, text, level })) })
+  : null;
 ---
 
 {
-  show && (
-    <nav id="floating-page-nav" class="floating-page-nav" aria-label={heading} hidden>
-      <p class="fpn-head" aria-hidden="true">{heading}</p>
-      <ul class="fpn-list">
-        {items.map((entry) => (
-          <li class:list={['fpn-item', { 'is-sub': entry.level >= 3 }]}>
-            <a href={`#${entry.id}`} data-toc-link={entry.id}>
-              <span class="fpn-tick" aria-hidden="true"></span>
-              <span class="fpn-label">{entry.text}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
+  shell && (
+    <nav id="floating-page-nav" class="floating-page-nav" aria-label="Contents" hidden>
+      <p class="fpn-head" aria-hidden="true" data-fpn-head>Contents</p>
+      <ul class="fpn-list" data-fpn-list></ul>
     </nav>
   )
 }
+{pageList && <script type="application/json" data-contents-entries set:html={pageList} />}
 
-<style>
+<style is:global>
   /*
     ─── NAVBAR-DOCKED CONTENTS DROPDOWN ──────────────────────────────────────
 
@@ -116,9 +128,7 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
     border-top: 2px solid var(--color-accent, #cc0000);
     border-radius: 0;
     background: rgba(10, 10, 10, 0.98);
-    box-shadow:
-      0 22px 48px rgba(0, 0, 0, 0.85),
-      0 4px 20px rgba(204, 0, 0, 0.14);
+    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.85);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -158,10 +168,10 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
     margin: 0;
     padding-bottom: 0.45rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    font-family: var(--font-display);
-    font-size: 0.66rem;
+    font-family: var(--type-ui, var(--font-body));
+    font-size: var(--fs-badge, 0.7rem);
     font-weight: 700;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--color-white-muted, #888);
     white-space: nowrap;
@@ -236,8 +246,8 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
   }
 
   .fpn-label {
-    font-family: var(--font-body);
-    font-size: 0.8rem;
+    font-family: var(--type-ui, var(--font-body));
+    font-size: var(--fs-button, 0.8rem);
     line-height: 1.35;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -247,7 +257,7 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
     font-size: 0.74rem;
   }
 
-  :global(html.modal-open) .floating-page-nav {
+  html.modal-open .floating-page-nav {
     display: none !important;
   }
 
@@ -295,24 +305,115 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
       navEl.classList.remove('is-open');
       navEl.hidden = true;
     }
+    /* The button is permanent now: it is reset, never hidden. */
     const dockBtn = document.getElementById('nav-contents-btn');
-    if (dockBtn) {
-      dockBtn.hidden = true;
-      dockBtn.setAttribute('aria-expanded', 'false');
-    }
+    dockBtn?.setAttribute('aria-expanded', 'false');
   }
+
+  type Entry = { id: string; text: string; level?: number };
+  const TOP = '__top';
+
+  /* Rendered at all: a section behind `hidden`, `inert` or display:none is
+     left out, so the menu never offers a jump to nothing. */
+  const isRendered = (el: Element) =>
+    el.getClientRects().length > 0 && !el.closest('[hidden], [inert], [aria-hidden="true"]');
+
+  const slugify = (text: string) =>
+    'section-' + text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+  /*
+    ─── WHERE A PAGE'S LIST COMES FROM ───────────────────────────────────────
+    1. The page's own list (/feed and an article, built at render time).
+    2. Its section markers, `data-contents="Label"`, in document order.
+    3. Fewer than two of either: "Top of page" and "Footer", which every
+       page has, so the permanent button never opens onto an empty panel.
+  */
+  function collectEntries(): { heading: string; items: Entry[]; marked: boolean } {
+    const json = document.querySelector('#page-content script[data-contents-entries]');
+    if (json) {
+      try {
+        const parsed = JSON.parse(json.textContent || '{}');
+        const items = (parsed.items as Entry[] | undefined)?.filter((entry) => {
+          const el = document.getElementById(entry.id);
+          return el && isRendered(el);
+        }) ?? [];
+        if (items.length >= 2) return { heading: parsed.heading || 'Contents', items, marked: false };
+      } catch {}
+    }
+
+    const items: Entry[] = [];
+    const seen = new Set<string>();
+    document.querySelectorAll<HTMLElement>('#page-content [data-contents]').forEach((el) => {
+      const text = el.dataset.contents?.trim();
+      if (!text || !isRendered(el)) return;
+      /* A marked section inside another (the Intel magazine inside the
+         homepage's Intel band) belongs to its parent's entry. */
+      if (el.parentElement?.closest('[data-contents]')) return;
+      if (!el.id) el.id = slugify(text);
+      if (seen.has(el.id)) return;
+      seen.add(el.id);
+      items.push({ id: el.id, text, level: 2 });
+    });
+    if (items.length >= 2) {
+      items.push({ id: TOP, text: 'Back to top', level: 2 });
+      return { heading: 'Contents', items, marked: true };
+    }
+
+    const footer = document.getElementById('site-footer');
+    return {
+      heading: 'On This Page',
+      items: [
+        { id: TOP, text: 'Top of page', level: 2 },
+        ...items,
+        ...(footer ? [{ id: 'site-footer', text: 'Footer', level: 2 }] : []),
+      ],
+      marked: false,
+    };
+  }
+
+  function renderEntries(list: HTMLElement, items: Entry[]) {
+    list.replaceChildren(
+      ...items.map((entry) => {
+        const li = document.createElement('li');
+        li.className = 'fpn-item' + ((entry.level ?? 2) >= 3 ? ' is-sub' : '');
+        const a = document.createElement('a');
+        a.href = entry.id === TOP ? '#' : `#${entry.id}`;
+        a.dataset.tocLink = entry.id;
+        const tick = document.createElement('span');
+        tick.className = 'fpn-tick';
+        tick.setAttribute('aria-hidden', 'true');
+        const label = document.createElement('span');
+        label.className = 'fpn-label';
+        label.textContent = entry.text;
+        a.append(tick, label);
+        li.append(a);
+        return li;
+      }),
+    );
+  }
+
+  const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function initFloatingPageNav() {
     releaseFloatingPageNav();
 
     const navEl = document.getElementById('floating-page-nav');
-    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
-    if (!navEl || links.length === 0) return;
+    const list = navEl?.querySelector<HTMLElement>('[data-fpn-list]');
+    if (!navEl || !list) return;
 
+    const { heading: title, items } = collectEntries();
+    renderEntries(list, items);
+    navEl.setAttribute('aria-label', title);
+    const headEl = navEl.querySelector('[data-fpn-head]');
+    if (headEl) headEl.textContent = title;
+
+    const links = Array.from(list.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+    /* "Back to top" and "Footer" are jumps, not sections the reader is IN, so
+       they never take the active mark. */
     const headings = links
+      .filter((link) => link.dataset.tocLink !== TOP && link.dataset.tocLink !== 'site-footer')
       .map((link) => document.getElementById(link.dataset.tocLink ?? ''))
       .filter((el): el is HTMLElement => Boolean(el));
-    if (headings.length === 0) return;
 
     const dockBtn = document.getElementById('nav-contents-btn') as HTMLButtonElement | null;
     const setOpen = (open: boolean, restoreFocus = false) => {
@@ -334,7 +435,6 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
       const label = navEl.getAttribute('aria-label') || 'Contents';
       dockBtn.setAttribute('aria-label', label);
       dockBtn.title = label;
-      dockBtn.hidden = false;
 
       const onDockClick = (e: MouseEvent) => {
         const nextOpen = !navEl.classList.contains('is-open');
@@ -364,6 +464,23 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
         setOpen(false, true);
       }
     };
+    /* Arrow keys, Home and End move between entries while focus is in the
+       list; Tab still leaves it as normal. */
+    const onListKeyDown = (e: KeyboardEvent) => {
+      const index = links.indexOf(document.activeElement as HTMLAnchorElement);
+      if (index < 0) return;
+      const next =
+        e.key === 'ArrowDown' ? links[(index + 1) % links.length] :
+        e.key === 'ArrowUp' ? links[(index - 1 + links.length) % links.length] :
+        e.key === 'Home' ? links[0] :
+        e.key === 'End' ? links[links.length - 1] : null;
+      if (!next) return;
+      e.preventDefault();
+      e.stopPropagation();
+      next.focus();
+    };
+    list.addEventListener('keydown', onListKeyDown);
+    teardownCallbacks.push(() => list.removeEventListener('keydown', onListKeyDown));
     const onCloseContents = () => {
       if (navEl.classList.contains('is-open')) setOpen(false);
     };
@@ -424,6 +541,7 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
 
     const resolveActive = () => {
       if (pinnedId) return;
+      if (headings.length === 0) return;
 
       const ZONE_TOP = 80;
       const ZONE_BOTTOM = window.innerHeight * 0.5;
@@ -535,7 +653,7 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
     );
 
     headings.forEach((heading) => observer.observe(heading));
-    setActive(headings[0].id);
+    resolveActive();
 
     /*
       ─── A CLICK IS AN ANSWER, NOT A HINT ───────────────────────────────────
@@ -596,6 +714,15 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
     links.forEach((link) => {
       link.addEventListener('click', (event) => {
         const id = link.dataset.tocLink;
+        const behavior: ScrollBehavior = reducedMotion() ? 'auto' : 'smooth';
+        if (id === TOP) {
+          event.preventDefault();
+          setOpen(false);
+          pinnedId = null;
+          window.scrollTo({ top: 0, behavior });
+          history.replaceState(history.state, '', location.pathname + location.search);
+          return;
+        }
         const heading = id ? document.getElementById(id) : null;
         if (!id || !heading) return;
 
@@ -636,7 +763,7 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
              be what fires. */
           if (Math.abs(now - previous) <= 1 || attempt >= 8) {
             /*
-              `behavior: 'smooth'` EXPLICITLY, rather than inheriting it from
+              `behavior` EXPLICITLY (smooth, or instant under reduced motion), rather than inheriting it from
               `html { scroll-behavior: smooth }` in global-base.css. Written out
               so that changing the global does not silently change this, which
               is how it came to be animating while the note beside it claimed it
@@ -647,7 +774,7 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
               the call, and arming afterwards leaves that frame unguarded.
             */
             armReleaseWhenSettled();
-            heading.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            heading.scrollIntoView({ block: 'start', behavior });
             return;
           }
           previous = now;
@@ -659,7 +786,10 @@ const heading = useLandmarks ? 'On This Page' : 'Contents';
         /* The address bar should still say where the reader is. `replaceState`
            rather than assigning `location.hash`, which would re-trigger the
            browser's own jump and undo the correction above. */
-        history.replaceState(null, '', `#${id}`);
+        /* `history.state`, never null: Astro's ClientRouter keeps its entry
+           index there, and a null state made Back from the next page change
+           the URL without swapping the page back. */
+        history.replaceState(history.state, '', `#${id}`);
       });
     });
     

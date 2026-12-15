@@ -8,6 +8,9 @@ import { activeSeason } from '../src/lib/fyc.ts';
    active (Navbar.astro). The site is built today, so today decides. */
 const fycConfig = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8'));
 const NAV_COUNT = 5 + (activeSeason(fycConfig.seasons) ? 1 : 0);
+/* The phone and short-landscape menu leads with its own Home (2026-12-14):
+   HOME beside the logo is hidden there, so the menu carries it. */
+const MENU_COUNT = NAV_COUNT + 1;
 
 async function runTests() {
   console.log('Starting Astro preview server for Navigation E2E...');
@@ -171,7 +174,7 @@ async function runTests() {
       const identity = document.getElementById('nav-identity');
       return identity && window.getComputedStyle(identity).opacity === '1';
     });
-    assert.ok(isScrolled, 'Navbar identity should become visible after scrolling down');
+    assert.ok(isScrolled, 'HOME (#nav-identity) must be visible after scrolling down');
 
     // Test landscape phone dropdown
     await page.setViewport({ width: 844, height: 390 });
@@ -188,8 +191,8 @@ async function runTests() {
         allVisible: rects.every((r) => r.width > 0 && r.height > 0 && r.bottom <= window.innerHeight),
       };
     });
-    assert.ok(landscapeCheck.open && landscapeCheck.count === NAV_COUNT && landscapeCheck.allVisible,
-      `All ${NAV_COUNT} nav links must fit visibly in landscape dropdown: ${JSON.stringify(landscapeCheck)}`);
+    assert.ok(landscapeCheck.open && landscapeCheck.count === MENU_COUNT && landscapeCheck.allVisible,
+      `All ${MENU_COUNT} menu links (Home + ${NAV_COUNT}) must fit visibly in landscape dropdown: ${JSON.stringify(landscapeCheck)}`);
 
     // Mobile portrait footer overlap: #floating-page-nav must paint above footer.site-footer
     await page.setViewport({ width: 390, height: 844 });
@@ -252,7 +255,7 @@ async function runTests() {
       return {
         logoLeft: Math.round(logoRect.left),
         rightGap: Math.round(window.innerWidth - rightRect.right),
-        contentsHidden: Boolean(contentsBtnEl?.hidden),
+        contentsShown: Boolean(contentsBtnEl) && !contentsBtnEl.hidden && contentsBtnEl.getBoundingClientRect().width > 0,
       };
     });
     assert.ok(
@@ -263,7 +266,9 @@ async function runTests() {
       alignmentHome4k.rightGap <= 80,
       `At 3840px, nav links + actions should stay on the far right (got rightGap=${alignmentHome4k.rightGap}px)`
     );
-    assert.ok(alignmentHome4k.contentsHidden, 'Contents button should stay hidden on / when there is no FloatingPageNav');
+    /* Permanent since 2026-12-14 (owner): every Layout page has a Contents
+       menu, so the header no longer changes shape between pages. */
+    assert.ok(alignmentHome4k.contentsShown, 'Contents button must be visible on / as on every page');
 
     await page.goto('http://localhost:4321/feed', { waitUntil: 'networkidle2' });
     await page.waitForSelector('#nav-contents-btn:not([hidden])', { timeout: 5000 });
@@ -305,10 +310,15 @@ async function runTests() {
     assert.ok(afterTocClick.contentsClosed, 'Clicking Contents entry should close dropdown');
     assert.ok(afterTocClick.scrollY > 100, `Clicking Contents entry should scroll page (scrollY=${afterTocClick.scrollY})`);
 
-    // ClientRouter transition from /feed -> /about must hide persisted #nav-contents-btn
+    // ClientRouter transition from /feed -> /about: the persisted button stays,
+    // and the menu now lists /about's sections, not /feed's (permanent since 2026-12-14).
     await page.click('#navbar .nav-list a[href="/about"]');
     await page.waitForFunction(() => window.location.pathname === '/about', { timeout: 5000 });
-    await page.waitForFunction(() => document.getElementById('nav-contents-btn')?.hidden === true, { timeout: 3000 });
+    await page.waitForFunction(() => {
+      const btn = document.getElementById('nav-contents-btn');
+      const labels = [...document.querySelectorAll('#floating-page-nav [data-toc-link]')].map((a) => a.textContent.trim());
+      return btn && !btn.hidden && labels.includes('Masthead') && !labels.includes('Film');
+    }, { timeout: 3000 });
 
     console.log('✅ Navigation E2E tests passed.');
   } catch (error) {

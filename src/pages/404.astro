@@ -42,18 +42,20 @@ const description = META.notFound.description;
   .notfound-code {
     display: block;
     font-family: var(--font-display);
-    font-size: clamp(4rem, 18vw, 9rem);
+    /* A quiet backdrop numeral, not a second headline: at 9rem in red it
+       out-shouted the page's own h1 (typography brief P2). */
+    font-size: clamp(2.5rem, 9vw, 4.5rem);
     font-weight: 800;
     line-height: 1;
-    color: var(--color-accent-text);
-    letter-spacing: 0.05em;
-    margin-bottom: 1rem;
+    color: rgba(255, 255, 255, 0.14);
+    letter-spacing: 0.08em;
+    margin-bottom: 0.75rem;
   }
 
   .notfound-text {
     font-family: var(--font-body);
     color: var(--color-white-muted);
-    font-size: 1.05rem;
+    font-size: var(--fs-body-ui);
     line-height: 1.6;
     margin: 1.5rem auto 2.5rem;
     max-width: 32rem;
@@ -70,14 +72,13 @@ const description = META.notFound.description;
     position: relative;
     color: var(--color-white);
     text-decoration: none;
-    font-size: 0.8rem;
+    font-family: var(--type-ui);
+    font-size: var(--fs-button);
     font-weight: 600;
-    letter-spacing: 0.15em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     padding-bottom: 4px;
-    transition:
-      color 0.3s ease,
-      text-shadow 0.3s ease;
+    transition: color 0.3s ease;
   }
 
   .notfound-link::after {
@@ -95,7 +96,6 @@ const description = META.notFound.description;
 
   .notfound-link:hover {
     color: var(--color-accent-text);
-    text-shadow: 0 0 16px rgba(204, 0, 0, 0.5);
   }
 
   .notfound-link:hover::after {

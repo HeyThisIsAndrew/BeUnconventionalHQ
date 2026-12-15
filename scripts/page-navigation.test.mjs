@@ -641,8 +641,14 @@ test('the contents rail tracks the section you jumped to', () => {
   );
   assert.match(
     nav,
-    /scrollIntoView\(\{ block: 'start', behavior: 'smooth' \}\)/,
+    /scrollIntoView\(\{ block: 'start', behavior \}\)/,
     'the cinematic scroll is the point; instant was the workaround',
+  );
+  /* Smooth for everyone except a reader who asked for reduced motion. */
+  assert.match(
+    nav,
+    /const behavior: ScrollBehavior = reducedMotion\(\) \? 'auto' : 'smooth';/,
+    'the jump is smooth unless prefers-reduced-motion is set',
   );
   assert.match(
     nav,
@@ -666,9 +672,13 @@ test('the contents rail tracks the section you jumped to', () => {
   );
   assert.match(
     nav,
-    /history\.replaceState\(null, '', `#\$\{id\}`\)/,
+    /history\.replaceState\(history\.state, '', `#\$\{id\}`\)/,
     'replaceState, not location.hash — the latter re-triggers the browser jump',
   );
+  /* And never with a null state: ClientRouter keeps its entry index in
+     history.state, and wiping it made Back from the next page change the URL
+     without swapping the page (found by e2e-contents-menu, 2026-12-14). */
+  assert.doesNotMatch(nav, /history\.replaceState\(null/, 'replaceState must keep the router state');
 });
 
 test('the contents rail resolves position in ONE place', () => {
@@ -745,4 +755,45 @@ test('a click outranks geometry until the reader takes the page back', () => {
   }
   assert.ok(!/addEventListener\('scroll', releasePin/.test(nav),
     'a scroll listener would clear the pin on the click\'s own jump');
+});
+
+/*
+  Behaviour, not shape: the inline script's route functions are pulled out of
+  Layout.astro and run. Every route outside the nav used to share one index
+  past the end, so Privacy -> Ethics and Ethics -> Privacy both slid forward,
+  trailing slashes broke the same-page check, and '/events-new' counted as
+  "inside" /events because it starts with the same letters.
+*/
+test('the slide direction follows the nav order on every route', () => {
+  const layout = read('src', 'layouts', 'Layout.astro');
+  const start = layout.indexOf("var NAV_ORDER = ");
+  const end = layout.indexOf("document.addEventListener('astro:before-preparation'", start);
+  assert.ok(start > 0 && end > start, 'the route functions must stay in one block');
+  const directionFor = new Function(`${layout.slice(start, end)}; return directionFor;`)();
+  const go = (a, b) => directionFor(a, b, '', '');
+  const cases = [
+    ['/', '/feed', 'slide-forward'],
+    ['/about', '/fyc/oscars-2026', 'slide-forward'],
+    ['/fyc/oscars-2026', '/intel', 'slide-backward'],
+    ['/fyc/oscars-2026', '/fyc/archive', 'slide-forward'],
+    ['/intel', '/intel/some-story', 'slide-forward'],
+    ['/intel/some-story', '/intel', 'slide-backward'],
+    ['/intel/some-story/', '/intel', 'slide-backward'],
+    ['/intel/', '/intel', 'none'],
+    ['/feed', '/category/film', 'slide-forward'],
+    ['/category/film', '/feed', 'slide-backward'],
+    ['/category/film', '/intel', 'slide-forward'],
+    ['/author/andrew-baxter', '/feed', 'slide-backward'],
+    ['/privacy', '/fyc/oscars-2026', 'slide-forward'],
+    ['/fyc/oscars-2026', '/privacy', 'slide-backward'],
+    ['/privacy', '/about', 'slide-backward'],
+    ['/about', '/collaborations', 'slide-forward'],
+    ['/events', '/events/2', 'page-rows'],
+    ['/events-new', '/events', 'slide-backward'],
+  ];
+  for (const [from, to, want] of cases) assert.equal(go(from, to), want, `${from} -> ${to}`);
+  for (const [from, to] of [['/privacy', '/ethics'], ['/intel/a', '/intel/b']]) {
+    assert.equal(go(from, to), 'slide-forward', `${from} -> ${to}: same depth carries on forward`);
+  }
+  assert.equal(directionFor('/', '/feed', '', '#film'), 'dive-down');
 });

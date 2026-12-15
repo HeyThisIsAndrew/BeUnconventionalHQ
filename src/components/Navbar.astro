@@ -39,23 +39,25 @@ const isActive = (href: string) =>
       <a href="/" class="nav-logo">
         <Image src={logoImage} alt="BE Unconventional HQ" widths={[110, 150, 220, 300]} sizes="(max-width: 768px) 110px, 150px" loading="eager" />
       </a>
-      <a
-        href="/"
-        class="nav-identity-wrapper"
-        id="nav-identity"
-        tabindex="-1"
-        style="transform: translateY(-10px) scale(0.95); opacity: 0; pointer-events: none; transition: opacity 0.4s ease, transform 0.4s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-left: 1rem; text-decoration: none; cursor: pointer;"
-      >
-        <div class="nav-identity-stack">
-          <span class="nav-word-be">BE</span>
-          <span class="nav-word-unconventional">UNCONVENTIONAL</span>
-          <span class="nav-word-hq">HQ</span>
-        </div>
+      {/* HOME, in the exact slot the stacked "BE UNCONVENTIONAL HQ" text held
+          (owner, 2026-12-14). A home link like the logo. It slides in past
+          100px of scroll exactly as the old wordmark did, and it is set like
+          the other nav links: all white, same face and size (owner,
+          2026-12-15). Written "Home" and uppercased in CSS so a screen
+          reader says the word rather than spelling it. tabindex -1 until it
+          is revealed; the script below hands focus back on scroll. */}
+      <a href="/" class="nav-identity-wrapper" id="nav-identity" tabindex="-1">
+        <span class="nav-home-word">Home</span>
       </a>
     </div>
     <div class="nav-right-group">
       <nav class="nav-container" id="primary-nav" aria-label="Primary">
         <ul class="nav-list">
+          {/* The phone and short-landscape menu's Home. Hidden on a desktop,
+              where HOME beside the logo is the Home link (nav-identity.css). */}
+          <li class="nav-item nav-item--home">
+            <a href="/" aria-current={currentPath === `${base}/` || currentPath === '/' ? 'page' : undefined}>Home</a>
+          </li>
           {
             navItems.map((item) => (
               <li class="nav-item">
@@ -97,7 +99,6 @@ const isActive = (href: string) =>
           title="Contents"
           aria-controls="floating-page-nav"
           aria-expanded="false"
-          hidden
         >
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M2 4h8M2 9h14M2 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="square"></path>
@@ -133,42 +134,16 @@ const isActive = (href: string) =>
       if (!identity || !navbar) return;
 
       /*
-        ─── TWO BRAND CONTROLS, TWO DIFFERENT JOBS ───────────────────────────
+        ─── THE LOGO AND HOME ARE BOTH HOME LINKS ─────────────────────────
 
-        The logo and the "BE UNCONVENTIONAL HQ" wordmark sit next to each
-        other and both carry `href="/"`, and this handler used to treat them
-        as the same thing — it bound every `a[href="/"]` and, on the homepage,
-        swallowed the click and jumped to the top. So the logo stopped being a
-        link and became a scroll button. Reported: "the logo is now causing
-        site to scroll to the top when clicked from the home page. It must
-        remain as Logo is immediate home button and be unconventional hq text
-        is the scroll to the top button for the page it is clicked from."
-
-        NOT a regression from the QA branch — main binds the same selector on
-        the same line. What changed is that the jump used to be written with a
-        `scroll-behavior` pin that never took effect (no forced recalc, see
-        src/lib/scroll-to.ts), so it animated instead of jumping and read as
-        ordinary smooth scrolling. Making the jump real made the wrong
-        behaviour obvious.
-
-        So they are separated by role rather than by href:
-
-          .nav-logo    — a home button, ALWAYS. Never intercepted, on any
-                         page. It still runs the housekeeping below so an open
-                         menu closes behind it.
-          #nav-identity — the scroll-to-top control for whatever page it is
-                         on, ALWAYS. It only appears past 100px of scroll,
-                         which is exactly when "back to the top" is the useful
-                         action; sending the reader to the homepage from
-                         halfway down an article never was.
-
-        `href="/"` stays on the wordmark deliberately: without JS it degrades
-        to a home link rather than a dead element, and a modifier-click still
-        opens the homepage in a new tab because those return early above.
-
-        Any OTHER `a[href="/"]` (the footer logo) keeps the original
-        homepage-only jump, which is what avoids the SPA re-render flicker
-        this block was written for.
+        Until 2026-12-14 the text beside the logo was a scroll-to-top control
+        that slid in past 100px. The owner replaced it with HOME, a home link
+        in the same slot that still slides in past 100px (owner, 2026-12-15:
+        the reveal is part of it), so neither brand control is intercepted: both
+        navigate to the homepage on every page (an open menu still closes
+        behind them). Any OTHER `a[href="/"]` (the footer logo) keeps the
+        homepage-only jump to the top, which avoids the SPA re-render
+        flicker this block was first written for.
       */
       const homeLinks = document.querySelectorAll('a[href="/"]');
       homeLinks.forEach(link => {
@@ -185,18 +160,14 @@ const isActive = (href: string) =>
             /* THE LOGO IS A HOME BUTTON, ALWAYS. Everything above this line is
                housekeeping that should still run — an open menu closes behind
                it — but the navigation itself is never swallowed. */
-            if (link.classList.contains('nav-logo')) return;
-
-            /* The wordmark is the scroll-to-top control for the page it is on,
-               on EVERY page, not just the homepage. */
-            const isIdentity = link.id === 'nav-identity';
+            if (link.classList.contains('nav-logo') || link.id === 'nav-identity') return;
 
             // The base path is determined dynamically or falls back to '/'
             const basePath = navbar.dataset.basePath || '/';
             const onHomepage =
               window.location.pathname === basePath || window.location.pathname === '/';
 
-            if (isIdentity || onHomepage) {
+            if (onHomepage) {
               e.preventDefault();
               
               /* Jump, don't animate — via the scroll-lock bridge, because an
@@ -227,19 +198,11 @@ const isActive = (href: string) =>
         if (isVisible === currentVisibility) return;
         currentVisibility = isVisible;
 
-        if (isVisible) {
-          identity.style.opacity = '1';
-          identity.style.transform = 'translateY(0) scale(1)';
-          identity.style.pointerEvents = 'auto';
-          identity.removeAttribute('tabindex');
-          navbar.classList.add('scrolled');
-        } else {
-          identity.style.opacity = '0';
-          identity.style.transform = 'translateY(-10px) scale(0.95)';
-          identity.style.pointerEvents = 'none';
-          identity.setAttribute('tabindex', '-1');
-          navbar.classList.remove('scrolled');
-        }
+        /* `.scrolled` reveals HOME (nav-identity.css), exactly as it revealed
+           the old wordmark past 100px. While hidden it leaves the tab order. */
+        navbar.classList.toggle('scrolled', !!isVisible);
+        if (isVisible) identity.removeAttribute('tabindex');
+        else identity.setAttribute('tabindex', '-1');
 
         // Restore transitions after state is instantly applied
         if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
@@ -248,7 +211,7 @@ const isActive = (href: string) =>
         window['__hqNavFrame1'] = requestAnimationFrame(() => {
           window['__hqNavFrame2'] = requestAnimationFrame(() => {
             navbar.style.transition = '';
-            identity.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+            identity.style.transition = '';
           });
         });
       }
@@ -290,7 +253,9 @@ const isActive = (href: string) =>
         }
 
         const linkPath = new URL(link.href).pathname.replace(/\/$/, '');
-        if (currentPath === linkPath || currentPath.startsWith(linkPath + '/')) {
+        /* The menu's Home ('' once the slash is gone) is active on the homepage
+           only: as a prefix it would match every path on the site. */
+        if (currentPath === linkPath || (linkPath !== '' && currentPath.startsWith(linkPath + '/'))) {
           link.classList.add('active');
           link.setAttribute('aria-current', 'page');
         } else {
@@ -416,11 +381,10 @@ const isActive = (href: string) =>
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
       }
 
+      /* Hide HOME instantly on a page swap, as the old wordmark did; the
+         scroll handler reveals it again on the new page if it is past 100px. */
       if (identity) {
         identity.style.transition = 'none';
-        identity.style.opacity = '0';
-        identity.style.transform = 'translateY(-10px) scale(0.95)';
-        identity.style.pointerEvents = 'none';
         identity.setAttribute('tabindex', '-1');
       }
 

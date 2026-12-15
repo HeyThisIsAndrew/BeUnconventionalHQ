@@ -190,7 +190,8 @@
   ─── AND STOP iOS TREATING THE TAP AS A POSSIBLE GESTURE ───────────────────
 
   The page is deliberately zoomable — the viewport is
-  `width=device-width, initial-scale=1, viewport-fit=cover` with no
+  `width=device-width, initial-scale=1` (never `viewport-fit=cover`, hard
+  rule 15) with no
   `maximum-scale` and no `user-scalable=no`, which is correct and must stay
   that way; pinch-zoom is an accessibility requirement.
 

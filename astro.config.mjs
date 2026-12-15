@@ -689,11 +689,17 @@ export default defineConfig({
     defaultStrategy: 'tap',
   },
 
-  // Astro Fonts API: Declares Syne and Inter with fallback metric overrides
+  // Astro Fonts API: Declares Syne, Oswald, Inter and JetBrains Mono with fallback metric overrides
   // to eliminate Cumulative Layout Shift (CLS) on font swap, serving existing
   // repository font files via fontProviders.local() for fully offline builds.
   fonts: [
     {
+      // The EDITORIAL face (Direction C, owner 2026-12-14): global navigation,
+      // the HOME mark, brand statements and Syne-set editorial headings. Saira
+      // Condensed held this token for one preview and was retired: the
+      // cinematic condensed voice is Oswald (--font-story) alone, so one
+      // condensed family is loaded, not two. See "Typography roles" in
+      // src/styles/global-base.css.
       name: 'Syne',
       cssVariable: '--font-display',
       provider: fontProviders.local(),
@@ -734,6 +740,20 @@ export default defineConfig({
         variants: [
           {
             src: ['./public/fonts/inter.woff2'],
+          },
+        ],
+      },
+    },
+    {
+      name: 'JetBrains Mono',
+      cssVariable: '--font-mono',
+      provider: fontProviders.local(),
+      weights: [400, 500, 600, 700],
+      options: {
+        variants: [
+          {
+            src: ['./public/fonts/jetbrains-mono-latin.woff2'],
+            weight: '400 700',
           },
         ],
       },
@@ -811,6 +831,17 @@ export default defineConfig({
 
   build: {
     assets: 'assets',
+    // 'always', MEASURED (2026-12-14). 'auto' was tried: it moves 175-260 KB
+    // of CSS per page into shared hashed /assets/*.css files (immutable for
+    // a year), cutting the brotli HTML by ~40 KB. On a throttled phone
+    // (150ms RTT, 1.6 Mbps, CPU x4, production-shaped brotli + cache
+    // headers, median of 7) it made EVERY first visit slower to paint:
+    // FCP +272ms on /, +220ms on /fyc/oscars-2026, +308ms on /intel, because
+    // the stylesheet is one more render-blocking round trip after the HTML.
+    // A second page saved ~25 KB and was faster only when all of its CSS was
+    // already cached (/intel -96ms) and slower when it was not (/fyc +124ms).
+    // Most visits here are one page from search or social, so the cold case
+    // decides. Measure again before changing this (scripts/home-lcp-budget).
     inlineStylesheets: 'always',
   },
   vite: {
@@ -862,10 +893,9 @@ export default defineConfig({
       // a CMS interface must never be advertised to search engines.
       // /local-cms is the dev-only Local CMS admin route — same reasoning.
       // /media-kit IS in the sitemap: indexable and self-canonical since
-      // 2026-12 (owner's call). /collaborations/press-kit canonicalises to
-      // /media-kit, so it must not be advertised as a separate canonical
-      // destination. The '/press-kit' test matches both it and the
-      // legacy /press-kit redirect stub, neither of which belongs here.
+      // 2026-12 (owner's call). So is /collaborations/press-kit since
+      // 2026-12-14: it is a different document and canonicalises to itself.
+      // '/press-kit' is the legacy redirect stub, never a destination.
       filter: (page) => {
         const url = new URL(page);
         const path = url.pathname.replace(/\/$/, '');
@@ -876,10 +906,14 @@ export default defineConfig({
           '/admin',
           '/local-cms',
           '/press-kit',
-          '/collaborations/press-kit',
           '/articles',
           '/videos',
           '/events-new',
+          // The Featured V2 player test: an iPhone acceptance page, not content.
+          '/lab/player-test',
+          '/lab/player-test-nocover',
+          '/lab/player-test-standalone',
+          '/lab/player-test-standalone-nocover',
           // The legacy /feed/<category> paths now redirect to /category/<slug>
           // (see `redirects` above). A redirect must never be advertised as a
           // canonical destination, which is the whole reason the four entries

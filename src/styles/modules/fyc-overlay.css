@@ -129,13 +129,17 @@
   padding: 0 0.75rem;
   border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 0;
-  background: rgba(255, 255, 255, 0.03);
+  /* SOLID, never see-through (typography brief P2, 2026-12-14): the
+     studio wall behind the hero repeats its logos, and through a 3% / 55%
+     fill Universal and Focus Features sat INSIDE the button, under its
+     label. The wall stays; the button covers it. */
+  background: #0a0a0a;
   box-shadow: none;
   color: rgba(255, 255, 255, 0.94);
   font-family: var(--font-body, 'Inter', sans-serif);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
+  font-size: var(--fs-button);
+  font-weight: 600;
+  letter-spacing: 0.1em;
   line-height: 1.2;
   text-align: center;
   text-transform: uppercase;
@@ -146,7 +150,7 @@
 }
 .fyc-page .fyc-ov .fyc-ov__action--primary {
   border-color: #e60000;
-  background: rgba(155, 0, 0, 0.55);
+  background: #9b0000;
 }
 .fyc-page .fyc-ov .fyc-ov__action[hidden] {
   display: none;
@@ -190,12 +194,13 @@
     line-clamp: 1;
   }
   /* Two buttons share a 343px row: tighter tracking keeps each label on
-     one line; on the narrowest phones a label may take two. */
+     one line; on the narrowest phones a label may take two. 12px, not the
+     9.6px this once was: the type brief's floor for a button label. */
   .fyc-page .fyc-ov .fyc-ov__action {
     padding: 0 0.5rem;
-    gap: 0.45rem;
-    font-size: 0.6rem;
-    letter-spacing: 0.1em;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
   }
 }
 @media (max-width: 359px) {

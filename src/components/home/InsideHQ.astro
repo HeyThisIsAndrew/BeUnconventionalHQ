@@ -3,78 +3,88 @@
  * Inside the HQ: what the HQ is, and who founded and edits it.
  *
  * THE PUBLICATION IS THE SUBJECT; ANDREW IS THE PERSON BEHIND IT. The
- * headline, descriptor and first line are the HQ's own brand lines, worded
- * as on its Instagram bio and the About page title, so a reader arriving
- * from either sees the same three lines. The copy
- * leads with what BE Unconventional HQ covers and how, then names Andrew as
- * its Founder & Editor, with his background attributed to him. It used to
- * say "more than a decade in games and technology ... informs the coverage"
- * with no subject, which read as the HQ's own biography and tipped the
- * section toward a creator bio.
+ * section introduces the publication first (the tagline and one editorial
+ * statement) and names its founder and critic beside his portrait. The
+ * detailed biography and career history live on /about only (owner,
+ * 2026-12-14); do not bring them back here.
  *
- * EVERY LINE IS THE ABOUT PAGE'S (src/pages/about.astro), quoted or cut down,
- * never new claims. Change the wording there first, then here.
+ * PERMANENT BRAND ELEMENTS, worded exactly (owner, 2026-12-14). Their
+ * presentation can change; their words, order and punctuation cannot:
+ *   - the tagline: "Where Nerd Culture Gets Cinematic."
+ *   - the motto, one statement per line, the last in HQ red:
+ *       BE YOURSELF. / BE PASSIONATE. / BE UNCONVENTIONAL.
  *
- * The chalk frame and the motto's texture use the page's one #hq-chalk filter
- * (ChalkFilter.astro), on wrappers and text, never on the <img> (hard rule 6
- * forbids drop-shadow filters on images; nothing here filters the photo).
+ * The founder's title is DEFAULT_BYLINE.role (src/data/sections.js), the one
+ * string the article byline, the author page and /about also read, so the
+ * title cannot drift between them. It states a role, never a membership,
+ * accreditation or endorsement.
+ *
+ * ONE set of markup for every layout. The grid areas move it (hard rule 7):
+ * on a phone the tagline sits on the portrait plate; from 768px, and in a
+ * short landscape window, the copy runs left and the plate sits right. The
+ * plate's fade is a gradient layer over the photo, never a filter on the
+ * <img> (hard rule 6).
  */
 import { Image } from 'astro:assets';
 import HomeSectionHeader from './HomeSectionHeader.astro';
-import headshot from '../../assets/andrew-headshot.webp';
+// The uncropped original of the founder portrait (2048x1152, the owner's
+// file, 2026-12-14). The square andrew-headshot.webp is a tight crop of it
+// and stays for /about, the author page and the byline.
+import portrait from '../../assets/andrew-portrait-wide.jpg';
+import { DEFAULT_BYLINE } from '../../data/sections.js';
 ---
 
-<section class="home-section inside-hq" aria-labelledby="home-inside-title">
+<section class="home-section inside-hq" id="inside-the-hq" data-contents="Inside the HQ" aria-labelledby="home-inside-title">
   <div class="home-container">
     <HomeSectionHeader
       icon="mic"
       id="home-inside-title"
       title="Inside the HQ"
       descriptor="Film | TV | Games | Events"
-      href="/about"
-      linkLabel="About the HQ"
     />
 
     <div class="ihq-grid">
       <figure class="ihq-portrait">
-        <span class="ihq-frame" aria-hidden="true"></span>
-        <Image
-          src={headshot}
-          alt="Andrew Baxter, founder and editor of BE Unconventional HQ"
-          widths={[320, 480, 640, 960]}
-          sizes="(max-width: 767px) 60vw, 320px"
-          loading="lazy"
-          decoding="async"
-          class="ihq-photo"
-        />
-        <figcaption class="ihq-caption">
-          <a href="/author/andrew-baxter">Andrew Baxter</a>
-          <span>Founder &amp; Editor</span>
+        {/* A mouse and touch target only (aria-hidden, out of the tab
+            order): the name link is the keyboard and screen-reader path. */}
+        <a class="ihq-photo-link" href="/author/andrew-baxter" tabindex="-1" aria-hidden="true">
+          <Image
+            src={portrait}
+            alt={`${DEFAULT_BYLINE.name}, ${DEFAULT_BYLINE.role} of BE Unconventional HQ`}
+            widths={[480, 720, 960, 1280, 1600, 2048]}
+            sizes="(max-width: 767px) 124vw, (orientation: landscape) and (max-height: 500px) 70vw, (max-width: 1023px) 90vw, (max-width: 1279px) 64vw, (min-width: 1584px) 800px, 52vw"
+            loading="lazy"
+            decoding="async"
+            class="ihq-photo"
+          />
+        </a>
+        <figcaption class="ihq-founder">
+          <a class="ihq-founder-name" href="/author/andrew-baxter">{DEFAULT_BYLINE.name}</a>
+          <span class="ihq-founder-role">{DEFAULT_BYLINE.role}</span>
         </figcaption>
       </figure>
 
-      <div class="ihq-copy">
-        <p class="ihq-principle">
-          Where nerd culture gets cinematic
-        </p>
-        <p class="ihq-body">
-          If we talk cinema, our content should look like cinema. BE
-          Unconventional HQ is an independent home for people who love the
-          craft behind the stories. No clickbait, no artificial outrage: just
-          coverage that slows down and looks at the details.
-        </p>
-        <p class="ihq-body">
-          Founded and edited by Andrew Baxter. More than a decade in games and
-          technology, including time at Sony Interactive Entertainment, gives
-          him a working knowledge of how these things are built, tested and
-          shipped.
-        </p>
-        <p class="ihq-motto">
-          <span>Be yourself.</span>
-          <span>Be passionate.</span>
-          <span class="ihq-motto-last">Be unconventional.</span>
-        </p>
-      </div>
+      <p class="ihq-tagline">
+        <span>Where Nerd Culture</span>
+        <span>Gets Cinematic.</span>
+      </p>
+
+      <p class="ihq-statement">
+        If we talk cinema, our content should look like cinema. Independent
+        film and television criticism, industry analysis, interviews and
+        original coverage of games and live events.
+      </p>
+
+      <p class="ihq-motto">
+        <span>BE YOURSELF.</span>
+        <span>BE PASSIONATE.</span>
+        <span class="ihq-motto-last">BE UNCONVENTIONAL.</span>
+      </p>
+
+      <nav class="ihq-actions" aria-label="About BE Unconventional HQ">
+        <a class="ihq-cta ihq-cta--primary" href="/about">About the HQ</a>
+        <a class="ihq-cta" href="/collaborations">Press &amp; Publicity</a>
+      </nav>
     </div>
   </div>
 </section>

@@ -49,6 +49,11 @@ export const MAGAZINE_SIZE = 8;
  */
 export const DEFAULT_BYLINE = {
   name: 'Andrew Baxter',
+  /* The founder's professional title, the one string the article byline,
+     the author page, /about and the homepage's Inside the HQ all read. A
+     role, never a membership or accreditation. "Founder & Editor" is the
+     owner's call (2026-12-15): the longer critic title was too long. Any
+     new wording goes past him first. */
   role: 'Founder & Editor',
   /* One line establishing why this byline is worth trusting. Kept short — it
      appears under every article. Signals editorial standing rather than

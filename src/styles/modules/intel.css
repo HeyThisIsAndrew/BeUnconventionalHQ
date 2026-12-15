@@ -75,8 +75,10 @@
    tile, lands on the thumb's corner at every breakpoint. */
 .intel-rail-cell {
   position: relative;
-  --rail-pad-y: 1.75rem;
-  --rail-pad-x: 1.5rem;
+  /* Tighter than the old 1.75rem / 1.5rem: the tile is the still now, with
+     no copy block under it to breathe around. */
+  --rail-pad-y: 1.25rem;
+  --rail-pad-x: 1.25rem;
 }
 
 .intel-rail-cell > .intel-rail-badges {
@@ -103,12 +105,11 @@
     background: rgba(255, 255, 255, 0.03);
   }
 
-  .intel-rail-item:hover .intel-rail-title {
-    color: var(--color-accent-text);
-  }
-
+  /* The Feed tile's hover: the still grows and brightens a touch, and
+     nothing on the words moves. */
   .intel-rail-item:hover .intel-rail-thumb img {
-    transform: scale(1.06);
+    transform: scale(1.04);
+    filter: brightness(1.05);
   }
 }
 
@@ -134,7 +135,6 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: var(--color-surface);
-  margin-bottom: 1rem;
 }
 
 .intel-rail-thumb img {
@@ -144,7 +144,6 @@
   transition: transform 0.5s ease;
 }
 
-.intel-rail-meta,
 /*
   The kicker above the headline: small, wide-tracked, uppercase, muted — the
   same setting `.article-tag` and `.intel-break-title` use, so the three read
@@ -158,6 +157,11 @@
 */
 .intel-feature-meta {
   /*
+    NOTE (2026-12-14): the kicker sits on the cover now (`.tile-overlay` /
+    `.tile-meta`, modules/home-cards.css), so the alignment below is
+    cancelled by the overlay rule further down this file. Kept for the
+    history of why the headline and Read More carry the same margin.
+
     ─── LINED UP WITH THE STANDFIRST ─────────────────────────────────────────
 
     The excerpt centres its `--feature-measure` in the column, so its left edge
@@ -189,20 +193,11 @@
   opacity: 0.6;
 }
 
+/* Size, face, clamp and the two reserved lines come from `.tile-title`
+   (the Feed tile, modules/home-cards.css), so a rail tile and a Feed tile
+   set their headlines identically. */
 .intel-rail-title {
-  font-family: var(--font-story, var(--font-display));
-  font-size: 1rem;
-  font-weight: var(--font-story-weight, 700);
-  line-height: 1.35;
   color: var(--color-white);
-  transition: color 0.3s ease;
-  /* Rails are a scan surface — long headlines are clamped so the column keeps
-     an even rhythm rather than one item dominating it. */
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: break-word;
 }
 
 /* ── Centre feature ─────────────────────────────────────────────────────── */
@@ -426,7 +421,8 @@
   */
   max-width: var(--feature-measure);
   font-family: var(--font-story, var(--font-display));
-  font-size: clamp(1.6rem, calc(1rem + 1.9vw), 2.75rem);
+  /* Typography brief P1: tops out at --fs-spotlight-intel (36-40px). */
+  font-size: clamp(1.6rem, calc(1rem + 1.9vw), var(--fs-spotlight-intel));
   font-weight: var(--font-story-weight, 800);
   line-height: 1.15;
   letter-spacing: var(--font-story-tracking, -0.01em);
@@ -1028,5 +1024,218 @@
   /* Tighter rhythm for what remains. */
   .intel-break {
     margin-bottom: 3rem;
+  }
+}
+
+/* ━━━ THE CONDENSED SPREAD  (the owner, 2026-12-14) ━━━━━━━━━━━━━━━━━━━━━━━━
+   "Complete the global condensed tile design system." The rail tiles are the
+   Feed's condensed tile (MagazineRail.astro) and the spotlight's grey line
+   sits on its cover (IntelMagazine.astro); the shared rules are `.tile-*` in
+   modules/home-cards.css. What is here is only how the SPREAD holds them. */
+
+/* The spotlight's cover carries one line, so its gradient is the approved
+   one over the lower part only: the art keeps its top half untouched. */
+.intel-feature-image {
+  --tile-scrim-top: 50%;
+}
+/* The spotlight is bigger than a tile, so its kicker gets the room a lead
+   deserves, and nothing on the cover reserves headline lines. */
+.intel-feature-overlay {
+  padding: 0 1.5rem 1.1rem;
+}
+.intel-feature-overlay .intel-feature-meta {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+}
+/* Less air round the lead's words: the meta line left the block. */
+.intel-feature-copy {
+  gap: 0.7rem;
+  padding: 1.75rem 2.5rem 2rem;
+}
+
+/*
+  ─── THE RAILS SET THE HEIGHT ON A DESKTOP ─────────────────────────────────
+  Condensed, a rail tile is its 16:9 still plus padding, and every tile in a
+  rail is the same box, so the rails are one fixed height. The centre used
+  to be the TALLER column, a 16:9 cover over a 14-line standfirst, which
+  would now leave ~280px of empty rail beside it at 1440. So the centre takes
+  no part in sizing the row (`contain: size`) and the grid hands it the
+  rails' height: the cover stays 16:9, the headline and Read More are their
+  own size, and the standfirst takes what is left, cut and faded where it
+  runs out (`is-clipped`, the script). The spread is the same height
+  whichever article is in the centre, so a swap never moves the page.
+  The min-height keeps the cover, the headline and a few lines of
+  standfirst if a spread ever ships with short rails (cqi: the spread is the
+  container, and the centre is 2.15/4.15 of it at these widths).
+*/
+@media (min-width: 1101px) {
+  .intel-magazine {
+    container-type: inline-size;
+  }
+  .intel-feature {
+    contain: size;
+    min-height: calc(29.2cqi + 18rem);
+  }
+  .intel-feature-copy {
+    flex: 1 1 0;
+    min-height: 0;
+    justify-content: flex-start;
+  }
+  .intel-feature-excerpt {
+    flex: 1 1 0;
+    min-height: calc(2 * var(--excerpt-leading) * 1em);
+    max-height: none;
+  }
+}
+
+/* Tablet, stacked: a shorter standfirst under a full-width cover. */
+@media (max-width: 1100px) {
+  .intel-feature-copy {
+    padding: 1.5rem 2rem 1.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .intel-feature-copy {
+    padding: 1.25rem 1.25rem 1.5rem;
+  }
+  .intel-feature-overlay {
+    padding: 0 1rem 0.75rem;
+  }
+}
+/* A 320px phone: the cover's kicker keeps its date on two lines instead of
+   ending in an ellipsis. */
+@media (max-width: 400px) {
+  .intel-feature-overlay .intel-feature-meta {
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+  }
+}
+
+/*
+  ─── THE RAIL TILE: ITS OWN WIDTH PICKS THE LAYOUT ─────────────────────────
+  (the owner, 2026-12-14: "Determine the appropriate layout based on the
+  available tile width, not just the viewport width.")
+
+  The still and the words are siblings in one grid cell. A WIDE tile is the
+  Feed's condensed tile: the metadata and the headline both on the art over
+  the approved gradient. A SMALL tile (under 300px of still: the homepage's
+  two-up phone rails, the narrow desktop rails from 1101 to ~1300px) cannot
+  carry a two-line headline on a still ~165px tall without burying it, so it
+  keeps only the metadata on the art, over a shorter, lighter gradient, and
+  sets the headline beneath, where it has the tile's full width. Its
+  metadata is the short form (the studio's mark for its name, a short month)
+  so it fits two lines without losing the date. The container is the tile
+  link (`.intel-rail-item`): a container query reads its content box, which
+  is exactly the still's width.
+*/
+.intel-rail-item {
+  container: rail-tile / inline-size;
+}
+.intel-rail-tile {
+  position: relative;
+  display: grid;
+  grid-template-areas: 'art';
+}
+.intel-rail-tile > .intel-rail-thumb {
+  grid-area: art;
+}
+.rail-meta-short {
+  display: none;
+}
+.rail-meta-logo {
+  /* The optical scale (src/lib/fyc-logo.ts), capped: a tall mark (Warner
+     Bros, Sony) at its full 1.7 would cover the line under it. */
+  --logo-h: calc(1.35em * min(var(--logo-scale, 1), 1.2));
+  display: inline-block;
+  height: var(--logo-h);
+  width: auto;
+  /* Centred on the text and paid back in margin, so a tall mark does not
+     push the two lines apart (the /fyc metadata does the same). */
+  margin-block: calc((1em - var(--logo-h)) / 2);
+  vertical-align: middle;
+  opacity: 0.85;
+}
+/* Each part keeps its own words together, with its separator: the line
+   breaks only between parts, never inside a date. */
+.rail-meta-part {
+  white-space: nowrap;
+}
+.rail-meta-short {
+  line-height: 1.6;
+}
+.rail-meta-logo.is-mono {
+  filter: brightness(0) invert(1);
+}
+
+@container rail-tile (max-width: 299px) {
+  .intel-rail-tile {
+    grid-template-areas: 'art' 'title';
+    row-gap: 0.5rem;
+  }
+  /* Specificity 0,2,0 throughout: modules/home-cards.css loads after this
+     file and its `.tile-*` rules would otherwise win. */
+  .intel-rail-thumb {
+    --tile-scrim-top: 15%;
+  }
+  .intel-rail-tile .intel-rail-copy {
+    display: contents;
+  }
+  .intel-rail-tile .intel-rail-meta {
+    grid-area: art;
+    align-self: end;
+    position: relative;
+    z-index: 2;
+    padding: 0 0.55rem 0.45rem;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+  }
+  /* The full line stays for a screen reader; the short one is what shows. */
+  .rail-meta-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .rail-meta-short {
+    display: inline;
+  }
+  .intel-rail-tile .intel-rail-title {
+    grid-area: title;
+    font-size: 0.92rem;
+    line-height: 1.2;
+    --cc-lines: 3;
+    max-height: calc(3 * 1.2em);
+    /* Two lines reserved, so the tiles of a row line up their stills and
+       their headlines whatever the title's length. */
+    min-height: calc(2 * 1.2em);
+  }
+}
+
+/* THE SMALLEST TILE (a 320px phone, two-up: a still ~125x70). The chips
+   already take its top third and two lines of metadata would take the
+   rest, so the metadata steps down under the still too, above the
+   headline, and the picture is left to the chips alone. */
+@container rail-tile (max-width: 139px) {
+  .intel-rail-tile {
+    grid-template-areas: 'art' 'meta' 'title';
+    row-gap: 0.35rem;
+  }
+  .intel-rail-tile .intel-rail-meta {
+    grid-area: meta;
+    padding: 0;
+  }
+  .intel-rail-tile .intel-rail-thumb::after {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .intel-feature-excerpt {
+    margin-bottom: 0;
   }
 }

@@ -56,7 +56,6 @@
 
 #navbar:hover {
   background: rgba(25, 25, 25, 0.95);
-  box-shadow: 0 4px 40px rgba(204, 0, 0, 0.12);
 }
 
 .nav-logo,
@@ -72,7 +71,8 @@
 }
 .nav-logo:hover img,
 .footer-logo-wrapper:hover img {
-  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.7)) brightness(1.1) !important;
+  /* No drop-shadow glow: hard rule 6 (iOS Safari) and the 2026-12-14 brief. */
+  filter: brightness(1.1) !important;
   transform: scale(1.05) !important;
 }
 
@@ -108,19 +108,13 @@
 #navbar nav ul li a {
   color: rgba(245, 245, 245, 0.8);
   
-  /* NEW STYLING (matching Footer 'Explore' / 'Follow') */
-  font-family: var(--font-display);
-  font-size: clamp(0.7rem, 0.75rem, 11px);
+  /* Syne 700 at a readable size (Direction C, 2026-12-14). It had shrunk
+     to 9.6px with 0.2em tracking, measured at 1519, and read as decoration. */
+  font-family: var(--type-editorial);
+  font-size: var(--fs-nav);
   font-weight: 700;
-  letter-spacing: 0.2em;
-
-  /* OLD STYLING FALLBACK (uncomment to revert) */
-  /*
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  font-weight: 400;
-  letter-spacing: 0.15em;
-  */
+  letter-spacing: var(--ls-nav);
+  line-height: 1.1;
 
   text-transform: uppercase;
   text-decoration: none;
@@ -148,8 +142,7 @@
 }
 
 #navbar nav ul li a:hover {
-  color: var(--color-accent-text);
-  text-shadow: 0 0 16px rgba(204, 0, 0, 0.6);
+  color: var(--color-white);
 }
 
 #navbar nav ul li a:hover::after {
@@ -193,7 +186,6 @@
 #navbar nav ul li a.active,
 #navbar nav ul li a[aria-current="page"] {
   color: var(--color-accent-text);
-  text-shadow: 0 0 16px rgba(204, 0, 0, 0.45);
 }
 
 #navbar nav ul li a.active::after,
@@ -207,8 +199,8 @@
     gap: clamp(0.5rem, 1vw, 1rem);
   }
   #navbar nav ul li a {
-    --nav-link-pad-x: clamp(0.45rem, 0.85vw, 0.85rem);
-    letter-spacing: 0.14em;
+    --nav-link-pad-x: clamp(0.4rem, 0.7vw, 0.85rem);
+    letter-spacing: 0.03em;
   }
 }
 
@@ -224,7 +216,6 @@
 
 #navbar nav ul li a.cta:hover {
   color: var(--color-accent-hover);
-  text-shadow: 0 0 20px rgba(204, 0, 0, 0.8);
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -300,5 +291,4 @@
 .nav-search-btn:hover,
 .nav-search-btn:focus-visible {
   color: var(--color-accent-text);
-  filter: drop-shadow(0 0 16px rgba(204, 0, 0, 0.6));
 }

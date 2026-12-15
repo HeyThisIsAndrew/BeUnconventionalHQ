@@ -1,0 +1,15 @@
+---
+/*
+  /lab/player-test-nocover: config A0 (Layout without viewport-fit=cover).
+  noindex, out of sitemap, linked only from the lab switcher.
+*/
+import PlayerTestLayoutBody from './_PlayerTestLayoutBody.astro';
+import { SITE_VIEWPORT_NO_COVER } from './_player-test-configs';
+---
+
+<PlayerTestLayoutBody
+  title="Player test (no cover) | BE Unconventional HQ"
+  description="Internal playback test page for Layout config A0 without viewport-fit=cover."
+  viewport={SITE_VIEWPORT_NO_COVER}
+  routeKind="layout-nocover"
+/>

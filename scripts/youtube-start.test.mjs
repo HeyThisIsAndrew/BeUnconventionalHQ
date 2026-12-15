@@ -153,5 +153,47 @@ await test('an about:blank load is not talked to', async () => {
   cancel();
 });
 
+await test('a frame that already loaded is handshaken at once (alreadyLoaded)', async () => {
+  const { frame, posted } = fakeFrame();
+  const cancel = playWhenReady(frame, { ...FAST, alreadyLoaded: true });
+  assert.equal(handshakes(posted), 1, 'a loaded frame never fires load again, so the handshake cannot wait for it');
+  assert.equal(plays(posted), 0, 'still no playVideo before the player is ready');
+  cancel();
+});
+
+await test('unmute asks for sound before every play, only when asked to', async () => {
+  const { frame, posted } = fakeFrame();
+  const cancel = playWhenReady(frame, { ...FAST, alreadyLoaded: true, unmute: true });
+  assert.equal(posted.filter((m) => m.func === 'unMute').length, 0, 'nothing but the handshake before ready');
+  fromPlayer(frame, { event: 'onReady' });
+  const funcs = posted.filter((m) => m.event === 'command').map((m) => m.func);
+  assert.deepEqual(funcs, ['unMute', 'setVolume', 'playVideo']);
+  cancel();
+
+  const quiet = fakeFrame();
+  const stop = playWhenReady(quiet.frame, { ...FAST, alreadyLoaded: true });
+  fromPlayer(quiet.frame, { event: 'onReady' });
+  assert.equal(quiet.posted.filter((m) => m.func === 'unMute').length, 0, 'a muted start stays muted');
+  stop();
+});
+
+await test('the player origin follows the frame host, and only a YouTube one', async () => {
+  const yt = fakeFrame();
+  yt.frame.src = 'https://www.youtube.com/embed/abc?enablejsapi=1';
+  const cancel = playWhenReady(yt.frame, { ...FAST, alreadyLoaded: true });
+  assert.ok(yt.posted.every((m) => m.origin === 'https://www.youtube.com'), 'a youtube.com frame is talked to at its own origin');
+  fromPlayer(yt.frame, { event: 'onReady' }, { origin: ORIGIN });
+  assert.equal(plays(yt.posted), 0, 'the other YouTube host is not this frame');
+  fromPlayer(yt.frame, { event: 'onReady' }, { origin: 'https://www.youtube.com' });
+  assert.equal(plays(yt.posted), 1);
+  cancel();
+
+  const odd = fakeFrame();
+  odd.frame.src = 'https://evil-youtube.com/embed/abc';
+  const stop = playWhenReady(odd.frame, { ...FAST, alreadyLoaded: true });
+  assert.ok(odd.posted.every((m) => m.origin === ORIGIN), 'a non-YouTube host never becomes the trusted origin');
+  stop();
+});
+
 console.log(`\n${failed ? '❌' : '✅'} ${passed} passed, ${failed} failed.`);
 if (failed) process.exit(1);

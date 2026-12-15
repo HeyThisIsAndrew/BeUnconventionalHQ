@@ -12,81 +12,78 @@
   --nav-identity-y: 0px;
 }
 
-/* Beautiful Stacked Branding */
+/* ─── HOME (owner, 2026-12-14) ──────────────────────────────────────────────
+   The stacked "BE UNCONVENTIONAL HQ" text beside the logo repeated the logo,
+   so it is replaced IN PLACE by HOME: same anchor, same slot in
+   .nav-brand-group, nothing in the link list moves. It is a home link like
+   the logo. Owner, 2026-12-15: all white, the same face, size, weight and
+   tracking as the other nav links (no red H), and it SLIDES IN past 100px
+   of scroll exactly as the old wordmark did (fade up from -10px, 0.95
+   scale, 0.4s). Without JS it simply shows. A hairline divider separates
+   it from the mark. */
+.nav-identity-wrapper {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  min-height: 44px;
+  margin-left: 0.15rem;
+  padding: 0 0.35rem 0 1.15rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.18);
+  text-decoration: none;
+  color: var(--color-white);
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+}
 .js .nav-identity-wrapper {
   opacity: 0;
+  transform: translateY(-10px) scale(0.95);
+  pointer-events: none;
 }
-
-.nav-identity-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  /* Inline style handles initial opacity and transform */
-  transition:
-    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0.5s,
-    filter 0.3s ease;
-  padding: 1rem 3rem; /* Substantial buffer to prevent hover flicker */
-  margin: -1rem -2rem; /* Compensate for buffer without moving elements */
-  text-decoration: none;
-  cursor: pointer;
-  z-index: 10;
+.js #navbar.scrolled .nav-identity-wrapper {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
 }
-.nav-identity-wrapper:hover {
-  transform: translateY(0) scale(1.03) !important;
-  filter: brightness(1.1);
-}
-.nav-identity-wrapper:hover .nav-word-unconventional {
-  text-shadow: 0 0 20px rgba(255, 255, 255, 0.4);
-}
-.nav-identity-wrapper:hover .nav-word-hq {
-  text-shadow: 0 0 15px rgba(204, 0, 0, 0.7);
-}
-
-.nav-identity-stack {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 0.85; /* Matches Hero */
+/* The same type as `#navbar nav ul li a` (navbar.css): Syne 700 at
+   --fs-nav with --ls-nav, uppercase, the same white. */
+.nav-home-word {
+  font-family: var(--type-editorial);
+  font-size: var(--fs-nav);
+  font-weight: 700;
+  letter-spacing: var(--ls-nav);
+  line-height: 1.1;
   text-transform: uppercase;
-  font-family: var(--font-display, sans-serif);
+  color: rgba(245, 245, 245, 0.8);
+  transition: color 0.3s ease;
+  position: relative;
 }
-
-.nav-word-be {
-  font-size: 0.65rem;
-  font-weight: 600; /* Matches Hero */
-  color: var(--color-white-muted);
-  letter-spacing: 0.1em;
-  transform: translateX(-1.6rem);
-  transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+/* The underline DRAWS ON from the left, the same line and the same curve as
+   every other nav link (`#navbar nav ul li a::after`, navbar.css), never a
+   text-decoration that pops in (owner, 2026-12-15). */
+.nav-home-word::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -0.45em;
+  width: 100%;
+  height: 1px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.2, 1);
 }
-.nav-word-unconventional {
-  font-size: 1.15rem;
-  font-weight: 800; /* Matches Hero */
-  color: white;
-  letter-spacing: -0.04em; /* Matches Hero */
-  z-index: 2;
-  text-shadow: 0 4px 15px rgba(0, 0, 0, 0.6); /* Scaled down Hero shadow */
-  transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+@media (hover: hover) {
+  .nav-identity-wrapper:hover .nav-home-word {
+    color: var(--color-white);
+  }
+  .nav-identity-wrapper:hover .nav-home-word::after {
+    transform: scaleX(1);
+  }
 }
-.nav-word-hq {
-  font-size: 0.9rem;
-  font-weight: 800; /* Matches Hero */
-  color: var(--color-accent-text);
-  /* Clear of UNCONVENTIONAL's baseline. At -0.35rem the red HQ sat half
-     behind the white word (z-index 2), measured on the scrolled navbar at
-     1440 and 1920 (the brief, 2026-12-13). The lockup keeps its stagger:
-     BE left, HQ tucked right, both offsets unchanged. */
-  margin-top: 0.12rem;
-  text-shadow: 0 0 10px rgba(204, 0, 0, 0.5); /* Scaled down Hero shadow */
-  transform: translateX(1.8rem);
-  transition: all 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.nav-identity-wrapper:hover .nav-word-be {
-  color: white;
+.nav-identity-wrapper:focus-visible {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 2px;
 }
 
 /* ── Mobile: the identity lockup is hidden entirely ─────────────────────────
@@ -112,8 +109,20 @@
    Navbar.astro) that a plain rule cannot beat. 820px matches the breakpoint
    the lockup was authored against.
 */
-@media (max-width: 960px) {
+@media (max-width: 860px), (orientation: landscape) and (max-height: 500px) {
   .nav-identity-wrapper {
     display: none !important;
+  }
+}
+
+/* The menu's own Home entry: the phone and short-landscape menu only. On a
+   desktop the HOME mark beside the logo is the Home link, never a second
+   item in the list (owner: no duplicate desktop HOME). */
+#navbar .nav-item--home {
+  display: none;
+}
+@media (max-width: 860px), (orientation: landscape) and (max-height: 500px) {
+  #navbar .nav-item--home {
+    display: list-item;
   }
 }
