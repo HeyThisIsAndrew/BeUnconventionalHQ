@@ -28,7 +28,9 @@
  * divider border and which side the active accent bar sits on.
  */
 import ArticleThumb from './ArticleThumb.astro';
-import { getDisplayTagSlots } from '../lib/tags';
+import { getDisplayTagSlots, isHouseBrand } from '../lib/tags';
+import { getImage } from 'astro:assets';
+import houseMark from '../assets/logo-mark.webp';
 
 import { articlePreview } from '../lib/articles';
 import { getCardImageSources } from '../lib/card-images.js';
@@ -74,6 +76,9 @@ const { side, articles, activeSlug = '', compact = false } = Astro.props;
 /* FYC badge on a piece the active season's hub shows (fyc-badge.ts); the
    centre feature reads `data-fyc` to show it on a swap. */
 const links = await Promise.all(articles.map((a) => getItemHubLinks(a)));
+/* The HQ mark for a piece that names several companies (tags.ts HOUSE_BRAND):
+   it sits where a studio's mark would. Sized for a 1.35em line at 2x. */
+const houseMarkSrc = (await getImage({ src: houseMark, height: 64, format: 'webp', quality: 75 })).src;
 ---
 
 <div class:list={['intel-rail', `intel-rail-${side}`]}>
@@ -82,11 +87,12 @@ const links = await Promise.all(articles.map((a) => getItemHubLinks(a)));
       const { badges, fyc } = links[i];
       const slots = { ...getDisplayTagSlots(article) };
       /* An FYC title takes the hub's studio name (The Invite is A24). */
-      if (fyc?.studioLabel) slots.brand = fyc.studioLabel.toUpperCase();
+      const house = isHouseBrand(slots.brand);
+      if (fyc?.studioLabel && !house) slots.brand = fyc.studioLabel.toUpperCase();
       const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
       const tagsString = finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
       const isFyc = !!fyc;
-      const logo = fyc ? fycStudioLogo(fyc.studioKey) : null;
+      const logo = house ? { src: houseMarkSrc, mono: false } : fyc ? fycStudioLogo(fyc.studioKey) : null;
       const shortParts = [slots.type, shortDate(article.date)].filter(Boolean);
       const fullParts = [...finalTags, article.date].filter(Boolean);
       /* The tile is ALWAYS the link (`.intel-rail-item` is an <a>, with or

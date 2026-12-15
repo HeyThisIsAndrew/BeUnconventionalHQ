@@ -202,10 +202,21 @@ test('Ketchup Entertainment is never read as Warner Bros', () => {
      label says so today, and the tags must agree if that label is cleared. */
   const coyote = videos.find((v) => v.youtubeId === 'geyEkOlupA0');
   assert.ok(coyote, 'Coyote vs. Acme is no longer in the store; update this test');
-  assert.equal(getDisplayTagSlots({ ...coyote, badge1: '' }).brand, 'KETCHUP ENTERTAINMENT');
+  /* On screen it is Ketchup's: the CMS label is the editor's call. */
+  assert.equal(getDisplayTagSlots(coyote).brand, 'KETCHUP ENTERTAINMENT');
+  /* Without that label its tags name two companies, so since the owner's
+     house-brand rule (2026-12-15) it reads as the HQ's, and still never as
+     Warner Bros. */
+  const cleared = getDisplayTagSlots({ ...coyote, badge1: '' }).brand;
+  assert.notEqual(cleared, 'WARNER BROS');
+  assert.equal(cleared, 'BE UNCONVENTIONAL HQ');
   assert.equal(
-    getDisplayTagSlots({ title: 'x', youtubeTags: ['Warner Bros tax write off', 'Ketchup Entertainment'] }).brand,
+    getDisplayTagSlots({ title: 'x', youtubeTags: ['Ketchup Entertainment'] }).brand,
     'KETCHUP ENTERTAINMENT',
+  );
+  assert.notEqual(
+    getDisplayTagSlots({ title: 'x', youtubeTags: ['Warner Bros tax write off', 'Ketchup Entertainment'] }).brand,
+    'WARNER BROS',
   );
 });
 

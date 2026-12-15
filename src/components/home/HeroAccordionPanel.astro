@@ -1,4 +1,5 @@
 ---
+import { isHouseBrand } from '../../lib/tags';
 /**
  * One panel of the homepage hero accordion (HeroAccordion.astro).
  *
@@ -35,7 +36,7 @@ const { badges, fyc } = await getItemHubLinks({ videoId: story.videoId, link: st
 /* An FYC title is called by the hub's studio name on every surface (The
    Invite is A24 on the hub, so it is A24 here), and that name links to the
    hub filtered to the studio. */
-const brand = fyc?.studioLabel ? fyc.studioLabel.toUpperCase() : story.brand;
+const brand = fyc?.studioLabel && !isHouseBrand(story.brand) ? fyc.studioLabel.toUpperCase() : story.brand;
 ---
 
 <article
@@ -126,7 +127,7 @@ const brand = fyc?.studioLabel ? fyc.studioLabel.toUpperCase() : story.brand;
         A story with no brand falls back to its category, and that
         chip alone is aria-hidden: the trigger above names it. */}
     <p class="acc-chips">
-      {brand && fyc ? (
+      {brand && fyc && !isHouseBrand(brand) ? (
         <a class="acc-chip acc-chip--brand card-brand-link" href={fyc.studioHref} data-hub-badge="fyc-studio">{brand}<span class="sr-only">: see this studio on the awards season hub</span></a>
       ) : brand ? (
         <span class="acc-chip acc-chip--brand">{brand}</span>

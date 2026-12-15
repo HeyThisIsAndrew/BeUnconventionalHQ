@@ -2,7 +2,7 @@
 import { getVideosUnified } from '../lib/videos-source';
 import { parseVideoId } from '../lib/platforms/youtube';
 import { feedSortTime } from '../lib/feed-items';
-import { getDisplayTagSlots } from '../lib/tags';
+import { getDisplayTagSlots, isHouseBrand } from '../lib/tags';
 import { editorialPreview } from '../lib/editorial-text';
 import { getCardImageSources } from '../lib/card-images';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor } from '../lib/local-content';
@@ -101,7 +101,11 @@ const heroSlots = { ...getDisplayTagSlots(latestVideo) };
    FYC title's studio named as the hub names it. A promoted card carries its
    own in `data-hub-badges` / `data-tag-brand`. */
 const heroLinks = await getItemHubLinks(latestVideo);
-if (heroLinks.fyc?.studioLabel) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
+/* A piece whose tags name several companies is the house's (owner,
+   2026-12-15; tags.ts HOUSE_BRAND): the HQ crown is the hero mark and no
+   studio chip is printed, since the crown already says it. */
+const heroIsHouse = isHouseBrand(heroSlots.brand);
+if (heroLinks.fyc?.studioLabel && !heroIsHouse) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
 
 /*
   The hub this item belongs to — a featuredBrand OR an event.
@@ -156,7 +160,7 @@ const fallbackLogoSrc = (await getImage({ src: logoImage, height: 360, format: '
    2x the tallest this mark is shown). `.url()` alone asked for the original:
    Ketchup's is a 3364x1091 PNG, fetched at high priority beside the LCP. */
 const overrideLogo = latestVideo.customHeroLogo ? urlFor(latestVideo.customHeroLogo).height(320).auto('format').url() : null;
-const taxonomyLogo = entity?.logo || null;
+const taxonomyLogo = heroIsHouse ? null : entity?.logo || null;
 const brandLogo = overrideLogo || taxonomyLogo || fallbackLogoSrc;
 
 /*
@@ -255,7 +259,7 @@ const fallbackGradient = `linear-gradient(135deg, rgba(${brandRgb}, 0.28) 0%, #0
   without one simply does not get a brand accent.
 */
 const heroMetaChips: Array<{ label: string; slot: 'brand' | 'type' | 'extra' | 'kind' }> = [
-  ...(heroSlots.brand ? [{ label: heroSlots.brand, slot: 'brand' as const }] : []),
+  ...(heroSlots.brand && !heroIsHouse ? [{ label: heroSlots.brand, slot: 'brand' as const }] : []),
   ...(heroSlots.type ? [{ label: heroSlots.type, slot: 'type' as const }] : []),
   ...(heroSlots.extra ? [{ label: heroSlots.extra, slot: 'extra' as const }] : []),
 ];
@@ -2628,7 +2632,9 @@ const heroBadges = heroLinks.badges;
       */
       const heroLogoOverride = card.getAttribute('data-hero-logo') || '';
       const heroLabelOverride = card.getAttribute('data-hero-brand-label') || '';
-      const brandLogo = heroLogoOverride || parsedBrand.logo || '';
+      /* The house's piece (tags.ts HOUSE_BRAND) takes the crown, never a hub's mark. */
+      const cardIsHouse = (card.getAttribute('data-tag-brand') || '').trim().toUpperCase() === 'BE UNCONVENTIONAL HQ';
+      const brandLogo = heroLogoOverride || (cardIsHouse ? '' : parsedBrand.logo) || '';
       const brandHero = parsedBrand.hero || '';
       /*
         `data-href` FIRST. A feed card is a <div role="button"> — ContentCard
@@ -2674,7 +2680,7 @@ const heroBadges = heroLinks.badges;
         brand simply produces no brand chip.
       */
       const cardSlots = ([
-        ['brand', card.getAttribute('data-tag-brand')],
+        ['brand', cardIsHouse ? null : card.getAttribute('data-tag-brand')],
         ['type', card.getAttribute('data-tag-type')],
         ['extra', card.getAttribute('data-tag-extra')],
       ] as Array<[string, string | null]>)

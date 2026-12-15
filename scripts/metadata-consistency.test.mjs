@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { getDisplayTagSlots, COVERAGE_TYPES, brandLabelForName } = await import(join(ROOT, 'src/lib/tags.ts'));
+const { getDisplayTagSlots, COVERAGE_TYPES, brandLabelForName, HOUSE_BRAND, brandCompaniesOf } = await import(join(ROOT, 'src/lib/tags.ts'));
 const ownerDecisions = [];
 const { collectSeasonCoverage, fycTypeLabel } = await import(join(ROOT, 'src/lib/fyc.ts'));
 
@@ -98,6 +98,30 @@ test('badge2 still outranks the editor format, and patterns still apply without 
   assert.equal(getDisplayTagSlots({ badge2: 'INTERVIEW', fycFormat: 'Q&A' }).type, 'INTERVIEW');
   assert.equal(getDisplayTagSlots({ badge2: 'REVIEW', fycFormat: 'Q&A' }).type, 'REVIEW');
   assert.equal(getDisplayTagSlots({ tags: ['Movie Review'], contentType: 'Analysis' }).type, 'REVIEW');
+});
+
+test('a piece naming brands from more than one company is the house\'s (owner, 2026-12-15)', () => {
+  const dvsa = articles.find((a) => /^Dune: Part Three vs\. Avengers/.test(a.title));
+  assert.ok(dvsa, 'the Dune vs. Avengers article is in the store');
+  assert.equal(getDisplayTagSlots(dvsa).brand, HOUSE_BRAND, 'Warner Bros AND Marvel: neither studio');
+  assert.equal(getDisplayTagSlots({ tags: ['Warner Bros', 'Marvel'] }).brand, HOUSE_BRAND);
+  /* One company's brands never conflict. */
+  assert.equal(getDisplayTagSlots({ tags: ['Batman', 'Warner Bros', 'HBO Max'] }).brand, 'DC');
+  assert.equal(getDisplayTagSlots({ tags: ['Star Wars', 'Disney'] }).brand, 'DISNEY');
+  assert.equal(getDisplayTagSlots({ tags: ['Sony', 'PlayStation'] }).brand, 'SONY PICTURES');
+  /* Animation is a form, not a company. */
+  assert.equal(getDisplayTagSlots({ tags: ['Disney', 'Animation'] }).brand, 'DISNEY');
+  /* An editor's badge1 is still the editor's call. */
+  assert.equal(getDisplayTagSlots({ badge1: 'MARVEL', tags: ['Warner Bros', 'Marvel'] }).brand, 'MARVEL');
+  assert.deepEqual(brandCompaniesOf({ tags: ['Marvel Studios', 'WB Pictures'] }).sort(), ['DISNEY', 'WBD']);
+});
+
+test('"nerd culture" is not DC: the DC pattern is anchored', () => {
+  assert.equal(getDisplayTagSlots({ tags: ['Hulu', 'nerd culture'] }).brand, 'HULU');
+  assert.equal(getDisplayTagSlots({ tags: ['nerd culture'] }).brand, '');
+  for (const t of ['DC', 'DCU', 'DC Studios', 'DC Comics', 'the DCU', 'DCEU']) {
+    assert.equal(getDisplayTagSlots({ tags: [t] }).brand, 'DC', t);
+  }
 });
 
 if (ownerDecisions.length) console.log(`\n  Owner decision pending (FYC word outside the coverage types):\n    ${ownerDecisions.join('\n    ')}`);

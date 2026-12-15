@@ -61,6 +61,7 @@ import HubBadges from '../../components/HubBadges.astro';
 import RelatedArticleList from '../../components/RelatedArticleList.astro';
 import { getFycBadgeSeason } from '../../lib/fyc-badge';
 import { getItemHubLinks, tagSlotsFor } from '../../lib/hub-badges';
+import { isHouseBrand } from '../../lib/tags';
 import { stripCoverImageFromBody } from '../../lib/article-media';
 import { localArticleImage, localiseBodyImages } from '../../lib/article-images.ts';
 import { parseImageDimensions, labelImageLinks } from '../../lib/article-images-transform.ts';
@@ -497,7 +498,7 @@ const breadcrumbSchema = {
             <div class="article-eyebrow">
               {articleTags.length > 0 && (
                 <span class="article-tag article-tag-category">
-                  {articleFyc && articleSlots.brand ? (
+                  {articleFyc && articleSlots.brand && !isHouseBrand(articleSlots.brand) ? (
                     <>
                       <a class="card-brand-link article-tag-brand" href={articleFyc.studioHref}>{articleSlots.brand}<span class="sr-only">: see this studio on the awards season hub</span></a>
                       {[articleSlots.type, articleSlots.extra].filter(Boolean).map((t) => <> | {t}</>)}

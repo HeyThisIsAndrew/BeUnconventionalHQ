@@ -96,7 +96,9 @@ export interface DisplayTagSlots {
 
 const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: 'MARVEL', regex: /MARVEL|WOLVERINE|AVENGERS|SPIDER|XMEN|MCU|DEADPOOL|VENOM/ },
-  { label: 'DC', regex: /DC$|DCU|BATMAN|SUPERMAN|WONDERWOMAN|JUSTICELEAGUE|JOKER|LANTERNS/ },
+  /* Anchored: tags are compacted, so a bare DCU substring matched "nerD
+     CUlture" and labelled a Hulu review DC. */
+  { label: 'DC', regex: /^DC|DCU$|DCEU|BATMAN|SUPERMAN|WONDERWOMAN|JUSTICELEAGUE|JOKER|LANTERNS/ },
   { label: 'NETFLIX', regex: /NETFLIX/ },
   { label: 'APPLE TV+', regex: /APPLE/ },
   { label: 'DISNEY', regex: /DISNEY/ },
@@ -124,6 +126,41 @@ const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: 'A24', regex: /^A24/ },
   { label: 'PARAMOUNT', regex: /PARAMOUNT/ },
 ];
+
+/**
+ * The house brand (owner, 2026-12-15). A piece whose tags name brands from
+ * more than one company ("Dune: Part Three vs. Avengers: Doomsday" is tagged
+ * Warner Bros AND Marvel) is not either studio's: outside a hub it presents
+ * as BE Unconventional HQ, with the HQ mark wherever a studio mark would sit.
+ * Inside a hub the hub's own brand wins (`brandContext`, ContentCard).
+ */
+export const HOUSE_BRAND = 'BE UNCONVENTIONAL HQ';
+export const isHouseBrand = (label: unknown): boolean => String(label ?? '').trim().toUpperCase() === HOUSE_BRAND;
+
+/*
+  Brands of ONE company never conflict: a Batman piece tagged Warner Bros, a
+  Star Wars piece tagged Disney, a Sony film tagged PlayStation all keep
+  their brand. Only brands from different companies do. ANIMATION is a form,
+  not a company, so it never counts toward a conflict.
+*/
+const BRAND_COMPANY: Record<string, string | null> = {
+  MARVEL: 'DISNEY', 'STAR WARS': 'DISNEY', DISNEY: 'DISNEY', '20TH CENTURY': 'DISNEY', HULU: 'DISNEY',
+  DC: 'WBD', 'WARNER BROS': 'WBD', HBO: 'WBD',
+  'SONY PICTURES': 'SONY', PLAYSTATION: 'SONY', INSOMNIAC: 'SONY',
+  XBOX: 'MICROSOFT', ANIMATION: null,
+};
+
+/** The distinct companies an item's own tags name (each tag counts once, as its first brand). */
+export function brandCompaniesOf(item: any): string[] {
+  const out = new Set<string>();
+  for (const t of tagTokens(item)) {
+    const label = BRAND_PATTERNS.find((b) => b.regex.test(t))?.label;
+    if (!label) continue;
+    const company = label in BRAND_COMPANY ? BRAND_COMPANY[label] : label;
+    if (company) out.add(company);
+  }
+  return [...out];
+}
 
 /*
   Pattern fallbacks for the type slot, mapped ONTO the closed set above.
@@ -176,7 +213,9 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
   /* BRAND: the editor's word, then the pattern table. */
   let brand = String(item.badge1 ?? '').trim();
   if (!brand) {
-    brand = BRAND_PATTERNS.find((b) => tokens.some((t) => b.regex.test(t)))?.label ?? '';
+    brand = brandCompaniesOf(item).length > 1
+      ? HOUSE_BRAND
+      : BRAND_PATTERNS.find((b) => tokens.some((t) => b.regex.test(t)))?.label ?? '';
   }
 
   /*

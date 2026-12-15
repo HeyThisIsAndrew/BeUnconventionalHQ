@@ -1,5 +1,5 @@
 ---
-import { getDisplayTagSlots } from '../lib/tags';
+import { getDisplayTagSlots, isHouseBrand } from '../lib/tags';
 import { editorialPreview } from '../lib/editorial-text';
 
 import { parseVideoId } from '../lib/platforms/youtube';
@@ -128,7 +128,10 @@ const hubLinks = await getItemHubLinks(item);
 const hubBadges = hubLinks.badges;
 const fycInfo = hubLinks.fyc;
 const tagSlots = { ...getDisplayTagSlots(item) };
-if (fycInfo?.studioLabel) tagSlots.brand = fycInfo.studioLabel.toUpperCase();
+/* A piece whose tags name several companies is the house's (owner,
+   2026-12-15; tags.ts HOUSE_BRAND): no FYC studio, no studio link. */
+const isHouse = isHouseBrand(tagSlots.brand);
+if (fycInfo?.studioLabel && !isHouse) tagSlots.brand = fycInfo.studioLabel.toUpperCase();
 /* Context branding: inside a hub, the hub's brand (see the prop). */
 if (brandContext) tagSlots.brand = brandContext;
 
@@ -345,7 +348,7 @@ const isCondensed = isCinematic;
 const isSpotlight = variant === 'hero';
 /* No studio link when the brand is the page's own: it would point at the
    FYC studio filter while the slot names this hub. */
-const headlineBrandHref = hasHubLinks && fycInfo && !brandContext ? fycInfo.studioHref : null;
+const headlineBrandHref = hasHubLinks && fycInfo && !brandContext && !isHouse ? fycInfo.studioHref : null;
 
 /*
   A `sizes` is a CLAIM ABOUT THE CSS, so each variant needs its own. Getting it
