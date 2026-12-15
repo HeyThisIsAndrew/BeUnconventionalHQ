@@ -3,12 +3,12 @@
   Ultra-lean conditional Typography Design Lab boot (< ~650 B minified).
   Zero overhead on production (?typo=a or no ?typo= and no preview session):
   emits no CSS/font/bridge requests and performs no DOM mutations unless
-  ?typo=b|c|d|e, sessionStorage 'hq_typo_preview', or iframe framing is active.
+  ?typo=e, sessionStorage 'hq_typo_preview', or iframe framing is active.
 */
 ---
 <script is:inline>
   (function () {
-    var PK = 'hq_typo_preview', VK = 'hq_typo_vars', OK = /^[bcde]$/, framed = false;
+    var PK = 'hq_typo_preview', VK = 'hq_typo_vars', OK = /^e$/, framed = false;
     try { framed = window.self !== window.top; } catch (e) { framed = true; }
     function qTypo(s) {
       try { var v = new URLSearchParams(s || location.search).get('typo'); return v ? v.toLowerCase() : ''; } catch (e) { return ''; }

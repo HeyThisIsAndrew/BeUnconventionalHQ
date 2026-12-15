@@ -1,14 +1,17 @@
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   PROTOTYPE E — RECOMMENDED HYBRID: CINEMATIC TRADE PRESTIGE
-   Combines the verified winners from Prototypes B, C, and D:
-   - Hero Headlines & Condensed 16:9 Tiles: Barlow Condensed (700 hero ~58px / 600 tiles ~21.5px)
-   - Editorial Article H1, Spotlights, Author H1 & Features: Source Serif 4 (700, Title Case)
-   - Department Section Headers: Barlow Condensed (700, 30-32px uppercase + 3px HQ red bar)
-   - Institutional / Prestige / Masthead / Kit Display: Cinzel 700 (Roman Trajan gravitas)
-   - Global Nav & Functional UI: Inter 600 (14.5px, 0.05em tracking)
-   - Metadata, Dates, Bylines, Badges & Kit Stats: JetBrains Mono (11.5-12px floor)
-   - Article Body & Standfirst: Inter 400 (20px / 1.76 body; 21.5px / 1.56 standfirst)
-   - Brand Mark, Motto & FYC/26: Syne 700/800 strictly preserved
+   PROTOTYPE E — RECOMMENDED HYBRID (A + E REFINEMENT)
+   - Navbar, Footer, Home Top Carousel, Home Cards/Featured, /feed,
+     /intel cards/spotlight, & Standalone Articles (/intel/<slug>):
+     100% Production Baseline A preserved
+   - Homepage Section Headers (ALL sections):
+     Barlow Condensed 700 + 3px HQ red bar + straight 1px architectural line
+     + JetBrains Mono descriptors/links (replaces uneven chalk/pencil SVG)
+   - Homepage Inside the HQ:
+     Cinzel 700 display/tagline + Inter 17px statement + JetBrains Mono 12px role
+   - /intel Listing Section Labels ("LATEST FROM THE CHANNEL", etc.):
+     Barlow Condensed 700 + 3px HQ red bar + JetBrains Mono count/link
+   - Events (/events, /events/[slug]), About, Author, Links, FYC, Kits:
+     Full E. Recommended Hybrid typography
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 @font-face {
@@ -62,11 +65,8 @@
 html[data-typo="e"] {
   --type-trade-condensed: 'Barlow Condensed', 'Oswald', 'Arial Narrow', sans-serif;
   --type-trade-serif: 'Source Serif 4', Georgia, serif;
-  --type-cinematic: var(--type-trade-condensed);
-  --type-editorial: var(--font-display, 'Syne'), system-ui, sans-serif;
-  --type-ui: var(--font-body, 'Inter'), system-ui, sans-serif;
-  --type-serif: 'Cinzel', 'Baskerville', Georgia, serif;
-  --type-data: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+  --type-trade-data: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+  --type-trade-serif-roman: 'Cinzel', 'Baskerville', Georgia, serif;
 
   --proto-hero-size: clamp(36px, 4.05vw, 58px);
   --proto-section-size: clamp(26px, 2.2vw, 32px);
@@ -74,30 +74,20 @@ html[data-typo="e"] {
   --proto-spotlight-intel: clamp(28px, 2.6vw, 38px);
   --proto-spotlight-home: clamp(22px, 1.95vw, 28px);
   --proto-tile-size: clamp(19px, 1.5vw, 21.5px);
-  --proto-article-h1: clamp(34px, 3.75vw, 54px);
   --proto-headline-weight: 700;
   --proto-lh-hero: 1.02;
   --proto-lh-tile: 1.13;
-  --proto-lh-body: 1.76;
   --proto-ls-hero: 0em;
   --proto-ls-section: 0.08em;
 
-  --fs-nav: 14.5px;
-  --fs-hero-headline: calc(var(--proto-hero-size) * var(--lab-hero-scale, 1));
-  --fs-section: calc(var(--proto-section-size) * var(--lab-section-scale, 1));
-  --fs-prestige-section: calc(var(--proto-prestige-section-size) * var(--lab-section-scale, 1));
-  --fs-spotlight-intel: calc(var(--proto-spotlight-intel) * var(--lab-section-scale, 1));
-  --fs-spotlight-featured: calc(var(--proto-spotlight-home) * var(--lab-tile-scale, 1));
-  --fs-tile: calc(var(--proto-tile-size) * var(--lab-tile-scale, 1));
-  --fs-article-h1: calc(var(--proto-article-h1) * var(--lab-hero-scale, 1));
-  --fs-meta: var(--lab-meta-size, 12px);
-  --fs-badge: max(11.5px, calc(var(--lab-meta-size, 12px) - 0.5px));
-  --fs-button: 13.5px;
-  --fs-hero-desc: 17px;
-  --fs-body-ui: 17px;
-  --fs-footer: 13.5px;
-  --ls-nav: 0.05em;
-  --ls-label: 0.07em;
+  --lab-hero-out: calc(var(--proto-hero-size) * var(--lab-hero-scale, 1));
+  --lab-section-out: calc(var(--proto-section-size) * var(--lab-section-scale, 1));
+  --lab-prestige-out: calc(var(--proto-prestige-section-size) * var(--lab-section-scale, 1));
+  --lab-spotlight-intel-out: calc(var(--proto-spotlight-intel) * var(--lab-section-scale, 1));
+  --lab-spotlight-home-out: calc(var(--proto-spotlight-home) * var(--lab-tile-scale, 1));
+  --lab-tile-out: calc(var(--proto-tile-size) * var(--lab-tile-scale, 1));
+  --lab-meta-out: var(--lab-meta-size, 12px);
+  --lab-button-out: 13.5px;
 }
 
 @media (min-width: 1920px) {
@@ -108,9 +98,6 @@ html[data-typo="e"] {
     --proto-spotlight-intel: clamp(36px, 2.2vw, 46px);
     --proto-spotlight-home: clamp(28px, 1.7vw, 36px);
     --proto-tile-size: clamp(21.5px, 1.35vw, 26px);
-    --proto-article-h1: clamp(54px, 3.0vw, 66px);
-    --fs-nav: 15.5px;
-    --fs-hero-desc: 18px;
   }
 }
 
@@ -122,105 +109,17 @@ html[data-typo="e"] {
     --proto-spotlight-intel: clamp(24px, 6.0vw, 30px);
     --proto-spotlight-home: clamp(20px, 5.0vw, 24px);
     --proto-tile-size: clamp(16px, 4.2vw, 18px);
-    --proto-article-h1: clamp(30px, 7.4vw, 36px);
-    --fs-nav: 15px;
-    --fs-hero-desc: 15px;
-    --fs-body-ui: 16px;
   }
 }
 
-/* ── 1. Global Navigation & Functional UI (Inter 600) ────────────────────── */
-html[data-typo="e"] #navbar nav ul li a,
-html[data-typo="e"] #navbar .nav-container .nav-item a,
-html[data-typo="e"] .nav-home-word {
-  font-family: var(--type-ui);
-  font-size: var(--fs-nav);
-  font-weight: 600;
-  letter-spacing: calc(var(--ls-nav) + var(--lab-ls-offset, 0em));
-  line-height: 1.15;
-}
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   1. HOMEPAGE (.home-v4): Section Headers + Straight Line + Inside the HQ
+      (Top carousel, cards/tiles, spotlights, Featured shelf stay Baseline A)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
-/* ── 2. Hero Headlines (Barlow Condensed 700, Title Case) ────────────────── */
-html[data-typo="e"] body .home-v4 .acc-title-box,
-html[data-typo="e"] body .event-hero .hero-title,
-html[data-typo="e"] body .hub-stage-title {
-  font-family: var(--type-trade-condensed);
-  font-size: var(--fs-hero-headline);
-  font-weight: var(--lab-headline-weight, var(--proto-headline-weight));
-  line-height: calc(var(--proto-lh-hero) + var(--lab-lh-offset, 0));
-  letter-spacing: calc(var(--proto-ls-hero) + var(--lab-ls-offset, 0em));
-  text-transform: none;
-}
-
-html[data-typo="e"] .home-v4 .acc-headline {
-  font: inherit;
-  text-transform: none;
-  letter-spacing: inherit;
-}
-
-html[data-typo="e"] body .home-v4 .acc-deck,
-html[data-typo="e"] body .event-hero .hero-tagline {
-  font-family: var(--type-ui);
-  font-size: var(--fs-hero-desc);
-  line-height: 1.56;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-html[data-typo="e"] .home-v4 .acc-chips {
-  --chip-fs: var(--fs-meta);
-  --chip-py: 5px;
-  max-height: calc(var(--chip-fs) * 1.25 + 2 * var(--chip-py) + 2px);
-}
-
-html[data-typo="e"] body .home-v4 .acc-chip,
-html[data-typo="e"] body .event-hero .hero-meta-tag {
-  font-family: var(--type-data);
-  font-size: var(--fs-meta);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  font-variant-numeric: tabular-nums;
-}
-
-html[data-typo="e"] .home-v4 .acc-new {
-  font-family: var(--type-data);
-  font-size: var(--fs-badge);
-  font-weight: 700;
-  padding: 4px 7px;
-  letter-spacing: 0.06em;
-}
-
-html[data-typo="e"] .home-v4 .acc-label {
-  font-family: var(--type-ui);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-}
-
-html[data-typo="e"] body .home-v4 .acc-cta,
-html[data-typo="e"] body .event-hero .feed-hero-youtube-btn,
-html[data-typo="e"] body .event-hero .feed-hero-watch-btn,
-html[data-typo="e"] body .event-hero .feed-hero-hub-btn,
-html[data-typo="e"] body .event-hero .hero-action-btn {
-  font-family: var(--type-ui);
-  font-size: var(--fs-button);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-  html[data-typo="e"] body .home-v4 .acc-title-box {
-    font-size: clamp(20px, 3.2vw, 26px);
-  }
-  html[data-typo="e"] body .home-v4 .acc-deck {
-    font-size: 14px;
-  }
-}
-
-/* ── 3. Department Section Headers (Barlow Condensed 700 + 3px HQ Red Bar) ─ */
 html[data-typo="e"] .home-v4 .hsh-title {
   font-family: var(--type-trade-condensed);
-  font-size: var(--fs-section);
+  font-size: var(--lab-section-out);
   font-weight: 700;
   line-height: 1;
   letter-spacing: calc(var(--proto-ls-section) + var(--lab-ls-offset, 0em));
@@ -229,46 +128,36 @@ html[data-typo="e"] .home-v4 .hsh-title {
   padding-left: 0.65rem;
 }
 
-html[data-typo="e"] .intel-break-title,
-html[data-typo="e"] body .intel-break-title {
-  font-family: var(--type-trade-condensed);
-  font-size: var(--fs-section);
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: calc(var(--proto-ls-section) + var(--lab-ls-offset, 0em));
-  text-transform: uppercase;
-  border-left: 3px solid var(--color-accent, #cc0000);
-  padding-left: 0.65rem;
-}
-
-html[data-typo="e"] .links-section-heading {
-  font-family: var(--type-trade-condensed);
-  font-size: max(15px, calc(18px * var(--lab-section-scale, 1)));
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  border-left: 3px solid var(--color-accent, #cc0000);
-  padding-left: 0.55rem;
-}
-
 html[data-typo="e"] .home-v4 .hsh-descriptor,
-html[data-typo="e"] .home-v4 .hsh-link,
-html[data-typo="e"] .home-v4 .home-kicker,
-html[data-typo="e"] .intel-break-count {
-  font-family: var(--type-data);
-  font-size: var(--fs-meta);
+html[data-typo="e"] .home-v4 .hsh-link {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
 
-/* ── 4. Institutional / Prestige / Masthead / Kit Display (Cinzel 700) ───── */
+/* Straight 1px architectural divider line (replaces uneven chalk/pencil SVG) */
+html[data-typo="e"] .home-v4 .hsh-rule {
+  flex: 1 1 60px;
+  min-width: 40px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+html[data-typo="e"] .home-v4 .hsh-rule path {
+  display: none;
+}
+
+/* Inside the HQ section on Homepage (preserved from E. Recommended) */
 html[data-typo="e"] .home-v4 .inside-hq .hsh {
   column-gap: 1.25rem;
 }
 
 html[data-typo="e"] .home-v4 .inside-hq .hsh-title,
 html[data-typo="e"] #home-inside-title {
-  font-family: var(--type-serif);
-  font-size: var(--fs-prestige-section);
+  font-family: var(--type-trade-serif-roman);
+  font-size: var(--lab-prestige-out);
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: calc(0.10em + var(--lab-ls-offset, 0em));
@@ -280,8 +169,128 @@ html[data-typo="e"] #home-inside-title {
   margin-right: 0.25rem;
 }
 
-html[data-typo="e"] body .about-hero .about-story h1.about-title-main {
-  font-family: var(--type-serif);
+html[data-typo="e"] .home-v4 .ihq-tagline {
+  font-family: var(--type-trade-serif-roman);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+html[data-typo="e"] body .home-v4 .ihq-statement {
+  font-family: var(--type-ui);
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+html[data-typo="e"] body .home-v4 .ihq-founder-role {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
+  letter-spacing: 0.08em;
+}
+
+html[data-typo="e"] body .home-v4 .ihq-cta {
+  font-family: var(--type-ui);
+  font-size: var(--lab-button-out);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   2. /intel LISTING SECTION LABELS ONLY ("LATEST FROM THE CHANNEL", etc.)
+      (Everything else on /intel, /feed, & standalone articles stays Baseline A)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+html[data-typo="e"] main.feed-page .intel-break-title {
+  font-family: var(--type-trade-condensed);
+  font-size: var(--lab-section-out);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: calc(var(--proto-ls-section) + var(--lab-ls-offset, 0em));
+  text-transform: uppercase;
+  border-left: 3px solid var(--color-accent, #cc0000);
+  padding-left: 0.65rem;
+}
+
+html[data-typo="e"] main.feed-page .intel-break-count,
+html[data-typo="e"] main.feed-page .intel-break-link {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   3. EVENTS, ABOUT, AUTHOR, LINKS, FYC, FEATURED, PRESS/MEDIA KITS
+      (Excludes .home-v4, .feed-page, and .article-page)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event-hero .hero-title,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .hub-stage-title {
+  font-family: var(--type-trade-condensed);
+  font-size: var(--lab-hero-out);
+  font-weight: var(--lab-headline-weight, var(--proto-headline-weight));
+  line-height: calc(var(--proto-lh-hero) + var(--lab-lh-offset, 0));
+  letter-spacing: calc(var(--proto-ls-hero) + var(--lab-ls-offset, 0em));
+  text-transform: none;
+}
+
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event-hero .hero-tagline {
+  font-family: var(--type-ui);
+  font-size: 17px;
+  line-height: 1.56;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page):not(.fyc-page) .event-hero .hero-meta-tag {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event-hero .feed-hero-youtube-btn,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event-hero .feed-hero-watch-btn,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event-hero .feed-hero-hub-btn,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event-hero .hero-action-btn:not(.fyc-hero-event-btn) {
+  font-family: var(--type-ui);
+  font-size: var(--lab-button-out);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+}
+
+/* Department Section Headers on Events, Author, Links, Event Hubs */
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-break-title {
+  font-family: var(--type-trade-condensed);
+  font-size: var(--lab-section-out);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: calc(var(--proto-ls-section) + var(--lab-ls-offset, 0em));
+  text-transform: uppercase;
+  border-left: 3px solid var(--color-accent, #cc0000);
+  padding-left: 0.65rem;
+}
+
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .links-section-heading {
+  font-family: var(--type-trade-condensed);
+  font-size: max(15px, calc(18px * var(--lab-section-scale, 1)));
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  border-left: 3px solid var(--color-accent, #cc0000);
+  padding-left: 0.55rem;
+}
+
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-break-count,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-break-link {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Institutional / Prestige / Masthead / Kit Display (Cinzel 700) */
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .about-hero .about-story h1.about-title-main {
+  font-family: var(--type-trade-serif-roman);
   font-size: clamp(25px, 2.7vw, 42px);
   font-weight: 700;
   line-height: 1.1;
@@ -289,64 +298,58 @@ html[data-typo="e"] body .about-hero .about-story h1.about-title-main {
   text-transform: uppercase;
 }
 
-html[data-typo="e"] body .masthead-section .page-title-kicker {
-  font-family: var(--type-data);
-  font-size: var(--fs-meta);
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .page-title-kicker {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
   letter-spacing: 0.22em;
 }
 
-html[data-typo="e"] body .masthead-section .word-unconventional,
-html[data-typo="e"] body .masthead-section .page-title-secondary {
-  font-family: var(--type-serif);
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .word-unconventional,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .page-title-secondary {
+  font-family: var(--type-trade-serif-roman);
   font-weight: 700;
   letter-spacing: 0.08em;
 }
 
-html[data-typo="e"] body .masthead-section .masthead-bio .founder-name {
-  font-family: var(--type-serif);
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .masthead-bio .founder-name {
+  font-family: var(--type-trade-serif-roman);
   font-size: clamp(24px, 2.3vw, 34px);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-html[data-typo="e"] .home-v4 .ihq-tagline {
-  font-family: var(--type-serif);
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
 html[data-typo="e"] body.mk-body .section-title {
-  font-family: var(--type-serif);
+  font-family: var(--type-trade-serif-roman);
   font-size: 0.17in;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
 
-/* ── 5. Editorial Spotlights & Author H1 (Source Serif 4 700) ────────────── */
-html[data-typo="e"] .intel-feature-title {
+/* Spotlights & Author H1 (Source Serif 4 700) */
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-feature-title {
   font-family: var(--type-trade-serif);
-  font-size: var(--fs-spotlight-intel);
+  font-size: var(--lab-spotlight-intel-out);
   font-weight: var(--lab-headline-weight, var(--proto-headline-weight));
   line-height: calc(1.06 + var(--lab-lh-offset, 0));
   letter-spacing: calc(-0.02em + var(--lab-ls-offset, 0em));
   text-transform: none;
 }
 
-html[data-typo="e"] body .home-v4 .intel-feature-title,
-html[data-typo="e"] body .content-card.variant-hero .content-card-spotlight-title .content-card-title,
-html[data-typo="e"] body .content-card.variant-hero .content-card-title,
-html[data-typo="e"] body .spotlight--compact .spotlight-title {
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .content-card.variant-hero .content-card-spotlight-title .content-card-title,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .content-card.variant-hero .content-card-title,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .spotlight--compact .spotlight-title {
   font-family: var(--type-trade-serif);
-  font-size: var(--fs-spotlight-featured);
+  font-size: var(--lab-spotlight-home-out);
   font-weight: var(--lab-headline-weight, var(--proto-headline-weight));
   line-height: calc(1.10 + var(--lab-lh-offset, 0));
   letter-spacing: calc(-0.015em + var(--lab-ls-offset, 0em));
   text-transform: none;
 }
 
-html[data-typo="e"] body .author-page .founder-name,
-html[data-typo="e"] body .masthead-bio .founder-name {
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page).author-page .founder-name,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .author-page .founder-name,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-bio .founder-name {
   font-family: var(--type-trade-serif);
   font-size: clamp(26px, 2.8vw, 44px);
   font-weight: 700;
@@ -355,17 +358,16 @@ html[data-typo="e"] body .masthead-bio .founder-name {
   text-transform: none;
 }
 
-/* Masthead keeps Cinzel over author-page Source Serif 4 */
-html[data-typo="e"] body .masthead-section .masthead-bio .founder-name {
-  font-family: var(--type-serif);
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .masthead-bio .founder-name {
+  font-family: var(--type-trade-serif-roman);
   font-size: clamp(24px, 2.3vw, 34px);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-html[data-typo="e"] body .intel-feature-excerpt,
-html[data-typo="e"] body .intel-feature-excerpt p,
-html[data-typo="e"] body .content-card.variant-hero .content-card-excerpt {
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-feature-excerpt,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-feature-excerpt p,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .content-card.variant-hero .content-card-excerpt {
   font-family: var(--type-ui);
   font-size: 16.5px;
   line-height: 1.55;
@@ -373,22 +375,22 @@ html[data-typo="e"] body .content-card.variant-hero .content-card-excerpt {
   letter-spacing: 0;
 }
 
-html[data-typo="e"] body .intel-feature-meta,
-html[data-typo="e"] body .intel-feature-cta,
-html[data-typo="e"] body .spotlight--compact .spotlight-eyebrow,
-html[data-typo="e"] body .spotlight--compact .spotlight-detail,
-html[data-typo="e"] body .spotlight--compact .spotlight-cta {
-  font-family: var(--type-data);
-  font-size: var(--fs-meta);
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-feature-meta,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-feature-cta,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .spotlight--compact .spotlight-eyebrow,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .spotlight--compact .spotlight-detail,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .spotlight--compact .spotlight-cta {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
 
-/* ── 6. Condensed 16:9 Tile Headlines (Barlow Condensed 600 Title Case) ──── */
-html[data-typo="e"] .content-card.content-card--condensed .content-card-title,
-html[data-typo="e"] .tile-title {
+/* Condensed Tiles & Events List Headlines (Barlow Condensed 600 Title Case) */
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .content-card.content-card--condensed .content-card-title,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .tile-title {
   font-family: var(--type-trade-condensed);
-  font-size: var(--fs-tile);
+  font-size: var(--lab-tile-out);
   font-weight: 600;
   line-height: calc(var(--proto-lh-tile) + var(--lab-lh-offset, 0));
   letter-spacing: calc(0.005em + var(--lab-ls-offset, 0em));
@@ -397,206 +399,143 @@ html[data-typo="e"] .tile-title {
   max-height: calc(var(--cc-lines, 2) * (var(--proto-lh-tile) + var(--lab-lh-offset, 0)) * 1em);
 }
 
-@media (min-width: 768px) {
-  html[data-typo="e"] .content-card.content-card--condensed.variant-featured .content-card-title {
-    font-size: calc(clamp(22.5px, 1.9vw, 27px) * var(--lab-tile-scale, 1));
-  }
-}
-
-html[data-typo="e"] body .featured-highlights .fh-row-title {
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .events-latest-title {
   font-family: var(--type-trade-condensed);
-  font-size: calc(16.5px * var(--lab-tile-scale, 1));
+  font-size: clamp(18px, 1.4vw, 21px);
   font-weight: 600;
-  line-height: calc(1.16 + var(--lab-lh-offset, 0));
-  min-height: calc(2 * (1.16 + var(--lab-lh-offset, 0)) * 1em);
-  max-height: calc(2 * (1.16 + var(--lab-lh-offset, 0)) * 1em);
+  line-height: 1.15;
   text-transform: none;
 }
 
-html[data-typo="e"] body .featured-highlights .fh-row-badge,
-html[data-typo="e"] .content-card.content-card--condensed .content-card-dynamic-tags,
-html[data-typo="e"] .tile-meta,
-html[data-typo="e"] .home-v4 .home-meta,
-html[data-typo="e"] .tile-format,
-html[data-typo="e"] .content-card.content-card--condensed .content-card-format,
-html[data-typo="e"] .hub-badge-chip,
-html[data-typo="e"] .links-tile-badge {
-  font-family: var(--type-data);
-  font-size: var(--fs-meta);
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .events-latest-meta,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .content-card.content-card--condensed .content-card-dynamic-tags,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .tile-meta,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .tile-format,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .content-card.content-card--condensed .content-card-format,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .hub-badge-chip,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .links-tile-badge {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
 
-/* ── 7. Standalone Article Reader (/intel/<slug>) ────────────────────────── */
-html[data-typo="e"] .article-title {
-  font-family: var(--type-trade-serif);
-  font-size: var(--fs-article-h1);
-  font-weight: var(--lab-headline-weight, var(--proto-headline-weight));
-  line-height: calc(1.06 + var(--lab-lh-offset, 0));
-  letter-spacing: calc(-0.02em + var(--lab-ls-offset, 0em));
-  text-transform: none;
-}
-
-html[data-typo="e"] .article-standfirst {
-  font-family: var(--type-ui);
-  font-size: calc(var(--lab-body-size, 20px) + 1.5px);
-  line-height: 1.56;
-  color: rgba(240, 240, 240, 0.86);
-}
-
-html[data-typo="e"] .article-body {
-  font-family: var(--type-ui);
-  font-size: var(--lab-body-size, 20px);
-  line-height: calc(var(--proto-lh-body) + var(--lab-lh-offset, 0));
-}
-
-html[data-typo="e"] .article-body h2 {
-  font-family: var(--type-trade-serif);
-  font-size: clamp(24px, 2.0vw, 30px);
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.18;
-}
-
-html[data-typo="e"] .article-body h3 {
-  font-family: var(--type-trade-condensed);
-  font-size: clamp(21px, 1.65vw, 25px);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-html[data-typo="e"] .article-body h4 {
-  font-family: var(--type-ui);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-html[data-typo="e"] .article-body blockquote {
-  font-family: var(--type-trade-serif);
-  font-weight: 600;
-  border-left-color: var(--color-accent, #cc0000);
-}
-
-html[data-typo="e"] .article-eyebrow,
-html[data-typo="e"] .article-tag,
-html[data-typo="e"] .article-rail-head {
-  font-family: var(--type-data);
-  font-size: var(--fs-meta);
-  letter-spacing: 0.08em;
-  font-variant-numeric: tabular-nums;
-}
-
-html[data-typo="e"] .article-byline-name {
-  font-family: var(--type-ui);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-html[data-typo="e"] .article-byline-role {
-  font-family: var(--type-data);
-  font-size: var(--fs-meta);
-  letter-spacing: 0.08em;
-}
-
-html[data-typo="e"] .article-byline-bio {
-  font-family: var(--type-ui);
-  font-size: 13.5px;
-}
-
-html[data-typo="e"] .article-score {
-  font-family: var(--type-data);
-  font-size: 14px;
-}
-
-/* ── 8. Body, Metadata, Stats, Buttons, FYC, Footer, Kits ────────────────── */
-html[data-typo="e"] body .home-v4 .ihq-statement,
-html[data-typo="e"] body .about-text,
-html[data-typo="e"] body .founder-text p {
+/* Body, Metadata, Stats, Buttons, FYC, Kits */
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .about-text,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .founder-text p {
   font-family: var(--type-ui);
   font-size: 17px;
   line-height: 1.65;
 }
 
-html[data-typo="e"] body .home-v4 .ihq-founder-role,
-html[data-typo="e"] body .masthead-bio .founder-title,
-html[data-typo="e"] body .about-hero .about-kicker,
-html[data-typo="e"] body .about-hero .about-title-sub,
-html[data-typo="e"] body .stat-label {
-  font-family: var(--type-data);
-  font-size: var(--fs-meta);
+/* Never render Syne's Q glyph (resembles gender symbol) in "BE Unconventional HQ" */
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .about-text strong {
+  font-family: var(--type-ui);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+html[data-typo="e"] .subscribe-cta .word-unconventional,
+html[data-typo="e"] .subscribe-cta .word-hq {
+  font-family: var(--type-trade-condensed);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-typo="e"] .subscribe-cta .page-title-secondary {
+  margin-right: -1.4em;
+  margin-top: 0.1em !important;
+}
+
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .page-title-secondary {
+  margin-right: -1.8em;
+}
+
+@media (min-width: 768px) {
+  html[data-typo="e"] .subscribe-cta .page-title-secondary {
+    margin-right: -2.2em;
+    margin-top: 0.1em !important;
+  }
+
+  html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .page-title-secondary {
+    margin-right: -3.2em;
+  }
+}
+
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-bio .founder-title,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .about-hero .about-kicker,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .about-hero .about-title-sub,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .stat-label {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
   letter-spacing: 0.08em;
 }
 
-html[data-typo="e"] body .pillar-desc {
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .pillar-desc {
   font-size: 13px;
 }
 
-html[data-typo="e"] body .article-toc-list a {
-  font-size: max(12.5px, 0.85rem);
-}
-
-html[data-typo="e"] body .stat-value {
-  font-family: var(--type-data);
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .stat-value {
+  font-family: var(--type-trade-data);
   font-variant-numeric: tabular-nums;
 }
 
-html[data-typo="e"] body .stat-value-long {
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .stat-value-long {
   font-family: var(--type-trade-condensed);
   font-size: clamp(18px, 1.5vw, 23px);
   letter-spacing: 0.06em;
 }
 
-html[data-typo="e"] body .cta-button-primary,
-html[data-typo="e"] body .home-v4 .ihq-cta,
-html[data-typo="e"] body .masthead-bio .masthead-link,
-html[data-typo="e"] body .fyc-page .hero-action-btn.fyc-hero-event-btn,
-html[data-typo="e"] body .fyc-page .fyc-empty-row__reset,
-html[data-typo="e"] body .links-enter-cta {
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .cta-button-primary,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-bio .masthead-link,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .fyc-page .fyc-empty-row__reset,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .links-enter-cta {
   font-family: var(--type-ui);
-  font-size: var(--fs-button);
+  font-size: var(--lab-button-out);
   font-weight: 600;
   letter-spacing: 0.07em;
 }
 
-html[data-typo="e"] body .links-enter-cta {
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .links-enter-cta {
   font-size: 15.5px;
 }
 
-html[data-typo="e"] body .fyc-page .fyc-season-note,
-html[data-typo="e"] body .fyc-page .fyc-meta {
-  font-family: var(--type-data);
-  font-size: var(--fs-meta);
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .fyc-page .fyc-meta {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
 }
 
-html[data-typo="e"] body .fyc-page .hero-tagline.fyc-hero-deck {
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .fyc-page .hero-tagline.fyc-hero-deck {
   font-family: var(--type-ui);
   font-size: 16.5px;
   line-height: 1.58;
 }
 
-html[data-typo="e"] .footer-nav-label,
-html[data-typo="e"] .footer-credit {
-  font-family: var(--type-data);
-  font-size: var(--fs-badge);
-  letter-spacing: 0.1em;
-}
-
-html[data-typo="e"] .footer-nav ul li a,
-html[data-typo="e"] .footer-copy,
-html[data-typo="e"] .footer-privacy-link {
-  font-family: var(--type-ui);
-  font-size: var(--fs-footer);
-}
-
 /* Media Kit & Press Kit standalone sheets */
+html[data-typo="e"] body.mk-body .word-be,
+html[data-typo="e"] body.mk-body .word-unconventional,
+html[data-typo="e"] body.mk-body .word-hq {
+  font-family: var(--type-trade-condensed);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+html[data-typo="e"] body.mk-body .word-be {
+  transform: translateX(-1.8rem);
+}
+
+html[data-typo="e"] body.mk-body .word-hq {
+  transform: translateX(2.0rem);
+}
+
 html[data-typo="e"] body.mk-body .metric-value {
-  font-family: var(--type-data);
+  font-family: var(--type-trade-data);
   font-variant-numeric: tabular-nums;
 }
 
 html[data-typo="e"] body.mk-body .metric-label,
 html[data-typo="e"] body.mk-body .metric-note {
-  font-family: var(--type-data);
+  font-family: var(--type-trade-data);
 }
 
 html[data-typo="e"] body.mk-body .metric-note {

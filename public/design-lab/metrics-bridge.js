@@ -4,7 +4,7 @@
 
   var PREVIEW_KEY = 'hq_typo_preview';
   var VARS_KEY = 'hq_typo_vars';
-  var VALID_LAB = /^[bcde]$/;
+  var VALID_LAB = /^e$/;
   var isFramed = false;
   try {
     isFramed = window.self !== window.top;
