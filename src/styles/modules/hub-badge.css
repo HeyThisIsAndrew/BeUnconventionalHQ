@@ -72,10 +72,13 @@
      squared off"). scripts/fyc.test.mjs fails on any rounding. */
   border-radius: 0;
   font-family: var(--font-body, 'Inter', sans-serif);
-  font-size: var(--fs-badge);
+  /* The production size from before the type-scale tokens (#319), restored
+     by the owner on 2026-12-15: --fs-badge (11.5px on desktop) read too
+     big on every card. Keep it equal to the ARTICLE / VIDEO label's. */
+  font-size: 0.65rem;
   font-weight: 700;
   line-height: 1.5;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
   white-space: nowrap;
 }

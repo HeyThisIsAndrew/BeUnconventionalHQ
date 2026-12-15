@@ -879,10 +879,12 @@
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   font-family: var(--font-body, sans-serif);
-  /* Typography brief P1: badges are Inter 700 at --fs-badge (11-12px). */
-  font-size: var(--fs-badge);
+  /* The production size from before the type-scale tokens (#319), restored
+     by the owner on 2026-12-15: --fs-badge (11.5px on desktop) read too big
+     on every card. Keep it equal to the FYC chip's (.hub-badge-chip). */
+  font-size: 0.65rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.92);
   pointer-events: none;
