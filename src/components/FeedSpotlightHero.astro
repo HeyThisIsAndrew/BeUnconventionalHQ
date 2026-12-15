@@ -1334,11 +1334,9 @@ const heroBadges = heroLinks.badges;
     background: rgba(0, 0, 0, 0.32);
     color: var(--color-white, #f0f0f0);
     font-family: var(--font-body);
-    /* Typography brief P1: buttons are Inter 600 at --fs-button (13-14px).
-       They were 0.62rem, 8px on a desktop. */
-    font-size: var(--fs-button);
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    /* Matches .hero-action-btn on /featured/* and .feed-hero-hub-btn. */
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
