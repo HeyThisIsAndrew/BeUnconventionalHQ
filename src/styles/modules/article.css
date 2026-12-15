@@ -800,7 +800,7 @@
   flex-shrink: 0;
   width: 64px;
   height: 64px;
-  border-radius: 4px;
+  border-radius: 0;
   overflow: hidden;
   background: var(--color-surface);
 }
