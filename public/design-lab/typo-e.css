@@ -249,16 +249,6 @@ html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page):not(.f
   font-variant-numeric: tabular-nums;
 }
 
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event-hero .feed-hero-youtube-btn,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event-hero .feed-hero-watch-btn,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event-hero .feed-hero-hub-btn,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .event-hero .hero-action-btn:not(.fyc-hero-event-btn) {
-  font-family: var(--type-ui);
-  font-size: var(--lab-button-out);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-}
-
 /* Department Section Headers on Events, Author, Links, Event Hubs */
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .intel-break-title {
   font-family: var(--type-trade-condensed);
@@ -507,8 +497,8 @@ html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .stat-
   letter-spacing: 0.06em;
 }
 
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .cta-button-primary,
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-bio .masthead-link,
+html[data-typo="e"] main.press-kit-page .cta-button-primary,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .press-inquiries-section .cta-button-primary,
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .fyc-page .fyc-empty-row__reset,
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .links-enter-cta {
   font-family: var(--type-ui);
