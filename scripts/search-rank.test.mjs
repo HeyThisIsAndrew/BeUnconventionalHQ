@@ -150,6 +150,58 @@ test('"upcoming events" lists the events page or upcoming events, never past or 
   assert.ok(!r.includes('ev-past') && !r.includes('ev-cancelled'));
 });
 
+console.log('\nAs you type');
+test('an unfinished word finds what it is the start of', () => {
+  assert.equal(ids('Dun')[0], 'a-dune-mkt');
+  assert.ok(ids('Dun').includes('a-dune-rev'));
+  assert.equal(ids('Marv')[0], 'marvel-comics', 'the hub leads for the start of its own name');
+  assert.ok(ids('Hexe').includes('a-hexed'));
+  assert.ok(ids('Clayf').includes('v-clayface'));
+});
+
+test('earlier words are whole, the last is the one being typed', () => {
+  assert.equal(ids('Dune: Part Th')[0], 'a-dune-mkt');
+  assert.equal(ids('dune rev')[0], 'a-dune-rev', '"rev" is the start of Review');
+  assert.ok(ids('Spider-M').includes('v-spidey'));
+  assert.ok(ids('spiderm').includes('v-spidey'), 'a joined pair counts, as in the whole-word tier');
+  assert.ok(!ids('dune rev').includes('v-clayface'), 'every finished word must still be there');
+});
+
+test('hubs and pages answer from the first letter, titles from the second', () => {
+  assert.ok(ids('M').includes('marvel-comics'));
+  assert.ok(!ids('M').some((id) => id.startsWith('a-') || id.startsWith('v-')), 'one letter never lists titles');
+  assert.ok(ids('Ma').includes('a-dune-mkt'), 'two letters reach titles ("Marketing")');
+});
+
+test('an unfinished intent word is completed, so the intent still filters', () => {
+  assert.deepEqual(ids('Dune rev'), ids('Dune review'));
+  assert.deepEqual(ids('dune revi'), ids('Dune review'));
+});
+
+test('a name leads over an alias, and the start of a name over a later word', () => {
+  assert.equal(ids('M')[0], 'marvel-comics', 'Marvel before Masthead');
+  assert.ok(ids('A').includes('apple-tv-plus'), 'one letter that is a stopword still starts a name');
+  assert.ok(!ids('A').some((id) => id.startsWith('a-') || id.startsWith('v-')));
+});
+
+test('the unfinished word never completes a stopword', () => {
+  assert.ok(!ids('th').includes('ev-oscars'), '"th" is not "The" Oscars');
+  assert.deepEqual(ids('the'), []);
+});
+
+test('a typo in the word being typed is forgiven once it is long enough', () => {
+  assert.equal(ids('Marvl')[0], 'marvel-comics');
+  assert.ok(ids('Clayfce').includes('v-clayface'));
+  assert.ok(!ids('Mrv').includes('marvel-comics'), 'under four letters, no typo');
+});
+
+test('a finished word ranks exactly as it did: prefixes are a fallback', () => {
+  const before = ids('dc');
+  assert.equal(before[0], 'dc-comics');
+  assert.ok(!before.includes('disney'));
+  assert.equal(ids('Dune review')[0], 'a-dune-rev');
+});
+
 console.log('\nNoise');
 test('nonsense returns nothing rather than the nearest-looking thing', () => {
   assert.deepEqual(ids('xqzvbn wplm'), []);

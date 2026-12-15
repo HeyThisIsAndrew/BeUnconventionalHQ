@@ -28,6 +28,14 @@
  *   T5  100  fuzzy: spelling mistakes, ONLY when nothing scored above. Short
  *            words (under four letters, so FYC, DC, A24) never fuzz.
  *
+ * AS YOU TYPE. The palette searches on every keystroke, so most queries it
+ * sees are a word the reader has not finished ("Dun", "Marv", "Dune rev").
+ * When nothing above scores, the last word is read as the START of a word:
+ * a hub's or page's name first (from one letter), then titles (from two
+ * letters), then tags. If that finds nothing too, the fuzzy pass also accepts
+ * a typo in the unfinished word ("Marvl"). Both run only when the whole-word
+ * tiers found nothing, so a finished query ranks exactly as it did.
+ *
  * Intent words ("review", "news", "film", "tv", "upcoming") are read as
  * filters on the item's classification, which comes from the site's own
  * resolver (`getDisplayTagSlots`, src/lib/tags.ts) via the index. A query of
@@ -79,6 +87,8 @@ export interface RankOptions {
   type?: string;
   limit?: number;
   now?: Date;
+  /** Internal: this call already completed an unfinished intent word. */
+  _completed?: boolean;
 }
 
 /* ─── NORMALISATION ─────────────────────────────────────────────────────── */
@@ -270,6 +280,73 @@ function fuzzyTitleMatch(queryTokens: string[], titleTokens: string[]): boolean 
   return fuzzed > 0;
 }
 
+/* ─── AS YOU TYPE ───────────────────────────────────────────────────────── */
+
+/** Words plus each adjacent pair joined, so "spiderm" reaches "spider man". */
+function withPairs(words: string[]): string[] {
+  const out = [...words];
+  for (let i = 0; i < words.length - 1; i++) out.push(words[i] + words[i + 1]);
+  return out;
+}
+
+/**
+ * Every query word but the last is a whole word of `words`, and the last is
+ * the start of one (`typo`: the start of one, give or take the typo budget).
+ * The last word never completes a stopword: "th" finds "three", not "the".
+ */
+function prefixMatch(queryTokens: string[], words: string[], minLen: number, typo = false): boolean {
+  if (!queryTokens.length || !words.length) return false;
+  const last = queryTokens[queryTokens.length - 1];
+  /* After a whole word, one letter is enough context ("Spider-M"). */
+  if (last.length < (queryTokens.length > 1 ? 1 : minLen)) return false;
+  const cands = withPairs(words);
+  for (const t of queryTokens.slice(0, -1)) {
+    if (!cands.includes(t) && !STOPWORDS.has(t)) return false;
+  }
+  const targets = withPairs(words.filter((w) => !STOPWORDS.has(w)));
+  if (!typo) return targets.some((w) => w.startsWith(last));
+  const budget = typoBudget(last.length);
+  if (budget === 0) return false;
+  return targets.some((w) => {
+    for (let len = last.length - budget; len <= last.length + budget; len++) {
+      if (len < 1 || len > w.length) continue;
+      if (editDistance(last, w.slice(0, len), budget) <= budget) return true;
+    }
+    return false;
+  });
+}
+
+/** The shortest intent word ("review", "film", "upcoming") `partial` starts. */
+function completeIntentWord(partial: string): string | null {
+  if (partial.length < 2) return null;
+  const words = [...Object.keys(KIND_WORDS), ...Object.keys(CATEGORY_WORDS), 'upcoming']
+    .filter((w) => w !== partial && w.startsWith(partial))
+    .sort((a, b) => a.length - b.length || a.localeCompare(b));
+  return words[0] ?? null;
+}
+
+/** Hubs and pages answer from the first letter; titles from the second. */
+const NAME_PREFIX_MIN = 1;
+const TITLE_PREFIX_MIN = 2;
+
+function prefixScore(e: RankableEntry, tokens: string[], subject: string): { tier: RankedResult['tier']; score: number } | null {
+  /* Its own name before an alias, and the start of a name before a later word:
+     "M" is Marvel before Masthead, "Ma" Marvel before HBO Max. */
+  const own = e.type === 'hub' || e.type === 'page' ? bareName(e) : '';
+  if (own && own.startsWith(subject)) return { tier: 2, score: 600 };
+  const names = namesOf(e);
+  if (names.some((n) => n.startsWith(subject))) return { tier: 2, score: 590 };
+  if (names.some((n) => prefixMatch(tokens, n.split(' '), NAME_PREFIX_MIN))) return { tier: 2, score: 580 };
+  const titleNorm = normalizeText(e.type === 'hub' ? bareName(e) : e.title);
+  if (prefixMatch(tokens, titleNorm.split(' ').filter(Boolean), TITLE_PREFIX_MIN)) {
+    return { tier: 2, score: titleNorm.replace(/^the /, '').startsWith(subject) || titleNorm.startsWith(subject) ? 560 : 540 };
+  }
+  if ((e.tags ?? []).some((t) => prefixMatch(tokens, normalizeText(t).split(' ').filter(Boolean), TITLE_PREFIX_MIN))) {
+    return { tier: 4, score: 180 };
+  }
+  return null;
+}
+
 /* ─── SCORING ───────────────────────────────────────────────────────────── */
 
 /** True when `needle` occurs in `hay` as a run of whole words. */
@@ -425,13 +502,34 @@ export function rankSearch<T extends RankableEntry>(entries: T[], query: string,
       if (!s) continue;
       results.push({ item: e, score: s.score, tier: s.tier, intent: matchesIntent(e, q, now) });
     }
-    /* T5 only when nothing scored: a typo, not a second opinion. */
+    const subjTokens = q.subject.split(' ').filter(Boolean);
+    /* "Dune rev" is "Dune review" half typed: complete an unfinished intent
+       word and rank that instead, so the intent filter still applies. */
+    if (!results.length && subjTokens.length > 1 && !opts._completed) {
+      const done = completeIntentWord(subjTokens[subjTokens.length - 1]);
+      if (done) {
+        const completed = rankSearch(entries, [...subjTokens.slice(0, -1), done].join(' '), { ...opts, _completed: true });
+        if (completed.length) return completed;
+      }
+    }
+    /* As you type: the last word is unfinished. Only when no whole word
+       matched, and never for a subject of nothing but stopwords ("the"),
+       though one letter that is a stopword ("a") still starts a name. */
+    const oneLetter = subjTokens.length === 1 && subjTokens[0].length === 1;
+    if (!results.length && (q.subjectTokens.length || oneLetter)) {
+      for (const e of pool) {
+        const s = prefixScore(e, subjTokens, q.subject);
+        if (s) results.push({ item: e, score: s.score, tier: s.tier, intent: matchesIntent(e, q, now) });
+      }
+    }
+    /* T5 only when nothing scored: a typo, not a second opinion. The typo may
+       sit in a finished word ("Dnue") or in the one being typed ("Marvl"). */
     if (!results.length) {
-      const subjTokens = q.subject.split(' ').filter(Boolean);
       for (const e of pool) {
         const titleTokens = normalizeText(e.type === 'hub' ? bareName(e) : e.title).split(' ').filter(Boolean);
-        const nameHit = namesOf(e).some((n) => fuzzyTitleMatch(subjTokens, n.split(' ')));
-        if (nameHit || fuzzyTitleMatch(subjTokens, titleTokens)) {
+        const names = namesOf(e).map((n) => n.split(' '));
+        const nameHit = names.some((n) => fuzzyTitleMatch(subjTokens, n) || prefixMatch(subjTokens, n, 4, true));
+        if (nameHit || fuzzyTitleMatch(subjTokens, titleTokens) || prefixMatch(subjTokens, titleTokens, 4, true)) {
           results.push({ item: e, score: nameHit ? 150 : 100, tier: 5, intent: matchesIntent(e, q, now) });
         }
       }
