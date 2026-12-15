@@ -34,6 +34,7 @@
  * reconsidered it needs a confirmation step, not just a schema.
  */
 import { getEventStatus } from './events.ts';
+import { rankSearch } from './search-rank.ts';
 import type { SearchEntry } from './search-index.ts';
 
 /** Tool metadata, in the shape both MCP and WebMCP accept. */
@@ -72,7 +73,7 @@ export const AGENT_TOOLS: AgentToolSchema[] = [
       properties: {
         query: {
           type: 'string',
-          description: 'What to search for. Free text, matched fuzzily against titles and tags.',
+          description: 'What to search for. Free text: names, titles, and words like "review" or "news", with typos tolerated.',
         },
         type: {
           type: 'string',
@@ -163,15 +164,11 @@ export function selectUpcomingEvents(entries: SearchEntry[], now: Date = new Dat
 }
 
 /**
- * Rank entries against a query.
- *
- * Uses the SAME Fuse configuration as the command palette
- * (src/components/CommandPalette.astro). An agent and a reader typing the same
- * words should get the same ranking; two relevance implementations would drift
- * apart and nobody would notice until someone compared them.
- *
- * Fuse is imported dynamically so the browser only pays for it when an agent
- * actually searches, which is also how the palette loads it.
+ * Rank entries against a query, through the site's ONE search engine
+ * (src/lib/search-rank.ts), the same call the command palette makes. It used
+ * to run its own Fuse instance, which ignored the palette's `pinFor`, so an
+ * agent asking for "fyc" did not get the hub a reader got. One engine, one
+ * answer, and only relevant rows: a short list is the honest result.
  */
 export async function rankEntries(
   entries: SearchEntry[],
@@ -179,28 +176,13 @@ export async function rankEntries(
   type?: string,
   limit = 10,
 ) {
-  const pool = type ? entries.filter((e) => e.type === type) : entries;
-  const { default: Fuse } = await import('fuse.js');
-  const fuse = new Fuse(pool, {
-    keys: [
-      { name: 'title', weight: 2 },
-      { name: 'tags', weight: 1 },
-      { name: 'type', weight: 0.5 },
-    ],
-    threshold: 0.4,
-    ignoreLocation: true,
-  });
-
-  return fuse
-    .search(query)
-    .slice(0, limit)
-    .map(({ item }) => ({
-      title: item.title,
-      type: item.type,
-      url: item.url,
-      date: item.date ?? undefined,
-      tags: item.tags?.length ? item.tags : undefined,
-    }));
+  return rankSearch(entries, query, { type, limit }).map(({ item }) => ({
+    title: item.title,
+    type: item.type,
+    url: item.url,
+    date: item.date ?? undefined,
+    tags: item.tags?.length ? item.tags : undefined,
+  }));
 }
 
 /**

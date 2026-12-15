@@ -652,6 +652,12 @@ const getBannerCopy = (item: ReferralItem) => ({
     animation-play-state: paused;
   }
 
+  /* Search or another locked overlay is open over the page (html.modal-open,
+     src/lib/scroll-lock.ts): nothing behind it rotates. */
+  :global(html.modal-open) .banner-perimeter-rect {
+    animation-play-state: paused;
+  }
+
   /*
     `is-offscreen` is set by an IntersectionObserver when the banner scrolls
     out of view. It pays for itself twice:

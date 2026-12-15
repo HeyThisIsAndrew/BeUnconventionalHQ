@@ -33,6 +33,29 @@ const paletteCode = palette
 const mobileCss = (palette.match(/@media \(max-width: 640px\).*? \{[\s\S]*?\n  \}\n/g) || []).join('\n');
 const navbar = readFileSync(join(ROOT, 'src/components/Navbar.astro'), 'utf8');
 
+/* The default view lives in the shared engine now; these tests run it. */
+const rankCode = readFileSync(join(ROOT, 'src/lib/search-rank.ts'), 'utf8');
+const engine = await import(join(ROOT, 'src/lib/search-rank.ts'));
+const NOW = new Date(2026, 11, 15, 12); // local noon, 15 Dec 2026
+const NOW_YMD = '2026-12-15';
+const art = (n, d) => ({ id: `a${n}`, type: 'article', title: `Article ${n}`, url: `/intel/a${n}`, date: d });
+const vid = (n, d) => ({ id: `v${n}`, type: 'video', title: `Video ${n}`, url: `https://www.youtube.com/watch?v=vid${n}xxxxx`, date: d });
+const hub = (slug, cat) => ({ id: slug, slug, type: 'hub', title: `${slug} Hub`, url: `/featured/${slug}`, hubCategory: cat });
+const ev = (id, d, extra = {}) => ({ id, slug: id, type: 'event', title: id, url: `/events/${id}`, date: d, ...extra });
+/* In the index's order: events descending by start date. */
+const FIXTURE = [
+  ev('ev-next-year', '2027-12-01'),
+  ev('ev-cancelled', '2027-01-10', { status: 'cancelled' }),
+  ev('ev-next-month', '2027-01-05'),
+  ev('ev-next-week', '2026-12-22'),
+  ev('ev-past', '2026-11-01', { endDate: '2026-11-03' }),
+  art(1, '2026-12-14'), art(2, '2026-12-10'), art(3, '2026-12-01'),
+  vid(1, '2026-12-13'), vid(2, '2026-12-09'), vid(3, '2026-11-30'),
+  hub('netflix', 'streamer'), hub('hbo-max', 'streamer'), hub('marvel', 'franchise'),
+  hub('a24', 'studio'), hub('playstation', 'gaming'),
+  { id: 'intel', type: 'page', title: 'Intel', url: '/intel', excludeFromDefault: true },
+];
+
 let passed = 0;
 let failed = 0;
 function test(name, fn) {
@@ -162,26 +185,30 @@ test('the empty query shows a curated mix, not the top of a date sort', () => {
     being represented, silently. That is the bug these assertions now pin: the
     hub block is fixed at four and the events come out of the ARTICLE/VIDEO
     budget, never out of the hubs.
+
+    The mix moved into the shared engine (defaultSuggestions() in
+    src/lib/search-rank.ts) so the palette, WebMCP and the MCP server cannot
+    disagree about it. These checks run the engine itself, which is stronger
+    than the source match they replace.
   */
   assert.match(paletteCode, /const DEFAULT_VIEW_SIZE = 10;/,
     'the ten-item cap must be a named constant, not a literal in two places');
   assert.match(paletteCode, /const DEFAULT_HUB_COUNT = 4;/, 'four hubs');
   assert.match(paletteCode, /results\.slice\(0, DEFAULT_VIEW_SIZE\)/,
     'renderResults must enforce the same cap the mix is budgeted against');
+  assert.match(paletteCode, /defaultSuggestions\(searchData, \{ size: DEFAULT_VIEW_SIZE, hubs: DEFAULT_HUB_COUNT/,
+    'the palette must take its default view from the shared engine with its own caps');
 
-  const mix = paletteCode.match(/const DEFAULT_MIX[\s\S]*?\];/);
-  assert.ok(mix, 'the curated default mix must exist');
-  assert.match(paletteCode, /DEFAULT_VIEW_SIZE - DEFAULT_HUB_COUNT - upcomingEvents\.length/,
-    'articles and videos must fill what is LEFT after the events and the hubs, ' +
-    'or the hub block gets pushed past the cap again');
-  assert.match(mix[0], /\['article', articleCount\]/, 'articles take the larger half');
-  assert.match(mix[0], /\['video', mixBudget - articleCount\]/, 'videos take the rest');
-
-  assert.match(paletteCode, /seenCategories/,
+  const view = engine.defaultSuggestions(FIXTURE, { size: 10, hubs: 4, events: 2, now: NOW });
+  assert.equal(view.length, 10, 'a full panel');
+  const count = (t) => view.filter((e) => e.type === t).length;
+  assert.equal(count('hub'), 4, 'four hubs, whatever the events took');
+  assert.equal(count('event'), 2, 'two upcoming events');
+  assert.equal(count('article'), 2, 'articles take the larger half of what is left');
+  assert.equal(count('video'), 2, 'videos take the rest');
+  const cats = new Set(view.filter((e) => e.type === 'hub').map((e) => e.hubCategory));
+  assert.equal(cats.size, 4,
     'the four hubs must be picked one per category, not as the first four in the index');
-  assert.match(paletteCode, /d\.hubCategory/,
-    'which needs hubCategory on the hub entries');
-  assert.match(paletteCode, /selectedHubs\.length >= DEFAULT_HUB_COUNT/, 'four hubs');
 
   /* The builder moved out of src/pages/api/search-index.json.ts into this lib
      when the MCP endpoint needed the same rows server-side (#192). The route
@@ -202,11 +229,13 @@ test('the empty query shows a curated mix, not the top of a date sort', () => {
   that means the opposite. The default view has to sort ascending itself.
 */
 test('the two events volunteered are the SOONEST, not the furthest out', () => {
-  const block = paletteCode.match(/const upcomingEvents = searchData[\s\S]*?;\n/);
-  assert.ok(block, 'the default view must pick its own upcoming events');
-  assert.match(block[0], /\.sort\(/,
-    'the index order is descending by start date, so this must re-sort');
-  assert.match(block[0], /String\(a\.date \?\? ''\)\.localeCompare\(String\(b\.date \?\? ''\)\)/,
+  /* The fixture is in the index's own order: descending by start date. */
+  const view = engine.defaultSuggestions(FIXTURE, { size: 10, hubs: 4, events: 2, now: NOW });
+  const events = view.filter((e) => e.type === 'event').map((e) => e.id);
+  assert.deepEqual(events, ['ev-next-week', 'ev-next-month'],
+    'the soonest two, ascending, never next year ahead of next week');
+  const fn = rankCode.match(/export function defaultSuggestions[\s\S]*?\n\}/)[0];
+  assert.match(fn, /String\(a\.date \?\? ''\)\.localeCompare\(String\(b\.date \?\? ''\)\)/,
     'ascending, and as STRINGS: these are YYYY-MM-DD calendar dates and must ' +
     'never be fed to new Date() (CLAUDE.md hard rule 1)');
 });
@@ -472,11 +501,15 @@ test('a result with no image still renders the leading box, so the column line h
   is only about what the panel offers unprompted.
 */
 test('the default view only volunteers an event that is still ahead of us', () => {
-  assert.match(paletteCode, /const eligibleForDefault =/,
-    'there must be one eligibility rule for the default view');
-  assert.match(paletteCode, /d\.type === 'event'\) return isStillAhead\(d\)/,
-    'events must be gated on still being ahead of us');
-  assert.match(paletteCode, /!out\.includes\(d\) && eligibleForDefault\(d\)/,
+  const view = engine.defaultSuggestions(FIXTURE, { size: 10, hubs: 4, events: 2, now: NOW });
+  const ids = view.map((e) => e.id);
+  assert.ok(!ids.includes('ev-past'), 'a finished event is never volunteered');
+  assert.ok(!ids.includes('ev-cancelled'), 'a cancelled event is never volunteered, whatever its date');
+
+  /* The backfill is the side door: a short panel must not let them back in. */
+  const thin = FIXTURE.filter((e) => e.type !== 'article' && e.type !== 'video');
+  const backfilled = engine.defaultSuggestions(thin, { size: 10, hubs: 4, events: 2, now: NOW }).map((e) => e.id);
+  assert.ok(!backfilled.includes('ev-past') && !backfilled.includes('ev-cancelled'),
     'the backfill must apply the same rule, or a finished event walks back in ' +
     'through the side door when a bucket comes up short');
 });
@@ -487,13 +520,17 @@ test('the default view only volunteers an event that is still ahead of us', () =
   day early for most of the audience. Compare the strings.
 */
 test('the still-ahead check compares date STRINGS and never builds a Date', () => {
-  const fn = paletteCode.match(/const isStillAhead = \(d: any\) => \{[\s\S]*?\n    \};/);
-  assert.ok(fn, 'isStillAhead must exist');
-  assert.doesNotMatch(fn[0], /new Date\(/,
+  const fn = rankCode.match(/export function isUpcomingEvent[\s\S]*?\n\}/);
+  assert.ok(fn, 'isUpcomingEvent must exist');
+  /* `new Date()` (now) is fine; a Date built FROM a value is the bug. */
+  assert.doesNotMatch(fn[0], /new Date\(\s*[^)\s]/,
     'building a Date from a calendar string UTC-shifts it to the previous day');
-  assert.match(fn[0], /end >= today/, 'a same-precision string comparison');
-  assert.match(paletteCode, /import \{ toYMD \} from '\.\.\/lib\/events\.ts'/,
-    "today must come from the site's own helper, not a reimplementation");
+  assert.match(fn[0], /getEventStatus\(/,
+    "status must come from the site's own helper (src/lib/events.ts), not a reimplementation");
+  assert.match(rankCode, /import \{ getEventStatus \} from '\.\/events\.ts'/);
+  /* An event on today's date is still on, west of Greenwich included. */
+  const today = { id: 'today', type: 'event', title: 'Today', url: '/events/today', date: NOW_YMD };
+  assert.ok(engine.isUpcomingEvent(today, NOW), 'an event dated today is not over');
 });
 
 /*
@@ -501,14 +538,16 @@ test('the still-ahead check compares date STRINGS and never builds a Date', () =
   date alone would have hidden SDCC on 23 July, mid-event.
 */
 test('the check uses the END of an event, not its start', () => {
-  const fn = paletteCode.match(/const isStillAhead = \(d: any\) => \{[\s\S]*?\n    \};/)[0];
-  assert.match(fn, /d\.endDate \|\| d\.date/,
+  const fn = rankCode.match(/export function isUpcomingEvent[\s\S]*?\n\}/)[0];
+  assert.match(fn, /endDate: e\.endDate/,
     'end date first, falling back to the start for a single-day event');
+  const midShow = { id: 'mid', type: 'event', title: 'Mid', url: '/events/mid', date: '2026-12-10', endDate: '2026-12-20' };
+  assert.ok(engine.isUpcomingEvent(midShow, NOW), 'a multi-day show is not over on its opening morning');
 
   const index = readFileSync(join(ROOT, 'src/lib/search-index.ts'), 'utf8');
   assert.match(index, /endDate: e\.endDate \|\| e\.startDate/,
     'the index must carry an end date for every event, or the client cannot make this call');
-  assert.match(index, /endDate\?: string \| null/, 'and it must be on the entry type');
+  assert.match(rankCode, /endDate\?: string \| null/, 'and it must be on the entry type');
 });
 
 /*
@@ -523,8 +562,9 @@ test('Intel is kept out of the default view but stays searchable', () => {
   assert.match(intel[0], /excludeFromDefault: true/, 'flagged out of the default view');
   assert.match(intel[0], /url: '\/intel'/,
     'and still present in the index, so typing "intel" finds it');
-  assert.match(paletteCode, /if \(d\.excludeFromDefault\) return false/,
-    'the client must honour the flag');
+  const view = engine.defaultSuggestions(FIXTURE, { size: 30, hubs: 4, events: 2, now: NOW }).map((e) => e.id);
+  assert.ok(!view.includes('intel'), 'the engine must honour the flag, backfill included');
+  assert.equal(engine.rankSearch(FIXTURE, 'intel')[0]?.item.id, 'intel', 'typing "intel" still finds it');
 
   /* The decision lives with the pages, not hardcoded in the palette. */
   assert.doesNotMatch(paletteCode, /'\/intel'/,
@@ -671,7 +711,7 @@ test('the dismiss chip uses the house red for hover, focus and press', () => {
     3. defaultResults() must safely guard against non-array or empty data.
 */
 test('loadIndex() validates HTTP status and ensures searchData is an Array', () => {
-  assert.match(paletteCode, /if \(!res\.ok\) \{/, 'loadIndex must check res.ok');
+  assert.match(paletteCode, /if \(!res\.ok\) throw/, 'loadIndex must check res.ok and fail into the error state');
   assert.match(paletteCode, /Array\.isArray\(data\)/, 'searchData must be guarded with Array.isArray');
 });
 
@@ -681,7 +721,7 @@ test('renderResults() handles malformed entries without throwing', () => {
 });
 
 test('defaultResults() guards against non-array searchData', () => {
-  assert.match(paletteCode, /if \(!Array\.isArray\(searchData\)/);
+  assert.match(paletteCode, /engine && Array\.isArray\(searchData\)/);
 });
 
 test('the mobile origin is not undone by the open state', () => {

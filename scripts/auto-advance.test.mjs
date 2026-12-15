@@ -233,3 +233,33 @@ test('destroy() removes every listener, observer and frame, and the live count',
   assert.equal(liveAutoAdvanceCount(), before);
   assert.equal(clock.running(), false);
 });
+
+test('an open overlay (search, a locked dialog) holds the clock and releases it on close', () => {
+  const h = makeEnv();
+  const classes = new Set();
+  let notify = null;
+  let watching = false;
+  h.env.document = { documentElement: { classList: { contains: (c) => classes.has(c) } } };
+  h.env.MutationObserver = class {
+    constructor(cb) { notify = cb; }
+    observe() { watching = true; }
+    disconnect() { watching = false; notify = null; }
+  };
+  const state = { advances: 0 };
+  const clock = createAutoAdvance({
+    root: makeRoot(), duration: 1000, count: () => 3,
+    onAdvance: () => { state.advances += 1; }, env: h.env,
+  });
+  assert.ok(watching, 'the clock watches <html> for modal-open');
+  h.run(500);
+  classes.add('modal-open'); notify();
+  assert.ok(clock.isHeld('overlay'));
+  h.run(3000);
+  assert.equal(state.advances, 0, 'nothing behind the search panel rotates');
+  classes.delete('modal-open'); notify();
+  assert.ok(!clock.isHeld('overlay'));
+  h.run(560);
+  assert.equal(state.advances, 1, 'it resumes with the time it had left');
+  clock.destroy();
+  assert.ok(!watching, 'destroy() disconnects the overlay watch');
+});
