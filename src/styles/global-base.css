@@ -41,6 +41,15 @@
   */
   --type-cinematic: var(--font-story, 'Oswald'), 'Arial Narrow', sans-serif;
   --type-editorial: var(--font-display, 'Syne'), system-ui, sans-serif;
+  /* The motto (BE YOURSELF. / BE PASSIONATE. / BE UNCONVENTIONAL.) is ONE
+     size everywhere it appears: /about, the homepage's Inside the HQ and the
+     /links footer all read these (owner, 2026-12-15). rem, so it follows the
+     80% desktop root like every other step. scripts/brand-motto.test.mjs. */
+  --motto-font: var(--type-editorial);
+  --motto-size: clamp(0.72rem, calc(0.45rem + 0.65vw), 0.9rem);
+  --motto-weight: 700;
+  --motto-tracking: 0.22em;
+  --motto-leading: 1.65;
   --type-ui: var(--font-body, 'Inter'), system-ui, sans-serif;
   --type-serif: var(--font-fyc-display, 'Cinzel'), 'Baskerville', Georgia, serif;
   --type-data: var(--font-mono, ui-monospace), 'SF Mono', monospace;

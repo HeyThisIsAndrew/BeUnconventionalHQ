@@ -758,6 +758,9 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   tagline "Where Nerd Culture Gets Cinematic." and the three-line motto
   BE YOURSELF. / BE PASSIONATE. / BE UNCONVENTIONAL. (one per line, the last
   in HQ red) are permanent: restyle them, never reword, reorder or drop them.
+  The motto is ONE size everywhere (/about, Inside the HQ, /links): every
+  rule reads the `--motto-*` tokens in `global-base.css` and types no size
+  of its own (owner, 2026-12-15; `scripts/brand-motto.test.mjs`).
   The founder's title is ONE string, `DEFAULT_BYLINE.role` in
   `src/data/sections.js` ("Founder & Editor", owner 2026-12-15; the
   longer critic title was too long, and a new one goes past him first),

@@ -675,11 +675,14 @@
   margin: 0;
   padding: 0.1rem 0 0.1rem 1rem;
   border-left: 2px solid var(--color-accent, #cc0000);
-  font-family: var(--font-headline, var(--font-display, 'Syne', sans-serif));
-  font-size: min(1.35rem, 4.5vw);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: 0.05em;
+  /* The site's one motto size (--motto-* in global-base.css), the same on
+     /about and the homepage (owner, 2026-12-15). */
+  font-family: var(--motto-font);
+  font-size: var(--motto-size);
+  font-weight: var(--motto-weight);
+  line-height: var(--motto-leading);
+  letter-spacing: var(--motto-tracking);
+  text-transform: uppercase;
   text-align: left;
   color: #ffffff;
 }

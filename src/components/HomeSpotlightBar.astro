@@ -1474,6 +1474,14 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) var(--spot-ctl-row);
+    /* An explicit width, never auto: with `aspect-ratio` and a `min-height`
+       that wins, iPhone Safari transfers the min-height through the ratio
+       into a minimum WIDTH (304px x 16/9 = 540px) and the card ran off the
+       right of a phone (owner, 2026-12-15). Chromium does not, which is
+       why no desktop test saw it. */
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     aspect-ratio: 16 / 9;
     min-height: 236px;
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1646,6 +1654,9 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
      aligned under the copy. Row C then spans the full width. */
   @media (max-width: 479px) {
     .spotlight--compact {
+      /* Below 540px wide the min-height always beats 16:9, so the ratio does
+         nothing here except give Safari something to widen the card with. */
+      aspect-ratio: auto;
       min-height: 304px;
       --spot-cta-row: calc(var(--spot-ctl) + 10px);
     }

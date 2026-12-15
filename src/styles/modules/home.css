@@ -1907,11 +1907,13 @@
   margin: 0;
   padding: 0.1rem 0 0.1rem 1rem;
   border-left: 2px solid var(--home-crimson);
-  /* EXACTLY the /about motto (owner, 2026-12-15): same face, size,
-     tracking and leading as `.about-motto` in about.astro, at every
-     width. Keep the two in step; no per-breakpoint sizes here. */
-  font: 700 clamp(0.72rem, calc(0.45rem + 0.65vw), 0.9rem) / 1.65 var(--type-editorial);
-  letter-spacing: 0.22em;
+  /* The site's one motto size (--motto-* in global-base.css), the same on
+     /about and /links. No per-breakpoint sizes here. */
+  font-family: var(--motto-font);
+  font-size: var(--motto-size);
+  font-weight: var(--motto-weight);
+  line-height: var(--motto-leading);
+  letter-spacing: var(--motto-tracking);
   text-transform: uppercase;
   color: #fff;
 }
