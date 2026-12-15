@@ -52,48 +52,23 @@
     } catch (e) {}
   }
 
+  /* E is the default now (2026-12-15), so A is the choice that must be
+     remembered: store the letter either way. */
   function writeStoredTypo(val) {
     if (isFramed) return;
     try {
-      if (VALID_LAB.test(val)) sessionStorage.setItem(PREVIEW_KEY, val);
-      else sessionStorage.removeItem(PREVIEW_KEY);
+      sessionStorage.setItem(PREVIEW_KEY, VALID_LAB.test(val) ? val : 'a');
     } catch (e) {}
   }
 
-  function ensureTypoLink(typo, onReady) {
+  /* E's stylesheet is bundled into every page (src/styles/typo-e.css) and
+     gated on <html data-typo="e">, so switching prototypes is only the
+     attribute. Drop a link an older boot may have added. */
+  function ensureTypoLink(_typo, onReady) {
     var head = document.head || document.getElementsByTagName('head')[0];
-    if (!head) {
-      if (onReady) onReady();
-      return;
-    }
-    var existing = head.querySelector('link[data-typo-css]');
-    if (!VALID_LAB.test(typo)) {
-      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-      if (onReady) onReady();
-      return;
-    }
-    var href = '/design-lab/typo-' + typo + '.css';
-    if (existing && existing.getAttribute('data-typo-css') === typo) {
-      if (onReady) onReady();
-      return;
-    }
+    var existing = head && head.querySelector('link[data-typo-css]');
     if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-    var link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = href;
-    link.setAttribute('data-typo-css', typo);
-    if (onReady) {
-      var settled = false;
-      var finish = function () {
-        if (settled) return;
-        settled = true;
-        onReady();
-      };
-      link.addEventListener('load', finish, { once: true });
-      link.addEventListener('error', finish, { once: true });
-      window.setTimeout(finish, 800);
-    }
-    head.appendChild(link);
+    if (onReady) onReady();
   }
 
   function applyTypoState(typo, persist, onReady) {

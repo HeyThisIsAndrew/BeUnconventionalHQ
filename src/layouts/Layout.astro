@@ -2,6 +2,8 @@
 import '../styles/global-base.css';
 import '../styles/global.css';
 import '../styles/theme-red.css';
+// The site design (Prototype E, 2026-12-15): rules gated on <html data-typo="e">.
+import '../styles/typo-e.css';
 import CommandPalette from '../components/CommandPalette.astro';
 import FloatingPageNav from '../components/FloatingPageNav.astro';
 import Footer from '../components/Footer.astro';
@@ -145,7 +147,7 @@ const fallbackMark = await getImage({
 });
 ---
 
-<html lang="en">
+<html lang="en" data-typo="e">
   <head>
     {/* Must be the FIRST thing in <head>. The spec requires the encoding
         declaration inside the first 1024 bytes, and Lighthouse fails the page
@@ -229,7 +231,11 @@ const fallbackMark = await getImage({
         author page, and those labels are Inter now. Nothing public renders
         it, so its @font-face no longer ships in every page's head.
         `--type-data` falls back to the system monospace if a data value
-        ever needs one. */}
+        ever needs one. Prototype E (src/styles/typo-e.css, the site design
+        since 2026-12-15) declares its own JetBrains Mono, Barlow Condensed
+        and Source Serif 4 @font-face for its section descriptors, headers
+        and spotlights; none is preloaded, and a face downloads only on a
+        page that paints it. */}
     {/*
       The hashed URL of the fallback brand mark, handed to CSS. A stylesheet
       cannot read Astro frontmatter, and the filename carries a content hash,

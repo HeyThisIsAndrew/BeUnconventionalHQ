@@ -80,6 +80,7 @@ let searchString = pct(analytics.searchTrafficPercent);
 import socialStats from '../data/cache/social-stats.json';
 import GtmStandalone from '../components/analytics/GtmStandalone.astro';
 import TypographyLabBoot from '../components/TypographyLabBoot.astro';
+import '../styles/typo-e.css';
 
 const igFollowers = compact(sanityStats?.instagram?.followerCount || socialStats.instagram?.followerCount || 0);
 const tiktokFollowers = compact(sanityStats?.tiktok?.followerCount || socialStats.tiktok?.followerCount || 0);
@@ -108,7 +109,7 @@ const headlineMetricValue = hasImpressions ? compact(impressions) : compact(tota
 const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views';
 ---
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-typo="e">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

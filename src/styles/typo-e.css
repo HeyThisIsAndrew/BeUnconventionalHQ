@@ -1,5 +1,11 @@
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    PROTOTYPE E — RECOMMENDED HYBRID (A + E REFINEMENT)
+   THE SITE'S DESIGN SINCE 2026-12-15 (owner: "that is our new design").
+   Bundled into every page (Layout, /media-kit, /collaborations/press-kit
+   import it) and switched on by the server-rendered <html data-typo="e">,
+   so it paints with the first frame and without JS. Every rule stays
+   gated on that attribute: the design lab's `?typo=a` removes it to show
+   Baseline A beside it. scripts/typo-lab-baseline-tags.test.mjs guards it.
    - Navbar, Footer, Home Top Carousel, Home Cards/Featured, /feed,
      /intel cards/spotlight, & Standalone Articles (/intel/<slug>):
      100% Production Baseline A preserved
