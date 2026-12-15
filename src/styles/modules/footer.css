@@ -18,9 +18,8 @@
     rule had stopped applying. Now every breakpoint sets this ONE value —
     see the overrides in footer-brand.css.
   */
-  /* 260, down from 300: the mark outweighed the Explore and Follow columns
-     beside it (Andrew). */
-  --footer-logo-size: 260px;
+  /* 185px (~29% smaller than 260px) to balance the paired logo + red rule + stacked motto lockup. */
+  --footer-logo-size: 185px;
 }
 
 .footer-inner {

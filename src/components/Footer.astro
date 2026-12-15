@@ -13,54 +13,32 @@ const socialIcons = SOCIAL_ICONS;
 <footer id="site-footer" class="site-footer" transition:name="footer" transition:animate="none">
   <div class="footer-inner">
     {/*
-      Brand column: the logo alone, sized to fill the space the old three-line
-      text lockup occupied.
-
-      That lockup repeated the hero's tagline, the brand name (which the
-      copyright line below already states), and a third strapline — three
-      lines of text saying what the logo says. Removing it and enlarging the
-      logo removes the repetition and lets the three footer columns read as
-      equal weight.
-
-      IMPORTANT: the alt text is the full brand name, not "HQ". With the
-      wordmark text gone, this image is the only thing naming the brand in
-      this column, so a screen reader and a search engine both depend on it.
+      Left branding column: full original wordmark (~25% smaller) paired beside
+      the stacked three-line motto with a restrained HQ red vertical divider.
     */}
     <div class="footer-brand">
       <div class="mobile-footer-brand-wrapper">
         <a href="/" class="footer-logo footer-logo-wrapper" aria-label={`${site.name} home`}>
           {/*
-            ─── WHY `widths` AND `sizes` ARE BOTH PINNED HERE ─────────────────
-            This was the heaviest asset on every page — 77KB, and on mobile the
-            browser was actually choosing a 144KB variant.
-
-            Two separate mistakes stacked. `width={1981}` asked Astro for the
-            full-resolution mark, and with no `sizes` Astro emitted
-            `sizes="(min-width: 600px) 600px, 100vw"`. That `100vw` claims the
-            image spans the whole viewport on a phone, so at a ~2.6x device
-            pixel ratio the browser resolved ~1080 device px and downloaded the
-            1080w file — to paint it into a box that
-            `--footer-logo-size` caps at 300px (220px, then 170px at the
-            narrower breakpoints in footer-brand.css).
-
-            So `sizes` now states the real CSS box at each breakpoint, and
-            `widths` stops generating anything past 600 — 2x the largest
-            display size, which is as crisp as any current phone can show.
-
-            If --footer-logo-size changes in footer-brand.css, update the
-            matching value here; they describe the same box.
+            Pinned `widths` and `sizes` match `--footer-logo-size` in footer.css /
+            footer-brand.css (185px desktop, 145-155px tablet/laptop, 102-128px mobile).
           */}
           <Image
             src={logoImage}
             alt={site.name}
             width={600}
             height={276}
-            widths={[170, 220, 300, 440, 600]}
-            sizes="(min-width: 1024px) 300px, (min-width: 768px) 220px, 170px"
+            widths={[105, 130, 155, 185, 260, 370]}
+            sizes="(min-width: 1024px) 185px, (min-width: 521px) 145px, 115px"
             loading="lazy"
             decoding="async"
           />
         </a>
+        <p class="footer-motto">
+          <span>BE YOURSELF.</span>
+          <span>BE PASSIONATE.</span>
+          <span class="footer-motto-last">BE UNCONVENTIONAL.</span>
+        </p>
       </div>
     </div>
 

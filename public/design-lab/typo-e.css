@@ -298,12 +298,6 @@ html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .about
   text-transform: uppercase;
 }
 
-html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .page-title-kicker {
-  font-family: var(--type-trade-data);
-  font-size: var(--lab-meta-out);
-  letter-spacing: 0.22em;
-}
-
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .word-unconventional,
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .page-title-secondary {
   font-family: var(--type-trade-serif-roman);
@@ -435,14 +429,38 @@ html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .about
   letter-spacing: 0.01em;
 }
 
+/* Unified PageTitle kickers across Newsletter, Links, About Masthead/Socials/Press, Collaborations */
+html[data-typo="e"] body .subscribe-cta .word-be.page-title-kicker,
+html[data-typo="e"] body .prefs-lockup .word-be.page-title-kicker,
+html[data-typo="e"] body main:not(.home-v4):not(.feed-page):not(.article-page) .word-be.page-title-kicker {
+  font-family: var(--type-trade-data);
+  font-size: var(--lab-meta-out);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  margin-bottom: 0.45rem;
+}
+
+/* Unified Barlow Condensed 700 lockups (eliminates Syne Q glyph and unifies Newsletter / Socials / Press / Collaborations) */
 html[data-typo="e"] .subscribe-cta .word-unconventional,
-html[data-typo="e"] .subscribe-cta .word-hq {
+html[data-typo="e"] .subscribe-cta .word-hq,
+html[data-typo="e"] .prefs-lockup .word-unconventional,
+html[data-typo="e"] .prefs-lockup .word-hq,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .contact-socials-section .word-unconventional,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .contact-socials-section .word-hq,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .press-inquiries-section .word-unconventional,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .press-inquiries-section .word-hq,
+html[data-typo="e"] main.press-kit-page .word-unconventional,
+html[data-typo="e"] main.press-kit-page .word-hq {
   font-family: var(--type-trade-condensed);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
 
-html[data-typo="e"] .subscribe-cta .page-title-secondary {
+html[data-typo="e"] .subscribe-cta .hero-title-stack:not(.title-no-stagger) .page-title-secondary,
+html[data-typo="e"] .prefs-lockup .hero-title-stack:not(.title-no-stagger) .page-title-secondary,
+html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .contact-socials-section .hero-title-stack:not(.title-no-stagger) .page-title-secondary,
+html[data-typo="e"] main.press-kit-page .hero-title-stack:not(.title-no-stagger) .page-title-secondary {
   margin-right: -1.4em;
   margin-top: 0.1em !important;
 }
@@ -452,7 +470,10 @@ html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masth
 }
 
 @media (min-width: 768px) {
-  html[data-typo="e"] .subscribe-cta .page-title-secondary {
+  html[data-typo="e"] .subscribe-cta .hero-title-stack:not(.title-no-stagger) .page-title-secondary,
+  html[data-typo="e"] .prefs-lockup .hero-title-stack:not(.title-no-stagger) .page-title-secondary,
+  html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .contact-socials-section .hero-title-stack:not(.title-no-stagger) .page-title-secondary,
+  html[data-typo="e"] main.press-kit-page .hero-title-stack:not(.title-no-stagger) .page-title-secondary {
     margin-right: -2.2em;
     margin-top: 0.1em !important;
   }
@@ -531,6 +552,12 @@ html[data-typo="e"] body.mk-body .word-hq {
 html[data-typo="e"] body.mk-body .metric-value {
   font-family: var(--type-trade-data);
   font-variant-numeric: tabular-nums;
+}
+
+html[data-typo="e"] body.mk-body .mini-platform-grid > div > div:first-child {
+  font-family: var(--type-trade-data) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em !important;
 }
 
 html[data-typo="e"] body.mk-body .metric-label,

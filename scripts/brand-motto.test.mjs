@@ -33,6 +33,7 @@ const MOTTOS = [
   ['src/pages/about.astro', '.about-motto'],
   ['src/styles/modules/home.css', '.home-v4 .ihq-motto'],
   ['src/styles/links.css', '.links-motto'],
+  ['src/styles/modules/footer-brand.css', '.footer-motto'],
 ];
 for (const [file, sel] of MOTTOS) {
   check(`${sel} (${file}) reads the motto tokens`, () => {
@@ -55,6 +56,7 @@ check('every page with the motto markup styles it through a checked rule', () =>
     'src/components/home/InsideHQ.astro': 'ihq-motto',
     'src/pages/about.astro': 'about-motto',
     'src/pages/links.astro': 'links-motto',
+    'src/components/Footer.astro': 'footer-motto',
   };
   for (const [file, cls] of Object.entries(pages)) {
     assert.match(read(file), new RegExp(`class="${cls}"`), `${file} renders .${cls}`);
