@@ -92,6 +92,8 @@ export interface DisplayTagSlots {
   type: string;
   /** A third label an editor set by hand. Almost always ''. */
   extra: string;
+  /** Tags name more than one company: no brand, and none may be filled in. */
+  house?: boolean;
 }
 
 const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
@@ -128,14 +130,15 @@ const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
 ];
 
 /**
- * The house brand (owner, 2026-12-15). A piece whose tags name brands from
+ * The house's piece (owner, 2026-12-15). A piece whose tags name brands from
  * more than one company ("Dune: Part Three vs. Avengers: Doomsday" is tagged
- * Warner Bros AND Marvel) is not either studio's: outside a hub it presents
- * as BE Unconventional HQ, with the HQ mark wherever a studio mark would sit.
- * Inside a hub the hub's own brand wins (`brandContext`, ContentCard).
+ * Warner Bros AND Marvel) is not either studio's, so outside a hub it carries
+ * NO brand tag at all: the metadata reads "ANALYSIS", never a studio and
+ * never the HQ's own name (redundant on its own site, the owner's call). The
+ * slot is empty and `house` is set, so no FYC studio name fills it either.
+ * Where a studio MARK would sit (the /feed hero, a small Intel tile) the HQ
+ * mark takes its place. Inside a hub the hub's own brand wins (brandContext).
  */
-export const HOUSE_BRAND = 'BE UNCONVENTIONAL HQ';
-export const isHouseBrand = (label: unknown): boolean => String(label ?? '').trim().toUpperCase() === HOUSE_BRAND;
 
 /*
   Brands of ONE company never conflict: a Batman piece tagged Warner Bros, a
@@ -212,10 +215,9 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
 
   /* BRAND: the editor's word, then the pattern table. */
   let brand = String(item.badge1 ?? '').trim();
-  if (!brand) {
-    brand = brandCompaniesOf(item).length > 1
-      ? HOUSE_BRAND
-      : BRAND_PATTERNS.find((b) => tokens.some((t) => b.regex.test(t)))?.label ?? '';
+  const house = !brand && brandCompaniesOf(item).length > 1;
+  if (!brand && !house) {
+    brand = BRAND_PATTERNS.find((b) => tokens.some((t) => b.regex.test(t)))?.label ?? '';
   }
 
   /*
@@ -254,7 +256,7 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
   */
   if (!type && String(item.category ?? '').toUpperCase() === 'EVENTS') type = 'EVENT';
 
-  return { brand, type, extra: String(item.badge3 ?? '').trim() };
+  return { brand, type, extra: String(item.badge3 ?? '').trim(), ...(house ? { house: true } : {}) };
 }
 
 /**

@@ -777,9 +777,11 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   takes its FYC studio, and anything else its own tags. A bare "Sony" tag is
   SONY PICTURES; PLAYSTATION needs its own tag. **A piece whose tags name
   brands from MORE THAN ONE COMPANY is the house's** (owner, 2026-12-15):
-  outside a hub it reads BE UNCONVENTIONAL HQ (`HOUSE_BRAND`), with the HQ
-  mark wherever a studio mark would sit, no FYC studio name and no studio
-  link; the /feed hero shows the crown and drops the brand chip. Brands of
+  outside a hub it carries NO brand tag (`house` in getDisplayTagSlots):
+  the line reads "ANALYSIS", never a studio, no FYC studio name, no studio
+  link, and NEVER the HQ's own name as a tag (owner: redundant on its own
+  site, too long). The HQ mark appears only where a studio MARK would sit
+  (the /feed hero crown, a small Intel tile). Brands of
   one company never conflict (DC with Warner Bros, Star Wars with Disney,
   PlayStation with Sony Pictures) and ANIMATION is a form, not a company.
   An editor's `badge1` still wins. Inside a hub, the hub's brand wins. Q&A is a coverage type (the

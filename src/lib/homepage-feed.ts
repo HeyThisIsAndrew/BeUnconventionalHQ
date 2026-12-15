@@ -128,6 +128,8 @@ export interface HomeStory {
   kicker: string;
   /** Whose it is: the studio, franchise or platform (SONY PICTURES, DC…), or ''. */
   brand: string;
+  /** Tags name several companies (tags.ts `house`): no brand may fill in. */
+  house?: boolean;
   headline: string;
   deck: string;
   image: string;
@@ -330,6 +332,7 @@ export function mapArticle(a: RawArticle, deps: MapDeps): HomeStory | null {
     category,
     kicker: slots.type || str(a.contentType) || category || 'Intel',
     brand: slots.brand,
+    ...(slots.house ? { house: true } : {}),
     headline,
     deck: str(a.excerpt),
     image: str(img.src),
@@ -365,6 +368,7 @@ export function mapVideo(v: RawVideo, deps: MapDeps): HomeStory | null {
     category: normalizeCategory(v.category),
     kicker: slots.type,
     brand: slots.brand,
+    ...(slots.house ? { house: true } : {}),
     headline,
     deck: firstSentence(v.description),
     image: str(img.src),

@@ -49,7 +49,7 @@ import logoImage from '../assets/logo-mark.webp';
 import { LABELS } from '../data/content.js';
 import { articlePreview } from '../lib/articles';
 import { clipPreview } from '../lib/homepage-feed';
-import { getDisplayTagSlots, isHouseBrand } from '../lib/tags';
+import { getDisplayTagSlots } from '../lib/tags';
 
 import { getCardImageSources } from '../lib/card-images.js';
 import type { ArticleRecord } from '../lib/articles';
@@ -283,7 +283,7 @@ const activeSlug = feature?.slug ?? '';
               <span class="intel-feature-meta tile-meta">
                 <span id="intel-feature-category">{(() => {
                   const slots = { ...getDisplayTagSlots(feature) };
-                  if (featureFyc?.studioLabel && !isHouseBrand(slots.brand)) slots.brand = featureFyc.studioLabel.toUpperCase();
+                  if (featureFyc?.studioLabel && !slots.house) slots.brand = featureFyc.studioLabel.toUpperCase();
                   const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
                   return finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
                 })()}</span><span id="intel-feature-date">{feature.date}</span>

@@ -1,5 +1,5 @@
 ---
-import { getDisplayTagSlots, isHouseBrand } from '../lib/tags';
+import { getDisplayTagSlots } from '../lib/tags';
 import { editorialPreview } from '../lib/editorial-text';
 
 import { parseVideoId } from '../lib/platforms/youtube';
@@ -129,8 +129,8 @@ const hubBadges = hubLinks.badges;
 const fycInfo = hubLinks.fyc;
 const tagSlots = { ...getDisplayTagSlots(item) };
 /* A piece whose tags name several companies is the house's (owner,
-   2026-12-15; tags.ts HOUSE_BRAND): no FYC studio, no studio link. */
-const isHouse = isHouseBrand(tagSlots.brand);
+   2026-12-15; tags.ts `house`): no brand tag, no FYC studio, no studio link. */
+const isHouse = !!tagSlots.house;
 if (fycInfo?.studioLabel && !isHouse) tagSlots.brand = fycInfo.studioLabel.toUpperCase();
 /* Context branding: inside a hub, the hub's brand (see the prop). */
 if (brandContext) tagSlots.brand = brandContext;
@@ -409,6 +409,7 @@ const baseProps = {
   /* Per SLOT, not a joined string: the hero styles the brand chip with the
      brand accent, and a joined string cannot tell it which chip that is. */
   'data-tag-brand': tagSlots.brand || undefined,
+  'data-tag-house': isHouse && !brandContext ? '1' : undefined,
   'data-tag-type': tagSlots.type || undefined,
   'data-tag-extra': tagSlots.extra || undefined,
   /* Picked up by the hub/event stage's delegated play handler. */

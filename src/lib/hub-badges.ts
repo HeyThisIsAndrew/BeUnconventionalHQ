@@ -18,7 +18,7 @@ import hubBadgeConfig from '../data/hub-badges.json';
 import { fycBadge } from './fyc-badge';
 import { matchesHub } from './hub-match';
 import type { FycBadgeInfo } from './fyc.ts';
-import { getDisplayTagSlots, isHouseBrand, type DisplayTagSlots } from './tags';
+import { getDisplayTagSlots, type DisplayTagSlots } from './tags';
 
 export interface HubBadge {
   kind: 'fyc' | 'hub';
@@ -69,6 +69,6 @@ export function hubBadgesAttr(badges: HubBadge[]): string | undefined {
 export function tagSlotsFor(item: unknown, fyc: FycBadgeInfo | null): DisplayTagSlots {
   const slots = { ...getDisplayTagSlots(item) };
   /* A piece naming several companies stays the house's (tags.ts), FYC or not. */
-  if (fyc?.studioLabel && !isHouseBrand(slots.brand)) slots.brand = fyc.studioLabel.toUpperCase();
+  if (fyc?.studioLabel && !slots.house) slots.brand = fyc.studioLabel.toUpperCase();
   return slots;
 }

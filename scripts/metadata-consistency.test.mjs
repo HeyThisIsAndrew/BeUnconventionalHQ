@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { getDisplayTagSlots, COVERAGE_TYPES, brandLabelForName, HOUSE_BRAND, brandCompaniesOf } = await import(join(ROOT, 'src/lib/tags.ts'));
+const { getDisplayTagSlots, COVERAGE_TYPES, brandLabelForName, brandCompaniesOf } = await import(join(ROOT, 'src/lib/tags.ts'));
 const ownerDecisions = [];
 const { collectSeasonCoverage, fycTypeLabel } = await import(join(ROOT, 'src/lib/fyc.ts'));
 
@@ -100,11 +100,18 @@ test('badge2 still outranks the editor format, and patterns still apply without 
   assert.equal(getDisplayTagSlots({ tags: ['Movie Review'], contentType: 'Analysis' }).type, 'REVIEW');
 });
 
-test('a piece naming brands from more than one company is the house\'s (owner, 2026-12-15)', () => {
+test('a piece naming brands from more than one company carries no brand tag (owner, 2026-12-15)', () => {
   const dvsa = articles.find((a) => /^Dune: Part Three vs\. Avengers/.test(a.title));
   assert.ok(dvsa, 'the Dune vs. Avengers article is in the store');
-  assert.equal(getDisplayTagSlots(dvsa).brand, HOUSE_BRAND, 'Warner Bros AND Marvel: neither studio');
-  assert.equal(getDisplayTagSlots({ tags: ['Warner Bros', 'Marvel'] }).brand, HOUSE_BRAND);
+  const slots = getDisplayTagSlots(dvsa);
+  assert.equal(slots.brand, '', 'Warner Bros AND Marvel: neither studio, and no house tag either');
+  assert.equal(slots.house, true);
+  assert.equal(slots.type, 'ANALYSIS', 'the metadata reads ANALYSIS alone');
+  assert.equal(getDisplayTagSlots({ tags: ['Warner Bros', 'Marvel'] }).brand, '');
+  /* Nothing anywhere may print the HQ's own name as a brand tag. */
+  for (const it of [...articles, ...videos]) {
+    assert.notEqual(getDisplayTagSlots(it).brand.toUpperCase(), 'BE UNCONVENTIONAL HQ', it.title);
+  }
   /* One company's brands never conflict. */
   assert.equal(getDisplayTagSlots({ tags: ['Batman', 'Warner Bros', 'HBO Max'] }).brand, 'DC');
   assert.equal(getDisplayTagSlots({ tags: ['Star Wars', 'Disney'] }).brand, 'DISNEY');

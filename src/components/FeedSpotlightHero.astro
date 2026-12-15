@@ -2,7 +2,7 @@
 import { getVideosUnified } from '../lib/videos-source';
 import { parseVideoId } from '../lib/platforms/youtube';
 import { feedSortTime } from '../lib/feed-items';
-import { getDisplayTagSlots, isHouseBrand } from '../lib/tags';
+import { getDisplayTagSlots } from '../lib/tags';
 import { editorialPreview } from '../lib/editorial-text';
 import { getCardImageSources } from '../lib/card-images';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor } from '../lib/local-content';
@@ -102,9 +102,9 @@ const heroSlots = { ...getDisplayTagSlots(latestVideo) };
    own in `data-hub-badges` / `data-tag-brand`. */
 const heroLinks = await getItemHubLinks(latestVideo);
 /* A piece whose tags name several companies is the house's (owner,
-   2026-12-15; tags.ts HOUSE_BRAND): the HQ crown is the hero mark and no
-   studio chip is printed, since the crown already says it. */
-const heroIsHouse = isHouseBrand(heroSlots.brand);
+   2026-12-15; tags.ts `house`): the HQ crown is the hero mark and no
+   brand chip is printed. */
+const heroIsHouse = !!heroSlots.house;
 if (heroLinks.fyc?.studioLabel && !heroIsHouse) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
 
 /*
@@ -2632,8 +2632,8 @@ const heroBadges = heroLinks.badges;
       */
       const heroLogoOverride = card.getAttribute('data-hero-logo') || '';
       const heroLabelOverride = card.getAttribute('data-hero-brand-label') || '';
-      /* The house's piece (tags.ts HOUSE_BRAND) takes the crown, never a hub's mark. */
-      const cardIsHouse = (card.getAttribute('data-tag-brand') || '').trim().toUpperCase() === 'BE UNCONVENTIONAL HQ';
+      /* The house's piece (tags.ts `house`) takes the crown, never a hub's mark. */
+      const cardIsHouse = card.getAttribute('data-tag-house') === '1';
       const brandLogo = heroLogoOverride || (cardIsHouse ? '' : parsedBrand.logo) || '';
       const brandHero = parsedBrand.hero || '';
       /*

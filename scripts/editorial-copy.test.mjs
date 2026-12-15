@@ -205,11 +205,10 @@ test('Ketchup Entertainment is never read as Warner Bros', () => {
   /* On screen it is Ketchup's: the CMS label is the editor's call. */
   assert.equal(getDisplayTagSlots(coyote).brand, 'KETCHUP ENTERTAINMENT');
   /* Without that label its tags name two companies, so since the owner's
-     house-brand rule (2026-12-15) it reads as the HQ's, and still never as
-     Warner Bros. */
+     rule (2026-12-15) it carries no brand tag, and still never Warner Bros. */
   const cleared = getDisplayTagSlots({ ...coyote, badge1: '' }).brand;
   assert.notEqual(cleared, 'WARNER BROS');
-  assert.equal(cleared, 'BE UNCONVENTIONAL HQ');
+  assert.equal(cleared, '');
   assert.equal(
     getDisplayTagSlots({ title: 'x', youtubeTags: ['Ketchup Entertainment'] }).brand,
     'KETCHUP ENTERTAINMENT',
