@@ -100,7 +100,7 @@ test('badge2 still outranks the editor format, and patterns still apply without 
   assert.equal(getDisplayTagSlots({ tags: ['Movie Review'], contentType: 'Analysis' }).type, 'REVIEW');
 });
 
-test('a piece naming brands from more than one company carries no brand tag (owner, 2026-12-15)', () => {
+test('a piece naming RIVAL studios carries no brand tag (owner, 2026-12-15)', () => {
   const dvsa = articles.find((a) => /^Dune: Part Three vs\. Avengers/.test(a.title));
   assert.ok(dvsa, 'the Dune vs. Avengers article is in the store');
   const slots = getDisplayTagSlots(dvsa);
@@ -121,6 +121,58 @@ test('a piece naming brands from more than one company carries no brand tag (own
   /* An editor's badge1 is still the editor's call. */
   assert.equal(getDisplayTagSlots({ badge1: 'MARVEL', tags: ['Warner Bros', 'Marvel'] }).brand, 'MARVEL');
   assert.deepEqual(brandCompaniesOf({ tags: ['Marvel Studios', 'WB Pictures'] }).sort(), ['DISNEY', 'WBD']);
+});
+
+test('only RIVAL MAKERS clear the brand: platforms and licensed characters do not (owner, 2026-12-15)', () => {
+  const byTitle = (re) => [...articles, ...docs].find((it) => it && re.test(String(it.title ?? '')));
+  const brandOf = (re) => {
+    const it = byTitle(re);
+    assert.ok(it, `${re} is in the store`);
+    return getDisplayTagSlots(it);
+  };
+  /* A streamer is where a film plays, not who made it. */
+  assert.equal(brandOf(/^The Invite \|/).brand, 'A24');
+  /* Marvel owns the character; Sony Pictures made the film. */
+  assert.equal(brandOf(/Beyond the Spider-Verse Trailer Reaction/).brand, 'SONY PICTURES');
+  assert.equal(brandOf(/^Spider-Man Brand New Day Review/).brand, 'SONY PICTURES');
+  /* A licensed game or product belongs to its maker, not the franchise. */
+  assert.equal(brandOf(/^Marvel's Wolverine Analysis/).brand, 'PLAYSTATION');
+  assert.equal(brandOf(/Give me the Deadpool and Wolverine BOOTY/).brand, 'XBOX');
+  assert.equal(brandOf(/Losing My Mind I NEED This Xbox Controller/).brand, 'XBOX', 'the platform tagged first');
+  /* Fallout is a Prime Video series; the Xbox tag is the game it adapts (owner). */
+  assert.equal(brandOf(/Fallout Series Premiere Reaction/).brand, 'PRIME VIDEO');
+  /* GTA VI is Rockstar's; the consoles are where it plays. */
+  assert.equal(brandOf(/^Grand Theft Auto VI \| The World/).brand, 'ROCKSTAR GAMES');
+  /* A bare "GTA VI" tag on a piece that only mentions it earns nothing. */
+  assert.notEqual(brandOf(/^The Game Awards 2026 \| Tickets On Sale Now/).brand, 'ROCKSTAR GAMES');
+  /* Real rivalries still carry no brand. */
+  for (const re of [/^Dune: Part Three vs\. Avengers/, /Deadpool or Batman/, /^The State of DC Studios Under Skydance/, /Netflix Ends Up With Warner Bros/]) {
+    assert.equal(brandOf(re).house, true, String(re));
+  }
+  /* Animation alone still says something. */
+  assert.equal(getDisplayTagSlots({ tags: ['Animation', 'Adult Animation'] }).brand, 'ANIMATION');
+});
+
+test('an editor can ENFORCE a brand on a video (badge1) or an article (editorial.brand)', () => {
+  const dvsa = articles.find((a) => /^Dune: Part Three vs\. Avengers/.test(a.title));
+  const forced = getDisplayTagSlots({ ...dvsa, editorial: { ...(dvsa.editorial ?? {}), brand: 'WARNER BROS' } });
+  assert.equal(forced.brand, 'WARNER BROS', 'beats the rivalry rule');
+  assert.equal(forced.forced, true, 'marked so no FYC studio replaces it');
+  assert.equal(forced.house, undefined);
+  assert.equal(getDisplayTagSlots({ badge1: 'A24', tags: ['HBO Max'] }).forced, true);
+  assert.equal(getDisplayTagSlots({ tags: ['A24'] }).forced, undefined);
+  /* Every FYC studio override defers to it. */
+  for (const f of ['src/components/ContentCard.astro', 'src/components/MagazineRail.astro', 'src/components/IntelMagazine.astro',
+    'src/components/FeedSpotlightHero.astro', 'src/lib/hub-badges.ts', 'src/components/home/HeroAccordionPanel.astro']) {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    const lines = src.split('\n').filter((l) => /studioLabel &&/.test(l) && /brand/.test(l));
+    assert.ok(lines.length, `${f} applies an FYC studio`);
+    for (const l of lines) assert.match(l, /forced/, `${f}: ${l.trim()}`);
+  }
+  /* The CMS offers the field on both editors. */
+  const cms = readFileSync(join(ROOT, 'src/components/admin/LocalCmsApp.tsx'), 'utf8');
+  assert.match(cms, /<BrandTagField[^>]*value=\{doc\.badge1/, 'video editor');
+  assert.match(cms, /<BrandTagField[^>]*value=\{doc\.editorial\?\.brand/, 'article editor');
 });
 
 test('"nerd culture" is not DC: the DC pattern is anchored', () => {

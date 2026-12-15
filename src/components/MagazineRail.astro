@@ -88,7 +88,7 @@ const houseMarkSrc = (await getImage({ src: houseMark, height: 64, format: 'webp
       const slots = { ...getDisplayTagSlots(article) };
       /* An FYC title takes the hub's studio name (The Invite is A24). */
       const house = !!slots.house;
-      if (fyc?.studioLabel && !house) slots.brand = fyc.studioLabel.toUpperCase();
+      if (fyc?.studioLabel && !house && !slots.forced) slots.brand = fyc.studioLabel.toUpperCase();
       const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
       const tagsString = finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
       const isFyc = !!fyc;

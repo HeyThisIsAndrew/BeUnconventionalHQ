@@ -92,8 +92,10 @@ export interface DisplayTagSlots {
   type: string;
   /** A third label an editor set by hand. Almost always ''. */
   extra: string;
-  /** Tags name more than one company: no brand, and none may be filled in. */
+  /** Rival studios in the tags: no brand, and none may be filled in. */
   house?: boolean;
+  /** The editor set the brand by hand (badge1 / editorial.brand): nothing replaces it. */
+  forced?: boolean;
 }
 
 const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
@@ -124,6 +126,10 @@ const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: 'XBOX', regex: /XBOX|HALO|GEARS/ },
   { label: 'STAR WARS', regex: /STARWARS|JEDI/ },
   { label: 'INSOMNIAC', regex: /INSOMNIAC/ },
+  /* The full name only: a bare "GTA VI" tag rides on pieces that merely
+     mention the game (The Game Awards' ticket post), "Grand Theft Auto VI"
+     and "Rockstar Games" are on the pieces about it. */
+  { label: 'ROCKSTAR GAMES', regex: /ROCKSTAR|GRANDTHEFTAUTO/ },
   { label: 'LIONSGATE', regex: /LIONSGATE/ },
   { label: 'A24', regex: /^A24/ },
   { label: 'PARAMOUNT', regex: /PARAMOUNT/ },
@@ -153,16 +159,99 @@ const BRAND_COMPANY: Record<string, string | null> = {
   XBOX: 'MICROSOFT', ANIMATION: null,
 };
 
+/*
+  Only RIVAL MAKERS clear the slot (owner, 2026-12-15). The first version
+  counted every company in the tags, so a streamer, a console or the owner of
+  a character cleared it too, and 17 of 28 pieces lost a brand that was right:
+  The Invite is A24's film (HBO Max is where it streams), Spider-Verse is Sony
+  Pictures' (Marvel owns the character), Fallout is a Prime Video series (the
+  Xbox tag is the game it adapts). So each brand has a role:
+
+  - PLATFORM (where it streams or plays) never makes a rival. With no maker
+    tagged, the platform tagged FIRST is the brand: Fallout lists Prime Video
+    before Xbox, the Deadpool controller videos list Xbox first.
+  - FRANCHISE (a property that is licensed out) does not count when the piece
+    is a licensed product: anything tagged with a game maker or console, and
+    Marvel beside Sony Pictures (Sony holds Spider-Man's film rights), unless
+    the franchise's own company is tagged as a maker too.
+  - STUDIO is everything else. Two studio companies left over is a real
+    rivalry (Dune vs. Avengers is Warner Bros AND Marvel): no brand.
+
+  An editor's brand (badge1 on a video, editorial.brand on an article) beats
+  all of this, and is the answer for any piece the rule gets wrong.
+*/
+const BRAND_ROLE: Record<string, 'platform' | 'franchise' | 'form'> = {
+  NETFLIX: 'platform', 'APPLE TV+': 'platform', HBO: 'platform', 'PRIME VIDEO': 'platform',
+  HULU: 'platform', PLAYSTATION: 'platform', XBOX: 'platform', NINTENDO: 'platform',
+  MARVEL: 'franchise', DC: 'franchise', 'STAR WARS': 'franchise',
+  ANIMATION: 'form',
+};
+const GAME_LABELS = new Set(['PLAYSTATION', 'XBOX', 'NINTENDO', 'INSOMNIAC', 'ROCKSTAR GAMES']);
+const LICENSEES: Record<string, string[]> = { MARVEL: ['SONY PICTURES'] };
+const companyOf = (label: string): string | null => (label in BRAND_COMPANY ? BRAND_COMPANY[label] : label);
+const roleOf = (label: string): 'studio' | 'platform' | 'franchise' | 'form' => BRAND_ROLE[label] ?? 'studio';
+const tableRank = (label: string) => BRAND_PATTERNS.findIndex((b) => b.label === label);
+
+/** Brand labels the tags name, each once, in the order the editor tagged them. */
+function brandLabelsOf(tokens: string[]): string[] {
+  const out: string[] = [];
+  for (const t of tokens) {
+    const label = BRAND_PATTERNS.find((b) => b.regex.test(t))?.label;
+    if (label && !out.includes(label)) out.push(label);
+  }
+  return out;
+}
+
 /** The distinct companies an item's own tags name (each tag counts once, as its first brand). */
 export function brandCompaniesOf(item: any): string[] {
   const out = new Set<string>();
-  for (const t of tagTokens(item)) {
-    const label = BRAND_PATTERNS.find((b) => b.regex.test(t))?.label;
-    if (!label) continue;
-    const company = label in BRAND_COMPANY ? BRAND_COMPANY[label] : label;
+  for (const label of brandLabelsOf(tagTokens(item))) {
+    const company = companyOf(label);
     if (company) out.add(company);
   }
   return [...out];
+}
+
+/** Every brand label the pattern table knows, for the CMS's brand picker. */
+export const BRAND_LABELS: readonly string[] = BRAND_PATTERNS.map((b) => b.label);
+
+/**
+ * What the tags alone would show, ignoring any brand an editor set. The CMS
+ * prints it beside the brand field, so an editor can see what they are
+ * overriding and why (`rivals` lists the clashing studios of a house piece).
+ */
+export function automaticBrand(item: any): { brand: string; house: boolean; rivals: string[] } {
+  const { brand, house, rivals } = brandFromTags(tagTokens(item));
+  return { brand, house, rivals: rivals ?? [] };
+}
+
+/** The brand the tags earn: a label, or `house` when rival makers are tagged. */
+function brandFromTags(tokens: string[]): { brand: string; house: boolean; rivals?: string[] } {
+  const labels = brandLabelsOf(tokens);
+  const isGame = labels.some((l) => GAME_LABELS.has(l));
+  const studioCompanies = new Set(
+    labels.filter((l) => roleOf(l) === 'studio').map(companyOf).filter(Boolean),
+  );
+  const licensed = (f: string) =>
+    !studioCompanies.has(companyOf(f)) &&
+    (isGame || (LICENSEES[f] ?? []).some((l) => labels.includes(l)));
+  const makers = labels.filter(
+    (l) => roleOf(l) === 'studio' || (roleOf(l) === 'franchise' && !licensed(l)),
+  );
+  const makerCompanies = [...new Set(makers.map(companyOf))];
+  if (makerCompanies.length > 1) return { brand: '', house: true, rivals: makers };
+
+  /* One maker company: its first label in table order, which is how a
+     Batman piece tagged Warner Bros reads DC and a Sony film tagged
+     PlayStation reads SONY PICTURES. A platform of the same company counts. */
+  const byTable = (company: string | null) =>
+    labels.filter((l) => companyOf(l) === company).sort((a, b) => tableRank(a) - tableRank(b))[0] ?? '';
+  if (makerCompanies.length === 1) return { brand: byTable(makerCompanies[0]), house: false };
+
+  const platforms = labels.filter((l) => roleOf(l) === 'platform');
+  /* Nothing but a form (ANIMATION) still says something: keep it. */
+  if (platforms.length === 0) return { brand: labels.find((l) => roleOf(l) === 'form') ?? '', house: false };
+  return { brand: byTable(companyOf(platforms[0])), house: false };
 }
 
 /*
@@ -213,12 +302,13 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
 
   const tokens = tagTokens(item);
 
-  /* BRAND: the editor's word, then the pattern table. */
-  let brand = String(item.badge1 ?? '').trim();
-  const house = !brand && brandCompaniesOf(item).length > 1;
-  if (!brand && !house) {
-    brand = BRAND_PATTERNS.find((b) => tokens.some((t) => b.regex.test(t)))?.label ?? '';
-  }
+  /* BRAND: the editor's word (a video's badge1, an article's editorial.brand,
+     since articles sync from Substack and keep only `editorial` across a
+     sync), then the tags. */
+  let brand = String(item.badge1 || item.editorial?.brand || '').trim();
+  const forced = Boolean(brand);
+  let house = false;
+  if (!forced) ({ brand, house } = brandFromTags(tokens));
 
   /*
     TYPE: the editor's word, then the classified field, then the pattern table,
@@ -256,7 +346,13 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
   */
   if (!type && String(item.category ?? '').toUpperCase() === 'EVENTS') type = 'EVENT';
 
-  return { brand, type, extra: String(item.badge3 ?? '').trim(), ...(house ? { house: true } : {}) };
+  return {
+    brand,
+    type,
+    extra: String(item.badge3 ?? '').trim(),
+    ...(house ? { house: true } : {}),
+    ...(forced ? { forced: true } : {}),
+  };
 }
 
 /**

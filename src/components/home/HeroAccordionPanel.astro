@@ -35,7 +35,7 @@ const { badges, fyc } = await getItemHubLinks({ videoId: story.videoId, link: st
 /* An FYC title is called by the hub's studio name on every surface (The
    Invite is A24 on the hub, so it is A24 here), and that name links to the
    hub filtered to the studio. */
-const brand = fyc?.studioLabel && !story.house ? fyc.studioLabel.toUpperCase() : story.brand;
+const brand = fyc?.studioLabel && !story.house && !story.forced ? fyc.studioLabel.toUpperCase() : story.brand;
 ---
 
 <article

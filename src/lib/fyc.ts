@@ -591,11 +591,24 @@ export function isMockEnabled(override?: Record<string, unknown>): boolean {
     const branch = override.WORKERS_CI_BRANCH ?? override.CF_PAGES_BRANCH ?? override.GITHUB_REF_NAME;
     if (branch !== undefined) return isPreviewBranch(branch);
   }
-  const metaEnv = (import.meta as { env?: Record<string, unknown> })?.env;
-  if (metaEnv?.PUBLIC_FYC_ALLOW_MOCK === 'true') return true;
+  /* Read STATICALLY. Vite replaces `import.meta.env.X` at build time, and the
+     Astro 7 dev runner throws on any other access ("Dynamic access of
+     import.meta.env is not supported"), which put an error overlay over every
+     dev page that rendered /fyc, the local CMS included. Under plain node
+     (the test suites) import.meta.env is undefined, so the read throws and
+     the process.env checks below decide. */
+  let metaMock: unknown;
+  let metaDev: unknown;
+  try {
+    metaMock = import.meta.env.PUBLIC_FYC_ALLOW_MOCK;
+    metaDev = import.meta.env.DEV;
+  } catch {
+    /* not under Vite */
+  }
+  if (metaMock === 'true') return true;
   if (typeof process !== 'undefined' && process.env?.PUBLIC_FYC_ALLOW_MOCK === 'true') return true;
-  if (metaEnv?.DEV === true) return true;
-  if (metaEnv?.PUBLIC_FYC_ALLOW_MOCK === 'false') return false;
+  if (metaDev === true) return true;
+  if (metaMock === 'false') return false;
   if (typeof process !== 'undefined' && process.env?.PUBLIC_FYC_ALLOW_MOCK === 'false') return false;
   if (typeof process !== 'undefined') {
     const ciBranch =

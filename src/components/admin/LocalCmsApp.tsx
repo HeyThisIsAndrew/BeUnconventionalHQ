@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { urlFor } from '../../lib/local-content.ts';
-import { COVERAGE_TYPES } from '../../lib/tags.ts';
+import { COVERAGE_TYPES, BRAND_LABELS, automaticBrand } from '../../lib/tags.ts';
 import { HOME_FEATURED_SETTINGS_ID, readHomeFeaturedSettings } from '../../lib/homepage-featured-selection.ts';
 
 type DocType =
@@ -40,6 +40,8 @@ type Doc = {
     fycOutlet?: string;
     fycFormat?: string;
     isMock?: boolean;
+    /** The enforced brand tag (tags.ts reads it as an article's badge1). */
+    brand?: string;
   };
 
   // video / short / live
@@ -408,6 +410,61 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     <div>
       <label className={labelClass}>{label}</label>
       {children}
+    </div>
+  );
+}
+
+/**
+ * The enforced brand tag (owner, 2026-12-15: "I must be able to manually set
+ * the tag"). The tags pick a brand on their own (tags.ts), and on a piece
+ * that names rival studios they pick none; this field overrides both, on a
+ * video (badge1) and an article (editorial.brand) alike. It shows what the
+ * tags alone would print, so the editor can see what they are overriding.
+ * Inside a hub page the hub's own brand still shows, by design.
+ */
+function BrandTagField({ item, value, onChange, id }: {
+  item: Doc;
+  value: string;
+  onChange: (next: string) => void;
+  id: string;
+}) {
+  const auto = automaticBrand(item);
+  const titleCase = (l: string) => l.toLowerCase().replace(/(^|[\s+])\S/g, (c) => c.toUpperCase());
+  const autoLine = auto.house
+    ? `No brand. The tags name rival studios (${auto.rivals.map(titleCase).join(', ')}), so the line starts at the type.`
+    : auto.brand
+      ? auto.brand
+      : 'No brand. No studio or platform tag matched.';
+  const listId = `${id}-brands`;
+  return (
+    <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4 mb-5">
+      <Field label="Brand tag (enforced)">
+        <div className="flex gap-2">
+          <input
+            type="text"
+            list={listId}
+            value={value}
+            onChange={(e) => onChange(e.target.value.toUpperCase())}
+            className={inputClass}
+            placeholder={auto.brand ? `Automatic: ${auto.brand}` : 'Automatic: no brand'}
+          />
+          {value ? (
+            <button type="button" onClick={() => onChange('')} className="shrink-0 rounded-md px-3 text-xs font-bold uppercase tracking-wider text-gray-300 ring-1 ring-inset ring-white/10 hover:text-white">
+              Use automatic
+            </button>
+          ) : null}
+        </div>
+        <datalist id={listId}>
+          {BRAND_LABELS.filter((l) => l !== 'ANIMATION').map((l) => <option key={l} value={l} />)}
+        </datalist>
+      </Field>
+      <p className="text-xs text-gray-400 mt-2">
+        <span className="font-bold text-gray-300">{value ? 'Overridden. ' : ''}From the tags alone:</span> {autoLine}
+      </p>
+      <p className="text-xs text-gray-500 mt-1">
+        Pick from the list or type a studio. It wins on every card, hero and article line, and over
+        the FYC studio. On a hub page the hub's own brand still shows.
+      </p>
     </div>
   );
 }
@@ -1939,16 +1996,8 @@ function VideoForm({
             </Field>
           </div>
           <p className="text-sm font-bold text-white mb-2">Visual Badge Overrides</p>
-          <div className="grid grid-cols-1 @sm:grid-cols-3 gap-4">
-            <Field label="Badge 1 (Brand)">
-              <input
-                type="text"
-                value={doc.badge1 || ''}
-                onChange={(e) => update('badge1', e.target.value)}
-                className={inputClass}
-                placeholder="e.g. SONY PICTURES"
-              />
-            </Field>
+          <BrandTagField id={`brand-${doc._id}`} item={doc} value={doc.badge1 || ''} onChange={(v) => update('badge1', v)} />
+          <div className="grid grid-cols-1 @sm:grid-cols-2 gap-4">
             <Field label="Badge 2 (Format)">
               <input
                 type="text"
@@ -2998,6 +3047,8 @@ function ArticleForm({
           </select>
         </Field>
       </div>
+
+      <BrandTagField id={`brand-${doc._id}`} item={doc} value={doc.editorial?.brand || ''} onChange={(v) => updateEditorial('brand', v.trim() ? v : '')} />
 
       <div className="mb-5">
         <Field label="Override Excerpt (Standfirst)">

@@ -105,7 +105,7 @@ const heroLinks = await getItemHubLinks(latestVideo);
    2026-12-15; tags.ts `house`): the HQ crown is the hero mark and no
    brand chip is printed. */
 const heroIsHouse = !!heroSlots.house;
-if (heroLinks.fyc?.studioLabel && !heroIsHouse) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
+if (heroLinks.fyc?.studioLabel && !heroIsHouse && !heroSlots.forced) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
 
 /*
   The hub this item belongs to — a featuredBrand OR an event.
