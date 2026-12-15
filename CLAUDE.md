@@ -769,6 +769,32 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   accreditation or endorsement. Inside the HQ uses the UNCROPPED portrait
   (`src/assets/andrew-portrait-wide.jpg`); the square headshot is a crop of
   it kept for /about, the author page and the byline.
+- **A card's BRAND depends on the page it is on (owner, 2026-12-15).** One
+  record, one TYPE everywhere, but the brand slot is contextual: on a hub
+  page (`/featured/<slug>`) every card names THAT hub (`brandContext`, from
+  `brandLabelForName()` in `src/lib/tags.ts`), so Dune: Part Three vs.
+  Avengers: Doomsday reads MARVEL on the Marvel hub. Elsewhere an FYC title
+  takes its FYC studio, and anything else its own tags. A bare "Sony" tag is
+  SONY PICTURES; PLAYSTATION needs its own tag. **A piece whose tags name
+  RIVAL STUDIOS is the house's** (owner, 2026-12-15): outside a hub it
+  carries NO brand tag (`house` in getDisplayTagSlots): the line reads
+  "ANALYSIS", never a studio, no FYC studio name, no studio link, and NEVER
+  the HQ's own name as a tag (owner: redundant on its own site, too long).
+  The HQ mark appears only where a studio MARK would sit (the /feed hero
+  crown, a small Intel tile). **Only makers are rivals**: a platform
+  (streamer or console) never is, so The Invite is A24 beside HBO Max and
+  Fallout is PRIME VIDEO beside Xbox (with no maker, the platform tagged
+  FIRST wins); a franchise does not count on a licensed product (Marvel on
+  a Sony Pictures film or on any game/console piece). Counting every
+  company cost 17 of 28 pieces a correct brand. Brands of one company never
+  conflict and ANIMATION is a form. **The enforced brand is the editor's
+  fix for anything the rule gets wrong**: `badge1` on a video,
+  `editorial.brand` on an article (the sync preserves `editorial`), both
+  edited through the CMS's "Brand tag (enforced)" field, which shows what
+  the tags alone would print. It sets `forced`, and no FYC studio replaces
+  a forced brand. Inside a hub, the hub's brand wins. Q&A is a coverage type (the
+  ninth), set by `fycFormat`/`badge2` or an exact "Q&A" tag, never by an
+  event name such as "Hexed Q&A". `scripts/metadata-consistency.test.mjs`.
 - **Story headlines are Oswald SemiBold (`--font-story`), owner's call
   2026-12.** It covers the titles of a STORY: both heroes (home accordion,
   /feed and category), story cards, article and Intel feature titles,

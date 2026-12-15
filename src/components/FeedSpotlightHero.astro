@@ -101,7 +101,11 @@ const heroSlots = { ...getDisplayTagSlots(latestVideo) };
    FYC title's studio named as the hub names it. A promoted card carries its
    own in `data-hub-badges` / `data-tag-brand`. */
 const heroLinks = await getItemHubLinks(latestVideo);
-if (heroLinks.fyc?.studioLabel) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
+/* A piece whose tags name several companies is the house's (owner,
+   2026-12-15; tags.ts `house`): the HQ crown is the hero mark and no
+   brand chip is printed. */
+const heroIsHouse = !!heroSlots.house;
+if (heroLinks.fyc?.studioLabel && !heroIsHouse && !heroSlots.forced) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
 
 /*
   The hub this item belongs to — a featuredBrand OR an event.
@@ -156,7 +160,7 @@ const fallbackLogoSrc = (await getImage({ src: logoImage, height: 360, format: '
    2x the tallest this mark is shown). `.url()` alone asked for the original:
    Ketchup's is a 3364x1091 PNG, fetched at high priority beside the LCP. */
 const overrideLogo = latestVideo.customHeroLogo ? urlFor(latestVideo.customHeroLogo).height(320).auto('format').url() : null;
-const taxonomyLogo = entity?.logo || null;
+const taxonomyLogo = heroIsHouse ? null : entity?.logo || null;
 const brandLogo = overrideLogo || taxonomyLogo || fallbackLogoSrc;
 
 /*
@@ -255,7 +259,7 @@ const fallbackGradient = `linear-gradient(135deg, rgba(${brandRgb}, 0.28) 0%, #0
   without one simply does not get a brand accent.
 */
 const heroMetaChips: Array<{ label: string; slot: 'brand' | 'type' | 'extra' | 'kind' }> = [
-  ...(heroSlots.brand ? [{ label: heroSlots.brand, slot: 'brand' as const }] : []),
+  ...(heroSlots.brand && !heroIsHouse ? [{ label: heroSlots.brand, slot: 'brand' as const }] : []),
   ...(heroSlots.type ? [{ label: heroSlots.type, slot: 'type' as const }] : []),
   ...(heroSlots.extra ? [{ label: heroSlots.extra, slot: 'extra' as const }] : []),
 ];
@@ -326,7 +330,7 @@ const heroBadges = heroLinks.badges;
             id="hero-brand-logo" 
             src={brandLogo || fallbackLogoSrc} 
             alt={brandLabel} 
-            class={`hero-logo`}
+            class:list={['hero-logo', { 'hero-logo--house': (brandLogo || fallbackLogoSrc) === fallbackLogoSrc }]}
             data-fallback-logo={fallbackLogoSrc}
             loading="eager"
             decoding="async"
@@ -2134,7 +2138,10 @@ const heroBadges = heroLinks.badges;
   .hero-logo {
     /* Responsive + width-capped so wide logos (e.g. Comic-Con) never overflow
        the column or force the banner taller than the viewport on mobile. */
-    max-height: clamp(84px, 46px + 12vw, 180px);
+    /* The svh term keeps a landscape phone's headline above the fold: at
+       932x430 the mark alone was 158px of a 430px screen. It never binds on
+       a desktop (24% of 900px is 216px, over the 180px cap). */
+    max-height: min(clamp(84px, 46px + 12vw, 180px), 24svh);
     max-width: min(100%, 420px);
     width: auto;
     height: auto;
@@ -2142,6 +2149,13 @@ const heroBadges = heroLinks.badges;
     margin-bottom: 1.5rem;
     /* Removed filter: drop-shadow due to known iOS Safari rendering bugs 
        causing the image to completely fail to load/display as broken on mobile */
+  }
+  /* The house mark (the story has no brand of its own, so the HQ's crest
+     stands in) is the same logo the navbar already shows, at 392x180 it was
+     the largest thing in the column, bigger than the headline it introduces.
+     A brand's own mark keeps the full size above: that one IS information. */
+  .hero-logo.hero-logo--house {
+    max-height: min(clamp(64px, 34px + 7vw, 120px), 20svh);
   }
   .hero-title {
     font-family: var(--font-story, 'Syncopate', sans-serif);
@@ -2618,7 +2632,9 @@ const heroBadges = heroLinks.badges;
       */
       const heroLogoOverride = card.getAttribute('data-hero-logo') || '';
       const heroLabelOverride = card.getAttribute('data-hero-brand-label') || '';
-      const brandLogo = heroLogoOverride || parsedBrand.logo || '';
+      /* The house's piece (tags.ts `house`) takes the crown, never a hub's mark. */
+      const cardIsHouse = card.getAttribute('data-tag-house') === '1';
+      const brandLogo = heroLogoOverride || (cardIsHouse ? '' : parsedBrand.logo) || '';
       const brandHero = parsedBrand.hero || '';
       /*
         `data-href` FIRST. A feed card is a <div role="button"> — ContentCard
@@ -2664,7 +2680,7 @@ const heroBadges = heroLinks.badges;
         brand simply produces no brand chip.
       */
       const cardSlots = ([
-        ['brand', card.getAttribute('data-tag-brand')],
+        ['brand', cardIsHouse ? null : card.getAttribute('data-tag-brand')],
         ['type', card.getAttribute('data-tag-type')],
         ['extra', card.getAttribute('data-tag-extra')],
       ] as Array<[string, string | null]>)
@@ -2719,6 +2735,7 @@ const heroBadges = heroLinks.badges;
       if (heroBrandLogo) {
         const fallbackLogo = heroBrandLogo.getAttribute('data-fallback-logo') || '';
         heroBrandLogo.src = brandLogo || fallbackLogo;
+        heroBrandLogo.classList.toggle('hero-logo--house', !brandLogo);
         /* Name the mark for a screen reader. The crown fallback is the site's
            own, so it is labelled as such rather than left with whatever hub the
            previous item happened to have. */

@@ -72,6 +72,17 @@ test('Feed UI regressions', () => {
   );
 });
 
+test('/intel keeps its h1 for screen readers only, never as a visible title', () => {
+  /* The visible "THE INTEL" above the filter row was removed long ago; the
+     2026-12-14 typography pass brought it back and the owner reported it as
+     a regression (2026-12-15). The h1 itself must stay: a page with no h1 is
+     a missing-heading finding for screen readers and the SEO audit. */
+  const intelLayout = fs.readFileSync('src/layouts/IntelLayout.astro', 'utf8');
+  const feedLayout = fs.readFileSync('src/layouts/FeedLayout.astro', 'utf8');
+  assert.match(intelLayout, /hideHero=\{true\}\s*\n\s*headingVisible=\{false\}/, 'IntelLayout must pass headingVisible={false}');
+  assert.match(feedLayout, /<h1 class=\{headingVisible \? 'page-heading' : 'sr-only'\}>/, 'FeedLayout must render the hidden heading as .sr-only, not drop it');
+});
+
 if (failed > 0) {
   process.exit(1);
 } else {

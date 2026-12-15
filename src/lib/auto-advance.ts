@@ -40,6 +40,9 @@ export interface AutoAdvanceEnv {
     observe: (el: Element) => void;
     disconnect: () => void;
   };
+  /** Read for the overlay hold (`html.modal-open`); window supplies both. */
+  document?: { documentElement: { classList: { contains: (c: string) => boolean } } };
+  MutationObserver?: new (cb: () => void) => { observe: (target: any, opts: any) => void; disconnect: () => void };
 }
 
 export interface AutoAdvanceOptions {
@@ -190,6 +193,18 @@ export function createAutoAdvance(opts: AutoAdvanceOptions): AutoAdvance {
     : null;
   visibility?.observe(root);
 
+  /*
+    Search, a dialog or another scroll-locked overlay is open over the page
+    (src/lib/scroll-lock.ts puts `modal-open` on <html>): nothing behind it
+    rotates. One built-in hold, so every carousel on the clock gets it.
+  */
+  const doc = env.document;
+  const MO = env.MutationObserver;
+  const overlayOpen = () => Boolean(doc?.documentElement?.classList?.contains('modal-open'));
+  if (overlayOpen()) holds.add('overlay');
+  const overlayWatch = doc && MO ? new MO(() => hold('overlay', overlayOpen())) : null;
+  overlayWatch?.observe(doc!.documentElement, { attributes: true, attributeFilter: ['class'] });
+
   const onReduced = () => refresh();
   reduced?.addEventListener?.('change', onReduced);
 
@@ -214,6 +229,7 @@ export function createAutoAdvance(opts: AutoAdvanceOptions): AutoAdvance {
       if (raf) env.cancelAnimationFrame(raf);
       raf = 0;
       visibility?.disconnect();
+      overlayWatch?.disconnect();
       reduced?.removeEventListener?.('change', onReduced);
       for (const [t, type, fn, o] of listeners) t.removeEventListener(type, fn, o);
       listeners.length = 0;

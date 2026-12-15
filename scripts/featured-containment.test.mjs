@@ -1837,7 +1837,7 @@ test('a coverage card plays in the stage, not over it', () => {
 
     assert.match(
       code,
-      /<ContentCard item=\{item\} index=\{index\} context="hub" \/>/,
+      /<ContentCard item=\{item\} index=\{index\} context="hub"(?: brandContext=\{\w+\})? \/>/,
       `${file}: the coverage card must ask to drive the stage`,
     );
 

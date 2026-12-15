@@ -121,6 +121,7 @@ const isEmpty = !hasMagazine && !hasArchive;
 <FeedLayout
   noindex={isEmpty}
   hideHero={true}
+  headingVisible={false}
   title={title}
   description={description}
   image={ogImageFromItems([...magazineArticles, ...(page?.data ?? [])])}

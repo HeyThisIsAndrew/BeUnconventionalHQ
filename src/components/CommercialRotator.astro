@@ -652,6 +652,12 @@ const getBannerCopy = (item: ReferralItem) => ({
     animation-play-state: paused;
   }
 
+  /* Search or another locked overlay is open over the page (html.modal-open,
+     src/lib/scroll-lock.ts): nothing behind it rotates. */
+  :global(html.modal-open) .banner-perimeter-rect {
+    animation-play-state: paused;
+  }
+
   /*
     `is-offscreen` is set by an IntersectionObserver when the banner scrolls
     out of view. It pays for itself twice:
@@ -756,7 +762,7 @@ const getBannerCopy = (item: ReferralItem) => ({
   /* AD MODIFIERS (Adapting the YouTube banner perfectly for dynamic items) */
   .yt-banner-logo--square {
     object-fit: contain;
-    border-radius: 4px;
+    border-radius: 0;
     background: transparent;
     padding: 0;
   }
@@ -765,7 +771,7 @@ const getBannerCopy = (item: ReferralItem) => ({
     align-items: center;
     justify-content: center;
     background: transparent;
-    border-radius: 4px;
+    border-radius: 0;
     font-family: var(--font-display);
     font-weight: 700;
     color: var(--color-white);

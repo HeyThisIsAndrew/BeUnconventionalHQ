@@ -45,7 +45,7 @@ const description =
         {site.name} was founded in 2026 and is run independently, with no publisher, no network, and no editorial mandate from anyone else. These are the standards our coverage is held to.
       </p>
 
-      <h2>Our Editorial Standards</h2>
+      <h2 id="editorial-standards">Our Editorial Standards</h2>
       <ul>
         {EDITORIAL_STANDARDS.map((standard) => <li>{standard}</li>)}
       </ul>
@@ -139,7 +139,7 @@ const description =
     line-height: 1.7;
     background: rgba(10, 10, 12, 0.5);
     border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 1rem;
+    border-radius: 0;
     padding: clamp(2rem, 5vw, 4rem);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);

@@ -128,6 +128,10 @@ export interface HomeStory {
   kicker: string;
   /** Whose it is: the studio, franchise or platform (SONY PICTURES, DC…), or ''. */
   brand: string;
+  /** Rival studios in the tags (tags.ts `house`): no brand may fill in. */
+  house?: boolean;
+  /** The editor set the brand by hand (tags.ts `forced`): nothing replaces it. */
+  forced?: boolean;
   headline: string;
   deck: string;
   image: string;
@@ -330,6 +334,8 @@ export function mapArticle(a: RawArticle, deps: MapDeps): HomeStory | null {
     category,
     kicker: slots.type || str(a.contentType) || category || 'Intel',
     brand: slots.brand,
+    ...(slots.house ? { house: true } : {}),
+    ...(slots.forced ? { forced: true } : {}),
     headline,
     deck: str(a.excerpt),
     image: str(img.src),
@@ -365,6 +371,8 @@ export function mapVideo(v: RawVideo, deps: MapDeps): HomeStory | null {
     category: normalizeCategory(v.category),
     kicker: slots.type,
     brand: slots.brand,
+    ...(slots.house ? { house: true } : {}),
+    ...(slots.forced ? { forced: true } : {}),
     headline,
     deck: firstSentence(v.description),
     image: str(img.src),

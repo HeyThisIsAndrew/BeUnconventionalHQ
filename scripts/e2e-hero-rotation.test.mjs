@@ -120,7 +120,13 @@ async function runTests() {
       await (await page.$$('[data-acc-trigger]'))[videoTile].click();
       await wait(900);
     }
-    const play = await page.$('.acc-panel.is-open [data-play-video].acc-cta, .acc-panel.is-open [data-play-video]');
+    /* The Play button first. A selector LIST matches in document order, not
+       list order, so the list form found the art's decorative overlay
+       (tabindex -1) whose centre sits under the headline link: the click
+       went to /feed?play= and the hero was gone. That surfaced once the
+       newest upload landed in a hero panel (2026-12-15). */
+    const play = (await page.$('.acc-panel.is-open .acc-cta[data-play-video]'))
+      ?? (await page.$('.acc-panel.is-open [data-play-video]'));
     if (play) {
       await play.click();
       await wait(600);

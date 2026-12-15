@@ -175,13 +175,20 @@ async function run() {
     });
     console.log(`      top hit: "${search.results[0]?.title}" (${search.results[0]?.type})`);
 
-    const videosOnly = await callTool('search_beunconventionalhq', { query: 'the', type: 'video', limit: 4 });
+    /*
+      This asked for "the" until the shared relevance engine (search-rank.ts):
+      Fuse matched a stopword against everything, which was the defect, not a
+      feature to test with. "review" is a real query with videos and articles
+      both behind it, so the filter still has something to remove.
+    */
+    const videosOnly = await callTool('search_beunconventionalhq', { query: 'review', type: 'video', limit: 4 });
     check('the type filter is honoured', () => {
       assert.ok(videosOnly.results.length > 0, 'expected some videos');
       assert.ok(videosOnly.results.every((r) => r.type === 'video'), 'a non-video leaked through');
     });
 
-    const capped = await callTool('search_beunconventionalhq', { query: 'a', limit: 9999 });
+    /* A stopword no longer matches the index, so ask for something with many hits. */
+    const capped = await callTool('search_beunconventionalhq', { query: 'review', limit: 9999 });
     check('an absurd limit is capped rather than obeyed', () => {
       assert.ok(capped.results.length <= 50, `returned ${capped.results.length} rows`);
     });

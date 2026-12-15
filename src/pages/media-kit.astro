@@ -32,17 +32,24 @@ try {
   );
 }
 
-let followers = sanityStats?.youtube?.followerCount || channelStats.followers || 0;
-let totalViews = sanityStats?.youtube?.viewCount || channelStats.totalViews || 0;
-let views30Days = channelStats.analytics?.views30Days || 0;
-let impressions = channelStats.analytics?.impressions || 0;
-let ageString = channelStats.analytics?.age18to34Percent > 0 ? Math.round(channelStats.analytics.age18to34Percent) + '%' : 'XX%';
-let maleStr = channelStats.analytics?.malePercent > 0 ? Math.round(channelStats.analytics.malePercent) + '%' : 'XX%';
-let femaleStr = channelStats.analytics?.femalePercent > 0 ? Math.round(channelStats.analytics.femalePercent) + '%' : 'XX%';
-let genderString = `${maleStr} / ${femaleStr}`;
-let geosString = channelStats.analytics?.topGeos?.length > 0 ? channelStats.analytics.topGeos.join(', ') : 'US, GB, IN';
-let tvString = channelStats.analytics?.tvViewershipPercent > 0 ? Math.round(channelStats.analytics.tvViewershipPercent) + '%' : 'XX%';
-let searchString = channelStats.analytics?.searchTrafficPercent > 0 ? Math.round(channelStats.analytics.searchTrafficPercent) + '%' : 'XX%';
+/*
+  EVERY FIGURE NAMES ITS PLATFORM, PERIOD, SOURCE AND DATE, AND A MISSING ONE
+  READS "N/A" (owner's stabilisation brief, 2026-12).
+
+  This used to fill gaps with numbers nobody measured: 337 Instagram and 534
+  TikTok followers, "US, GB, IN" as the top geos, "XX%" placeholders, and a
+  "30-Day Views" card that quietly showed LIFETIME views when the 30-day
+  query came back empty. A media kit is read by brands and publicists; a
+  figure on it must be one a platform reported, labelled with the window it
+  covers. The windows below are the ones the writers actually query:
+  scripts/fetch-channel-stats.mjs asks YouTube Analytics for search share,
+  connected-TV share and views over the 30 days to its run, and for age,
+  gender and countries over the channel's lifetime; scripts/sync-media-kit.mjs
+  stores follower counts with the time it read them.
+*/
+const NA = 'N/A';
+const analytics = channelStats.analytics ?? ({} as any);
+const pct = (n: unknown) => (typeof n === 'number' && n > 0 ? Math.round(n) + '%' : NA);
 
 // Formatter for numbers like 25.5K
 const compactFormatter = new Intl.NumberFormat('en-US', {
@@ -50,26 +57,53 @@ const compactFormatter = new Intl.NumberFormat('en-US', {
   compactDisplay: 'short',
   maximumFractionDigits: 1,
 });
+const compact = (n: unknown) => (typeof n === 'number' && n > 0 ? compactFormatter.format(n) : NA);
+const asOf = (iso: unknown) => {
+  const d = typeof iso === 'string' ? new Date(iso) : null;
+  return d && !Number.isNaN(d.getTime())
+    ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(d)
+    : null;
+};
+
+let followers = sanityStats?.youtube?.followerCount || channelStats.followers || 0;
+let totalViews = sanityStats?.youtube?.viewCount || channelStats.totalViews || 0;
+let views30Days = analytics.views30Days || 0;
+let impressions = analytics.impressions || 0;
+let ageString = pct(analytics.age18to34Percent);
+let maleStr = pct(analytics.malePercent);
+let femaleStr = pct(analytics.femalePercent);
+let genderString = maleStr === NA && femaleStr === NA ? NA : `${maleStr} / ${femaleStr}`;
+let geosString = analytics.topGeos?.length > 0 ? analytics.topGeos.join(', ') : NA;
+let tvString = pct(analytics.tvViewershipPercent);
+let searchString = pct(analytics.searchTrafficPercent);
 
 import socialStats from '../data/cache/social-stats.json';
 import GtmStandalone from '../components/analytics/GtmStandalone.astro';
 
-const igFollowers = sanityStats?.instagram?.followerCount || socialStats.instagram?.followerCount || 337;
-const tiktokFollowers = sanityStats?.tiktok?.followerCount || socialStats.tiktok?.followerCount || 534;
+const igFollowers = compact(sanityStats?.instagram?.followerCount || socialStats.instagram?.followerCount || 0);
+const tiktokFollowers = compact(sanityStats?.tiktok?.followerCount || socialStats.tiktok?.followerCount || 0);
 
-const youtubeReachString = followers > 0 ? compactFormatter.format(followers) : 'XX.Xk';
-const viewsString = views30Days > 0 ? compactFormatter.format(views30Days) : (totalViews > 0 ? compactFormatter.format(totalViews) : 'XX.Xk');
-const topGeoString = channelStats.analytics?.topGeos?.[0] || 'US';
+const youtubeReachString = compact(followers);
+// The card says 30 days, so it shows 30 days or nothing, never lifetime.
+const viewsString = compact(views30Days);
+const topGeoString = analytics.topGeos?.[0] || NA;
+
+// The two dates the page can honestly print: when YouTube Analytics was read
+// (channel-stats.json) and when the follower counts were read (the Sanity
+// document the sync writes, else its local copy, social-stats.json).
+const analyticsDate = asOf(channelStats.fetchedAt);
+const followersDate = asOf(sanityStats?.lastSyncedAt || socialStats.lastSyncedAt);
+const sourceNote = [
+  `YouTube Analytics, retrieved ${analyticsDate ?? 'date unknown'}: 30-day figures cover the 30 days to that date; audience and lifetime figures cover the channel's whole history.`,
+  `Audience rows are YouTube. Follower counts from YouTube, Instagram and TikTok, retrieved ${followersDate ?? 'date unknown'}.`,
+].join(' ');
 
 // Impressions isn't populated for every channel (YouTube only reports it once
 // a channel has Suggested/Home-feed thumbnail-impression data). Rather than
-// show a literal "XX.Xk" as the single most prominent number on the page,
-// fall back to lifetime total views - always populated once the channel has
-// any view history at all - and relabel the card to match.
+// show an empty card as the most prominent number, fall back to lifetime
+// total views, and relabel the row to match.
 const hasImpressions = impressions > 0;
-const headlineMetricValue = hasImpressions
-  ? compactFormatter.format(impressions)
-  : (totalViews > 0 ? compactFormatter.format(totalViews) : 'XX.Xk');
+const headlineMetricValue = hasImpressions ? compact(impressions) : compact(totalViews);
 const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views';
 ---
 <!DOCTYPE html>
@@ -251,7 +285,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 0.2in; /* Slightly tighter spacing to fit logo at bottom */
+            gap: 0.14in; /* Tight enough to fit the logo at the bottom with the dated source line (2026-12) */
         }
 
         /* -------------------------------------
@@ -411,7 +445,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             text-transform: uppercase;
             color: var(--text-muted);
             letter-spacing: 0.05em; /* Reduced tracking to prevent overflow */
-            margin-bottom: 0.15in;
+            margin-bottom: 0.11in;
             white-space: nowrap;
         }
 
@@ -424,7 +458,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
         .metric-card {
             background-color: var(--surface-color);
             border: 1px solid rgba(255, 255, 255, 0.05);
-            padding: 0.15in 0.1in;
+            padding: 0.1in;
             text-align: center;
             position: relative;
             overflow: hidden;
@@ -454,6 +488,24 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        /* Platform and period under each figure, and the dated source line.
+           Small, but never below the muted text colour. */
+        .metric-note {
+            margin-top: 0.03in;
+            font-size: 0.085in;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        /* The page is one sheet that clips in print, so the line pulls the
+           footer up by the space it adds rather than push the logo off it. */
+        .metric-source {
+            margin: 0 0 -0.1in;
+            font-size: 0.08in;
+            line-height: 1.35;
             color: var(--text-muted);
         }
 
@@ -780,7 +832,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
                 right: 0;
                 transform: none;
                 display: grid;
-                grid-template-columns: 1fr;
+                grid-template-columns: 1fr 1fr;
                 width: 100%;
                 gap: 0.4rem;
                 padding: 0.6rem 0.75rem;
@@ -789,19 +841,59 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
                 border-top: 1px solid var(--accent-red);
             }
 
-            /* One column, not two. Measured in Syne 800 at this size,
-               COLLABORATIONS needs 165px and RETURN TO SITE 148px, against a
-               half-column content box of 163px at 390px wide, 148px at 360px
-               and 128px at 320px - so the long labels wrapped to two lines,
-               which the two-up layout then had to stretch its neighbour to
-               match. Full width gives every label 278px even on a 320px
-               screen. The tighter padding buys the fourth row back: this bar
-               is about the same height as the old two-row one. */
+            /* Two by two. One column per row was chosen when the labels were
+               Syne 800 and COLLABORATIONS needed 165px; they are Inter 600 now
+               and fit a half column down to 320px (measured, 2026-12-15), and
+               four stacked rows made the bar 184px, 28% of a 667px screen. */
             .fab-container .action-fab {
                 width: auto;
                 padding: 0.6rem 0.5rem;
                 font-size: 0.78rem;
                 border-radius: 0;
+            }
+
+            /* The bar is fixed over the bottom of the screen, so the sheet
+               needs that much room after it or its last rows (the contact
+               line, the socials, the logo) can never be scrolled clear. */
+            body {
+                padding-bottom: 7rem;
+            }
+        }
+
+        @media screen and (max-width: 360px) {
+            .fab-container .action-fab {
+                font-size: 0.7rem;
+                letter-spacing: 0.04em;
+            }
+        }
+
+        /* Between the phone bar and a screen wide enough for the side column
+           (the 8.5in sheet plus a 260px column each side needs ~1440px), the
+           fixed column sat OVER the sheet, transparent buttons across the
+           pitch and the metrics, at 1024, 1280 and 1366 alike. Here the
+           actions dock as one row along the bottom edge instead. */
+        @media screen and (min-width: 821px) and (max-width: 1439px) {
+            .fab-container {
+                top: auto;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                transform: none;
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 13rem));
+                justify-content: center;
+                gap: 0.5rem;
+                padding: 0.6rem 1rem;
+                padding-bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
+                background: rgba(10, 10, 10, 0.95);
+                border-top: 1px solid var(--accent-red);
+            }
+            .fab-container .action-fab {
+                padding: 0.7rem 0.5rem;
+            }
+            body {
+                padding-bottom: 5rem;
             }
         }
 
@@ -841,16 +933,19 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
                 <div class="metric-card">
                     <div class="metric-value">{searchString}</div>
                     <div class="metric-label">Search Traffic</div>
+                    <div class="metric-note">YouTube, last 30 days</div>
                 </div>
 
                 <div class="metric-card">
                     <div class="metric-value">{viewsString}</div>
                     <div class="metric-label">30-Day Views</div>
+                    <div class="metric-note">YouTube</div>
                 </div>
 
                 <div class="metric-card">
                     <div class="metric-value">{topGeoString}</div>
                     <div class="metric-label">Top Geo</div>
+                    <div class="metric-note">YouTube views, lifetime</div>
                 </div>
                 
             </div>
@@ -859,15 +954,15 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             <div class="mini-platform-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.1in; margin-top: 0.15in; text-align: center;">
                 <div style="border: 1px solid rgba(255,255,255,0.05); padding: 0.1in; background: rgba(255,255,255,0.02);">
                     <div style="font-family: var(--font-display); font-size: 0.15in; font-weight: 800; letter-spacing: -0.02em; color: #fff;">{youtubeReachString}</div>
-                    <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">YOUTUBE SUBS</div>
+                    <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">YOUTUBE SUBSCRIBERS</div>
                 </div>
                 <div style="border: 1px solid rgba(255,255,255,0.05); padding: 0.1in; background: rgba(255,255,255,0.02);">
                     <div style="font-family: var(--font-display); font-size: 0.15in; font-weight: 800; letter-spacing: -0.02em; color: #fff;">{igFollowers}</div>
-                    <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">INSTAGRAM</div>
+                    <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">INSTAGRAM FOLLOWERS</div>
                 </div>
                 <div style="border: 1px solid rgba(255,255,255,0.05); padding: 0.1in; background: rgba(255,255,255,0.02);">
                     <div style="font-family: var(--font-display); font-size: 0.15in; font-weight: 800; letter-spacing: -0.02em; color: #fff;">{tiktokFollowers}</div>
-                    <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">TIKTOK</div>
+                    <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">TIKTOK FOLLOWERS</div>
                 </div>
             </div>
         </div>
@@ -880,23 +975,23 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
                 <h2 class="section-title">AUDIENCE INSIGHTS</h2>
                 <ul class="data-list">
                     <li>
-                        <span class="data-label">Age Split (18-34)</span>
+                        <span class="data-label">Age Split 18-34 (lifetime)</span>
                         <span class="data-value">{ageString}</span>
                     </li>
                     <li>
-                        <span class="data-label">Gender (Male / Female)</span>
+                        <span class="data-label">Male / Female (lifetime)</span>
                         <span class="data-value">{genderString}</span>
                     </li>
                     <li>
-                        <span class="data-label">Connected TV</span>
+                        <span class="data-label">Connected TV (30 days)</span>
                         <span class="data-value">{tvString}</span>
                     </li>
                     <li>
-                        <span class="data-label">{headlineMetricLabel}</span>
+                        <span class="data-label">{headlineMetricLabel} (lifetime)</span>
                         <span class="data-value">{headlineMetricValue}</span>
                     </li>
                     <li>
-                        <span class="data-label">Top Geos</span>
+                        <span class="data-label">Top Geos (lifetime)</span>
                         <span class="data-value" style="color: var(--accent-red);">{geosString}</span>
                     </li>
                 </ul>
@@ -949,6 +1044,8 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
 
         <!-- Bottom Content Wrapper (Pushes to bottom of page) -->
         <div style="margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 0.25in; margin-bottom: 0.1in;">
+
+            <p class="metric-source">Sources: {sourceNote}</p>
 
             <!-- 6. Bottom Footer (Email, Web, Social) -->
             <div class="footer">

@@ -43,6 +43,14 @@ interface Props {
   titleSecondary?: string;
   /** With hideHero: the visible compact h1. Defaults to "<titlePrimary> <titleSecondary>". */
   heading?: string;
+  /**
+   * With hideHero: false keeps that h1 for screen readers and search only.
+   * /intel sets it (owner, 2026-12-15): the section opens on its filter row
+   * and magazine spread, and the title above them was removed long ago. The
+   * typography pass of 2026-12-14 made it visible again on /intel; that was
+   * the regression.
+   */
+  headingVisible?: boolean;
   /** Image to preload in the <head> for LCP optimization */
   /** Social image (og:image). Omitted: the site default. */
   image?: string;
@@ -111,6 +119,7 @@ const {
   preconnect = [],
   noindex = false,
   hideHero = false,
+  headingVisible = true,
   hasSpotlightHero = false,
   showFilters = true,
   heading = '',
@@ -134,7 +143,7 @@ const {
         reader was, and the category h1 read "The Feed" on /category/film.
         One line of Syne in the band the fixed header already reserves.
       */}
-      {hideHero && <h1 class="page-heading">{heading || `${titlePrimary} ${titleSecondary}`}</h1>}
+      {hideHero && <h1 class={headingVisible ? 'page-heading' : 'sr-only'}>{heading || `${titlePrimary} ${titleSecondary}`}</h1>}
 
       {showFilters && (
         <slot name="filters">

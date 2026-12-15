@@ -68,6 +68,7 @@ export function hubBadgesAttr(badges: HubBadge[]): string | undefined {
  */
 export function tagSlotsFor(item: unknown, fyc: FycBadgeInfo | null): DisplayTagSlots {
   const slots = { ...getDisplayTagSlots(item) };
-  if (fyc?.studioLabel) slots.brand = fyc.studioLabel.toUpperCase();
+  /* A piece naming several companies stays the house's (tags.ts), FYC or not. */
+  if (fyc?.studioLabel && !slots.house && !slots.forced) slots.brand = fyc.studioLabel.toUpperCase();
   return slots;
 }

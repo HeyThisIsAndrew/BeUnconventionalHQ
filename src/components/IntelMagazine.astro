@@ -283,7 +283,7 @@ const activeSlug = feature?.slug ?? '';
               <span class="intel-feature-meta tile-meta">
                 <span id="intel-feature-category">{(() => {
                   const slots = { ...getDisplayTagSlots(feature) };
-                  if (featureFyc?.studioLabel) slots.brand = featureFyc.studioLabel.toUpperCase();
+                  if (featureFyc?.studioLabel && !slots.house && !slots.forced) slots.brand = featureFyc.studioLabel.toUpperCase();
                   const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
                   return finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
                 })()}</span><span id="intel-feature-date">{feature.date}</span>

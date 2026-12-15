@@ -1355,7 +1355,10 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     animation: spotlight-lap 7s linear forwards;
   }
 
-  .spotlight-controls.is-paused .spotlight-progress::after {
+  .spotlight-controls.is-paused .spotlight-progress::after,
+  /* Search or another locked overlay is open (html.modal-open): the clock
+     IS this animation, so pausing it holds the slide. */
+  :global(html.modal-open) .spotlight-progress::after {
     animation-play-state: paused;
   }
 

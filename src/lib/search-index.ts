@@ -18,6 +18,10 @@ import { getArticleItems } from './feed-items.ts';
 import { getEventsLocal, getFeaturedBrandsLocal, urlFor } from './local-content.ts';
 import { parseVideoId } from './platforms/youtube.ts';
 import { getFycBadgeSeason } from './fyc-badge';
+import { fycBadgeFor } from './fyc.ts';
+import { getDisplayTagSlots } from './tags.ts';
+import { matchesHub } from './hub-match';
+import { dedupeEntries, isValidEntry, type RankableEntry } from './search-rank.ts';
 
 /**
  * One row of the palette's index.
@@ -28,7 +32,7 @@ import { getFycBadgeSeason } from './fyc-badge';
  * above every real article and made the palette open on nothing but hubs.
  * Undated rows sort last here and the default view curates a mix instead.
  */
-export interface SearchEntry {
+export interface SearchEntry extends RankableEntry {
   id: string;
   title: string;
   type: 'video' | 'article' | 'event' | 'hub' | 'page';
@@ -70,6 +74,36 @@ export interface SearchEntry {
   pinFor?: string[];
 }
 
+/**
+ * Other names a hub answers to EXACTLY (search tier 1). Deliberately not the
+ * hub's keyword list: Star Wars' keywords include "andor", and a reader
+ * typing "Andor" wants Andor coverage first, not the franchise page. These
+ * are spellings of the hub's own name.
+ */
+const HUB_ALIASES: Record<string, string[]> = {
+  'dc-comics': ['dc comics', 'dc studios', 'dcu', 'dc universe'],
+  'marvel-comics': ['marvel studios', 'marvel comics', 'mcu'],
+  'warner-bros': ['warner brothers', 'warner bros pictures', 'wb'],
+  'hbo-max': ['hbo', 'max'],
+  'playstation': ['ps5', 'sony playstation'],
+  'prime-video': ['amazon prime video', 'amazon prime'],
+  'disney-plus': ['disney plus'],
+  'apple-tv-plus': ['apple tv plus', 'apple tv'],
+  'universal': ['universal', 'universal studios'],
+  'xbox': ['xbox game studios'],
+  'sony-pictures': ['sony'],
+  'harry-potter': ['wizarding world'],
+};
+
+/** Article/video categories, in the category route's own slugs. */
+function categoryOf(raw: unknown): string | undefined {
+  const c = String(raw ?? '').trim().toLowerCase();
+  if (!c || c === 'general' || c === 'uncategorized') return undefined;
+  if (c === 'gaming' || c === 'game') return 'games';
+  if (c === 'event') return 'events';
+  return c;
+}
+
 /** Build the index. Async only because `getVideosUnified()` is. */
 export async function buildSearchIndex(): Promise<SearchEntry[]> {
   const videos = await getVideosUnified();
@@ -98,7 +132,8 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
     */
     { id: 'intel', title: 'Intel', type: 'page', url: '/intel', excludeFromDefault: true },
     { id: 'featured', title: 'Featured Hubs', type: 'page', url: '/featured', excludeFromDefault: true },
-    { id: 'events', title: 'Events', type: 'page', url: '/events', excludeFromDefault: true },
+    { id: 'events', title: 'Events', type: 'page', url: '/events', excludeFromDefault: true,
+      aliases: ['upcoming events', 'event guides', 'conventions'] },
     /*
       The archive is a separate destination, not a tab of /events: it is the
       only route that lists every past event, and /events shows six of them
@@ -112,7 +147,31 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       url: '/events/archive',
       excludeFromDefault: true,
     },
-    { id: 'media-kit', title: 'Media Kit', type: 'page', url: '/media-kit', excludeFromDefault: true },
+    { id: 'media-kit', title: 'Media Kit', type: 'page', url: '/media-kit', excludeFromDefault: true,
+      aliases: ['advertise', 'advertising', 'sponsorship', 'audience'] },
+    /*
+      The rest of the site's own destinations, so a reader typing where they
+      want to go gets there (the stabilization brief, 2026-12-15: "Press Kit",
+      "About", "Newsletter" returned unrelated articles). Out of the empty
+      view; findable by name.
+    */
+    { id: 'press-kit', title: 'Press Kit', type: 'page', url: '/collaborations/press-kit', excludeFromDefault: true,
+      label: 'Digital Press Kit', aliases: ['digital press kit', 'press'] },
+    { id: 'collaborations', title: 'Collaborations', type: 'page', url: '/collaborations', excludeFromDefault: true,
+      aliases: ['collaborate', 'partnerships', 'partner', 'work with us', 'press and media', 'press media'] },
+    { id: 'about', title: 'About', type: 'page', url: '/about', excludeFromDefault: true,
+      aliases: ['about the hq', 'about us', 'masthead', 'founder'] },
+    { id: 'newsletter', title: 'Newsletter', type: 'page', url: '/newsletter', excludeFromDefault: true,
+      label: 'The HQ Dispatch', aliases: ['the hq dispatch', 'hq dispatch', 'dispatch', 'subscribe', 'email'] },
+    { id: 'ethics', title: 'Ethics Policy', type: 'page', url: '/ethics', excludeFromDefault: true,
+      aliases: ['ethics', 'editorial standards', 'standards', 'ethics and editorial standards'] },
+    { id: 'privacy', title: 'Privacy Policy', type: 'page', url: '/privacy', excludeFromDefault: true,
+      aliases: ['privacy'] },
+    { id: 'feed', title: 'Feed', type: 'page', url: '/feed', excludeFromDefault: true,
+      aliases: ['latest', 'all coverage'] },
+    { id: 'category-film', title: 'Film', type: 'page', url: '/category/film', excludeFromDefault: true, aliases: ['movies', 'films'] },
+    { id: 'category-tv', title: 'TV', type: 'page', url: '/category/tv', excludeFromDefault: true, aliases: ['television', 'tv shows'] },
+    { id: 'category-games', title: 'Games', type: 'page', url: '/category/games', excludeFromDefault: true, aliases: ['gaming', 'video games'] },
   ];
 
   /* The active awards season's hub, while the season runs and only then
@@ -129,6 +188,7 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
         image: null,
         excludeFromDefault: true,
         hubCategory: 'awards',
+        aliases: ['fyc', 'for your consideration', 'awards season'],
         tags: [
           'FYC', 'For Your Consideration', 'Awards Season', 'Oscars', 'Academy Awards',
           fycSeason.awardName,
@@ -138,17 +198,46 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       }]
     : [];
 
+  /*
+    The authoritative metadata a search ranks on, from the site's own
+    resolvers, never a second taxonomy:
+      kind     getDisplayTagSlots(), the metadata line every card prints
+      category the item's own category (the category route's slugs)
+      hubs     src/lib/hub-match.ts, exactly as the Feed rows decide it
+      fyc      src/lib/fyc-badge.ts, exactly as the FYC badge decides it
+  */
+  const hubSlugs = [...hubs, ...events].map((d: any) => d.slug?.current).filter(Boolean) as string[];
+  const contentMeta = (item: any): Partial<SearchEntry> => {
+    const kind = getDisplayTagSlots(item).type || undefined;
+    const category = categoryOf(item.category);
+    const memberOf = hubSlugs.filter((slug) => matchesHub(item, slug));
+    const fyc = fycSeason ? fycBadgeFor(fycSeason.index, item) !== null : false;
+    return {
+      ...(kind ? { kind } : {}),
+      ...(category ? { category } : {}),
+      ...(memberOf.length ? { hubs: memberOf } : {}),
+      ...(fyc ? { fyc: true } : {}),
+    };
+  };
+
   const entries: SearchEntry[] = [
     ...fycEntries,
-    ...videos.map((v: any): SearchEntry => ({
-      id: v.youtubeId,
-      title: v.title,
-      type: 'video',
-      url: v.link || '#',
-      image: v.thumbnail || v.image || (v.link && parseVideoId(v.link) ? `https://i.ytimg.com/vi/${parseVideoId(v.link)}/mqdefault.jpg` : null),
-      date: v.publishedAt || v.date,
-      tags: [...(v.tags || []), ...(v.hubs || [])].filter(Boolean)
-    })),
+    ...videos.map((v: any): SearchEntry => {
+      /* A video with no link used to enter as "#", a row that opened the page
+         it was on. Rebuilt from the id when there is one, else dropped below
+         by isValidEntry(). */
+      const id = v.youtubeId || parseVideoId(v.link);
+      return {
+        id,
+        title: v.title,
+        type: 'video',
+        url: v.link || (id ? `https://www.youtube.com/watch?v=${id}` : ''),
+        image: v.thumbnail || v.image || (id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : null),
+        date: v.publishedAt || v.date,
+        tags: [...(v.tags || []), ...(v.hubs || [])].filter(Boolean),
+        ...contentMeta(v),
+      };
+    }),
     ...articles.map((a: any): SearchEntry => ({
       id: a.slug,
       title: a.title,
@@ -156,7 +245,8 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       url: a.link || `/intel/${a.slug}`,
       image: a.thumbnail || a.image,
       date: a.date,
-      tags: a.tags || []
+      tags: a.tags || [],
+      ...contentMeta(a),
     })),
     ...events.map((e: any): SearchEntry => ({
       id: e.slug?.current || e._id,
@@ -167,6 +257,7 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       date: e.startDate,
       endDate: e.endDate || e.startDate,
       status: e.status,
+      slug: e.slug?.current,
       tags: []
     })),
     ...hubs.map((h: any): SearchEntry => ({
@@ -190,7 +281,9 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
         matching reads the hub docs, not this.
       */
       tags: [h.title, ...(h.youtubeSyncKeywords || [])].filter(Boolean),
-      hubCategory: h.hubCategory || 'other'
+      hubCategory: h.hubCategory || 'other',
+      slug: h.slug?.current,
+      aliases: HUB_ALIASES[h.slug?.current] ?? [],
     })),
     ...pages
   ];
@@ -205,8 +298,9 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
     correct: they are places, not posts, and the palette's default view picks
     a mix rather than reading off the top of this sort.
   */
-  const index = entries
-    .filter((item) => item.title && item.url)
+  /* Invalid destinations ("#", empty, javascript:) and a second row for the
+     same canonical destination never reach a reader (search-rank.ts). */
+  const index = dedupeEntries(entries.filter((item) => isValidEntry(item)))
     .sort((a, b) => {
       const dateA = a.date ? new Date(a.date).getTime() : 0;
       const dateB = b.date ? new Date(b.date).getTime() : 0;
