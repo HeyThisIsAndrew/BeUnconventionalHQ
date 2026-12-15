@@ -18,6 +18,13 @@
 /press-media            /collaborations          301
 /press-media/           /collaborations          301
 
+# ASTRO ACTIONS keep their POST. Astro's action client always calls
+# /_actions/<name>/ WITH a slash (trailingSlash 'ignore' + directory format),
+# and the 301 below turned that POST into a GET of a page: the newsletter
+# form got the 404 page back instead of a subscription (e2e-turnstile-lazy,
+# 2026-12-15). A 308 repeats the same POST, body and all, without the slash.
+/_actions/:name/        /_actions/:name          308
+
 # EVERY OTHER TRAILING SLASH, in one permanent hop. Workers assets'
 # drop-trailing-slash answers each of them 307 (temporary): /fyc/oscars-2026/,
 # /intel/, /about/ and every other page did, which is the redirect error

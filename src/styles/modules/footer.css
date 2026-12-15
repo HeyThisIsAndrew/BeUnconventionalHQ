@@ -213,13 +213,15 @@
   color: var(--color-white-muted);
   /* Typography brief P1 (owner-approved Direction C, 2026-12-14): footer
      links are functional text, so Inter at --fs-footer (13-14px) in
-     sentence case. Uppercase tracked Syne at 10px was the smallest type on
-     the site. The EXPLORE / FOLLOW labels stay Syne: they are labels. */
+     Uppercase tracked Syne at 10px was the smallest type on the site. The
+     EXPLORE / FOLLOW labels stay Syne: they are labels. Owner, 2026-12-15:
+     every footer link is ALL CAPS, so these and the legal links below are
+     uppercase Inter at the same readable size, lightly tracked. */
   font-family: var(--type-ui);
   font-weight: 500;
   font-size: var(--fs-footer);
-  text-transform: none;
-  letter-spacing: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   text-decoration: none;
   transition: color 0.3s ease;
   position: relative;
@@ -307,7 +309,10 @@
 .footer-privacy-link {
   white-space: nowrap;
   color: var(--color-white-muted);
+  font-family: var(--type-ui);
   font-size: var(--fs-footer);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
   text-decoration: none;
   transition: color 0.2s;
 }

@@ -816,7 +816,10 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
 - **Every trailing slash is ONE 301**, from the last hand-written rule in
   `public/_redirects` (`/*/  /:splat  301`). Workers assets'
   drop-trailing-slash answers 307 otherwise. Rules above it win; `/` never
-  matches it. `scripts/seo-routing.test.mjs`.
+  matches it. The one exception sits above it: `/_actions/:name/` is a
+  **308**, because Astro's action client always POSTs WITH the slash and a
+  301 turns that POST into a GET of a page (the newsletter form broke).
+  `scripts/seo-routing.test.mjs`.
 - The muted-grey text palette is a deliberate design trade-off; don't "fix" it
   without the owner. It does NOT, however, fail WCAG the way this note used to
   claim: an automated pass over six routes found zero failures at rest.

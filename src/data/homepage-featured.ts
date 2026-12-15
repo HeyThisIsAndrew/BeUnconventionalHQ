@@ -56,6 +56,9 @@ async function hubRotation(all: any[]): Promise<HomeFeatured | null> {
     excludeHubs: excludedHubs,
     limit: HOME_FEATURED_LIMIT - Math.min(pinned.length, HOME_FEATURED_LIMIT),
     maxAgeDays: cfg.maxAgeDays,
+    /* The lead card is the shelf's one player, so the day's picks always
+       hold a video when there is one to hold. */
+    mustInclude: (item) => item?.type === 'video' || Boolean(item?.youtubeId),
   }).map((p) => p.item);
   /* Pins lead as the owner set them; the rotation puts its videos first, as
      the series shelf always did (videosFirst), so the lead card is the

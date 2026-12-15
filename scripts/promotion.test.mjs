@@ -95,6 +95,32 @@ test('homepage Featured rotation: one per current hub, rotating by day, no exclu
   assert.deepEqual(pickHubRotation(items, hubs, opts).map((p) => p.item.id), ids, 'deterministic for a day');
 });
 
+test('homepage Featured rotation: a day whose hub leads are all articles still includes a video', () => {
+  const items = [
+    { id: 'a1', hubs: ['marvel'], date: '2026-12-11', type: 'article' },
+    { id: 'a2', hubs: ['dc-comics'], date: '2026-12-10', type: 'article' },
+    { id: 'a3', hubs: ['netflix'], date: '2026-12-09', type: 'article' },
+    { id: 'a4', hubs: ['a24'], date: '2026-12-08', type: 'article' },
+    { id: 'v1', hubs: ['marvel'], date: '2026-12-01', type: 'video', youtubeId: 'abc' },
+    { id: 'vOld', hubs: ['netflix'], date: '2025-01-01', type: 'video', youtubeId: 'old' },
+  ];
+  const hubs = ['marvel', 'dc-comics', 'netflix', 'a24'].map((slug) => ({ slug, title: slug }));
+  const isVideo = (i) => i.type === 'video';
+  const base = { matchesHub: (i, slug) => i.hubs.includes(slug), maxAgeDays: 120, limit: 4 };
+  for (const day of ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16']) {
+    const now = new Date(`${day}T12:00:00Z`);
+    const without = pickHubRotation(items, hubs, { ...base, now }).map((p) => p.item.id);
+    assert.ok(!without.includes('v1'), `${day}: without the option, the four hub leads are all articles`);
+    const pick = pickHubRotation(items, hubs, { ...base, now, mustInclude: isVideo }).map((p) => p.item.id);
+    assert.equal(pick.length, 4, `${day}: still four slots`);
+    assert.ok(pick.includes('v1'), `${day}: the newest fresh video is in`);
+    assert.ok(!pick.includes('vOld'), `${day}: never a video past maxAgeDays`);
+  }
+  const noVideo = items.filter((i) => !isVideo(i));
+  assert.equal(pickHubRotation(noVideo, hubs, { ...base, now: new Date('2026-12-15T12:00:00Z'), mustInclude: isVideo }).length, 4,
+    'with no video at all it is the plain rotation, never empty');
+});
+
 test('wiring: every promotional surface reads promotion.json, and the Lanterns code is kept', () => {
   assert.match(read('src/components/FeedGrid.astro'), /featuredCollections\(safeAllItems, promotion\)/);
   assert.match(read('src/components/FeedGrid.astro'), /alreadyShown: demoted/);

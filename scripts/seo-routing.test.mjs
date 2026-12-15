@@ -364,6 +364,11 @@ test('every trailing slash is one 301, and /press-media forwards to /collaborati
     .split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/));
   const last = lines[lines.length - 1];
   assert.deepEqual(last, ['/*/', '/:splat', '301'], 'the trailing-slash rule must be the LAST hand-written rule');
+  // Astro's action client POSTs to /_actions/<name>/; a 301 turns that into a
+  // GET of a page and the newsletter form breaks. A 308 keeps the POST.
+  const actionRule = lines.findIndex(([from, to, code]) => from === '/_actions/:name/' && to === '/_actions/:name' && code === '308');
+  assert.ok(actionRule >= 0, 'missing /_actions/:name/ -> /_actions/:name 308 (keeps the action POST)');
+  assert.ok(actionRule < lines.length - 1, 'the action rule must sit ABOVE the trailing-slash 301 so it wins');
   assert.equal(lines.filter(([from]) => from === '/*/').length, 1);
   for (const from of ['/press-media', '/press-media/']) {
     assert.ok(lines.some(([f, to, code]) => f === from && to === '/collaborations' && code === '301'), `${from} -> /collaborations 301`);
