@@ -1907,8 +1907,12 @@
   margin: 0;
   padding: 0.1rem 0 0.1rem 1rem;
   border-left: 2px solid var(--home-crimson);
-  font: 700 min(1.35rem, 4.5vw) / 1.15 var(--font-headline);
-  letter-spacing: 0.04em;
+  /* The /about motto's face (owner, 2026-12-15): Syne, wide-tracked
+     capitals. Brand lockup, not a story headline, so it is the editorial
+     face rather than Oswald. */
+  font: 700 min(1rem, 3.7vw) / 1.5 var(--type-editorial);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
   color: #fff;
 }
 .home-v4 .ihq-motto span {
@@ -2004,7 +2008,7 @@
     font-size: max(1rem, min(1.02vw, 18px));
   }
   .home-v4 .ihq-motto {
-    font-size: clamp(1rem, 1.3vw, 1.3rem);
+    font-size: clamp(0.9rem, 0.95vw, 1.1rem);
   }
   .home-v4 .ihq-actions {
     align-self: start;
@@ -2042,7 +2046,7 @@
     line-height: 1.5;
   }
   .home-v4 .ihq-motto {
-    font-size: clamp(15px, 2vw, 18px);
+    font-size: clamp(12px, 1.6vw, 14px);
   }
   .home-v4 .ihq-cta {
     font-size: 11px;
