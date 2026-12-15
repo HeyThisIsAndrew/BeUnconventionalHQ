@@ -45,8 +45,11 @@
  * A 2025 film review outranks a 2024 vlog because of what it IS, not when it
  * went out, and sorting by age would bury the former with the latter.
  *
- * Deliberately small. Everything the archive holds fits one of these eight,
+ * Deliberately small. Everything the archive holds fits one of these nine,
  * and a taxonomy nobody can hold in their head does not get maintained.
+ *
+ * Q&A joined on 2026-12-15, the owner's call: the Hexed filmmaker Q&A is a
+ * Q&A, not an interview and not a reaction. It ranks beside INTERVIEW.
  */
 export const COVERAGE_TYPES = [
   'REVIEW',
@@ -54,6 +57,7 @@ export const COVERAGE_TYPES = [
   'NEWS',
   'EVENT',
   'INTERVIEW',
+  'Q&A',
   'REACTION',
   'FIRST IMPRESSION',
   'VLOG',
@@ -68,9 +72,15 @@ export function coverageRank(type: string | undefined | null): number {
 }
 
 /** A stored `coverageType` matched to the closed set, or '' if it names none. */
+/* Spellings an editor types for a type whose label has punctuation. */
+const COVERAGE_ALIASES: Record<string, CoverageType> = {
+  'Q & A': 'Q&A', 'Q AND A': 'Q&A', 'QA': 'Q&A', 'Q+A': 'Q&A',
+};
+
 export function normalizeCoverageType(raw: unknown): CoverageType | '' {
-  const value = String(raw ?? '').trim().toUpperCase();
+  const value = String(raw ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
   if (!value) return '';
+  if (COVERAGE_ALIASES[value]) return COVERAGE_ALIASES[value];
   const hit = (COVERAGE_TYPES as readonly string[]).find((t) => t === value);
   return (hit as CoverageType) ?? '';
 }
@@ -90,8 +100,11 @@ const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: 'NETFLIX', regex: /NETFLIX/ },
   { label: 'APPLE TV+', regex: /APPLE/ },
   { label: 'DISNEY', regex: /DISNEY/ },
-  { label: 'SONY PICTURES', regex: /SONYPICTURES/ },
-  { label: 'PLAYSTATION', regex: /\bSONY\b|PLAYSTATION|PS5|PS4/ },
+  /* A bare "Sony" is the film studio (owner, 2026-12-15): "Sony films are
+     Sony Pictures, they can be PlayStation as well if I tag them that way".
+     PlayStation is earned by its own tag, never by the parent company. */
+  { label: 'SONY PICTURES', regex: /SONYPICTURES|^SONY$/ },
+  { label: 'PLAYSTATION', regex: /PLAYSTATION|PS5|PS4/ },
   /* Ahead of WARNER BROS, and never folded into it: Ketchup Entertainment is
      its own distributor. Coyote vs. Acme is tagged both, because its review
      is about Warner writing the film off, and it is Ketchup's film. */
@@ -118,7 +131,7 @@ const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   The old table had thirteen labels of its own — COMMENTARY, TRAILER,
   BREAKDOWN, PODCAST, PREMIERE, ANNOUNCEMENT, DISPATCH, EVENT COVERAGE — which
   is how a metadata system meant to be part of the visual language ended up
-  with more formats than the publication has. They fold into the eight:
+  with more formats than the publication has. They fold into the nine:
   a breakdown is ANALYSIS, a premiere is an EVENT, a trailer piece is NEWS
   unless its own tags say otherwise.
 
@@ -126,6 +139,9 @@ const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
 */
 const TYPE_PATTERNS: Array<{ label: CoverageType; regex: RegExp }> = [
   { label: 'FIRST IMPRESSION', regex: /FIRSTIMPRESSION|FIRSTLOOK/ },
+  /* An exact Q&A tag only. "Hexed Q&A" names the event a clip came from,
+     and one of those clips is a spoiler-free reaction. */
+  { label: 'Q&A', regex: /^Q&A$|^QANDA$|^Q\+A$/ },
   { label: 'INTERVIEW', regex: /INTERVIEW/ },
   { label: 'REACTION', regex: /REACTION/ },
   { label: 'VLOG', regex: /VLOG/ },
@@ -175,10 +191,10 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
   let type = String(item.badge2 ?? '').trim();
   /*
     The editor's format word for the item (`fycFormat`, set in the CMS). It
-    was read only by the FYC hub. Where it is one of the eight coverage
-    types it now wins on every surface (stabilisation audit, 2026-12-15).
-    A word outside the closed set ("Q&A") stays FYC's own vocabulary: the
-    card keeps one of the eight, and the owner decides whether Q&A joins.
+    was read only by the FYC hub. Where it is one of the coverage types it
+    now wins on every surface (stabilisation audit, 2026-12-15), Q&A
+    included since the owner added it. A word outside the closed set stays
+    FYC's own vocabulary and never reaches a card.
   */
   if (!type) type = normalizeCoverageType(item.fycFormat ?? item.editorial?.fycFormat);
   if (!type) type = normalizeCoverageType(item.coverageType);
@@ -200,6 +216,23 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
   if (!type && String(item.category ?? '').toUpperCase() === 'EVENTS') type = 'EVENT';
 
   return { brand, type, extra: String(item.badge3 ?? '').trim() };
+}
+
+/**
+ * A hub's name as a card's BRAND label, in the same vocabulary the pattern
+ * table prints: "Warner Bros." becomes WARNER BROS, "Marvel" MARVEL. A name
+ * the table does not know is printed as it is, uppercased ("DISNEY+").
+ *
+ * For context branding (owner, 2026-12-15): a card shown inside a hub carries
+ * that hub's brand, so Dune: Part Three vs. Avengers: Doomsday reads MARVEL on
+ * the Marvel hub and WARNER BROS. PICTURES on the FYC hub, from one record.
+ */
+export function brandLabelForName(name: unknown): string {
+  const raw = String(name ?? '').trim();
+  if (!raw) return '';
+  const compact = (v: string) => v.replace(/[#@\s.]/g, '').toUpperCase();
+  const key = compact(raw);
+  return BRAND_PATTERNS.find((b) => compact(b.label) === key)?.label ?? raw.toUpperCase();
 }
 
 /**

@@ -16,6 +16,7 @@ import { collectHubCoverage } from '../../lib/hub-coverage';
 import { getCardImageSources } from '../../lib/card-images';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import { pageTitle } from '../../data/content.js';
+import { brandLabelForName } from '../../lib/tags';
 
 export async function getStaticPaths() {
   // `defined(slug.current)` filtering happens in getFeaturedBrandsLocal, so a
@@ -102,6 +103,11 @@ const showFilters = coverage.showFilters;
   The RGB triple is derived here rather than stored, same as on /featured:
   one editable value in the CMS, no second field to keep in step with it.
 */
+/* Every card on this page names THIS hub as its brand (context branding,
+   owner 2026-12-15): a piece filed under two studios reads as the studio
+   whose page the reader is on. */
+const hubBrandLabel = brandLabelForName(event.title || event.name);
+
 const brandHex: string =
   (typeof event.brandColor === 'string' ? event.brandColor : event.brandColor?.hex) || '#CC0000';
 
@@ -906,7 +912,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
 
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full" aria-live="polite">
             {unifiedContent.map((item, index) => (
-              <ContentCard item={item} index={index} context="hub" />
+              <ContentCard item={item} index={index} context="hub" brandContext={hubBrandLabel} />
             ))}
           </div>
         </section>

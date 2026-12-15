@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { getDisplayTagSlots, COVERAGE_TYPES } = await import(join(ROOT, 'src/lib/tags.ts'));
+const { getDisplayTagSlots, COVERAGE_TYPES, brandLabelForName } = await import(join(ROOT, 'src/lib/tags.ts'));
 const ownerDecisions = [];
 const { collectSeasonCoverage, fycTypeLabel } = await import(join(ROOT, 'src/lib/fyc.ts'));
 
@@ -52,9 +52,9 @@ test('every FYC item carries the same TYPE the rest of the site gives it', () =>
       checked += 1;
       const site = String(getDisplayTagSlots(source).type || '').toUpperCase();
       const shown = fycTypeLabel(item);
-      /* An editor's FYC word outside the eight types ("Q&A") is FYC's own
-         vocabulary until the owner decides it joins the closed set. Listed,
-         never silently passed. */
+      /* An editor's FYC word outside the coverage types is FYC's own
+         vocabulary until the owner decides it joins the closed set (Q&A
+         did, 2026-12-15). Listed, never silently passed. */
       const explicit = String(source.fycFormat || source.editorial?.fycFormat || '').trim().toUpperCase();
       if (explicit && !COVERAGE_TYPES.includes(explicit)) { ownerDecisions.push(`${item.title}: /fyc ${shown}, cards ${site}`); continue; }
       const expected = site || (item.kind === 'article' ? 'ARTICLE' : 'VIDEO');
@@ -67,15 +67,39 @@ test('every FYC item carries the same TYPE the rest of the site gives it', () =>
 
 test('an editor\'s fycFormat in the closed set wins on every card, not only on /fyc', () => {
   assert.equal(getDisplayTagSlots({ editorial: { fycFormat: 'Review' }, youtubeTags: ['Reaction'] }).type, 'REVIEW');
-  /* Outside the set it never reaches a card: the card type stays one of eight. */
-  assert.equal(getDisplayTagSlots({ editorial: { fycFormat: 'Q&A' }, youtubeTags: ['Reaction'] }).type, 'REACTION');
+  /* Q&A joined the set (owner, 2026-12-15): the Hexed filmmaker Q&A is a Q&A on every card. */
+  assert.equal(getDisplayTagSlots({ editorial: { fycFormat: 'Q&A' }, youtubeTags: ['Reaction'] }).type, 'Q&A');
+  assert.equal(getDisplayTagSlots({ fycFormat: 'q and a' }).type, 'Q&A');
+  /* A word outside the set still never reaches a card. */
+  assert.equal(getDisplayTagSlots({ editorial: { fycFormat: 'Panel' }, youtubeTags: ['Reaction'] }).type, 'REACTION');
+});
+
+test('Q&A comes from an exact tag only, never from an event name like "Hexed Q&A"', () => {
+  assert.equal(getDisplayTagSlots({ youtubeTags: ['Q&A', 'Reaction'] }).type, 'Q&A');
+  assert.equal(getDisplayTagSlots({ youtubeTags: ['Hexed Q&A', 'Reaction'] }).type, 'REACTION');
+});
+
+test('a bare Sony tag is Sony Pictures; PlayStation needs its own tag (owner, 2026-12-15)', () => {
+  assert.equal(getDisplayTagSlots({ tags: ['Sony', 'Resident Evil'] }).brand, 'SONY PICTURES');
+  assert.equal(getDisplayTagSlots({ tags: ['Sony Pictures'] }).brand, 'SONY PICTURES');
+  assert.equal(getDisplayTagSlots({ tags: ['PlayStation', 'Ghost of Yotei'] }).brand, 'PLAYSTATION');
+  assert.equal(getDisplayTagSlots({ tags: ['PS5'] }).brand, 'PLAYSTATION');
+});
+
+test('a hub names itself in the card vocabulary (context branding)', () => {
+  assert.equal(brandLabelForName('Marvel'), 'MARVEL');
+  assert.equal(brandLabelForName('Warner Bros.'), 'WARNER BROS');
+  assert.equal(brandLabelForName('Sony Pictures'), 'SONY PICTURES');
+  assert.equal(brandLabelForName('Disney+'), 'DISNEY+');
+  assert.equal(brandLabelForName(''), '');
 });
 
 test('badge2 still outranks the editor format, and patterns still apply without one', () => {
   assert.equal(getDisplayTagSlots({ badge2: 'INTERVIEW', fycFormat: 'Q&A' }).type, 'INTERVIEW');
+  assert.equal(getDisplayTagSlots({ badge2: 'REVIEW', fycFormat: 'Q&A' }).type, 'REVIEW');
   assert.equal(getDisplayTagSlots({ tags: ['Movie Review'], contentType: 'Analysis' }).type, 'REVIEW');
 });
 
-if (ownerDecisions.length) console.log(`\n  Owner decision pending (FYC word outside the 8 types):\n    ${ownerDecisions.join('\n    ')}`);
+if (ownerDecisions.length) console.log(`\n  Owner decision pending (FYC word outside the coverage types):\n    ${ownerDecisions.join('\n    ')}`);
 console.log(`\n${failed ? '❌' : '✅'} ${passed} passed, ${failed} failed.`);
 if (failed) process.exit(1);

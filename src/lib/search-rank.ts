@@ -148,7 +148,8 @@ const KIND_WORDS: Record<string, string> = {
   news: 'NEWS',
   analysis: 'ANALYSIS', analyses: 'ANALYSIS', breakdown: 'ANALYSIS', breakdowns: 'ANALYSIS',
   reaction: 'REACTION', reactions: 'REACTION',
-  interview: 'INTERVIEW', interviews: 'INTERVIEW', qa: 'INTERVIEW',
+  interview: 'INTERVIEW', interviews: 'INTERVIEW',
+  qa: 'Q&A',
   vlog: 'VLOG', vlogs: 'VLOG',
 };
 const CATEGORY_WORDS: Record<string, string> = {

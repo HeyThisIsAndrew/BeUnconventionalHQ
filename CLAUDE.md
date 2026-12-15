@@ -769,6 +769,15 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   accreditation or endorsement. Inside the HQ uses the UNCROPPED portrait
   (`src/assets/andrew-portrait-wide.jpg`); the square headshot is a crop of
   it kept for /about, the author page and the byline.
+- **A card's BRAND depends on the page it is on (owner, 2026-12-15).** One
+  record, one TYPE everywhere, but the brand slot is contextual: on a hub
+  page (`/featured/<slug>`) every card names THAT hub (`brandContext`, from
+  `brandLabelForName()` in `src/lib/tags.ts`), so Dune: Part Three vs.
+  Avengers: Doomsday reads MARVEL on the Marvel hub. Elsewhere an FYC title
+  takes its FYC studio, and anything else its own tags. A bare "Sony" tag is
+  SONY PICTURES; PLAYSTATION needs its own tag. Q&A is a coverage type (the
+  ninth), set by `fycFormat`/`badge2` or an exact "Q&A" tag, never by an
+  event name such as "Hexed Q&A". `scripts/metadata-consistency.test.mjs`.
 - **Story headlines are Oswald SemiBold (`--font-story`), owner's call
   2026-12.** It covers the titles of a STORY: both heroes (home accordion,
   /feed and category), story cards, article and Intel feature titles,
