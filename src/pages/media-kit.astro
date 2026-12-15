@@ -832,7 +832,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
                 right: 0;
                 transform: none;
                 display: grid;
-                grid-template-columns: 1fr;
+                grid-template-columns: 1fr 1fr;
                 width: 100%;
                 gap: 0.4rem;
                 padding: 0.6rem 0.75rem;
@@ -841,19 +841,59 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
                 border-top: 1px solid var(--accent-red);
             }
 
-            /* One column, not two. Measured in Syne 800 at this size,
-               COLLABORATIONS needs 165px and RETURN TO SITE 148px, against a
-               half-column content box of 163px at 390px wide, 148px at 360px
-               and 128px at 320px - so the long labels wrapped to two lines,
-               which the two-up layout then had to stretch its neighbour to
-               match. Full width gives every label 278px even on a 320px
-               screen. The tighter padding buys the fourth row back: this bar
-               is about the same height as the old two-row one. */
+            /* Two by two. One column per row was chosen when the labels were
+               Syne 800 and COLLABORATIONS needed 165px; they are Inter 600 now
+               and fit a half column down to 320px (measured, 2026-12-15), and
+               four stacked rows made the bar 184px, 28% of a 667px screen. */
             .fab-container .action-fab {
                 width: auto;
                 padding: 0.6rem 0.5rem;
                 font-size: 0.78rem;
                 border-radius: 0;
+            }
+
+            /* The bar is fixed over the bottom of the screen, so the sheet
+               needs that much room after it or its last rows (the contact
+               line, the socials, the logo) can never be scrolled clear. */
+            body {
+                padding-bottom: 7rem;
+            }
+        }
+
+        @media screen and (max-width: 360px) {
+            .fab-container .action-fab {
+                font-size: 0.7rem;
+                letter-spacing: 0.04em;
+            }
+        }
+
+        /* Between the phone bar and a screen wide enough for the side column
+           (the 8.5in sheet plus a 260px column each side needs ~1440px), the
+           fixed column sat OVER the sheet, transparent buttons across the
+           pitch and the metrics, at 1024, 1280 and 1366 alike. Here the
+           actions dock as one row along the bottom edge instead. */
+        @media screen and (min-width: 821px) and (max-width: 1439px) {
+            .fab-container {
+                top: auto;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                transform: none;
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 13rem));
+                justify-content: center;
+                gap: 0.5rem;
+                padding: 0.6rem 1rem;
+                padding-bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
+                background: rgba(10, 10, 10, 0.95);
+                border-top: 1px solid var(--accent-red);
+            }
+            .fab-container .action-fab {
+                padding: 0.7rem 0.5rem;
+            }
+            body {
+                padding-bottom: 5rem;
             }
         }
 
