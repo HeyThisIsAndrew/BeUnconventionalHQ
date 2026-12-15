@@ -759,7 +759,8 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   BE YOURSELF. / BE PASSIONATE. / BE UNCONVENTIONAL. (one per line, the last
   in HQ red) are permanent: restyle them, never reword, reorder or drop them.
   The founder's title is ONE string, `DEFAULT_BYLINE.role` in
-  `src/data/sections.js` ("Founder, Editor & Lead Film and TV Critic"),
+  `src/data/sections.js` ("Founder & Editor", owner 2026-12-15; the
+  longer critic title was too long, and a new one goes past him first),
   read by the article byline, the author page, /about and the homepage's
   Inside the HQ. Never retype it, and never word it as a membership,
   accreditation or endorsement. Inside the HQ uses the UNCROPPED portrait

@@ -132,7 +132,7 @@ const profileSchema = {
             </p>
           </div>
           <div class="masthead-links">
-            <a href="/about#masthead" class="masthead-link">About BE Unconventional HQ</a>
+            <a href="/about#masthead" class="masthead-link">About the HQ</a>
             <a href="/ethics" class="masthead-link">Editorial Standards</a>
           </div>
         </div>
@@ -340,16 +340,28 @@ const profileSchema = {
     margin-bottom: 1rem;
   }
 
+  /* The pair is always the same size (owner, 2026-12-15): equal columns
+     as wide as the longer label, stacked full width when a phone has no
+     room for two. */
   .masthead-links {
-    display: flex;
-    flex-wrap: wrap;
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     gap: 0.75rem;
     margin-top: 1.5rem;
+  }
+  @media (max-width: 480px) {
+    .masthead-links {
+      display: grid;
+      grid-auto-flow: row;
+    }
   }
 
   .masthead-link {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     min-height: 44px;
     padding: 0 0.95rem;
     border: 1px solid rgba(255, 255, 255, 0.16);
