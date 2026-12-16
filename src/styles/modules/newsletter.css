@@ -181,6 +181,17 @@
   margin-top: var(--nl-gap);
 }
 
+/* The Privacy Policy link beside the fine print (SECURITY-002): the fine
+   print's own colour, underlined so it reads as a link at rest. */
+.newsletter-fineprint a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (hover: hover) {
+  .newsletter-fineprint a:hover { color: var(--color-white, #fff); }
+}
+
 .subscribe-cta .newsletter-fineprint {
   margin-top: var(--nl-gap);
   text-align: center;

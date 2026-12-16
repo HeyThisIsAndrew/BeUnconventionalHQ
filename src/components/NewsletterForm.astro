@@ -101,6 +101,7 @@ const onPage = layout === 'page';
   class:list={['newsletter-form', { 'newsletter-form--page': onPage }]}
   id="newsletter-form"
   novalidate
+  data-clarity-mask="true"
   data-sitekey={turnstileSiteKey ?? ''}
 >
   {/* The topic trigger: ONCE in this box, above the email row (owner's
@@ -120,6 +121,7 @@ const onPage = layout === 'page';
       required
       placeholder="you@example.com"
       aria-describedby="newsletter-status"
+      data-clarity-mask="true"
     />
     <button class="cta-button-primary newsletter-submit" type="submit">
       <span class="newsletter-submit-label">{LABELS.subscribe ?? 'Subscribe'}</span>
@@ -139,7 +141,9 @@ const onPage = layout === 'page';
       keeps it polite rather than interrupting. */}
   <p class="newsletter-status" id="newsletter-status" role="status" aria-live="polite"></p>
 
-  <p class="newsletter-fineprint">{MESSAGES.newsletterFineprint}</p>
+  {/* SECURITY-002: the privacy policy sits next to the promise, at the
+      point a reader hands over an address. */}
+  <p class="newsletter-fineprint">{MESSAGES.newsletterFineprint} <a href="/privacy">Privacy Policy</a></p>
 </form>
 
 <script>
