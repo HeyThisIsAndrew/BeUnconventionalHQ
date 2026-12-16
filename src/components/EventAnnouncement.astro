@@ -1105,7 +1105,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                 kind="awards"
                 brand={{ title: eventAwards.title, slug: { current: 'fyc' }, brandColor: '#CC0000' }}
                 href={eventAwards.href}
-                copy={`Explore our coverage on the road to the ${eventAwards.awardName}.`}
+                copy={eventAwards.state === 'ended' ? `Revisit our coverage of the ${eventAwards.awardName} season.` : `Explore our coverage on the road to the ${eventAwards.awardName}.`}
               />
             )}
 

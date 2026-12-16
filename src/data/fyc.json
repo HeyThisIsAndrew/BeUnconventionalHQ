@@ -148,7 +148,8 @@
       "subsidiaries": [
         { "label": "Pixar Animation Studios", "tags": ["pixar", "pixar animation studios", "disney pixar"] },
         { "label": "20th Century Studios", "tags": ["20th century studios"] },
-        { "label": "Searchlight Pictures", "tags": ["searchlight pictures", "fox searchlight", "fox searchlight pictures"] }
+        { "label": "Searchlight Pictures", "tags": ["searchlight pictures", "fox searchlight", "fox searchlight pictures"] },
+        { "label": "Marvel Studios", "tags": ["marvel studios"] }
       ]
     },
     {

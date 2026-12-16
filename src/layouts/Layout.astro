@@ -45,6 +45,8 @@ const {
   // follow its links. Keep the default false so existing production pages are
   // unaffected.
   noindex = false,
+  /* SEO-007: the 404 page has no canonical URL of its own. */
+  omitCanonical = false,
   prevUrl,
   nextUrl,
   preloadImage,
@@ -158,7 +160,10 @@ const fallbackMark = await getImage({
         which put it at byte 1536: ClientRouter alone emits two meta tags plus
         a module script before anything else got a chance to render. */}
     <meta charset="utf-8" />
-    <meta name="robots" content="max-image-preview:large" />
+    {/* SEO-007: ONE robots tag. It used to be two on every noindex page
+        (max-image-preview here, noindex lower down), which validators read
+        as conflicting directives. */}
+    <meta name="robots" content={noindex ? 'noindex, nofollow' : 'max-image-preview:large'} />
     {/* Which commit this page was built from, so the deploy workflow can
         PROVE production updated (.github/workflows/deploy.yml). Set by that
         workflow's build, and on every branch-preview build by either builder
@@ -456,7 +461,6 @@ const fallbackMark = await getImage({
 
     <meta name="theme-color" content="#000000" />
     <meta name="description" content={description} />
-    {noindex && <meta name="robots" content="noindex, nofollow" />}
     {prevUrl && <link rel="prev" href={prevUrl} />}
     {nextUrl && <link rel="next" href={nextUrl} />}
     {preloadImage && <link rel="preload" as="image" href={preloadImage} imagesrcset={preloadImageSrcset || undefined} imagesizes={preloadImageSizes || undefined} fetchpriority="high" />}
@@ -503,7 +507,7 @@ const fallbackMark = await getImage({
         <link rel="dns-prefetch" href={origin} />
       </>
     ))}
-    <link rel="canonical" href={url} />
+    {!omitCanonical && <link rel="canonical" href={url} />}
     {/* Feed discovery. Publisher Center takes the URL by hand, but this is how
         every other reader and crawler finds it, and it costs one tag. */}
     <link rel="alternate" type="application/rss+xml" title={`${site.name} — articles`} href={new URL('/rss.xml', site.url).toString()} />
@@ -583,7 +587,7 @@ const fallbackMark = await getImage({
     {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
     {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
     {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
-    <meta property="og:url" content={url} />
+    {!omitCanonical && <meta property="og:url" content={url} />}
     <meta property="og:type" content={type} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />

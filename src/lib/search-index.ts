@@ -32,6 +32,15 @@ import { dedupeEntries, isValidEntry, type RankableEntry } from './search-rank.t
  * above every real article and made the palette open on nothing but hubs.
  * Undated rows sort last here and the default view curates a mix instead.
  */
+/* FYC-006 (audit 2026-12-16): the awards body's words come from the season,
+   never a hardcoded "Oscars", so an Emmys season is not found as the Oscars. */
+function fycBodyKeywords(href: string, awardName: string): { tags: string[]; pins: string[] } {
+  const key = `${href} ${awardName}`.toLowerCase();
+  if (/emmy|television academy/.test(key)) return { tags: ['Emmys', 'Emmy Awards'], pins: ['emmys', 'emmy awards'] };
+  if (/oscar|academy award/.test(key)) return { tags: ['Oscars', 'Academy Awards'], pins: ['oscars', 'academy awards'] };
+  return { tags: [], pins: [] };
+}
+
 export interface SearchEntry extends RankableEntry {
   id: string;
   title: string;
@@ -190,11 +199,11 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
         hubCategory: 'awards',
         aliases: ['fyc', 'for your consideration', 'awards season'],
         tags: [
-          'FYC', 'For Your Consideration', 'Awards Season', 'Oscars', 'Academy Awards',
+          'FYC', 'For Your Consideration', 'Awards Season', ...fycBodyKeywords(fycSeason.href, fycSeason.awardName).tags,
           fycSeason.awardName,
           ...[...fycSeason.index.byTitle.values()].map((f) => f.filmTitle),
         ].filter(Boolean),
-        pinFor: ['fyc', 'for your consideration', 'awards season', 'awards', 'oscars', 'academy awards'],
+        pinFor: ['fyc', 'for your consideration', 'awards season', 'awards', ...fycBodyKeywords(fycSeason.href, fycSeason.awardName).pins],
       }]
     : [];
 

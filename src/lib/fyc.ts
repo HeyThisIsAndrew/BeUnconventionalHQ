@@ -371,6 +371,34 @@ export function endedSeasons(seasons: FycSeason[], today: string = toYMD()): Fyc
     .sort((a, b) => String(b.endDate).localeCompare(String(a.endDate)));
 }
 
+export interface SeasonForEvent { title: string; awardName: string; href: string; state: 'active' | 'ended' }
+
+/**
+ * The season whose ceremony is `/events/<eventSlug>` (EVENTS-004, audit
+ * 2026-12-16): ANY dated season, active or ended, so the event keeps its link
+ * to the season it closed. It used to read activeSeason() alone and vanished
+ * the day after the ceremony. A season with no dates (Emmys 2027) or one that
+ * has not started yet is never linked.
+ */
+export function seasonForEvent(
+  seasons: FycSeason[],
+  eventSlug: string | null | undefined,
+  today: string = toYMD(),
+): SeasonForEvent | null {
+  if (!eventSlug) return null;
+  const hit = datedSeasons(seasons)
+    .filter((s) => s.eventHref === `/events/${eventSlug}`)
+    .map((s) => ({ s, state: seasonState(s, today) }))
+    .find(({ state }) => state === 'active' || state === 'ended');
+  if (!hit) return null;
+  return {
+    title: String((hit.s as any).title ?? ''),
+    awardName: String((hit.s as any).awardName ?? ''),
+    href: `/fyc/${hit.s.slug}`,
+    state: hit.state as 'active' | 'ended',
+  };
+}
+
 /** Seasons that get a page: every season with real dates. */
 export function datedSeasons(seasons: FycSeason[]): FycSeason[] {
   return (seasons ?? []).filter(isDated);
@@ -1514,13 +1542,11 @@ export function fycBadgeFor(index: FycBadgeIndex | null | undefined, item: any):
     const hit = index.byKey.get(key);
     if (hit) return badgeHrefs(index.hubHref, hit);
   }
-  const tags = [
-    ...(Array.isArray(item.tags) ? item.tags : []),
-    ...(Array.isArray(item.youtubeTags) ? item.youtubeTags : []),
-  ];
-  for (const tag of tags) {
-    const hit = index.byTitle.get(compactTitle(tag));
-    if (hit) return badgeHrefs(index.hubHref, hit);
-  }
+  /* FYC-001 (production audit 2026-12-16): ONLY the hub's own membership
+     (byKey). A tag naming a film title used to badge pieces the hub does not
+     list (a Hexed Short badged as Dune: Part Three / Warner Bros., seven
+     unpicked Shorts, a trailer counted 10 vs the hub's 9). The badge must
+     mean "this is on the hub", so a title match no longer counts. byTitle is
+     still built for callers that need a film by name. */
   return null;
 }

@@ -168,6 +168,12 @@
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /favicon.ico
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+# FYC-004 (audit 2026-12-16): studio logos and FYC art are unhashed too, and
+# every /fyc visit re-fetched them. Same 30-day rule as above.
+/logos/fyc/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/assets/fyc/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 
 # Force an actual download instead of Safari's inline PDF viewer. iOS
 # Safari routinely ignores the HTML `download` attribute specifically for

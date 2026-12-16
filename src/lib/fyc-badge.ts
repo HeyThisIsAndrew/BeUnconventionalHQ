@@ -18,8 +18,9 @@
  * there.
  */
 import fycConfig from '../data/fyc.json';
-import { activeSeason, buildFilmCollection, buildFycBadgeIndex, collectSeasonCoverage, fycBadgeFor, seasonLineup, type FycBadgeIndex, type FycBadgeInfo, type FycConfig, type FycSeason } from './fyc.ts';
+import { activeSeason, seasonForEvent, type SeasonForEvent, buildFilmCollection, buildFycBadgeIndex, collectSeasonCoverage, fycBadgeFor, seasonLineup, type FycBadgeIndex, type FycBadgeInfo, type FycConfig, type FycSeason } from './fyc.ts';
 import { getArticleFeedItems } from './articles.ts';
+import { toYMD } from './events.ts';
 import { getVideosUnified, getShortsUnified } from './videos-source';
 
 export interface FycBadgeSeason {
@@ -91,15 +92,11 @@ export async function isOnFycHub(item: unknown): Promise<boolean> {
  * ("View Oscars") and the event links back (the linking brief, 2026-12-13).
  * Null outside the season, or for any other event.
  */
-export function fycSeasonForEvent(eventSlug: string | null | undefined): { title: string; awardName: string; href: string } | null {
-  if (!eventSlug) return null;
-  const season = activeSeason(fycConfig.seasons as FycSeason[]);
-  if (!season || season.eventHref !== `/events/${eventSlug}`) return null;
-  return {
-    title: String((season as any).title ?? ''),
-    awardName: String((season as any).awardName ?? ''),
-    href: `/fyc/${season.slug}`,
-  };
+export function fycSeasonForEvent(
+  eventSlug: string | null | undefined,
+  today: string = toYMD(),
+): SeasonForEvent | null {
+  return seasonForEvent(fycConfig.seasons as FycSeason[], eventSlug, today);
 }
 
 /**

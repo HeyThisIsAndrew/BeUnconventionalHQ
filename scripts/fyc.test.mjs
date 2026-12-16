@@ -250,7 +250,10 @@ test('live coverage: the season tag, its aliases and the owner\'s picks resolve 
   assert.ok(items.every((i) => !i.brandLogo || existsSync(join(ROOT, 'public', i.brandLogo))), 'every logo is self-hosted');
   const counts = countByCompany(items, COMPANIES);
   assert.equal(counts.get('disney'), 3);
-  assert.equal(counts.get('warner-bros'), 3, 'the two Dune videos and the Dune vs. Doomsday analysis');
+  /* FYC-002 (audit 2026-12-16): Marvel Studios is a Disney subsidiary, so the
+     Dune vs. Doomsday analysis names TWO companies (Warner Bros. and Disney)
+     and is multi-studio: it no longer counts as Warner Bros. alone. */
+  assert.equal(counts.get('warner-bros'), 2, 'the two Dune videos');
   assert.equal(counts.get('a24'), 1);
   assert.equal(counts.get('netflix'), 0);
   /* Coyote vs. Acme files under its own studio, never a vague bucket. */
@@ -276,7 +279,7 @@ test('brands row: the 12 plus one Independent & Other tile, never a distributor 
   assert.equal(group.key, FYC_OTHER_GROUP_KEY);
   assert.equal(group.label, 'Independent & Other');
   assert.ok(group.group && !group.logo, 'the group tile is a wordmark, like a company with no logo');
-  assert.equal(group.count, 2, 'Coyote vs. Acme\'s two pieces sit under the group');
+  assert.equal(group.count, 3, 'Coyote vs. Acme\'s two pieces, plus the two-studio Dune vs. Doomsday analysis (FYC-002)');
   for (const d of CONFIG.distributors) assert.ok(!strip.some((c) => c.key === d.key), `${d.label} gets no tile of its own`);
   /* Every piece is reachable from exactly one tile, with the right count. */
   const byNav = new Map();
@@ -295,7 +298,7 @@ test('brands row: the 12 plus one Independent & Other tile, never a distributor 
   assert.equal(fycNavKey(ghostItem), FYC_OTHER_GROUP_KEY);
   const ghostStrip = fycStripStudios(withGhost, COMPANIES, CONFIG.otherGroup);
   assert.equal(ghostStrip.length, COMPANIES.length + 1, 'no tile is ever auto-created');
-  assert.equal(ghostStrip.at(-1).count, 3);
+  assert.equal(ghostStrip.at(-1).count, 4, 'the group plus the ghost (FYC-002 moved Dune vs. Doomsday into the group)');
   const named = { key: 'no-such-films', label: 'No Such Films', logo: null, tags: ['no such films'] };
   const withNamed = collectSeasonCoverage(OSCARS, { ...liveInputs(), articles: [...liveInputs().articles, ghostArticle], distributors: [...CONFIG.distributors, named], allowMock: false });
   assert.equal(withNamed.find((i) => i.id === 'article:ghost').brandName, 'No Such Films', 'a configured distributor names its piece');
@@ -322,7 +325,7 @@ test('subsidiaries: filed under the parent tile, attributed by their own name, n
   const disney = COMPANIES.find((c) => c.key === 'disney');
   const universal = COMPANIES.find((c) => c.key === 'universal');
   const sony = COMPANIES.find((c) => c.key === 'sony');
-  assert.deepEqual(disney.subsidiaries.map((s) => s.label), ['Pixar Animation Studios', '20th Century Studios', 'Searchlight Pictures']);
+  assert.deepEqual(disney.subsidiaries.map((s) => s.label), ['Pixar Animation Studios', '20th Century Studios', 'Searchlight Pictures', 'Marvel Studios']);
   assert.ok(disney.tags.includes('walt disney animation studios'), 'WDAS stays Disney itself, so Hexed reads as Disney');
   assert.deepEqual(universal.subsidiaries.map((s) => s.label), ['DreamWorks Animation', 'Illumination']);
   assert.deepEqual(sony.subsidiaries.map((s) => s.label), ['Sony Pictures Animation', 'Sony Pictures Classics']);
