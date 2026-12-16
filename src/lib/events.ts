@@ -32,6 +32,8 @@ export interface EventLike {
   endDate?: string | null;
   status?: EventStatusOverride | string | null;
   location?: EventLocation | string | null;
+  signUpLink?: string | null;
+  signUpLabel?: string | null;
 }
 
 export interface ParsedDate {
@@ -199,6 +201,63 @@ export function getEventStatus(
   if (today < start) return 'upcoming';
   if (today > end) return 'completed';
   return 'live';
+}
+
+/**
+ * ─── THE TICKET / RSVP BUTTON (EVENTS-001, production audit 2026-12-16) ───
+ *
+ * The details section rendered `signUpLink` as a red "Tickets / RSVP" button
+ * whenever the field was filled, with no status check, so 9 of 10 concluded
+ * 2026 events still sent readers to expired checkouts. The button now shows
+ * ONLY while the event is upcoming or live. A concluded, cancelled or
+ * postponed event keeps everything else: dates, venue, the official website
+ * and its coverage. Retire the promotion, never the page.
+ *
+ * A static page can outlive its own date (the daily rebuild runs after
+ * midnight), so the button also carries `data-ticket-cta` and
+ * `data-event-end`, and `hideExpiredTicketCtas()` removes it in the browser
+ * once the end date has passed. That pass compares in REFERENCE_TZ, the same
+ * zone getEventStatus() uses by default, so build and browser agree.
+ */
+export function shouldShowEventTicketCta(event: EventLike | null | undefined, now: Date = new Date()): boolean {
+  if (!event || typeof event.signUpLink !== 'string' || !event.signUpLink.trim()) return false;
+  const status = getEventStatus(event, now);
+  return status === 'upcoming' || status === 'live';
+}
+
+/**
+ * The button's words. `signUpLabel` exists because not every sign-up link is
+ * a ticket: PAX East and West 2027 point at a newsletter form, and calling
+ * that "Tickets / RSVP" promised a checkout that is not there.
+ */
+export function eventTicketLabel(event: EventLike | null | undefined): string {
+  const label = typeof event?.signUpLabel === 'string' ? event.signUpLabel.trim() : '';
+  return label || 'Tickets / RSVP';
+}
+
+/** The last day an event runs, as `YYYY-MM-DD`, or '' when it has no date. */
+export function eventEndYMD(event: EventLike | null | undefined): string {
+  const start = typeof event?.startDate === 'string' ? event.startDate.slice(0, 10) : '';
+  const end = typeof event?.endDate === 'string' && event.endDate ? event.endDate.slice(0, 10) : start;
+  return /^\d{4}-\d{2}-\d{2}$/.test(end) ? end : '';
+}
+
+/**
+ * Browser half of the rule above: remove any ticket button whose event has
+ * ended, for a page that was built before it did. Leaves buttons with no
+ * end date alone (an undated event is "upcoming").
+ */
+export function hideExpiredTicketCtas(root: ParentNode = document, now: Date = new Date()): number {
+  const today = toYMD(now, REFERENCE_TZ);
+  let removed = 0;
+  root.querySelectorAll<HTMLElement>('[data-ticket-cta][data-event-end]').forEach((el) => {
+    const end = el.dataset.eventEnd ?? '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(end) && today > end) {
+      el.remove();
+      removed += 1;
+    }
+  });
+  return removed;
 }
 
 /**

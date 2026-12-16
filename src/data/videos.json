@@ -17411,6 +17411,7 @@
       "pax west 2027"
     ],
     "signUpLink": "https://west.paxsite.com/en-us/info/newsletter-sign-up.html",
+    "signUpLabel": "Event Updates & Newsletter",
     "eventType": "convention-expo",
     "organizer": "Penny Arcade",
     "stageShowMark": true,
@@ -17684,6 +17685,7 @@
       "pax east 2027"
     ],
     "signUpLink": "https://east.paxsite.com/en-us/info/newsletter-sign-up.html",
+    "signUpLabel": "Event Updates & Newsletter",
     "eventType": "convention-expo",
     "organizer": "Penny Arcade",
     "stageShowMark": true,

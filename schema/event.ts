@@ -353,6 +353,13 @@ export default defineType({
       description: 'Where attendees register or buy tickets (distinct from the official website).',
     }),
     defineField({
+      name: 'signUpLabel',
+      title: 'Sign Up Button Label',
+      type: 'string',
+      fieldset: 'details',
+      description: 'Words on the sign-up button. Blank means "Tickets / RSVP". Use it when the link is not a ticket, e.g. "Event Updates & Newsletter". The button only shows while the event is upcoming or live.',
+    }),
+    defineField({
       name: 'brandColor',
       title: 'Brand Color (Hex Code)',
       type: 'string',

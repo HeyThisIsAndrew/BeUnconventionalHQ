@@ -18,6 +18,10 @@ import {
   getEventStatus,
   getEventTypeLabel,
   EVENT_TYPE_LABELS,
+  shouldShowEventTicketCta,
+  eventTicketLabel,
+  eventEndYMD,
+  hideExpiredTicketCtas,
 } from '../src/lib/events.ts';
 
 let passed = 0;
@@ -478,6 +482,96 @@ test('sunsetting the /events header did not touch any other route', () => {
   const home = fs.readFileSync(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
   assert.match(home, /Hero|<h1/, 'the homepage must still open with a heading');
 });
+
+// --- EVENTS-001: the Tickets / RSVP button retires with the event ----------
+{
+  /* Noon in Los Angeles on each day, so the LA calendar date is unambiguous. */
+  const laNoon = (ymd) => new Date(`${ymd}T20:00:00Z`);
+  const tickets = { startDate: '2026-10-30', endDate: '2026-11-01', signUpLink: 'https://example.test/tickets' };
+
+  test('EVENTS-001: ticket CTA shows while upcoming and through the last day', () => {
+    assert.equal(shouldShowEventTicketCta(tickets, laNoon('2026-10-01')), true);
+    assert.equal(shouldShowEventTicketCta(tickets, laNoon('2026-10-30')), true);
+    assert.equal(shouldShowEventTicketCta(tickets, laNoon('2026-11-01')), true);
+  });
+
+  test('EVENTS-001: ticket CTA is gone the day after a multi-day event ends', () => {
+    assert.equal(shouldShowEventTicketCta(tickets, laNoon('2026-11-02')), false);
+    /* 00:00:30 on Nov 2 in Los Angeles (PST, UTC-8) is already "after". */
+    assert.equal(shouldShowEventTicketCta(tickets, new Date('2026-11-02T08:00:30Z')), false);
+    /* 23:59 on Nov 1 in Los Angeles is still the last day. */
+    assert.equal(shouldShowEventTicketCta(tickets, new Date('2026-11-02T07:59:00Z')), true);
+  });
+
+  test('EVENTS-001: single-day event (no endDate) keeps it all day, then drops it', () => {
+    const tga = { startDate: '2026-12-10', signUpLink: 'https://example.test/axs' };
+    assert.equal(shouldShowEventTicketCta(tga, laNoon('2026-12-10')), true);
+    assert.equal(shouldShowEventTicketCta(tga, laNoon('2026-12-11')), false);
+  });
+
+  test('EVENTS-001: cancelled and postponed events never sell tickets', () => {
+    assert.equal(shouldShowEventTicketCta({ ...tickets, status: 'cancelled' }, laNoon('2026-10-01')), false);
+    assert.equal(shouldShowEventTicketCta({ ...tickets, status: 'postponed' }, laNoon('2026-10-01')), false);
+  });
+
+  test('EVENTS-001: no link, no button; an undated event with a link is upcoming', () => {
+    assert.equal(shouldShowEventTicketCta({ startDate: '2027-01-01' }, laNoon('2026-12-16')), false);
+    assert.equal(shouldShowEventTicketCta({ startDate: '2027-01-01', signUpLink: '  ' }, laNoon('2026-12-16')), false);
+    assert.equal(shouldShowEventTicketCta({ signUpLink: 'https://example.test' }, laNoon('2026-12-16')), true);
+    assert.equal(shouldShowEventTicketCta(null), false);
+  });
+
+  test('EVENTS-001: the label defaults to Tickets / RSVP and honours signUpLabel', () => {
+    assert.equal(eventTicketLabel({}), 'Tickets / RSVP');
+    assert.equal(eventTicketLabel({ signUpLabel: '   ' }), 'Tickets / RSVP');
+    assert.equal(eventTicketLabel({ signUpLabel: 'Event Updates & Newsletter' }), 'Event Updates & Newsletter');
+  });
+
+  test('EVENTS-001: eventEndYMD falls back to the start date and rejects junk', () => {
+    assert.equal(eventEndYMD(tickets), '2026-11-01');
+    assert.equal(eventEndYMD({ startDate: '2026-12-10' }), '2026-12-10');
+    assert.equal(eventEndYMD({ startDate: 'TBD' }), '');
+    assert.equal(eventEndYMD({}), '');
+  });
+
+  test('EVENTS-001: the browser pass removes only buttons whose end date has passed', () => {
+    const removed = [];
+    const el = (end) => ({ dataset: { eventEnd: end }, remove() { removed.push(end); } });
+    const root = { querySelectorAll: () => [el('2026-12-10'), el('2026-12-16'), el('2027-04-25'), el('')] };
+    assert.equal(hideExpiredTicketCtas(root, laNoon('2026-12-16')), 1);
+    assert.deepEqual(removed, ['2026-12-10']);
+  });
+
+  test('EVENTS-001: the stored events agree with the rule on the audit date', () => {
+    const raw = JSON.parse(fs.readFileSync(new URL('../src/data/videos.json', import.meta.url), 'utf8'));
+    const events = raw.filter((d) => d && d._type === 'event' && !d.hidden);
+    const byslug = Object.fromEntries(events.map((e) => [e.slug?.current, e]));
+    const auditDay = laNoon('2026-12-16');
+    const concluded = ['sdcc-2026', 'd23-2026', 'the-game-awards-2026', 'new-york-comic-con-nycc-2026',
+      'la-comic-con-2026', 'blizzcon-2026', 'twitchcon-san-diego-2026', 'pax-aus-2026', 'pax-unplugged-2026'];
+    for (const slug of concluded) {
+      assert.ok(byslug[slug], `${slug} is missing from the store`);
+      assert.ok(byslug[slug].signUpLink, `${slug} kept its link (the page is never stripped)`);
+      assert.equal(shouldShowEventTicketCta(byslug[slug], auditDay), false, `${slug} still sells tickets`);
+    }
+    for (const slug of ['pax-east-2027', 'pax-west-2027']) {
+      assert.equal(shouldShowEventTicketCta(byslug[slug], auditDay), true, `${slug} lost its sign-up button`);
+      assert.equal(eventTicketLabel(byslug[slug]), 'Event Updates & Newsletter',
+        `${slug} links to a newsletter form, so it must not say Tickets / RSVP`);
+    }
+  });
+
+  test('EVENTS-001: both event templates gate the button and stamp its end date', () => {
+    for (const rel of ['../src/components/EventAnnouncement.astro', '../src/components/EventFeatured.astro']) {
+      const src = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+      assert.doesNotMatch(src, /\{event\.signUpLink && \(\s*<div class="mt-2/, `${rel}: ungated ticket button`);
+      assert.match(src, /\{shouldShowEventTicketCta\(event\) && \(/, `${rel}: ticket button must be status-gated`);
+      assert.match(src, /data-ticket-cta data-event-end=\{eventEndYMD\(event\)\}/, `${rel}: needs the browser expiry hook`);
+      assert.match(src, /hideExpiredTicketCtas\(\)/, `${rel}: must run the browser expiry pass`);
+      assert.doesNotMatch(src, />Tickets \/ RSVP<\/a>/, `${rel}: the label must come from eventTicketLabel()`);
+    }
+  });
+}
 
 console.log(
   process.exitCode ? `FAILED (${passed} passed)` : `All ${passed} tests passed.`,

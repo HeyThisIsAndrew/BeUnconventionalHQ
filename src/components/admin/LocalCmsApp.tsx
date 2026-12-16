@@ -98,6 +98,7 @@ type Doc = {
   officialWebsite?: string;
   relatedBrandSlug?: string;
   signUpLink?: string;
+  signUpLabel?: string;
   trailerUrl?: string;
   logo?: any;
   heroImage?: any;
@@ -1129,6 +1130,7 @@ export default function LocalCmsApp() {
       startDate: _ignoredStart,
       endDate: _ignoredEnd,
       signUpLink: _ignoredSignUp,
+      signUpLabel: _ignoredSignUpLabel,
       editionLabel: _ignoredEdition,
       isRecurringTemplate: _ignoredTemplate,
       forceSpotlightHero: _ignoredHero,
@@ -1147,6 +1149,7 @@ export default function LocalCmsApp() {
       startDate: '',
       endDate: '',
       signUpLink: '',
+      signUpLabel: '',
       editionLabel: '',
       isRecurringTemplate: false,
       /* Point the copy at its series: at the template it came from, or at the
@@ -2526,6 +2529,9 @@ function EventForm({
         </Field>
         <Field label="Sign-up Link">
           <input type="text" value={doc.signUpLink || ''} onChange={(e) => update('signUpLink', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Sign-up Button Label">
+          <input type="text" value={doc.signUpLabel || ''} onChange={(e) => update('signUpLabel', e.target.value)} className={inputClass} placeholder="Tickets / RSVP" />
         </Field>
         <Field label="Brand Color (Hex)">
           <input type="text" value={doc.brandColor?.hex || ''} onChange={(e) => update('brandColor', { hex: e.target.value })} className={inputClass} placeholder="#FF0000" />

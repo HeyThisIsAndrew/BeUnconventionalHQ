@@ -11,7 +11,7 @@ import { fycSeasonForEvent } from '../lib/fyc-badge';
 import { getHubTopicKeywords } from '../lib/instagram-topic';
 import { parseVideoId } from '../lib/platforms/youtube';
 import { urlFor, getFeaturedBrandsLocal, cappedWidths, getImageDimensions } from '../lib/local-content';
-import { formatEventDateRange, formatLocation, getEventTypeLabel } from '../lib/events';
+import { formatEventDateRange, formatLocation, getEventTypeLabel, shouldShowEventTicketCta, eventTicketLabel, eventEndYMD } from '../lib/events';
 import { buildEventDescription, buildEventPageTitleName, buildEventSchema } from '../lib/event-seo';
 import { pageTitle } from '../data/content.js';
 import logoImage from '../assets/logo-mark.webp';
@@ -989,13 +989,15 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                       <dd class="text-base"><a href={event.officialWebsite} target="_blank" rel="noopener noreferrer" class="press-desk-link">{event.officialWebsite.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></dd>
                     </div>
                   )}
-                  {event.signUpLink && (
-                    <div class="mt-2 flex items-start">
+                  {/* EVENTS-001: only while the event is upcoming or live, and
+                      removed in the browser if this page outlives the end date. */}
+                  {shouldShowEventTicketCta(event) && (
+                    <div class="mt-2 flex items-start" data-ticket-cta data-event-end={eventEndYMD(event)}>
                       {/* A <dl> may hold only dt/dd groups (axe definition-list):
                           the button is the definition of a sr-only term. */}
-                      <dt class="sr-only">Tickets</dt>
+                      <dt class="sr-only">{eventTicketLabel(event)}</dt>
                       <dd>
-                      <a href={event.signUpLink} target="_blank" rel="noopener noreferrer" class="cta-button-primary w-auto inline-flex px-8 py-3">Tickets / RSVP</a>
+                      <a href={event.signUpLink} target="_blank" rel="noopener noreferrer" class="cta-button-primary w-auto inline-flex px-8 py-3">{eventTicketLabel(event)}</a>
                       </dd>
                     </div>
                   )}
@@ -1113,6 +1115,13 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
     <SubscribeCTA />
 
   </main>
+
+<script>
+  /* EVENTS-001: a page built before this event ended must not keep selling
+     its tickets. Removes [data-ticket-cta] once its end date has passed. */
+  import { hideExpiredTicketCtas } from '../lib/events';
+  document.addEventListener('astro:page-load', () => hideExpiredTicketCtas());
+</script>
 
 <script>
   import { playWhenReady } from '../lib/youtube-start';
