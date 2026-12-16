@@ -12,21 +12,19 @@ import { createClient } from '@sanity/client';
 import { validateStorePayload, serializeStore } from './src/lib/local-cms-store.mjs';
 import { minifyInlineScripts } from './src/lib/minify-inline-scripts.mjs';
 import fycConfig from './src/data/fyc.json' with { type: 'json' };
-import { fycRedirectTarget, endedSeasons } from './src/lib/fyc.ts';
+import { endedSeasons } from './src/lib/fyc.ts';
 import { previewBuildEnv } from './src/lib/preview-origin.mjs';
 
 /*
   FYC season hub (scripts/fyc.md). Decided at BUILD time from
-  src/data/fyc.json: /fyc forwards to the running season, or to the archive
-  outside one. Production rebuilds every day at 07:05 UTC (deploy.yml),
-  minutes after midnight in Los Angeles, so a season switches on and off
-  within minutes of its dates. The archive stays out of the sitemap (and is
+  src/data/fyc.json. /fyc itself is decided per request (src/pages/fyc/index.ts);
+  production also rebuilds every day just after midnight in Los Angeles
+  (deploy.yml, both DST offsets). The archive stays out of the sitemap (and is
   noindex) until a season has ended and it has something to list.
 */
 // JSON imports widen string unions (a milestone's `kind`) to string; the data
 // is checked by scripts/fyc.test.mjs and scripts/awards-schedule.test.mjs.
 const FYC_SEASONS = /** @type {import('./src/lib/fyc.ts').FycSeason[]} */ (/** @type {unknown} */ (fycConfig.seasons));
-const FYC_TARGET = fycRedirectTarget(FYC_SEASONS);
 const FYC_ARCHIVE_EMPTY = endedSeasons(FYC_SEASONS).length === 0;
 
 /**
@@ -657,8 +655,8 @@ export default defineConfig({
     '/author/andrew': '/author/andrew-baxter',
     '/masthead': '/about#masthead',
 
-    // The FYC hub's front door: the running season, else the archive.
-    '/fyc': FYC_TARGET,
+    // '/fyc' is NOT here any more: it is an on-demand 302 decided per request
+    // (src/pages/fyc/index.ts, CMS-003), so a season switches on its own date.
   },
   // ClientRouter already swaps pages without a full reload; prefetching the
   // destination on hover/touch-start is what makes that swap feel instant

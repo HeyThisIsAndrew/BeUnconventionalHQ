@@ -19,6 +19,9 @@ import logoMark from '../assets/logo-mark.webp';
 import { getImage, Font } from 'astro:assets';
 import { SOCIAL_ICONS } from '../data/icons.js';
 import TypographyLabBoot from '../components/TypographyLabBoot.astro';
+import { toYMD } from '../lib/events';
+/* Module scope: one value for the whole build, never per page (CMS-003). */
+const BUILD_DATE_LA = toYMD(new Date());
 /* Cache-buster for the tab and home-screen icons (see the note at the icon links). */
 const ICON_VERSION = 3;
 
@@ -163,6 +166,10 @@ const fallbackMark = await getImage({
         stuck in Cloudflare's queue left the live site on a pre-merge version
         with nothing anywhere saying so. */}
     {import.meta.env.PUBLIC_BUILD_SHA && <meta name="build-sha" content={import.meta.env.PUBLIC_BUILD_SHA} />}
+    {/* CMS-003: the Los Angeles calendar day this page was BUILT. deploy.yml
+        rebuilds when it is not today, even if main has not moved, because
+        event status, FYC seasons and shelf rotation are decided at build. */}
+    <meta name="build-date-la" content={BUILD_DATE_LA} />
     {/* Previews only: which builder made this page (preview-origin.mjs). */}
     {import.meta.env.PUBLIC_BUILD_SOURCE && <meta name="build-source" content={import.meta.env.PUBLIC_BUILD_SOURCE} />}
     {/* AdSense site verification, emitted only once site.adsensePublisherId is set (src/data/site.js). */}
