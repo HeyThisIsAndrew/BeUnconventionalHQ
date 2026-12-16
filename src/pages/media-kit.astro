@@ -359,6 +359,18 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             font-weight: 700;
         }
 
+        /* PRESS-001/002: the document says what it is, in the kicker's own
+           line so the one-sheet gains no height. */
+        .kit-label { color: #fff; }
+        .kit-policy-link {
+            margin-top: 0.06in;
+            font-family: var(--font-body);
+            font-size: 0.08in;
+            line-height: 1.35;
+            color: var(--text-muted);
+        }
+        .kit-policy-link a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+
         .hero-subtitle {
             color: rgba(255, 255, 255, 0.9);
             font-size: 0.75rem;
@@ -910,13 +922,13 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
         <!-- 1. Header Section -->
         <div class="header" style="justify-content: center; border-bottom: none; padding-bottom: 0;">
             <div class="header-text">
-                <p class="hero-kicker">Where nerd culture gets cinematic</p>
+                <p class="hero-kicker"><span class="kit-label">Media Kit</span> &nbsp;|&nbsp; Where nerd culture gets cinematic</p>
                 <h1 class="hero-title-stack">
                     <span class="word-be">BE</span>
                     <span class="word-unconventional">Unconventional</span>
                     <span class="word-hq">HQ</span>
                 </h1>
-                <p class="hero-subtitle">Stories craft and culture through a different lens</p>
+                <p class="hero-subtitle">Stories, craft, and culture through a different lens</p>
             </div>
         </div>
 
@@ -1002,16 +1014,20 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             
             <!-- Coverage Capabilities Section -->
             <div>
-                <h2 class="section-title">PRODUCTION SERVICES</h2>
+                {/* PRESS-003 (audit 2026-12-16): reviews and coverage are never
+                    for sale, so they are not listed as services. Every format
+                    below is one this list already offered; none is new. The
+                    firewall line restates /ethics ("Affiliate Links &
+                    Sponsorships"), it does not add a policy. */}
+                <h2 class="section-title">PARTNERSHIP FORMATS</h2>
                 <ul class="capabilities-list">
-                    <li>Cinematic Video Essays &amp; Reviews</li>
-                    <li>On-The-Ground Convention &amp; Premiere Coverage</li>
-                    <li>Editorial &amp; Event Photography</li>
-                    <li>Tech &amp; Production Workflow Integrations</li>
+                    <li>Branded Video Integrations</li>
+                    <li>Tech &amp; Production Workflow Showcases</li>
+                    <li>Event &amp; Activation Video and Photography</li>
                     <li>Dedicated Social Campaigns</li>
-                    <li>Brand Integration &amp; Shoutouts</li>
-                    <li>Amazon Influencer Product Reviews</li>
+                    <li>Amazon Storefront Product Spotlights</li>
                 </ul>
+                <p class="kit-policy-link">Sponsored work is labeled and kept separate from reviews and news coverage. Partners do not influence editorial opinions. Policy: <a href="https://beunconventionalhq.com/ethics">beunconventionalhq.com/ethics</a></p>
             </div>
             
         </div>

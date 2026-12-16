@@ -170,4 +170,4 @@ jobs:
           # Instagram cards: manifest and files together (old cards are pruned).
           git add -A src/data/instagram-images.json public/dispatch/instagram
           git commit -m "chore: automated YouTube sync" -m "Synced by the sync-youtube.yml workflow (run ${{ github.run_id }})."
-          git pull origin HEAD --rebase && git push origin HEAD:${{ github.ref }}
+          git pull origin HEAD --rebase --autostash && git push origin HEAD:${{ github.ref }}

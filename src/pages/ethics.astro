@@ -186,6 +186,17 @@ const description =
     font-weight: bold;
   }
 
+  /* PRESS-011: a link in a policy reads as a link at rest, not only on hover. */
+  .policy-content a {
+    color: var(--color-accent-text);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .policy-content a:hover { color: var(--color-white); }
+  }
+
   .policy-content strong {
     color: var(--color-white);
     font-weight: 600;

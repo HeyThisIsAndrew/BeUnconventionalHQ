@@ -7,6 +7,7 @@ import Layout from '../../layouts/Layout.astro';
 import { getArticleFeedItems } from '../../lib/articles';
 import { getVideoItems } from '../../lib/feed-items';
 import { DEFAULT_BYLINE } from '../../data/sections.js';
+import { pageTitle } from '../../data/content.js';
 import CardGrid from '../../components/CardGrid.astro';
 import ContentCard from '../../components/ContentCard.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
@@ -56,7 +57,8 @@ const mobileSocialRows = [
 
 
 import { site } from '../../data/site.js';
-const title = `${author.name} | BE UNCONVENTIONAL HQ`;
+/* PRESS-005: the site's one title helper, like every other page. */
+const title = pageTitle(author.name);
 const description = fitDescription(author.bio, [`Reviews, analysis and convention coverage from ${author.name ?? 'the editor'} at BE Unconventional HQ.`, 'Read every story on BE Unconventional HQ.']);
 const headshotSchemaSrc = (await getImage({ src: andrewHeadshot, width: 400, format: 'webp', quality: 80 })).src;
 const authorUrl = new URL(`/author/${author.slug}`, site.url).toString();
@@ -134,6 +136,8 @@ const profileSchema = {
           <div class="masthead-links">
             <a href="/about#masthead" class="masthead-link">About the HQ</a>
             <a href="/ethics#editorial-standards" class="masthead-link">Editorial Standards</a>
+            <a href="/collaborations/press-kit" class="masthead-link">Press Kit</a>
+            <a href="mailto:press@beunconventionalhq.com?subject=Press%20%26%20Publicity%20Inquiry" class="masthead-link">Press &amp; Publicity Inquiries</a>
           </div>
         </div>
       </div>
@@ -343,10 +347,11 @@ const profileSchema = {
   /* The pair is always the same size (owner, 2026-12-15): equal columns
      as wide as the longer label, stacked full width when a phone has no
      room for two. */
+  /* Four links now (PRESS-005), so they wrap instead of squeezing into one
+     row of equal columns. */
   .masthead-links {
-    display: inline-grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
     margin-top: 1.5rem;
   }

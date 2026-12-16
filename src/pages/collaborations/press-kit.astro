@@ -288,6 +288,18 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
             font-weight: 700;
         }
 
+        /* PRESS-001/002: the document says what it is, in the kicker's own
+           line so the one-sheet gains no height. */
+        .kit-label { color: #fff; }
+        .kit-policy-link {
+            margin-top: 0.06in;
+            font-family: var(--font-body);
+            font-size: 0.08in;
+            line-height: 1.35;
+            color: var(--text-muted);
+        }
+        .kit-policy-link a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+
         .hero-subtitle {
             color: rgba(255, 255, 255, 0.9);
             font-size: 0.75rem;
@@ -838,13 +850,13 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
         <!-- 1. Header Section -->
         <div class="header" style="justify-content: center; border-bottom: none; padding-bottom: 0;">
             <div class="header-text">
-                <p class="hero-kicker">Where nerd culture gets cinematic</p>
+                <p class="hero-kicker"><span class="kit-label">Press Kit</span> &nbsp;|&nbsp; Where nerd culture gets cinematic</p>
                 <h1 class="hero-title-stack">
                     <span class="word-be">BE</span>
                     <span class="word-unconventional">Unconventional</span>
                     <span class="word-hq">HQ</span>
                 </h1>
-                <p class="hero-subtitle">Stories craft and culture through a different lens</p>
+                <p class="hero-subtitle">Stories, craft, and culture through a different lens</p>
             </div>
         </div>
 
@@ -852,7 +864,7 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
         <div class="pitch-container">
             <div class="headshot-placeholder"></div>
             <div class="pitch">
-                BE Unconventional HQ is an independent outlet covering film, television, games, and creator culture through a cinematic editorial lens. Coverage spans reviews and criticism, industry and business analysis, and on-location premiere and convention reporting. Editorial decisions are made independently, and all provided materials are disclosed.
+                BE Unconventional HQ is an independent outlet covering film, television, games, and creator culture through a cinematic editorial lens. Coverage spans reviews and criticism, awards-season analysis, industry and business analysis, and on-location screening, premiere, and convention reporting. Editorial decisions are made independently, and all provided materials are disclosed.
             </div>
         </div>
 
@@ -939,6 +951,7 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
                     <li>Corrections issued on the record</li>
                     <li>Direct contact for press and publicists</li>
                 </ul>
+                <p class="kit-policy-link">Full policy: <a href="https://beunconventionalhq.com/ethics">beunconventionalhq.com/ethics</a></p>
             </div>
 
         </div>
