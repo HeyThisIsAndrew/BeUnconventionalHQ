@@ -103,11 +103,14 @@ export function buildPublishedQuery(docType: string = 'video') {
   }`;
 }
 
-/** The four site categories; topics outside this set fall through. */
+/** The four site categories; topics outside this set fall through.
+    `events` was missing, so a video tagged to the Events topic fell through
+    to the keyword guess (CONTENT-003). */
 const SITE_CATEGORIES: Record<string, string> = {
   film: 'Film',
   tv: 'TV',
   gaming: 'Games',
+  events: 'Events',
 };
 
 export interface MapOptions {

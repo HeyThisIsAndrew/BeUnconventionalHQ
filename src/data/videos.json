@@ -17787,7 +17787,7 @@
     "_id": "homepage-featured-settings",
     "_type": "homeFeaturedSettings",
     "title": "Homepage Featured",
-    "mode": "series",
-    "series": "Lanterns"
+    "mode": "mixed",
+    "series": ""
   }
 ]

@@ -68,7 +68,10 @@ const SIGNALS = {
       3,
       /\b(wondercon|comic-? ?con|sdcc|expo|festival|red carpet|premiere|convention|bts filming|foodtopia)\b/,
     ],
-    [2, /\b(vlog|on location|live coverage|behind the scenes)\b/],
+    /* "vlog" and "behind the scenes" are NOT event signals (CONTENT-003): the
+       channel's own vlogs and set visits carry them, and they were filing a
+       studio vlog under Events. A real event names itself above. */
+    [2, /\b(on location|live coverage)\b/],
     [1, /\bcon\b/],
   ],
   Netflix: [

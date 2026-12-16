@@ -2,7 +2,9 @@ import instagramData from '../data/instagram.json';
 import excludedData from '../data/instagram-excluded.json';
 /* Explicit .ts extensions, per the repo convention. */
 import { postQualifiesForTopic } from './instagram-topic.ts';
-import { selectVisiblePosts, toShortcodeSet } from './instagram-visibility.ts';
+import { selectVisiblePosts, toShortcodeSet, linksToRetiredStory } from './instagram-visibility.ts';
+import { getAllArticles } from './articles';
+import { retiredArticlePaths } from '../data/promotion-context';
 
 export interface InstagramMediaChild {
   id: string;
@@ -104,6 +106,10 @@ export function getGalleryPosts(topicKeywords?: readonly string[]) {
      selectVisiblePosts in ./instagram-visibility.ts. */
   const visible = selectVisiblePosts(feed, EXCLUDED_SHORTCODES);
 
+  /* The homepage carousel (no topic) is a promotional slot: a cross-post of a
+     retired story leaves it. Hub rails (a topic) are coverage and keep it. */
+  const retired = topicKeywords === undefined ? retiredArticlePaths(getAllArticles()) : [];
+
   const gallery = [];
   const seen = new Set<string>();
 
@@ -113,6 +119,7 @@ export function getGalleryPosts(topicKeywords?: readonly string[]) {
     if (!post || !post.displayUrl || !post.mediaType) continue; // Skip corrupt posts
 
     if (qualify && !postQualifiesForTopic(post, topicKeywords)) continue;
+    if (retired.length && linksToRetiredStory((post as any).caption, retired)) continue;
 
     /* By post id — see the note above. Falls back to the image only for a
        record old enough to predate ids, which should not exist but costs

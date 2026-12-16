@@ -114,3 +114,46 @@ export function validateStorePayload(raw, storeName) {
 export function serializeStore(docs) {
   return `${JSON.stringify(docs, null, 2)}\n`;
 }
+
+/*
+  ─── promotion.json (CMS-001) ───────────────────────────────────────────────
+
+  The Promotion tab writes src/data/promotion.json through
+  /api/local-cms/promotion. Same contract as the stores: a bad body never
+  reaches the disk. Shape only; what an editor promotes is theirs.
+*/
+const LIFECYCLES = new Set(['evergreen', 'timely', 'event-bound', 'campaign-promo', 'retired']);
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+const ITEM_KEY = /^(article|video):[^\s]+$/;
+
+/**
+ * @param {string} raw
+ * @returns {{ ok: true, parsed: Record<string, unknown> } | { ok: false, status: number, error: string }}
+ */
+export function validatePromotionPayload(raw) {
+  const bad = (error) => ({ ok: false, status: 400, error: `${error} promotion.json left untouched.` });
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { return bad('Invalid JSON.'); }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return bad(`Expected an object, got ${describe(parsed)}.`);
+  const strings = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string');
+  if (parsed.sunsetSeries !== undefined && !strings(parsed.sunsetSeries)) return bad('sunsetSeries must be a list of names.');
+  if (parsed.skipLatest !== undefined && (!strings(parsed.skipLatest) || !parsed.skipLatest.every((k) => ITEM_KEY.test(k)))) {
+    return bad('skipLatest entries must look like "article:<guid>" or "video:<youtubeId>".');
+  }
+  if (parsed.items !== undefined) {
+    if (!parsed.items || typeof parsed.items !== 'object' || Array.isArray(parsed.items)) return bad('items must be an object.');
+    for (const [key, meta] of Object.entries(parsed.items)) {
+      if (!ITEM_KEY.test(key)) return bad(`"${key}" is not "article:<guid>" or "video:<youtubeId>".`);
+      if (!meta || typeof meta !== 'object') return bad(`${key} must be an object.`);
+      if (meta.lifecycle !== undefined && !LIFECYCLES.has(meta.lifecycle)) return bad(`${key}: unknown lifecycle "${meta.lifecycle}".`);
+      for (const f of ['promoteUntil', 'pinUntil']) {
+        if (meta[f] !== undefined && meta[f] !== '' && !YMD.test(String(meta[f]))) return bad(`${key}: ${f} must be YYYY-MM-DD.`);
+      }
+      if (meta.lifecycle === 'event-bound' && !meta.boundEventSlug) return bad(`${key}: an event-bound story needs its event.`);
+    }
+  }
+  if (parsed.campaignPromoDays !== undefined && !(Number.isInteger(parsed.campaignPromoDays) && parsed.campaignPromoDays > 0)) {
+    return bad('campaignPromoDays must be a whole number of days.');
+  }
+  return { ok: true, parsed };
+}

@@ -111,5 +111,11 @@ export default defineType({
         'Article slugs, article guids, YouTube ids or document _ids this hub owns whatever the tags say. A pin beats tag matching outright, so it both adds the item to this hub\u2019s coverage and makes an article page show THIS hub on its card. Use it when the tags point somewhere defensible but wrong, e.g. a GTA piece that mentions Netflix in passing. An item named in Exclude From Coverage stays excluded even if it is pinned.',
     }),
 
+    // ── CMS-002 parity: fields the Local CMS and the store already carry ──
+    // Declared so the Studio shows what the site reads (production audit,
+    // 2026-12-16). Edited in the Local CMS; descriptions say what each does.
+    defineField({ name: 'hubCategory', title: 'Hub Category', type: 'string', description: 'Which /featured row this hub sits in (a design decision: the rows are fixed in code).' }),
+    defineField({ name: 'brandColor', title: 'Brand Color', type: 'object', fields: [defineField({ name: 'hex', title: 'Hex', type: 'string' })], description: 'Glow, row tint and button colour. The RGB triple is derived from this.' }),
+    defineField({ name: 'episodeGuide', title: 'Episode Guide', type: 'object', fields: [defineField({ name: 'episodes', title: 'Episodes', type: 'array', of: [{ type: 'object', fields: [defineField({ name: 'number', type: 'number' }), defineField({ name: 'airDate', type: 'string', description: 'YYYY-MM-DD' })] }] })], description: 'Air dates for a series hub, as YYYY-MM-DD strings.' }),
   ],
 });

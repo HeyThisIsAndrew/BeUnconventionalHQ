@@ -266,6 +266,15 @@ export default defineType({
       initialValue: false,
       description: 'When ON, this item only appears in preview/dev builds with a MOCK badge.',
     }),
+    // ── CMS-002 parity: fields the Local CMS and the store already carry ──
+    // Declared so the Studio shows what the site reads (production audit,
+    // 2026-12-16). Edited in the Local CMS; descriptions say what each does.
+    defineField({ name: 'thumbnailVersion', title: 'Thumbnail Version', type: 'string', readOnly: true, description: 'FACTUAL: i.ytimg.com ETag, written by the YouTube sync so caches pick up a new thumbnail.' }),
+    defineField({ name: 'featuredSeries', title: 'Featured Series', type: 'boolean', description: 'Flags this series for the Feed featured row (the owner’s call).', initialValue: false }),
+    defineField({ name: 'seriesAccent', title: 'Series Accent', type: 'string', description: 'Hex accent for the series row.' }),
+    defineField({ name: 'sortDate', title: 'Sort Date', type: 'string', description: 'Overrides the publish date for ordering only.' }),
+    defineField({ name: 'badge1', title: 'Brand tag (enforced)', type: 'string', description: 'The brand printed on the card, overriding what the tags alone would print.' }),
+    defineField({ name: 'retiredAt', title: 'Retired At', type: 'string', readOnly: true, description: 'Set by the sync when a video left the channel. The record is kept.' }),
   ],
   preview: {
     select: { title: 'title', status: 'contentStatus', youtubeId: 'youtubeId' },

@@ -4,13 +4,42 @@
     "sunsetSeries: series that stay live (their hub, search, their pages) but are no longer pushed: kept out of the homepage hero tiles, the homepage Featured section and the homepage Intel shelf, and sorted last in the Feed rails. Matched like a Feed collection (inSeries: the `series` field, else an exact tag).",
     "feedFeaturedRow.enabled: false hides the Feed's featured-series row (the full-width banner plus its shelf) and the homepage highlight bar's series slide. The row's code and artwork stay; set it back to true when a series is featured again (the series an editor flags in the CMS with featuredSeries, else the most recently updated one).",
     "homeFeatured: the homepage Featured section. When the CMS setting names a series that is not sunset, that series is featured as before. Otherwise the section rotates: the newest story from each current featured hub, a different order each build day. excludeHubs never appear (a hub with no real coverage yet, e.g. Harry Potter until the owner flips it). excludeFyc keeps awards-season coverage out, because FYC has its own hub, highlight slide and /featured card.",
-    "Flipping a slot to a new show (Harry Potter) is the owner's call: add nothing here without it."
+    "Flipping a slot to a new show (Harry Potter) is the owner's call: add nothing here without it.",
+    "skipLatest: story ids kept out of the homepage hero's LATEST tile so they go to their own category tile, the owner's call per story. Harmless once a newer story in that category replaces it.",
+    "items: per-story promotion lifecycle, keyed \"article:<guid>\" or \"video:<youtubeId>\". lifecycle is evergreen | timely | event-bound (retires when boundEventSlug's event ends) | campaign-promo (retires after promoteUntil, else campaignPromoDays after publishing) | retired. Retiring takes a story out of the homepage hero, Featured, the Intel shelf and Field Dispatches ONLY: its page, hub, Feed rails, search and sitemap entries stay. Edit in the Local CMS, Promotion tab."
   ],
-  "sunsetSeries": ["Lanterns"],
-  "feedFeaturedRow": { "enabled": false },
+  "sunsetSeries": [
+    "Lanterns"
+  ],
+  "feedFeaturedRow": {
+    "enabled": false
+  },
   "homeFeatured": {
-    "excludeHubs": ["harry-potter"],
+    "excludeHubs": [
+      "harry-potter"
+    ],
     "excludeFyc": true,
     "maxAgeDays": 120
+  },
+  "skipLatest": [
+    "article:228746986"
+  ],
+  "campaignPromoDays": 21,
+  "items": {
+    "article:228628044": {
+      "lifecycle": "event-bound",
+      "boundEventSlug": "the-game-awards-2026",
+      "note": "The Game Awards 2026: My Top Three Predictions (pre-show)"
+    },
+    "article:222741132": {
+      "lifecycle": "event-bound",
+      "boundEventSlug": "the-game-awards-2026",
+      "note": "The Game Awards 2026: Tickets On Sale Now"
+    },
+    "article:222530415": {
+      "lifecycle": "campaign-promo",
+      "promoteUntil": "2026-11-19",
+      "note": "Grand Theft Auto VI: The World's Biggest Out-of-Office Sweepstakes"
+    }
   }
 }

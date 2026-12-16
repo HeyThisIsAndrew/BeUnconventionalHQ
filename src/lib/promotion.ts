@@ -9,11 +9,43 @@
  * so the same design takes the next featured show with one config change.
  */
 import { inSeries, selectCollections, sortTime } from './feed-rails.ts';
+import { toYMD, REFERENCE_TZ, type EventStatus } from './events.ts';
+
+/**
+ * How long a story deserves a promotional slot (CONTENT-001/002, production
+ * audit 2026-12-16). Retiring a story from a slot never unpublishes it: its
+ * URL, hub, Feed rails, search and sitemap entries are untouched.
+ *
+ *   evergreen       promotes on recency like everything else (the default)
+ *   timely          the same; named so an editor can say it on purpose
+ *   event-bound     retires when `boundEventSlug`'s event has ended
+ *   campaign-promo  retires after `promoteUntil`, else `campaignPromoDays`
+ *                   after it was published
+ *   retired         never promoted again, by hand
+ */
+export type PromotionLifecycle = 'evergreen' | 'timely' | 'event-bound' | 'campaign-promo' | 'retired';
+
+export interface PromotionItemMeta {
+  lifecycle?: PromotionLifecycle;
+  boundEventSlug?: string;
+  /** Last day (YYYY-MM-DD, Los Angeles) the story may hold a slot. */
+  promoteUntil?: string;
+  /** Last day an OWNER'S pin holds. Never set by an agent (hard rule 13). */
+  pinUntil?: string;
+  note?: string;
+}
 
 export interface PromotionConfig {
   sunsetSeries?: string[];
   feedFeaturedRow?: { enabled?: boolean };
   homeFeatured?: { excludeHubs?: string[]; excludeFyc?: boolean; maxAgeDays?: number };
+  /** Story ids ("article:<guid>", "video:<youtubeId>") kept out of the hero's
+      LATEST pick, so they go to their category tile (owner's call per story). */
+  skipLatest?: string[];
+  /** Per-story promotion metadata, keyed like skipLatest. */
+  items?: Record<string, PromotionItemMeta>;
+  /** Days a campaign-promo with no promoteUntil keeps a slot. Default 21. */
+  campaignPromoDays?: number;
 }
 
 const compact = (s: unknown) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -46,6 +78,88 @@ export function sunsetLast<T>(items: T[], cfg: PromotionConfig): T[] {
 export function featuredCollections(items: any[], cfg: PromotionConfig): Array<{ name: string; reason: string }> {
   if (cfg.feedFeaturedRow?.enabled === false) return [];
   return selectCollections(withoutSunset(items, cfg)).filter((c) => !isSunsetSeries(c.name, cfg));
+}
+
+/** The one key a story is known by in promotion.json and the CMS. */
+export function promotionKey(item: any): string {
+  if (!item) return '';
+  if (item.youtubeId) return `video:${item.youtubeId}`;
+  if (item.type === 'video' && item.id) return `video:${item.id}`;
+  const guid = item.guid ?? item.slug;
+  return guid ? `article:${guid}` : '';
+}
+
+/** Per-story metadata: promotion.json first, then the item's own editorial. */
+export function promotionMeta(item: any, cfg: PromotionConfig): PromotionItemMeta {
+  const own = (item?.editorial?.promotion ?? {}) as PromotionItemMeta;
+  const listed = cfg.items?.[promotionKey(item)] ?? {};
+  return { ...own, ...listed };
+}
+
+export interface PromotionContext {
+  cfg: PromotionConfig;
+  /** Today's date in Los Angeles, YYYY-MM-DD. */
+  today?: string;
+  /** The status of an event by slug, or undefined when there is no such event. */
+  eventStatus?: (slug: string) => EventStatus | undefined;
+}
+
+export type PromotionReason =
+  | 'eligible'
+  | 'pinned'
+  | 'needs-review'
+  | 'retired-manual'
+  | 'sunset-series'
+  | 'promote-until-passed'
+  | 'bound-event-ended'
+  | 'campaign-expired';
+
+/** True while an owner's pin holds. Agents never create pins (hard rule 13). */
+export function isActivePin(item: any, ctx: PromotionContext): boolean {
+  const pinned = item?.featured === true || item?.editorial?.featured === true;
+  if (!pinned) return false;
+  const until = promotionMeta(item, ctx.cfg).pinUntil;
+  const today = ctx.today ?? toYMD(new Date(), REFERENCE_TZ);
+  return !until || today <= until;
+}
+
+/**
+ * May this story hold a PROMOTIONAL slot today (homepage hero, Featured,
+ * Intel shelf, Field Dispatches)? Precedence, first match wins:
+ *   needs-review > retired by hand > owner's active pin > sunset series >
+ *   promoteUntil passed > bound event ended or cancelled > campaign expired.
+ * The answer is about promotion only. Nothing here hides a story anywhere else.
+ */
+export function resolvePromotionEligibility(item: any, ctx: PromotionContext): { eligible: boolean; reason: PromotionReason } {
+  const today = ctx.today ?? toYMD(new Date(), REFERENCE_TZ);
+  const meta = promotionMeta(item, ctx.cfg);
+  if (item?.requiresReview === true || item?.contentStatus === 'needs-review') return { eligible: false, reason: 'needs-review' };
+  if (meta.lifecycle === 'retired') return { eligible: false, reason: 'retired-manual' };
+  if (isActivePin(item, { ...ctx, today })) return { eligible: true, reason: 'pinned' };
+  if (isSunset(item, ctx.cfg)) return { eligible: false, reason: 'sunset-series' };
+  if (meta.promoteUntil && today > meta.promoteUntil.slice(0, 10)) return { eligible: false, reason: 'promote-until-passed' };
+  if (meta.boundEventSlug) {
+    const status = ctx.eventStatus?.(meta.boundEventSlug);
+    if (status === 'completed' || status === 'cancelled') return { eligible: false, reason: 'bound-event-ended' };
+  }
+  if (meta.lifecycle === 'campaign-promo' && !meta.promoteUntil) {
+    const published = sortTime(item);
+    const days = ctx.cfg.campaignPromoDays ?? 21;
+    if (published && today > toYMD(new Date(published + days * 86_400_000), REFERENCE_TZ)) {
+      return { eligible: false, reason: 'campaign-expired' };
+    }
+  }
+  return { eligible: true, reason: 'eligible' };
+}
+
+export function isPromotable(item: any, ctx: PromotionContext): boolean {
+  return resolvePromotionEligibility(item, ctx).eligible;
+}
+
+/** The day number of a Los Angeles calendar day: rotations turn at LA midnight. */
+export function laDayOrdinal(now: Date = new Date()): number {
+  const [y, m, d] = toYMD(now, REFERENCE_TZ).split('-').map(Number);
+  return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
 }
 
 export interface HubRef {
@@ -103,7 +217,8 @@ export function pickHubRotation(items: any[], hubs: HubRef[], opts: HubRotationO
   }
   leads.sort((a, b) => sortTime(b.item) - sortTime(a.item) || a.hub!.slug.localeCompare(b.hub!.slug));
 
-  const day = Math.floor(now / 86_400_000);
+  /* The day turns at midnight in Los Angeles, not at 16:00 PST (UTC). */
+  const day = laDayOrdinal(new Date(now));
   const offset = leads.length ? day % leads.length : 0;
   const rotated = [...leads.slice(offset), ...leads.slice(0, offset)];
 

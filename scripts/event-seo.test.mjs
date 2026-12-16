@@ -312,5 +312,16 @@ test('both templates pass the image, the type and the schema', () => {
   }
 });
 
+test('EVENTS-003: a rescheduled event is EventRescheduled with previousStartDate; cancelled wins', () => {
+  const base = { title: 'Test Con 2027', startDate: '2027-05-01', endDate: '2027-05-02', slug: { current: 'test-con-2027' } };
+  const moved = buildEventSchema({ ...base, rescheduledFrom: '2027-02-01' });
+  assert.equal(moved.eventStatus, 'https://schema.org/EventRescheduled');
+  assert.equal(moved.previousStartDate, '2027-02-01');
+  const cancelled = buildEventSchema({ ...base, rescheduledFrom: '2027-02-01', status: 'cancelled' });
+  assert.equal(cancelled.eventStatus, 'https://schema.org/EventCancelled');
+  assert.equal(cancelled.previousStartDate, undefined);
+  assert.equal(buildEventSchema(base).eventStatus, 'https://schema.org/EventScheduled');
+});
+
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${passed} passed, ${failed} failed.`);
 process.exit(failed === 0 ? 0 : 1);

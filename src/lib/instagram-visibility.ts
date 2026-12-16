@@ -103,3 +103,22 @@ export function toShortcodeSet(raw: unknown): ReadonlySet<string> {
       .filter(Boolean)
   );
 }
+
+/**
+ * CONTENT-002: a cross-post of a story the promotion rules have retired (an
+ * event-bound preview after its event, an expired campaign) leaves the
+ * homepage carousel with it. Cross-posts carry the article's own URL in
+ * their caption, so the match is that path, exactly, never a title guess.
+ * The post itself stays on Instagram and in every hub rail.
+ */
+export function linksToRetiredStory(caption: unknown, retiredPaths: readonly string[]): boolean {
+  const text = String(caption ?? '');
+  if (!text || retiredPaths.length === 0) return false;
+  return retiredPaths.some((path) => {
+    const at = text.indexOf(path);
+    if (at < 0) return false;
+    /* "/intel/foo" must not match "/intel/foo-bar". */
+    const next = text.charAt(at + path.length);
+    return next === '' || !/[A-Za-z0-9_-]/.test(next);
+  });
+}

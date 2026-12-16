@@ -218,6 +218,14 @@ export function buildEventSchema(
         ? 'https://schema.org/EventPostponed'
         : 'https://schema.org/EventScheduled';
 
+  /* A rescheduled event keeps its old start (EVENTS-003): schema.org's
+     EventRescheduled plus previousStartDate, when the editor recorded it. */
+  const previous = typeof event?.rescheduledFrom === 'string' ? event.rescheduledFrom.slice(0, 10) : '';
+  if (previous && /^\d{4}-\d{2}-\d{2}$/.test(previous) && status !== 'cancelled' && status !== 'postponed') {
+    schema.eventStatus = 'https://schema.org/EventRescheduled';
+    schema.previousStartDate = previous;
+  }
+
   const location = event?.location;
   if (typeof location === 'string' && location.trim() && !isPlaceholderValue(location)) {
     schema.location = { '@type': 'Place', name: location.trim(), address: location.trim() };

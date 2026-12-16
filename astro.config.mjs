@@ -9,7 +9,7 @@ import { cacheCloudflare } from '@astrojs/cloudflare/cache';
 import react from '@astrojs/react';
 import googlePreferredSource from '@puralex/astro-google-preferred-source';
 import { createClient } from '@sanity/client';
-import { validateStorePayload, serializeStore } from './src/lib/local-cms-store.mjs';
+import { validateStorePayload, serializeStore, validatePromotionPayload } from './src/lib/local-cms-store.mjs';
 import { minifyInlineScripts } from './src/lib/minify-inline-scripts.mjs';
 import fycConfig from './src/data/fyc.json' with { type: 'json' };
 import { endedSeasons } from './src/lib/fyc.ts';
@@ -407,6 +407,42 @@ function localCmsMiddleware() {
             fs.writeFileSync(tmpPath, serializeStore(check.parsed), 'utf-8');
             fs.renameSync(tmpPath, filePath);
             res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ success: true }));
+          });
+          return;
+        }
+        next();
+      });
+
+      // CMS-001: the Promotion tab. promotion.json is an object (not a store
+      // array), so it has its own validator; same atomic write and format.
+      server.middlewares.use('/api/local-cms/promotion', /** @param {import('http').IncomingMessage} req @param {import('http').ServerResponse} res @param {Function} next */ (req, res, next) => {
+        const filePath = path.resolve(process.cwd(), 'src/data/promotion.json');
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method === 'GET') {
+          res.end(fs.readFileSync(filePath, 'utf-8'));
+          return;
+        }
+        if (req.method === 'POST') {
+          /** @type {Buffer[]} */
+          const chunks = [];
+          let size = 0;
+          req.on('data', /** @param {Buffer} chunk */ (chunk) => {
+            size += chunk.length;
+            if (size > 1024 * 1024) { res.statusCode = 413; res.end(JSON.stringify({ success: false, error: 'Payload Too Large' })); req.destroy(); return; }
+            chunks.push(chunk);
+          });
+          req.on('end', () => {
+            if (res.writableEnded) return;
+            const check = validatePromotionPayload(Buffer.concat(chunks).toString('utf-8'));
+            if (!check.ok) {
+              res.statusCode = check.status;
+              res.end(JSON.stringify({ success: false, error: check.error }));
+              return;
+            }
+            const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+            fs.writeFileSync(tmpPath, `${JSON.stringify(check.parsed, null, 2)}\n`, 'utf-8');
+            fs.renameSync(tmpPath, filePath);
             res.end(JSON.stringify({ success: true }));
           });
           return;
