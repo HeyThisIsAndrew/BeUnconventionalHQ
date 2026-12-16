@@ -1,8 +1,8 @@
 /**
  * Turning an Astro Action result back into a plain JSON HTTP response.
  *
- * Used by the `/api/subscribe` and `/api/contact` compatibility shims, which
- * have to keep answering in the shape their old hand-written selves did:
+ * Used by the `/api/subscribe` compatibility shim, which
+ * has to keep answering in the shape its old hand-written self did:
  * `{ success, message }` on 200, `{ error }` with a real status otherwise.
  *
  * ─── NO `astro:actions` IMPORT, ON PURPOSE ────────────────────────────────

@@ -81,6 +81,14 @@
     { "binding": "SESSION", "id": "c50225e13ddf4dbbaa6711c7b275bc21" },
     { "binding": "KV", "id": "39a5bcb599264b7b8cfffcd6c867bf16" }
   ],
+  // Per-address brake on the public form actions (SECURITY-001): 5 requests
+  // per 60 seconds per action and CF-Connecting-IP, read by
+  // src/lib/form-rate-limit.ts. A Workers Rate Limiting binding, not KV (see
+  // that file). `period` may only be 10 or 60. `namespace_id` is any integer
+  // unique to this account; it is not a secret.
+  "ratelimits": [
+    { "name": "FORM_RATE_LIMITER", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } }
+  ],
   "previews": {
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
 

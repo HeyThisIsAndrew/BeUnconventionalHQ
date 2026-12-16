@@ -1,25 +1,17 @@
 /**
- * Compatibility shim for the pre-Actions `/api/contact` URL (#203).
+ * The retired contact relay (SECURITY-001 / PRESS-007, owner's call 2026-12-16).
  *
- * The logic moved to `src/actions/index.ts`; this route exists only so that
- * anything external still POSTing JSON here keeps working. See the sibling
- * `subscribe.ts` for why `callAction` is the only way to reach an action from
- * server code.
+ * This URL used to relay any JSON POST to press@ through Resend. No form on
+ * the site has called it since /collaborations moved to `mailto:` links, so it
+ * was an open, unauthenticated mail relay into the owner's inbox. POST now
+ * answers 410 Gone and sends nothing. GET keeps its 301 to /collaborations so
+ * a crawler that once found this URL lands somewhere useful.
  */
 import type { APIRoute } from 'astro';
-import { actions } from 'astro:actions';
-import { respondToActionResult } from '../../lib/action-http';
 
-// POST-only endpoint, not a page - same on-demand convention as
-// live-status.json.ts. Without this the static prerenderer tries (and
-// fails) to prerender a GET response for a route with no GET handler.
+// On-demand like the other /api routes: there is no page to prerender.
 export const prerender = false;
 
-/**
- * Handle GET requests by redirecting to /collaborations (matching the
- * /contact -> /collaborations redirect in astro.config.mjs). Prevents
- * search engine crawlers that discover this endpoint from getting 404s.
- */
 export const GET: APIRoute = () => {
   return new Response(null, {
     status: 301,
@@ -31,16 +23,12 @@ export const GET: APIRoute = () => {
   });
 };
 
-export const POST: APIRoute = async (context) => {
-  let body: unknown;
-  try {
-    body = await context.request.json();
-  } catch {
-    return new Response(JSON.stringify({ error: 'Expected a JSON body.' }), {
-      status: 400,
-      headers: { 'Content-Type': 'application/json' },
-    });
-  }
-
-  return respondToActionResult(await context.callAction(actions.contact, body as any));
+export const POST: APIRoute = () => {
+  return new Response(
+    JSON.stringify({ error: 'This contact form is retired. Email press@beunconventionalhq.com instead.' }),
+    {
+      status: 410,
+      headers: { 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' },
+    },
+  );
 };

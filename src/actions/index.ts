@@ -1,5 +1,12 @@
 /**
- * Astro Actions — the server side of the newsletter and contact forms (#203).
+ * Astro Actions — the server side of the newsletter forms (#203).
+ *
+ * The contact relay (`actions.contact`, which mailed press@ through Resend)
+ * was RETIRED in the production audit (SECURITY-001 / PRESS-007, owner's call
+ * 2026-12-16): no form on the site called it, /collaborations uses `mailto:`,
+ * and it was a live, unauthenticated way to put mail in the owner's inbox.
+ * `/api/contact` now answers 410 Gone. Do not bring the action back without
+ * a form, Turnstile and the rate limiter below.
  *
  * ─── WHY ACTIONS, AND WHY THE /api ROUTES SURVIVED ────────────────────────
  * These two flows used to be hand-written API routes doing their own body
@@ -7,10 +14,9 @@
  * a Zod schema and a typed client call, so `NewsletterForm` no longer carries
  * a bespoke `fetch` wrapper.
  *
- * `src/pages/api/subscribe.ts` and `src/pages/api/contact.ts` were NOT
- * deleted. They are now thin compatibility shims that call these actions, so
- * anything external still POSTing JSON to those URLs keeps working. Nothing
- * on this site posts to them any more.
+ * `src/pages/api/subscribe.ts` was NOT deleted. It is a thin compatibility
+ * shim that calls the action, so anything external still POSTing JSON there
+ * keeps working. Nothing on this site posts to it any more.
  *
  * ─── WHY `accept: 'json'` AND NOT `'form'` ────────────────────────────────
  * `accept: 'form'` is the option that buys progressive enhancement: a plain
@@ -43,6 +49,8 @@ import { ActionError, defineAction } from 'astro:actions';
    same Zod 4 instance without the deprecation. */
 import { z } from 'astro/zod';
 import { TOPICS, parseTopics, formatTopics } from '../lib/dispatch-topics.ts';
+import { HUMAN_COOKIE, MAX_AGE_SECONDS, signHumanCookie, verifyHumanCookie } from '../lib/human-cookie.ts';
+import { checkFormRateLimit } from '../lib/form-rate-limit.ts';
 import {
   signPrefsToken, verifyPrefsToken, prefsLink, prefsEmail, normalizeEmail, LINK_FROM,
   findKitSubscriber, saveKitTopics, unsubscribeKit, topicsOf, type KitConfig,
@@ -72,15 +80,20 @@ const TURNSTILE_VERIFY_URL =
 
 /**
  * Set after a token verifies, so the second form a reader fills in during the
- * same visit does not challenge them again.
+ * same visit does not challenge them again. It is SIGNED (src/lib/human-cookie.ts):
+ * the cookie used to be the bare string `true`, honoured whenever it merely
+ * existed, so `Cookie: hq_verified=1` skipped Turnstile (SECURITY-001).
+ *
+ * The key is TURNSTILE_COOKIE_SECRET, else NEWSLETTER_LINK_SECRET (the MAC is
+ * domain-separated, so sharing the key does not let one token pass as the
+ * other). With neither set there is no skip: every submit is challenged.
  *
  * `secure: true` means this is never set over plain http, so `astro dev` on
- * localhost re-verifies every submit. That is the correct trade: a cookie
- * that skips the bot check must not be settable over a channel that can be
- * written by anything on the network.
+ * localhost re-verifies every submit.
  */
-const VERIFIED_COOKIE = 'hq_verified';
-const VERIFIED_COOKIE_MAX_AGE = 60 * 60 * 24;
+function humanCookieSecret(): string | undefined {
+  return readEnv('TURNSTILE_COOKIE_SECRET') || readEnv('NEWSLETTER_LINK_SECRET') || undefined;
+}
 
 /**
  * Turnstile is "configured" only when BOTH keys are present.
@@ -147,7 +160,8 @@ async function requireHuman(
     return;
   }
 
-  if (context.cookies.has(VERIFIED_COOKIE)) return;
+  const cookieSecret = humanCookieSecret();
+  if (await verifyHumanCookie(cookieSecret, context.cookies.get(HUMAN_COOKIE)?.value)) return;
 
   if (!token) {
     throw new ActionError({
@@ -194,30 +208,31 @@ async function requireHuman(
     });
   }
 
-  context.cookies.set(VERIFIED_COOKIE, 'true', {
-    httpOnly: true,
-    secure: true,
-    sameSite: 'strict',
-    path: '/',
-    maxAge: VERIFIED_COOKIE_MAX_AGE,
-  });
+  const signed = await signHumanCookie(cookieSecret);
+  if (signed) {
+    context.cookies.set(HUMAN_COOKIE, signed, {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: MAX_AGE_SECONDS,
+    });
+  }
 }
 
 /**
- * Escape a submitted value before it goes into the HTML email body.
- *
- * Resend is handed an HTML string, so an unescaped `message` lets a submitter
- * write markup straight into the owner's inbox — a link with one label and a
- * different href is the cheap version. Interpolating raw form input into HTML
- * is the bug regardless of who reads it.
+ * Throw 429 once one address has sent too many submissions to one action
+ * (FORM_RATE_LIMITER in wrangler.jsonc: 5 per 60 seconds). Runs BEFORE
+ * Turnstile, so a flood does not also cost a siteverify call per request.
  */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+async function requireUnderRateLimit(context: { request: Request }, label: string): Promise<void> {
+  const outcome = await checkFormRateLimit(readEnv('FORM_RATE_LIMITER'), label, context.request);
+  if (outcome === 'limited') {
+    throw new ActionError({
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Too many attempts. Please wait a minute and try again.',
+    });
+  }
 }
 
 /** Kit settings for the newsletter actions, or null while Kit is not configured. */
@@ -261,6 +276,7 @@ export const server = {
       const { email, 'cf-turnstile-response': turnstileToken } = input;
       const topics = formatTopics(parseTopics(input.topics ?? []));
 
+      await requireUnderRateLimit(context, 'subscribe');
       await requireHuman(context, turnstileToken, 'subscribe');
 
       /*
@@ -323,6 +339,7 @@ export const server = {
       'cf-turnstile-response': z.string().optional(),
     }),
     handler: async (input, context) => {
+      await requireUnderRateLimit(context, 'newsletterLink');
       await requireHuman(context, input['cf-turnstile-response'], 'newsletterLink');
       const email = normalizeEmail(input.email);
       const secret = readEnv('NEWSLETTER_LINK_SECRET');
@@ -401,69 +418,4 @@ export const server = {
     },
   }),
 
-  /**
-   * Contact form. Relays to press@ through Resend.
-   */
-  contact: defineAction({
-    accept: 'json',
-    input: z.object({
-      name: z.string().trim().min(1, 'Name is required.'),
-      email: z.email('Please enter a valid email address.'),
-      subject: z.string().trim().min(1, 'Subject is required.'),
-      message: z.string().trim().min(1, 'Message is required.'),
-      'cf-turnstile-response': z.string().optional(),
-    }),
-    handler: async (input, context) => {
-      const { name, email, subject, message, 'cf-turnstile-response': turnstileToken } =
-        input;
-
-      await requireHuman(context, turnstileToken, 'contact');
-
-      const resendKey = readEnv('RESEND_API_KEY');
-      if (!resendKey) {
-        /* Loud on the server, generic to the sender: a missing key is an
-           operator problem, and naming it back to a stranger tells them
-           which credential to probe for. */
-        console.error('[actions.contact] RESEND_API_KEY is not set — cannot send mail.');
-        throw new ActionError({
-          code: 'SERVICE_UNAVAILABLE',
-          message: 'Our mail service is unavailable right now. Please try again later.',
-        });
-      }
-
-      const emailRes = await fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          from: 'noreply@beunconventionalhq.com', // must be a verified Resend sender
-          to: 'press@beunconventionalhq.com',
-          /* `reply_to`, not `from`: spoofing the sender's address in `from`
-             fails SPF/DKIM for our domain and lands the mail in spam. */
-          reply_to: email,
-          subject: `New Contact Form Submission: ${subject}`,
-          html: `
-            <h2>New Contact Form Submission</h2>
-            <p><strong>Name:</strong> ${escapeHtml(name)}</p>
-            <p><strong>Email:</strong> ${escapeHtml(email)}</p>
-            <p><strong>Subject:</strong> ${escapeHtml(subject)}</p>
-            <p><strong>Message:</strong></p>
-            <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
-          `,
-        }),
-      });
-
-      if (!emailRes.ok) {
-        console.error('[actions.contact] Resend API error:', await emailRes.text());
-        throw new ActionError({
-          code: 'INTERNAL_SERVER_ERROR',
-          message: 'Failed to send email. Please try again later.',
-        });
-      }
-
-      return { success: true, message: 'Message sent successfully!' };
-    },
-  }),
 };

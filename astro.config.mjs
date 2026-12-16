@@ -822,6 +822,8 @@ export default defineConfig({
       // THE HQ DISPATCH topics (src/lib/newsletter-prefs.ts, scripts/hq-dispatch.md).
       // All optional: unset, signup stays KV-only and /newsletter says it is unavailable.
       NEWSLETTER_LINK_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Signs the hq_verified Turnstile cookie (SECURITY-001, src/lib/human-cookie.ts).
+      TURNSTILE_COOKIE_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       KIT_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       KIT_SYNC_SIGNUPS: envField.string({ context: 'server', access: 'secret', optional: true }),
       KIT_FORM_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
