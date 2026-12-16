@@ -654,7 +654,8 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  /* A11Y-007: 28px targets, at least 24px apart (WCAG 2.5.8). */
+  gap: 0.4rem;
 }
 
 .article-toc-item.is-sub {
@@ -671,6 +672,9 @@
   text-decoration: none;
   border-left: 2px solid transparent;
   padding-left: 0.75rem;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
   transition:
     color 0.25s ease,
     border-color 0.25s ease;

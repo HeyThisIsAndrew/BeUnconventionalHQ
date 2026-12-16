@@ -291,7 +291,7 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
           </div>
           <div className="dc-event-list"></div>
         </aside>
-        <main className="dc-main">
+        <div className="dc-main">
           <div className="dc-calendar-grid-wrapper">
             <div className="dc-calendar-header-row">
               <span>Sun</span>
@@ -315,7 +315,7 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
               ))}
             </div>
           </div>
-        </main>
+        </div>
       </div>
     );
   }
@@ -326,10 +326,12 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
       <aside className="dc-sidebar">
         <div className="dc-sidebar-header">
           <div className="dc-sidebar-title">
-            <h2 className="dc-month">
-              {currentDate.toLocaleString('en-US', { month: 'short' })}
+            {/* A11Y-005: the month is announced when it changes. */}
+            <h2 className="dc-month" aria-live="polite">
+              <span className="sr-only">{currentDate.toLocaleString('en-US', { month: 'long', year: 'numeric' })}</span>
+              <span aria-hidden="true">{currentDate.toLocaleString('en-US', { month: 'short' })}</span>
             </h2>
-            <span className="dc-year">{currentDate.getFullYear()}</span>
+            <span className="dc-year" aria-hidden="true">{currentDate.getFullYear()}</span>
           </div>
           <div className="dc-nav-buttons">
             <button 
@@ -405,7 +407,7 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
         </div>
       </aside>
 
-      <main className="dc-main">
+      <div className="dc-main">
         <div className="dc-calendar-grid-wrapper">
           <div className="dc-calendar-header-row">
             <span>Sun</span>
@@ -467,7 +469,7 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
             })}
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 };

@@ -178,11 +178,13 @@
   transform: translateY(-2px);
   border-color: rgba(255, 255, 255, 0.1);
 }
-.dc-event-item.is-past {
-  opacity: 0.5;
-  cursor: default;
-  filter: grayscale(1);
-}
+/* A11Y-005: a past event is de-emphasised with colours that still clear
+   4.5:1, not with opacity, and it is still a link (cursor says so). The
+   brand stripe goes grey so the list reads past at a glance. */
+.dc-event-item.is-past { cursor: pointer; }
+.dc-event-item.is-past .dc-event-title { color: #c8c8c8; }
+.dc-event-item.is-past .dc-event-date { color: #a3a3a3; }
+.dc-event-item.is-past .dc-event-indicator { filter: grayscale(1); opacity: 0.6; }
 .dc-event-indicator { width: 4px; flex-shrink: 0; }
 .dc-event-content { display: flex; flex-direction: column; gap: 0.25rem; }
 .dc-event-title { margin: 0; font-size: 0.95rem; color: white; font-weight: 600; }

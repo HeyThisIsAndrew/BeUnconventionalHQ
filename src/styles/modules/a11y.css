@@ -80,16 +80,30 @@
 .view-all-link,
 .intel-break-link,
 .notfound-link,
-.hero-read-more {
+.hero-read-more,
+.feed-hub-link,
+.hsh-link,
+.press-desk-link,
+.yt-embed-watch,
+.coverage-back {
   position: relative;
 }
 
+/* A11Y-007 (audit 2026-12-16) added the last five: each sits on its own line
+   and uses no ::before of its own. Left out on purpose: .mini-event-row,
+   .hub-badge and .card-brand-link stack or wrap against another link, so a
+   taller hit area there would take taps meant for the neighbour. */
 .footer-nav ul li a::before,
 .footer-privacy-link::before,
 .view-all-link::before,
 .intel-break-link::before,
 .notfound-link::before,
-.hero-read-more::before {
+.hero-read-more::before,
+.feed-hub-link::before,
+.hsh-link::before,
+.press-desk-link::before,
+.yt-embed-watch::before,
+.coverage-back::before {
   content: '';
   position: absolute;
   /* 19px + 5px + 5px = 29px; the shortest (16px tag) reaches 26px. */

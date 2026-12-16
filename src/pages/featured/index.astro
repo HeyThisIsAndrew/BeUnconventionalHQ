@@ -877,7 +877,10 @@ ${activeFonts
                                 .featured-directory-page clips.
                               */}
                               <div class="brand-stage" data-trailer={(trailerFile || trailerId) ?? undefined}>
-                                <div class="brand-stage-mark" aria-hidden="true">
+                                {/* A11Y-006: the FYC slate is information (award, nomination
+                                    and ceremony dates), not decoration, so it is not hidden
+                                    from assistive tech; a brand mark still is. */}
+                                <div class="brand-stage-mark" aria-hidden={brand.fyc ? undefined : 'true'}>
                                   {brand.fyc ? (
                                     <div class="fyc-stage-slate">
                                       <FycCredentialBadge
@@ -3289,6 +3292,11 @@ ${activeFonts
       width: 88%;
       opacity: 0.5;
       filter: blur(2px) drop-shadow(0 0 40px rgba(var(--brand-rgb, 204,0,0), 0.34));
+    }
+    /* A11Y-006: the FYC slate carries dates; it stays sharp and legible. */
+    .brand-stage-mark:has(.fyc-stage-slate) {
+      opacity: 1;
+      filter: none;
     }
   }
 
