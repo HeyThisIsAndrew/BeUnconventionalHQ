@@ -16502,7 +16502,8 @@
       "dc",
       "dc comics",
       "dcu",
-      "dc universe"
+      "dc universe",
+      "dc studios"
     ],
     "hubCategory": "universes",
     "description": "Gods, monsters, and the dawn of a new cinematic universe.",
@@ -16542,7 +16543,7 @@
     },
     "startDate": "2026-07-22",
     "status": "scheduled",
-    "title": "San Diego Comic Con",
+    "title": "San Diego Comic-Con",
     "trailerUrl": "https://youtu.be/AbExGOtOLuM",
     "videoIds": [
       ""
@@ -16609,6 +16610,7 @@
       "region": "CA",
       "venue": "Anaheim Convention Center"
     },
+    "relatedBrandSlug": "disney",
     "logo": "image-03c5c58dc06740ed8b05302a1502d58967490f1b-8334x3743-png",
     "officialWebsite": "https://d23.com/",
     "organizer": "Disney",
@@ -17169,7 +17171,7 @@
   {
     "_id": "local-d9452e75-e559-45d9-b805-cd343c61be98",
     "_type": "event",
-    "title": "AVENGERS: DOOMSDAY PREMIERE",
+    "title": "Avengers: Doomsday Premiere",
     "slug": {
       "_type": "slug",
       "current": "avengers-doomsday-premiere"
@@ -17179,7 +17181,6 @@
     "startDate": "2026-12-14",
     "endDate": "2026-12-14",
     "location": {
-      "venue": "TBD",
       "city": "Los Angeles",
       "region": "CA",
       "country": "USA"
@@ -17193,9 +17194,7 @@
     "heroImage": "image-bc9bb7a3d26d193fad4bdf231bc773ebe602330a-2560x1440-jpg",
     "youtubeSyncKeywords": [
       "AVENGERS DOOMSDAY",
-      "AVENGERS DOOMSDAY PREMIERE",
-      "Doomsday",
-      "Avengers"
+      "AVENGERS DOOMSDAY PREMIERE"
     ],
     "videoAssets": [],
     "gallery": [],

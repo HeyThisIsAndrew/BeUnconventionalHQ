@@ -64,6 +64,7 @@ import { getItemHubLinks, tagSlotsFor } from '../../lib/hub-badges';
 import { stripCoverImageFromBody } from '../../lib/article-media';
 import { localArticleImage, localiseBodyImages } from '../../lib/article-images.ts';
 import { parseImageDimensions, labelImageLinks } from '../../lib/article-images-transform.ts';
+import { localiseSiteLinks } from '../../lib/articles-transform.ts';
 import { getCardImageSources, isSubstackFetchUrl } from '../../lib/card-images.ts';
 import { getEventsLocal, getFeaturedBrandsLocal } from '../../lib/local-content';
 import { findEventForArticle, findHubForItem } from '../../lib/hub-coverage';
@@ -162,7 +163,7 @@ const hadOutro = true;
    leaves them with no accessible name at all — see labelImageLinks(). Applied
    here rather than at sync time so every article already in the store is fixed
    by the next build. */
-const bodyWithLocalImages = labelImageLinks(localiseBodyImages(bodyWithoutOutro));
+const bodyWithLocalImages = localiseSiteLinks(labelImageLinks(localiseBodyImages(bodyWithoutOutro)));
 
 /*
   ─── THE COVER, IN THREE FALLBACKS ──────────────────────────────────────────

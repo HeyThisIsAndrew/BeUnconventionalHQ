@@ -166,7 +166,7 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
     */
     { id: 'press-kit', title: 'Press Kit', type: 'page', url: '/collaborations/press-kit', excludeFromDefault: true,
       label: 'Digital Press Kit', aliases: ['digital press kit', 'press'] },
-    { id: 'collaborations', title: 'Collaborations', type: 'page', url: '/collaborations', excludeFromDefault: true,
+    { id: 'collaborations', title: 'Press & Partnerships', type: 'page', url: '/collaborations', excludeFromDefault: true,
       aliases: ['collaborate', 'partnerships', 'partner', 'work with us', 'press and media', 'press media'] },
     { id: 'about', title: 'About', type: 'page', url: '/about', excludeFromDefault: true,
       aliases: ['about the hq', 'about us', 'masthead', 'founder'] },
@@ -267,7 +267,13 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       endDate: e.endDate || e.startDate,
       status: e.status,
       slug: e.slug?.current,
-      tags: []
+      /* EVENTS-006: the event's own tags, city and organizer, so "comic-con",
+         "anaheim" or "disney" finds the event a reader means. */
+      tags: [...new Set(
+        [...(Array.isArray(e.youtubeSyncKeywords) ? e.youtubeSyncKeywords : []), e.location?.city, e.organizer]
+          .filter((t: unknown): t is string => typeof t === 'string' && t.trim() !== '')
+          .map((t: string) => t.trim()),
+      )],
     })),
     ...hubs.map((h: any): SearchEntry => ({
       id: h.slug?.current || h._id,

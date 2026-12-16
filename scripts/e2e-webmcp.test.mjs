@@ -207,9 +207,10 @@ async function run() {
         the filter did. Name them: these two must never appear.
         scripts/webmcp-tools.test.mjs pins the filter against fixed dates.
       */
-      const titles = events.events.map((e) => e.title);
-      assert.ok(!titles.includes('San Diego Comic Con'), 'a completed event was advertised');
-      assert.ok(!titles.includes('D23'), 'a completed event was advertised');
+      /* By URL, not title: SDCC 2026 and 2027 share a name since EVENTS-006. */
+      const urls = events.events.map((e) => String(e.url));
+      assert.ok(!urls.some((u) => u.endsWith('/events/sdcc-2026')), 'a completed event was advertised');
+      assert.ok(!urls.some((u) => u.endsWith('/events/d23-2026')), 'a completed event was advertised');
       for (const e of events.events) {
         assert.ok(['upcoming', 'live', 'postponed'].includes(e.status), `bad status: ${e.status}`);
       }

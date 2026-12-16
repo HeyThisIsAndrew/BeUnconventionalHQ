@@ -3,6 +3,9 @@ import { pageTitle } from '../../data/content.js';
 import Layout from '../../layouts/Layout.astro';
 import { getFeaturedBrandsLocal, getHubBackdropOverride, urlFor, HUB_CATEGORY_LABELS } from '../../lib/local-content';
 import { parseVideoId } from '../../lib/platforms/youtube';
+import { collectHubCoverage } from '../../lib/hub-coverage';
+import { getArticleItems } from '../../lib/feed-items';
+import { getVideosUnified } from '../../lib/videos-source';
 import FycMonogram from '../../components/fyc/FycMonogram.astro';
 import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
 import fycConfig from '../../data/fyc.json';
@@ -91,12 +94,35 @@ const sortedCategories = Object.keys(groupedBrands).sort((a, b) => {
   return indexA - indexB;
 });
 
+/*
+  CONTENT-012 (audit 2026-12-16): a hub with coverage sits ahead of a hub
+  with none, in every row, so the first card a reader opens has something
+  behind it. The empty hubs stay (pages intact, promoted the moment coverage
+  lands); the sort is stable, so the editor's order holds inside each group.
+  Same matcher as the hub page itself, so the two cannot disagree.
+*/
+const coverageVideos = (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive);
+const coverageArticles = getArticleItems();
+const hasCoverage = new Map<string, boolean>();
+for (const brand of brands) {
+  const slug = brand.slug?.current;
+  if (!slug || slug === 'fyc') { if (slug) hasCoverage.set(slug, true); continue; }
+  hasCoverage.set(slug, collectHubCoverage({ hub: brand, videos: coverageVideos, articles: coverageArticles }).items.length > 0);
+}
+for (const key of Object.keys(groupedBrands)) {
+  groupedBrands[key] = [...groupedBrands[key]].sort((a: Brand, b: Brand) =>
+    Number(hasCoverage.get(b.slug?.current || '') ?? true) - Number(hasCoverage.get(a.slug?.current || '') ?? true));
+}
+
 /* Gaming's rows run PlayStation, Nintendo, Xbox. Sorted HERE, before the
    preload below reads the first card, so the preload and the deck cannot
    name different images (it used to be sorted inside the render). */
 if (groupedBrands.gaming) {
   const gamingOrder = ['playstation', 'nintendo', 'xbox'];
   groupedBrands.gaming = [...groupedBrands.gaming].sort((a: Brand, b: Brand) => {
+    /* Coverage first (CONTENT-012), then the console order. */
+    const byCoverage = Number(hasCoverage.get(b.slug?.current || '') ?? true) - Number(hasCoverage.get(a.slug?.current || '') ?? true);
+    if (byCoverage) return byCoverage;
     const aIdx = gamingOrder.indexOf(a.slug?.current || '');
     const bIdx = gamingOrder.indexOf(b.slug?.current || '');
     if (aIdx === -1 && bIdx === -1) return 0;

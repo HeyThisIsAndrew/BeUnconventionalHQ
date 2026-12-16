@@ -343,7 +343,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             'hero-grid-container',
             'lg:!px-20',
             'xl:!px-24',
-            { 'has-stage': true, 'has-cta': !!event.signUpLink },
+            { 'has-stage': true },
           ]}
         >
           <div class="event-hero-content hero-copy ">
@@ -822,15 +822,10 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
               </div>
             )}
 
-          {/* Placed after the trailer in the DOM so mobile stacks copy →
-              trailer → button; grid-areas restore the desktop layout. */}
-          {event.signUpLink && (
-            <div class="hero-info-cta">
-              <a href={event.signUpLink} target="_blank" rel="noopener noreferrer" class="hero-rsvp-btn">
-                Event Details
-              </a>
-            </div>
-          )}
+          {/* CONTENT-011 (audit 2026-12-16): an outbound "Event Details"
+              button lived here, keyed on `signUpLink`, a field no hub
+              carries. A hub is a brand, not an event; the event pages own
+              their Event Details button. Removed rather than left dead. */}
         </div>
       </div>
     </section>
@@ -896,7 +891,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
 
       {unifiedContent.length > 0 ? (
         <section class="content-section" data-coverage="hub">
-          <h2 class="sr-only" id="hub-coverage" data-contents="Coverage">Event coverage</h2>
+          <h2 class="sr-only" id="hub-coverage" data-contents="Coverage">{`${event.title} coverage`}</h2>
 
           {showFilters && (
             <div class="filter-controls ">

@@ -317,10 +317,11 @@ test('a redirect into a fragment lands on an id that exists', () => {
 });
 
 test('the footer links the press and contact page once, not twice', () => {
-  // A separate Contact link went to the same page as Press / Media and
+  // A separate Contact link went to the same page as the press link and
   // orphaned a seventh item on a third row. The owner's call: one link.
+  // PRESS-001 (audit 2026-12-16): its label is "Press & Partnerships".
   const footer = fs.readFileSync(path.join(repoRoot, 'src/components/Footer.astro'), 'utf-8');
-  assert.match(footer, /<a href="\/collaborations">Press \/ Media<\/a>/);
+  assert.match(footer, /<a href="\/collaborations">Press &amp; Partnerships<\/a>/);
   assert.equal((footer.match(/href="\/collaborations[#"]/g) ?? []).length, 1,
     'the footer links /collaborations more than once');
 });

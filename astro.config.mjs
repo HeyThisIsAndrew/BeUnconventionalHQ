@@ -586,9 +586,9 @@ export default defineConfig({
     '/videos': '/feed/videos',
     '/events-new': '/events',
     // The collaborations hub lived at /press-kit until it grew a second
-    // one-sheet and stopped being just a press kit. Anything already shared
-    // with a publicist or brand points at the old path.
-    '/press-kit': '/collaborations',
+    // one-sheet. PRESS-001 (audit 2026-12-16): anyone typing /press-kit wants
+    // THE press kit, so it now lands on it in one hop, not on the hub.
+    '/press-kit': '/collaborations/press-kit',
 
     /*
       ─── THE CATEGORY ROUTE MOVE, FINISHED ──────────────────────────────────

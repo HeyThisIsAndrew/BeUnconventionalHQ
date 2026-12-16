@@ -22,6 +22,9 @@ import {
   mergeSnapshot,
   liftPullQuotes,
   extractInstagramEmbeds,
+  toSiteRelative,
+  localiseSiteLinks,
+  mapContentType,
 } from '../src/lib/articles-transform.ts';
 import { imageFingerprint, stripCoverImageFromBody } from '../src/lib/article-media.ts';
 import { parseImageDimensions, labelImageLinks } from '../src/lib/article-images-transform.ts';
@@ -1154,4 +1157,29 @@ test('labelImageLinks survives junk input', () => {
   assert.equal(labelImageLinks(''), '');
   assert.equal(labelImageLinks(null), '');
   assert.equal(labelImageLinks(undefined), '');
+});
+
+test('CONTENT-009: a link to this site stays on this site, in this tab', () => {
+  assert.equal(toSiteRelative('https://beunconventionalhq.com/intel/x'), '/intel/x');
+  assert.equal(toSiteRelative('https://www.beunconventionalhq.com/'), '/');
+  assert.equal(toSiteRelative('https://beunconventionalhq.com'), '/');
+  assert.equal(toSiteRelative('https://beunconventionalhq.com?x=1'), '/?x=1');
+  // Look-alikes are someone else's site.
+  assert.equal(toSiteRelative('https://beunconventionalhq.com.evil.test/x'), 'https://beunconventionalhq.com.evil.test/x');
+  assert.equal(toSiteRelative('https://notbeunconventionalhq.com/x'), 'https://notbeunconventionalhq.com/x');
+  const fresh = sanitizeArticleHtml('<p><a href="https://beunconventionalhq.com/intel/x">x</a> <a href="https://example.test">y</a></p>');
+  assert.match(fresh, /<a href="\/intel\/x">x<\/a>/);
+  assert.match(fresh, /href="https:\/\/example\.test"[^>]*target="_blank"/);
+  const stored = '<a href="https://beunconventionalhq.com/featured/dc-comics" rel="noopener noreferrer" target="_blank">hub</a>';
+  assert.equal(localiseSiteLinks(stored), '<a href="/featured/dc-comics">hub</a>');
+  const snapshot = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'articles.json'), 'utf8'));
+  for (const a of snapshot) {
+    assert.ok(!/href="https?:\/\/(?:www\.)?beunconventionalhq\.com/.test(localiseSiteLinks(a.bodyHtml || '')), `${a.slug} still links the site absolutely`);
+  }
+});
+
+test('CONTENT-007: compound review tags make a Review', () => {
+  assert.equal(mapContentType(['Movie Review']), 'Review');
+  assert.equal(mapContentType(['TV Reviews']), 'Review');
+  assert.equal(mapContentType(['gamereview']), 'Review');
 });

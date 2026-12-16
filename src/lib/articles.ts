@@ -49,6 +49,8 @@ export interface ArticleRecord {
     newsletterBlurb?: string;
     image?: string;
     category?: string;
+    /** CONTENT-007: the editor's word on what kind of piece this is. */
+    contentType?: string;
     featured?: boolean;
     hidden?: boolean;
     sortWeight?: number;
@@ -72,6 +74,7 @@ function applyEditorial(record: ArticleRecord): ArticleRecord {
     excerpt: e.excerpt ?? record.excerpt,
     image: e.image ?? record.image,
     category: e.category ?? record.category,
+    contentType: e.contentType ?? (record as any).contentType,
     featured: e.featured ?? record.featured,
   };
 }

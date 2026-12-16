@@ -127,7 +127,7 @@ export const SECTIONS = {
   aboutPress: {
     kicker: 'Media',
     primary: 'Press and',
-    secondary: 'Collaborations',
+    secondary: 'Partnerships',
   },
   notFound: {
     kicker: 'Off The Map',
@@ -236,7 +236,7 @@ export const META = {
     description: `That page went off-script. Head back to ${site.name}.`,
   },
   collaborations: {
-    title: 'Collaborations',
+    title: 'Press & Partnerships',
     description: `Work with ${site.name}: the press kit, media kit, brand assets and contact details for brands, studios, publicists and event organizers.`,
   },
 };

@@ -19,9 +19,16 @@ interface Props {
    * render a static grid, so they opt into this lightweight player control.
    */
   interactive?: boolean;
+  /**
+   * CONTENT-004 (audit 2026-12-16): the page's own lead story. /feed/articles
+   * and a category feed pass their newest item, so an articles page no longer
+   * leads with a video from another section. Omitted, the hero is the newest
+   * video, as on /feed.
+   */
+  item?: Record<string, any> | null;
 }
 
-const { interactive = false } = Astro.props;
+const { interactive = false, item = null } = Astro.props;
 
 const videos = await getVideosUnified();
 
@@ -56,11 +63,12 @@ const videos = await getVideosUnified();
 
   Same rule, one definition, imported from feed-items.
 */
-const latestVideo: Record<string, any> =
-  [...videos].sort((a: any, b: any) => feedSortTime(b) - feedSortTime(a))[0] || {};
+const latestVideo: Record<string, any> = item
+  ?? ([...videos].sort((a: any, b: any) => feedSortTime(b) - feedSortTime(a))[0] || {});
 const trailerId = parseVideoId(latestVideo.url || latestVideo.link || latestVideo.videoId || '');
 
-const isVideo = true;
+/* A lead the page passed may be an article: it then reads, never plays. */
+const isVideo = Boolean(latestVideo.type === 'video' || latestVideo.youtubeId || trailerId);
 const heroKind = isVideo ? 'VIDEO' : 'ARTICLE';
 
 /*

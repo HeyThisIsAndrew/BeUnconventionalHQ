@@ -203,6 +203,31 @@ export function extractInstagramEmbeds(html: string): string {
   return out;
 }
 
+/**
+ * CONTENT-009 (audit 2026-12-16): Substack writes links to this site as
+ * absolute https://beunconventionalhq.com URLs, so the sanitizer treated them
+ * as external and opened every "related story" link in a new tab. A link to
+ * this site is made relative (same tab, same origin on a preview); anything
+ * else is returned unchanged.
+ */
+const SITE_HOST_RE = /^https?:\/\/(?:www\.)?beunconventionalhq\.com(?=[/?#]|$)/i;
+export function toSiteRelative(href: string): string {
+  if (!SITE_HOST_RE.test(href)) return href;
+  const rest = href.replace(SITE_HOST_RE, '');
+  return rest === '' ? '/' : rest.startsWith('/') ? rest : `/${rest}`;
+}
+
+/** The same fix over already-sanitized HTML, for bodies already in the store. */
+export function localiseSiteLinks(html: string): string {
+  return String(html ?? '').replace(/<a\b[^>]*>/gi, (tag) => {
+    const m = tag.match(/\shref="([^"]*)"/i);
+    if (!m || !SITE_HOST_RE.test(m[1])) return tag;
+    return tag
+      .replace(m[0], ` href="${toSiteRelative(m[1])}"`)
+      .replace(/\s(?:target="_blank"|rel="noopener noreferrer")/gi, '');
+  });
+}
+
 /** Sanitize imported HTML down to the semantic allowlist. */
 /*
   ─── PULL QUOTES SURVIVE SANITIZATION ───────────────────────────────────────
@@ -273,9 +298,11 @@ export function sanitizeArticleHtml(html: string): string {
     // Strip Substack's tracking/CDN query junk but keep the URL usable.
     allowedSchemes: ['http', 'https', 'mailto'],
     transformTags: {
-      // Force safe rel on every anchor that leaves the site.
+      // Force safe rel on every anchor that leaves the site. A link to this
+      // site is made relative first (CONTENT-009), so it stays in the tab.
       a: (tagName, attribs) => {
-        const href = attribs.href ?? '';
+        const href = toSiteRelative(attribs.href ?? '');
+        if (href !== (attribs.href ?? '')) attribs = { ...attribs, href };
         const isExternal = /^https?:\/\//i.test(href);
         return {
           tagName,
@@ -359,7 +386,9 @@ export const CONTENT_TYPES = ['Review', 'Analysis', 'Dispatch', 'Announcement', 
 export type ContentType = (typeof CONTENT_TYPES)[number];
 
 const CONTENT_TYPE_KEYWORDS: Record<string, string[]> = {
-  Review: ['review', 'reviewed', 'verdict', 'rating'],
+  /* CONTENT-007: the compound tags Substack posts actually carry ("Movie
+     Review" normalises to moviereview) count, or The Invite read as Analysis. */
+  Review: ['review', 'reviewed', 'verdict', 'rating', 'moviereview', 'moviereviews', 'filmreview', 'filmreviews', 'tvreview', 'tvreviews', 'gamereview', 'gamereviews', 'episodereview', 'seriesreview'],
   Commentary: ['commentary', 'comments', 'thoughts'],
   Reaction: ['reaction', 'reacts', 'first impression'],
   // "Dispatch" is on-the-ground reporting: conventions, premieres, set visits.

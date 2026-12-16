@@ -203,22 +203,17 @@ const isEmpty = !hasMagazine && !hasArchive;
          this region by name rather than as an anonymous "section". */
       <section class="intel-break pt-16" id="intel-latest-videos" data-contents="Latest From The Channel" aria-labelledby="intel-video-head">
         {/*
-          The link is /feed#all-videos, NOT /feed/videos.
-
-          That route renders with `showFilters={false}` and no pagination, so a
-          reader who followed this link landed on a video-only page with no
-          control on it that could widen the view again — the only way back to
-          the whole feed was the global navbar. It read as a dead end.
-
-          The main feed already carries an "All Videos" row, so the hash takes
-          the reader to the same content inside the page they can browse from.
-          FeedGrid scrolls to it on arrival.
+          The link is /feed/videos (CONTENT-005, audit 2026-12-16). It was
+          /feed#all-videos, chosen when the main feed carried an "All Videos"
+          row; that row is gone, so the hash matched nothing and the reader
+          landed at the top of /feed. The video feed now has the permanent
+          Contents menu and the navbar's Feed link to widen the view again.
         */}
         <SectionHeading
           title="Latest From The Channel"
           id="intel-video-head"
           linkLabel={LABELS.viewAllVideos}
-          linkHref="/feed#all-videos"
+          linkHref="/feed/videos"
         />
         <CardGrid columns="video">
           {videos.map((video: any, index: number) => (

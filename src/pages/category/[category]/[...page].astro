@@ -47,13 +47,13 @@ export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
 
     return paginate(filteredItems, {
       params: { category: cat.slug },
-      props: { categoryObj: cat },
+      props: { categoryObj: cat, lead: filteredItems[0] ?? null },
       pageSize: 12,
     });
   });
 }
 
-const { page, categoryObj } = Astro.props;
+const { page, categoryObj, lead } = Astro.props;
 const allItems = page.data;
 
 const pageNum = page.currentPage > 1 ? ` - Page ${page.currentPage}` : '';
@@ -74,7 +74,7 @@ const ogImage = ogImageFromItems(page.data);
   page={page}
   mainClass="pb-16 md:pb-24"
 >
-  <FeedSpotlightHero slot="hero" interactive={true} />
+  <FeedSpotlightHero slot="hero" interactive={true} item={lead} />
 
   {/*
     The cards below carry `context="feed"`, which is what makes one drive the

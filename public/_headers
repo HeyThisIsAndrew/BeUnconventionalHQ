@@ -183,8 +183,8 @@
 # server-level signal browsers honor far more reliably than the client-
 # side attribute, on Safari included.
 /downloads/be-unconventional-hq-media-kit.pdf
-  Content-Disposition: attachment; filename="Be-Unconventional-HQ-Media-Kit.pdf"
+  Content-Disposition: attachment; filename="BE-Unconventional-HQ-Media-Kit.pdf"
 /downloads/be-unconventional-hq-press-kit.pdf
-  Content-Disposition: attachment; filename="Be-Unconventional-HQ-Press-Kit.pdf"
+  Content-Disposition: attachment; filename="BE-Unconventional-HQ-Press-Kit.pdf"
 /downloads/be-unconventional-hq-logo-pack.zip
-  Content-Disposition: attachment; filename="Be-Unconventional-HQ-Logo-Pack.zip"
+  Content-Disposition: attachment; filename="BE-Unconventional-HQ-Logo-Pack.zip"
