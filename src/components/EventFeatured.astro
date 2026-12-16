@@ -11,7 +11,7 @@ import { fycSeasonForEvent } from '../lib/fyc-badge';
 import { getHubTopicKeywords } from '../lib/instagram-topic';
 import { parseVideoId } from '../lib/platforms/youtube';
 import { urlFor, getFeaturedBrandsLocal, cappedWidths, getImageDimensions } from '../lib/local-content';
-import { formatEventDateRange, formatLocation, getEventTypeLabel, shouldShowEventTicketCta, eventTicketLabel, eventEndYMD } from '../lib/events';
+import { formatEventDateRange, formatLocation, getEventTypeLabel, shouldShowEventTicketCta, eventTicketLabel, eventEndYMD, partitionEvents, formatEventDateFull, resolveEventTimeZone, getEventStatus, EVENT_STATUS_LABELS } from '../lib/events';
 import { buildEventDescription, buildEventPageTitleName, buildEventSchema } from '../lib/event-seo';
 import { pageTitle } from '../data/content.js';
 import logoImage from '../assets/logo-mark.webp';
@@ -464,6 +464,16 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                   {eventDateLabel}
                 </time>
               )}
+              {/* EVENTS-002: one short state word. The data attributes let the
+                  browser move it on (Upcoming to Happening Now to Concluded)
+                  if this page outlives the build that wrote it. */}
+              <span
+                class="hero-meta-tag hero-meta-tag--status"
+                data-event-status={getEventStatus(event)}
+                data-event-start={event.isDateTbd ? '' : (event.startDate ?? '')}
+                data-event-end={event.isDateTbd ? '' : eventEndYMD(event)}
+                data-event-tz={resolveEventTimeZone(event)}
+              >{EVENT_STATUS_LABELS[getEventStatus(event)]}</span>
             </div>
 
             {/*
@@ -943,18 +953,15 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                 <Fragment set:html={event.body || `<p>${event.description}</p>`} />
               ) : (
                 <Fragment>
+                  {/* EVENTS-003: a factual line from the event's own fields. The
+                      old fallback printed the location object raw, carried an
+                      em dash, and on this template described every event as
+                      D23 ("three unforgettable days of ... exclusive shopping"). */}
                   <p>
-                    {event.startDate && (
-                      <Fragment>
-                        {new Date(event.startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
-                        {event.endDate && event.endDate !== event.startDate && (
-                          <Fragment>–{new Date(event.endDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Fragment>
-                        )}
-                        {event.location && <Fragment> in {event.location}</Fragment>}
-                        {' — '}
-                      </Fragment>
-                    )}
-                    three unforgettable days of showcases, sneak peeks, exclusive shopping, and once-in-a-lifetime experiences.
+                    {event.title}{' '}
+                    {getEventStatus(event) === 'completed' ? 'ran' : 'runs'}{' '}
+                    {event.startDate && !event.isDateTbd ? formatEventDateRange(event.startDate, event.endDate) : 'on dates still to be announced'}
+                    {formatLocation(event.location, { includeVenue: true }) && <Fragment> at {formatLocation(event.location, { includeVenue: true })}</Fragment>}.
                   </p>
                 </Fragment>
               )}
@@ -974,13 +981,21 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                   {event.startDate && (
                     <div class="flex flex-col">
                       <dt class="font-bold text-gray-200 text-[0.7rem] tracking-[0.15em] uppercase" style="margin-bottom: 0.4rem;">Start</dt>
-                      <dd class="text-base text-gray-300">{new Date(event.startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</dd>
+                      <dd class="text-base text-gray-300">{formatEventDateFull(event.startDate)}</dd>
                     </div>
                   )}
                   {event.endDate && event.endDate !== event.startDate && (
                     <div class="flex flex-col">
                       <dt class="font-bold text-gray-200 text-[0.7rem] tracking-[0.15em] uppercase" style="margin-bottom: 0.4rem;">End</dt>
-                      <dd class="text-base text-gray-300">{new Date(event.endDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</dd>
+                      <dd class="text-base text-gray-300">{formatEventDateFull(event.endDate)}</dd>
+                    </div>
+                  )}
+                  {/* EVENTS-002: how the HQ covered it, only when the editor
+                      has said so. Never inferred from coverage or dates. */}
+                  {({ 'in-person': 'On the ground', remote: 'Remote coverage', hybrid: 'On the ground and remote' } as Record<string, string>)[event.coverageMode ?? ''] && (
+                    <div class="flex flex-col">
+                      <dt class="font-bold text-gray-200 text-[0.7rem] tracking-[0.15em] uppercase" style="margin-bottom: 0.4rem;">Coverage</dt>
+                      <dd class="text-base text-gray-300">{({ 'in-person': 'On the ground', remote: 'Remote coverage', hybrid: 'On the ground and remote' } as Record<string, string>)[event.coverageMode ?? '']}</dd>
                     </div>
                   )}
                   {event.officialWebsite && (
@@ -992,7 +1007,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                   {/* EVENTS-001: only while the event is upcoming or live, and
                       removed in the browser if this page outlives the end date. */}
                   {shouldShowEventTicketCta(event) && (
-                    <div class="mt-2 flex items-start" data-ticket-cta data-event-end={eventEndYMD(event)}>
+                    <div class="mt-2 flex items-start" data-ticket-cta data-event-end={eventEndYMD(event)} data-event-tz={resolveEventTimeZone(event)}>
                       {/* A <dl> may hold only dt/dd groups (axe definition-list):
                           the button is the definition of a sr-only term. */}
                       <dt class="sr-only">{eventTicketLabel(event)}</dt>
@@ -1010,7 +1025,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                     <div class="flex flex-col">
                       <dt class="font-bold text-gray-200 text-[0.7rem] tracking-[0.15em] uppercase" style="margin-bottom: 0.4rem;">Venue</dt>
                       <dd class="text-base text-gray-300">
-                        {typeof event.location === 'string' ? event.location : (event.location.venue || 'TBA')}
+                        {formatLocation(event.location, { includeVenue: true }) || 'TBA'}
                       </dd>
                     </div>
                   </dl>
@@ -1065,7 +1080,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             {/* Calendar */}
             <div class="article-rail-related">
               <p class="article-rail-head" id="article-support-head">Upcoming Events</p>
-              <MiniCalendarSidebar events={Astro.props.allEvents?.filter((e: any) => (e.endDate || e.startDate).slice(0, 10) >= new Date().toISOString().split('T')[0]).sort((a: any, b: any) => a.startDate.localeCompare(b.startDate)) || []} />
+              <MiniCalendarSidebar events={partitionEvents(Astro.props.allEvents ?? []).upcoming} />
             </div>
 
             {/*
@@ -1119,8 +1134,11 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
 <script>
   /* EVENTS-001: a page built before this event ended must not keep selling
      its tickets. Removes [data-ticket-cta] once its end date has passed. */
-  import { hideExpiredTicketCtas } from '../lib/events';
-  document.addEventListener('astro:page-load', () => hideExpiredTicketCtas());
+  import { hideExpiredTicketCtas, reconcileEventStatusPills } from '../lib/events';
+  document.addEventListener('astro:page-load', () => {
+    hideExpiredTicketCtas();
+    reconcileEventStatusPills();
+  });
 </script>
 
 <script>
@@ -3184,6 +3202,18 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
   .hero-meta-tag--date {
     letter-spacing: 0.14em;
     white-space: normal;
+  }
+
+  /* EVENTS-002: the state pill. Neutral at rest; only "Happening Now" takes
+     the HQ red, in the legible text red (--color-accent-text). */
+  .hero-meta-tag--status[data-event-status='live'] {
+    color: var(--color-accent-text, #ef4444);
+    border-color: rgba(239, 68, 68, 0.55);
+  }
+  .hero-meta-tag--status[data-event-status='cancelled'],
+  .hero-meta-tag--status[data-event-status='postponed'] {
+    color: rgba(255, 255, 255, 0.86);
+    border-color: rgba(255, 255, 255, 0.35);
   }
 
   .hero-logo {

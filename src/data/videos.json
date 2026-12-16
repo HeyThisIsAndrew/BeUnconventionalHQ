@@ -17262,6 +17262,7 @@
       "region": "NY",
       "venue": "Javits Center"
     },
+    "timeZone": "America/New_York",
     "officialWebsite": "https://www.newyorkcomiccon.com/en-us.html",
     "description": "Four days of massive pop culture reveals, exclusive screenings, and creator panels. NYCC 2026 is the East Coast's premier destination for breaking entertainment news, uniting the biggest names in film, television, and gaming under one roof.",
     "status": "scheduled",
@@ -17468,6 +17469,7 @@
       "region": "TX",
       "venue": "Downtown Austin"
     },
+    "timeZone": "America/Chicago",
     "officialWebsite": "https://www.sxsw.com/",
     "description": "Founded in 1987 in Austin, Texas, SXSW® is best known for its conferences and festivals that celebrate the convergence of tech, film, music, education, and culture.\nAn essential destination for global professionals, the annual March event features sessions, music and comedy showcases, film and television screenings, world-class exhibitions, professional development and networking opportunities, tech competitions, awards ceremonies, and much more. SXSW proves that the most unexpected discoveries happen when diverse topics and people come together.",
     "status": "scheduled",
@@ -17673,6 +17675,7 @@
       "region": "MA",
       "venue": "Boston Convention and Exhibition Center"
     },
+    "timeZone": "America/New_York",
     "officialWebsite": "https://east.paxsite.com/en-us.html",
     "description": "PAX East is a celebration of gaming and gaming culture featuring thought-provoking panels, a massive expo hall filled with the best publishers and studios, new game demos, musical performances, tournaments, and a community experience unlike any other. No matter your preferred genre or platform, if you love games, welcome home.",
     "status": "scheduled",
@@ -17710,6 +17713,7 @@
       "region": "VIC",
       "venue": "Melbourne Convention & Exhibition Centre"
     },
+    "timeZone": "Australia/Melbourne",
     "officialWebsite": "https://aus.paxsite.com/",
     "description": "PAX Aus is Australia’s biggest celebration of games and gaming culture - where players, developers, publishers, and communities come together for an unforgettable experience.\nOver three full days under one roof, you can play the latest and greatest video and tabletop games, try hands-on demos from major publishers and indie developers, attend panels with industry pros, or join tournaments and community events.\nWhether you’re into the latest release, indie titles, tabletop classics, cosplay, esports, hanging out with friends (new and old), or enjoying a day out with the family, PAX Aus has something for you.",
     "status": "scheduled",
@@ -17746,6 +17750,7 @@
       "region": "PA",
       "venue": "Pennsylvania Convention Center"
     },
+    "timeZone": "America/New_York",
     "officialWebsite": "https://unplugged.paxsite.com/en-us.html",
     "description": "In 2004, the folks at Penny Arcade decided they wanted a show exclusively to celebrate gaming and game culture. Comics, anime, and other nerd hobbies were all cool, but those activities already had their own shows…where could gamers call home? With that in mind, PAX was born, and when exactly 1337 people pre-registered for the very first event, we knew we were on to something magical​.\n\nFrom our humble beginnings, PAX has doubled in size each year until it hit venue capacities. At that point, we partnered with Reed Exhibitions and started bringing PAX to other cities around the world including Boston, San Antonio, Philadelphia, and Melbourne, Australia.\n\nOver the years, PAX has evolved with the times: embracing the cutting edge of technology with VR Freeplay, reaching out across the full spectrum of gamers via our Diversity Lounge, and building up immense game libraries for every genre and platform. Despite this, we’ve stayed true to our roots and a pretty surprising amount of what makes PAX what it is today existed way back in 2004. Freeplay, Tournaments, Enforcers, Expo Hall, Concerts, Panels, and the Omegathon…it was all there.  Just, y’know, on a much different scale.\n\nGoing forward, we hope to continue providing a space for gamers of every discipline to celebrate all games and the surrounding culture. No matter what your preferred genre or platform, if you love games, we hope you’ll find home at PAX.\n\nPAX Unplugged came about after realizing that the tabletop sections at the original PAX shows kept growing and growing! The first PAX Unplugged took place November 17-19, 2017.",
     "status": "scheduled",

@@ -558,6 +558,35 @@ export default defineType({
       initialValue: 'scheduled',
       validation: (rule) => rule.required(),
     }),
+    defineField({
+      name: 'timeZone',
+      title: 'Event Time Zone',
+      type: 'string',
+      fieldset: 'lifecycle',
+      description: 'IANA zone the event days are counted in, e.g. America/New_York. Blank means Los Angeles. The event turns Concluded at midnight after its end date here.',
+    }),
+    defineField({
+      name: 'isDateTbd',
+      title: 'Dates To Be Announced',
+      type: 'boolean',
+      fieldset: 'lifecycle',
+      description: 'Listed after dated events and never shown as live.',
+      initialValue: false,
+    }),
+    defineField({
+      name: 'coverageMode',
+      title: 'Our Coverage',
+      type: 'string',
+      fieldset: 'lifecycle',
+      description: 'How the HQ covered this event. Shown on the page only when set.',
+      options: {
+        list: [
+          { title: 'On the ground', value: 'in-person' },
+          { title: 'Remote coverage', value: 'remote' },
+          { title: 'On the ground and remote', value: 'hybrid' },
+        ],
+      },
+    }),
 
     // ── Content matching ────────────────────────────────────────────────
     defineField({

@@ -25,11 +25,10 @@ import Pagination from '../../../components/Pagination.astro';
 import SubscribeCTA from '../../../components/SubscribeCTA.astro';
 import SpanningCalendarModal from '../../../components/SpanningCalendarModal.astro';
 import { getEventsLocal, urlFor } from '../../../lib/local-content';
-import { toYMD } from '../../../lib/events';
+import { partitionEvents } from '../../../lib/events';
 
 export async function getStaticPaths({ paginate }: any) {
   const allEvents = getEventsLocal();
-  const today = toYMD();
 
   /*
     "Past" is decided by the LAST day of the event, not the first — a
@@ -37,13 +36,8 @@ export async function getStaticPaths({ paginate }: any) {
     Compared as same-precision "YYYY-MM-DD" strings (hard rule 1); the
     `.slice(0, 10)` tolerates a document whose date was saved with a time.
   */
-  const pastEvents = allEvents
-    .filter((e: any) => {
-      if (!e.startDate) return false;
-      const end = (e.endDate || e.startDate).slice(0, 10);
-      return end < today;
-    })
-    .sort((a: any, b: any) => b.startDate.localeCompare(a.startDate));
+  /* EVENTS-003: the shared archive bucket (src/lib/events.ts). */
+  const pastEvents = partitionEvents(allEvents as any[]).archive;
 
   /* 12 matches the Feed and /intel, so paging feels the same site-wide. */
   return paginate(pastEvents, { pageSize: 12, props: { allEvents } });

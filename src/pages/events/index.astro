@@ -10,7 +10,7 @@ import ReferralLinks from '../../components/ReferralLinks.astro';
 import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import SpanningCalendarModal from '../../components/SpanningCalendarModal.astro';
 import { getEventsLocal, urlFor } from '../../lib/local-content';
-import { toYMD } from '../../lib/events';
+import { partitionEvents } from '../../lib/events';
 import { getPublishedArticles, articleHref } from '../../lib/articles';
 
 /*
@@ -44,15 +44,10 @@ const latestCoverage = getPublishedArticles()
   .slice(0, 3);
 
 const allEvents = getEventsLocal();
-const today = toYMD();
-
-const upcomingEventsAll = allEvents
-  .filter((e: any) => {
-    if (!e.startDate) return false;
-    const end = (e.endDate || e.startDate).slice(0, 10);
-    return end >= today;
-  })
-  .sort((a: any, b: any) => a.startDate.localeCompare(b.startDate));
+/* EVENTS-003: one shared answer for "upcoming" and "past" (src/lib/events.ts),
+   which honours each event's own time zone and never lists a cancelled or
+   postponed event as upcoming. */
+const { upcoming: upcomingEventsAll, archive: archivedEventsAll } = partitionEvents(allEvents as any[]);
 
 const forcedHero = upcomingEventsAll.find((e: any) => e.forceSpotlightHero === true);
 const featuredEvent = forcedHero || upcomingEventsAll[0] || null;
@@ -60,14 +55,7 @@ const secondaryUpcoming = upcomingEventsAll.filter((e: any) => e._id !== feature
 
 /* The six most recent finished events. Capped here, with its own overflow
    route at /events/archive — unchanged by the pagination removal above. */
-const pastEvents = allEvents
-  .filter((e: any) => {
-    if (!e.startDate) return false;
-    const end = (e.endDate || e.startDate).slice(0, 10);
-    return end < today;
-  })
-  .sort((a: any, b: any) => b.startDate.localeCompare(a.startDate))
-  .slice(0, 6);
+const pastEvents = archivedEventsAll.slice(0, 6);
 
 /* Layout appends nothing to <title>, so a page that does not call pageTitle()
    ships brandless. See src/lib/event-seo.ts for the same rule on the detail

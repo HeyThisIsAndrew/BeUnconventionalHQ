@@ -99,6 +99,9 @@ type Doc = {
   relatedBrandSlug?: string;
   signUpLink?: string;
   signUpLabel?: string;
+  timeZone?: string;
+  isDateTbd?: boolean;
+  coverageMode?: string;
   trailerUrl?: string;
   logo?: any;
   heroImage?: any;
@@ -2427,6 +2430,39 @@ function EventForm({
             Only change this to Cancelled or Postponed, which are the two things the
             dates cannot tell us.
           </p>
+        </Field>
+        {/* EVENTS-003: whose midnight ends the event. Blank = Los Angeles. */}
+        <Field label="Event Time Zone">
+          <select value={doc.timeZone || ''} onChange={(e) => update('timeZone', e.target.value)} className={inputClass}>
+            <option value="">Los Angeles (default)</option>
+            <option value="America/Denver">Denver (Mountain)</option>
+            <option value="America/Phoenix">Phoenix</option>
+            <option value="America/Chicago">Chicago (Central)</option>
+            <option value="America/New_York">New York (Eastern)</option>
+            <option value="Europe/London">London</option>
+            <option value="Europe/Berlin">Berlin / Cologne</option>
+            <option value="Asia/Tokyo">Tokyo</option>
+            <option value="Australia/Melbourne">Melbourne</option>
+            {doc.timeZone && ![ '', 'America/Denver', 'America/Phoenix', 'America/Chicago', 'America/New_York', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Australia/Melbourne' ].includes(doc.timeZone) && (
+              <option value={doc.timeZone}>{doc.timeZone}</option>
+            )}
+          </select>
+          <p className="text-xs text-gray-600 mt-1.5">The event turns Concluded at midnight after its end date in this zone.</p>
+        </Field>
+        <Field label="Dates To Be Announced">
+          <label className="flex items-center gap-2 text-sm text-gray-300">
+            <input type="checkbox" checked={Boolean(doc.isDateTbd)} onChange={(e) => update('isDateTbd', e.target.checked)} />
+            Dates are not announced yet (listed after dated events, never shown as live)
+          </label>
+        </Field>
+        {/* EVENTS-002: shown on the page only when filled in. Never guessed. */}
+        <Field label="Our Coverage">
+          <select value={doc.coverageMode || ''} onChange={(e) => update('coverageMode', e.target.value)} className={inputClass}>
+            <option value="">Not stated (nothing shown)</option>
+            <option value="in-person">On the ground</option>
+            <option value="remote">Remote coverage</option>
+            <option value="hybrid">On the ground and remote</option>
+          </select>
         </Field>
         <Field label="Franchise / Brand Hub">
           <select value={doc.relatedBrandSlug || ''} onChange={(e) => update('relatedBrandSlug', e.target.value)} className={inputClass}>

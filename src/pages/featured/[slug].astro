@@ -8,7 +8,7 @@ import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import ContentCard from '../../components/ContentCard.astro';
 import EventCard from '../../components/EventCard.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { toYMD } from '../../lib/events';
+import { partitionEvents } from '../../lib/events';
 import InstagramFeed from '../../components/InstagramFeed.astro';
 import { getHubTopicKeywords } from '../../lib/instagram-topic';
 import { parseVideoId } from '../../lib/platforms/youtube';
@@ -34,16 +34,11 @@ export async function getStaticPaths() {
 const { event } = Astro.props;
 
 // Find associated upcoming events
-const today = toYMD();
 const allLocalEvents = getEventsLocal();
-const associatedUpcomingEvents = allLocalEvents
-  .filter((e: any) => {
-    if (e.relatedBrandSlug !== event.slug.current) return false;
-    if (!e.startDate) return false;
-    const end = (e.endDate || e.startDate).slice(0, 10);
-    return end >= today;
-  })
-  .sort((a: any, b: any) => a.startDate.localeCompare(b.startDate));
+/* EVENTS-003: the shared upcoming bucket (src/lib/events.ts). */
+const associatedUpcomingEvents = partitionEvents(
+  (allLocalEvents as any[]).filter((e: any) => e.relatedBrandSlug === event.slug.current),
+).upcoming;
 
 
 // 1. Fetch Global Data

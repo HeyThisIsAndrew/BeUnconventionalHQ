@@ -22,6 +22,13 @@ import {
   eventTicketLabel,
   eventEndYMD,
   hideExpiredTicketCtas,
+  resolveEventTimeZone,
+  isEventUpcomingBucket,
+  isEventArchiveBucket,
+  partitionEvents,
+  formatEventDateFull,
+  EVENT_STATUS_LABELS,
+  reconcileEventStatusPills,
 } from '../src/lib/events.ts';
 
 let passed = 0;
@@ -569,6 +576,138 @@ test('sunsetting the /events header did not touch any other route', () => {
       assert.match(src, /data-ticket-cta data-event-end=\{eventEndYMD\(event\)\}/, `${rel}: needs the browser expiry hook`);
       assert.match(src, /hideExpiredTicketCtas\(\)/, `${rel}: must run the browser expiry pass`);
       assert.doesNotMatch(src, />Tickets \/ RSVP<\/a>/, `${rel}: the label must come from eventTicketLabel()`);
+    }
+  });
+}
+
+// --- EVENTS-003 / EVENTS-002: one lifecycle answer, in the venue's zone -----
+{
+  test('EVENTS-003: resolveEventTimeZone validates IANA names, falls back to LA', () => {
+    assert.equal(resolveEventTimeZone({ timeZone: 'Australia/Melbourne' }), 'Australia/Melbourne');
+    assert.equal(resolveEventTimeZone({ timeZone: 'America/New_York' }), 'America/New_York');
+    assert.equal(resolveEventTimeZone({ timeZone: 'Mars/Olympus_Mons' }), 'America/Los_Angeles');
+    assert.equal(resolveEventTimeZone({}), 'America/Los_Angeles');
+    assert.equal(resolveEventTimeZone(null), 'America/Los_Angeles');
+  });
+
+  test('EVENTS-003: PAX Australia concludes at midnight in MELBOURNE, not Los Angeles', () => {
+    const aus = { startDate: '2026-10-09', endDate: '2026-10-11', timeZone: 'Australia/Melbourne' };
+    // 2026-10-11T14:00Z is 01:00 Oct 12 in Melbourne (AEDT) but 07:00 Oct 11 in LA.
+    const t = new Date('2026-10-11T14:00:00Z');
+    assert.equal(getEventStatus(aus, t), 'completed');
+    assert.equal(getEventStatus({ ...aus, timeZone: undefined }, t), 'live');
+  });
+
+  test('EVENTS-003: New York and Chicago events count their own days', () => {
+    const nycc = { startDate: '2026-10-08', endDate: '2026-10-11', timeZone: 'America/New_York' };
+    assert.equal(getEventStatus(nycc, new Date('2026-10-12T04:30:00Z')), 'completed'); // 00:30 EDT Oct 12
+    assert.equal(getEventStatus(nycc, new Date('2026-10-12T03:30:00Z')), 'live');      // 23:30 EDT Oct 11
+    const sxsw = { startDate: '2027-03-15', endDate: '2027-03-21', timeZone: 'America/Chicago' };
+    assert.equal(getEventStatus(sxsw, new Date('2027-03-22T05:30:00Z')), 'completed'); // 00:30 CDT
+  });
+
+  test('EVENTS-003: DST, Oscars Sunday 2027-03-14 (spring forward) is live all day in LA', () => {
+    const oscars = { startDate: '2027-03-14' };
+    assert.equal(getEventStatus(oscars, new Date('2027-03-14T08:30:00Z')), 'live');      // 00:30 PST
+    assert.equal(getEventStatus(oscars, new Date('2027-03-15T06:59:00Z')), 'live');      // 23:59 PDT
+    assert.equal(getEventStatus(oscars, new Date('2027-03-15T07:00:30Z')), 'completed'); // 00:00:30 PDT Mar 15
+  });
+
+  test('EVENTS-003: DST, fall back 2026-11-01 does not shift LA Comic Con by an hour', () => {
+    const lacc = { startDate: '2026-10-30', endDate: '2026-11-01' };
+    assert.equal(getEventStatus(lacc, new Date('2026-11-02T07:59:00Z')), 'live');      // 23:59 PST Nov 1
+    assert.equal(getEventStatus(lacc, new Date('2026-11-02T08:00:30Z')), 'completed'); // 00:00:30 PST Nov 2
+  });
+
+  const now = new Date('2026-12-16T20:00:00Z');
+  const ev = (slug, extra) => ({ slug: { current: slug }, ...extra });
+
+  test('EVENTS-003: cancelled and postponed future events are never "upcoming"', () => {
+    const c = ev('c', { startDate: '2027-02-01', status: 'cancelled', signUpLink: 'x' });
+    const p = ev('p', { startDate: '2027-02-01', status: 'postponed', signUpLink: 'x' });
+    assert.equal(isEventUpcomingBucket(c, now), false);
+    assert.equal(isEventUpcomingBucket(p, now), false);
+    assert.equal(isEventArchiveBucket(c, now), false, 'a future cancelled event is not history yet');
+    assert.equal(shouldShowEventTicketCta(c, now), false);
+    assert.equal(isEventArchiveBucket({ ...c, startDate: '2026-02-01' }, now), true, 'once its dates pass, it is archived, never dropped');
+  });
+
+  test('EVENTS-003: a rescheduled event (status back to scheduled, new dates) is upcoming again', () => {
+    const r = ev('r', { startDate: '2027-05-01', status: 'scheduled', rescheduledFrom: '2027-02-01', signUpLink: 'x' });
+    assert.equal(isEventUpcomingBucket(r, now), true);
+    assert.equal(shouldShowEventTicketCta(r, now), true);
+  });
+
+  test('EVENTS-003: TBD dates are upcoming, sorted after dated events, never live', () => {
+    const tbd = ev('tbd', { isDateTbd: true, startDate: '2026-12-16' });
+    const blank = ev('blank', {});
+    const soon = ev('soon', { startDate: '2027-01-10' });
+    const later = ev('later', { startDate: '2027-06-01' });
+    assert.equal(getEventStatus(tbd, now), 'upcoming', 'isDateTbd wins over a placeholder date');
+    const { upcoming } = partitionEvents([tbd, later, blank, soon], now);
+    assert.deepEqual(upcoming.map((e) => e.slug.current).slice(0, 2), ['soon', 'later']);
+    assert.deepEqual(new Set(upcoming.map((e) => e.slug.current).slice(2)), new Set(['tbd', 'blank']));
+  });
+
+  test('EVENTS-003: partitionEvents files every past event in the archive, newest first', () => {
+    const a = ev('a', { startDate: '2026-07-22', endDate: '2026-07-26' });
+    const b = ev('b', { startDate: '2026-12-10' });
+    const live = ev('live', { startDate: '2026-12-15', endDate: '2026-12-17' });
+    const { upcoming, archive } = partitionEvents([a, live, b], now);
+    assert.deepEqual(archive.map((e) => e.slug.current), ['b', 'a']);
+    assert.deepEqual(upcoming.map((e) => e.slug.current), ['live']);
+  });
+
+  test('EVENTS-003: formatEventDateFull never goes through Date', () => {
+    assert.equal(formatEventDateFull('2027-04-22'), 'April 22, 2027');
+    assert.equal(formatEventDateFull('2027-04-22', { year: false }), 'April 22');
+    assert.equal(formatEventDateFull('TBD'), '');
+  });
+
+  test('EVENTS-003: no event template filters dates inline any more', () => {
+    const files = ['../src/pages/events/index.astro', '../src/pages/events/archive/[...page].astro',
+      '../src/pages/featured/[slug].astro', '../src/components/EventAnnouncement.astro',
+      '../src/components/EventFeatured.astro', '../src/components/HomeSpotlightBar.astro'];
+    for (const rel of files) {
+      const src = fs.readFileSync(new URL(rel, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      assert.doesNotMatch(src, /toISOString\(\)\.split\('T'\)\[0\]/, `${rel}: UTC "today"`);
+      assert.doesNotMatch(src, /new Date\([^)]*\+ 'T00:00:00'\)/, `${rel}: Date built from a calendar string`);
+      assert.doesNotMatch(src, /end [<>]=? today/, `${rel}: inline upcoming/past filter, use partitionEvents()`);
+    }
+  });
+
+  test('EVENTS-003: the store names a zone for every event outside the Pacific zone', () => {
+    const raw = JSON.parse(fs.readFileSync(new URL('../src/data/videos.json', import.meta.url), 'utf8'));
+    const PACIFIC = new Set(['CA', 'WA', 'OR', 'NV']);
+    for (const e of raw.filter((d) => d?._type === 'event' && d.location && typeof d.location === 'object')) {
+      if (PACIFIC.has(e.location.region) && (e.location.country ?? 'USA') === 'USA') continue;
+      assert.ok(e.timeZone, `${e.slug?.current} is in ${e.location.city}, ${e.location.region} but has no timeZone`);
+      assert.equal(resolveEventTimeZone(e), e.timeZone, `${e.slug?.current}: invalid zone ${e.timeZone}`);
+    }
+  });
+
+  test('EVENTS-002: one label per state, and the browser pill moves with the clock', () => {
+    assert.deepEqual(Object.keys(EVENT_STATUS_LABELS).sort(), ['cancelled', 'completed', 'live', 'postponed', 'upcoming']);
+    assert.equal(EVENT_STATUS_LABELS.completed, 'Concluded');
+    assert.equal(EVENT_STATUS_LABELS.live, 'Happening Now');
+    const mk = (status, start, end) => ({ dataset: { eventStatus: status, eventStart: start, eventEnd: end, eventTz: 'America/Los_Angeles' }, textContent: '' });
+    const stale = mk('upcoming', '2026-12-10', '2026-12-10');
+    const starting = mk('upcoming', '2026-12-16', '2026-12-18');
+    const cancelled = mk('cancelled', '2026-12-10', '2026-12-10');
+    const root = { querySelectorAll: () => [stale, starting, cancelled] };
+    assert.equal(reconcileEventStatusPills(root, now), 2);
+    assert.equal(stale.textContent, 'Concluded');
+    assert.equal(starting.textContent, 'Happening Now');
+    assert.equal(cancelled.dataset.eventStatus, 'cancelled', 'an editorial state is never overridden in the browser');
+  });
+
+  test('EVENTS-002: both event heroes render the status pill with its dates', () => {
+    for (const rel of ['../src/components/EventAnnouncement.astro', '../src/components/EventFeatured.astro']) {
+      const src = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+      assert.match(src, /class="hero-meta-tag hero-meta-tag--status"/);
+      assert.match(src, /data-event-status=\{getEventStatus\(event\)\}/);
+      assert.match(src, /reconcileEventStatusPills\(\)/);
+      assert.doesNotMatch(src, /unforgettable days of showcases/, `${rel}: D23 boilerplate on every event`);
     }
   });
 }
