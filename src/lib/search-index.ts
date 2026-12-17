@@ -164,9 +164,9 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       "About", "Newsletter" returned unrelated articles). Out of the empty
       view; findable by name.
     */
-    { id: 'press-kit', title: 'Press Kit', type: 'page', url: '/collaborations/press-kit', excludeFromDefault: true,
+    { id: 'press-kit', title: 'Press Kit', type: 'page', url: '/press/kit', excludeFromDefault: true,
       label: 'Digital Press Kit', aliases: ['digital press kit', 'press'] },
-    { id: 'collaborations', title: 'Press & Partnerships', type: 'page', url: '/collaborations', excludeFromDefault: true,
+    { id: 'press', title: 'Press & Partnerships', type: 'page', url: '/press', excludeFromDefault: true,
       aliases: ['collaborate', 'partnerships', 'partner', 'work with us', 'press and media', 'press media'] },
     { id: 'about', title: 'About', type: 'page', url: '/about', excludeFromDefault: true,
       aliases: ['about the hq', 'about us', 'masthead', 'founder'] },

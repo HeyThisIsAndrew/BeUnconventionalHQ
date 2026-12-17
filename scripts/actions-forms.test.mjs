@@ -222,7 +222,7 @@ check('SECURITY-001: the limiter binding is declared in wrangler.jsonc', () => {
 
 check('PRESS-007: the contact relay is retired, not merely unlinked', () => {
   /* It mailed press@ through Resend for anyone who POSTed JSON. Owner's call
-     2026-12-16: /collaborations uses mailto:, so the action is gone. */
+     2026-12-16: /press uses mailto:, so the action is gone. */
   assert.doesNotMatch(actionsCode, /\bcontact:\s*defineAction/);
   assert.doesNotMatch(code(contactRoute), /callAction|resend/i);
   assert.match(contactRoute, /status: 410/);
@@ -358,8 +358,8 @@ check('a non-JSON body is rejected as a 400, not a 500', () => {
   assert.match(subscribeRoute, /Expected a JSON body\./);
 });
 
-check('the retired contact URL still sends a crawler to /collaborations', () => {
-  assert.match(contactRoute, /Location: '\/collaborations'/);
+check('the retired contact URL still sends a crawler to /press', () => {
+  assert.match(contactRoute, /Location: '\/press'/);
 });
 
 console.log(

@@ -5,8 +5,8 @@
 ## Pages
 - [Home](https://beunconventionalhq.com/): A cinematic creator hub for film, TV, games, and live events.
 - [About](https://beunconventionalhq.com/about): Editorial publication where nerd culture gets cinematic.
-- [Press & Partnerships](https://beunconventionalhq.com/collaborations): Press kit, media kit, brand assets, and contact information.
-- [Press Kit](https://beunconventionalhq.com/collaborations/press-kit): Editorial focus, coverage areas and standards, for publicists and studios.
+- [Press & Partnerships](https://beunconventionalhq.com/press): Press kit, media kit, brand assets, and contact information.
+- [Press Kit](https://beunconventionalhq.com/press/kit): Editorial focus, coverage areas and standards, for publicists and studios.
 - [Media Kit](https://beunconventionalhq.com/media-kit): Audience, reach and production services, for brands and agencies.
 - [Ethics Policy](https://beunconventionalhq.com/ethics): Editorial standards, disclosures and corrections.
 - [Intel](https://beunconventionalhq.com/intel): The editorial core featuring reviews, deep dives, and articles.

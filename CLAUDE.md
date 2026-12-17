@@ -584,7 +584,7 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   `/nlsh` is the gateway's path, excluded from the Worker in
   `public/_routes.json`: never redirect, route or 404 it. Pages push
   `{ event: 'page_view' }` on `astro:page-load`. Local dev loads no GTM.
-  The two print documents (`/media-kit`, `/collaborations/press-kit`) have
+  The two print documents (`/media-kit`, `/press/kit`) have
   no Layout and load the same container through `GtmStandalone.astro`.
   `scripts/gtm-single-loader.test.mjs` guards it.
   **GTM's YouTube trigger defines `window.onYouTubeIframeAPIReady` on every
@@ -843,7 +843,7 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   read its noindex), `/admin` (Sanity Studio, header-gated via
   `public/_headers`), `/local-cms` (Local CMS, dev-only — shows a static
   "Restricted Access" message in prod), `/media-kit` and
-  `/collaborations/press-kit` (standalone print/sales documents that do not
+  `/press/kit` (standalone print/sales documents that do not
   use `<Layout>`; since 2026-12, owner's call, `/media-kit` is INDEXABLE,
   self-canonical and in the sitemap; since 2026-12-14 the press kit is too.
   It canonicalised to `/media-kit` for two weeks, but the two are different

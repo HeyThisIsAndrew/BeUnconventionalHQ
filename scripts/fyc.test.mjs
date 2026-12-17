@@ -944,8 +944,8 @@ test('FYC-059/065/066: the category selector is the studio strip, press is one b
   assert.ok(!/\.fyc-strip-outer\s*\{/.test(page), 'the strip styles live once, in fyc-strip.css');
   assert.ok(/bestPrefix/.test(page), 'Major Categories tiles read "Best ..."');
   const press = readFileSync(join(ROOT, 'src/components/fyc/FycPressDesk.astro'), 'utf8');
-  assert.ok(/<Button href="\/collaborations\/press-kit"[^>]*>View Press Kit<\/Button>/.test(press), 'one shared button to the press kit');
-  assert.ok(existsSync(join(ROOT, 'src/pages/collaborations/press-kit.astro')), 'the press kit route exists');
+  assert.ok(/<Button href="\/press\/kit"[^>]*>View Press Kit<\/Button>/.test(press), 'one shared button to the press kit');
+  assert.ok(existsSync(join(ROOT, 'src/pages/press/kit.astro')), 'the press kit route exists');
   assert.ok(!/href="\/media-kit"|href="\/ethics"/.test(press), 'the three separate links are gone from the band');
   // The owner's 2026-12-11 redesign: ONE row (lockup | copy | button), never
   // the FYC-066 centred stack, over the EXISTING banner asset kept faint.

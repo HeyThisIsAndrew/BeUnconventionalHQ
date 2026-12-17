@@ -2,9 +2,9 @@
  * The retired contact relay (SECURITY-001 / PRESS-007, owner's call 2026-12-16).
  *
  * This URL used to relay any JSON POST to press@ through Resend. No form on
- * the site has called it since /collaborations moved to `mailto:` links, so it
+ * the site has called it since /press moved to `mailto:` links, so it
  * was an open, unauthenticated mail relay into the owner's inbox. POST now
- * answers 410 Gone and sends nothing. GET keeps its 301 to /collaborations so
+ * answers 410 Gone and sends nothing. GET keeps its 301 to /press so
  * a crawler that once found this URL lands somewhere useful.
  */
 import type { APIRoute } from 'astro';
@@ -16,7 +16,7 @@ export const GET: APIRoute = () => {
   return new Response(null, {
     status: 301,
     headers: {
-      Location: '/collaborations',
+      Location: '/press',
       'X-Robots-Tag': 'noindex',
       'Cache-Control': 'public, max-age=86400',
     },

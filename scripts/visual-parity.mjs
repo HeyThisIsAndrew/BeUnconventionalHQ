@@ -42,7 +42,7 @@ const ROUTES = [
   '/intel/topic/film',
   '/events',
   '/featured',
-  '/collaborations',
+  '/press',
   '/links',
   '/404',
 ];

@@ -469,13 +469,13 @@ test('the calendar tile has depth against the page', () => {
 test('sunsetting the /events header did not touch any other route', () => {
   /*
     The ask named /events specifically and guarded the homepage, /intel and
-    /feed. Those three plus /events/archive and /collaborations each render
+    /feed. Those three plus /events/archive and /press each render
     their own <PageTitle as="h1">, and a find-and-replace across the repo
     would have taken all of them.
   */
   const KEEP = [
     ['../src/pages/events/archive/[...page].astro', /<PageTitle as="h1" \{\.\.\.SECTIONS\.eventArchive\}/],
-    ['../src/pages/collaborations.astro', /<PageTitle as="h1" \{\.\.\.SECTIONS\.collaborations\}/],
+    ['../src/pages/press.astro', /<PageTitle as="h1" \{\.\.\.SECTIONS\.press\}/],
     ['../src/pages/404.astro', /<PageTitle as="h1" \{\.\.\.SECTIONS\.notFound\}/],
     /* /intel and /feed both render through FeedLayout's header. */
     ['../src/layouts/FeedLayout.astro', /<PageTitle[\s\S]{0,120}as="h1"|as="h1"[\s\S]{0,120}\/>/],

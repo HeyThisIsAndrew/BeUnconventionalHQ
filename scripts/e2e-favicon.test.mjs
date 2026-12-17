@@ -162,7 +162,7 @@ async function runTests() {
     const OWN_HOSTS = ['beunconventionalhq.com', 'www.beunconventionalhq.com'];
     const AUDIT_ROUTES = [
       '/', '/feed', '/intel', '/events', '/featured', '/about', '/links',
-      '/collaborations', '/collaborations/press-kit', '/media-kit', '/privacy',
+      '/press', '/press/kit', '/media-kit', '/privacy',
     ];
 
     let audited = 0;

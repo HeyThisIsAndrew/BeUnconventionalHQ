@@ -14,9 +14,9 @@
 # /press-media: two production reviews reached this address and it answered
 # the site's 404. It never existed in this repository (no commit mentions it),
 # so it is most likely an old outside link to the press pages. It forwards to
-# /collaborations, the press and partnerships page, in one permanent hop.
-/press-media            /collaborations          301
-/press-media/           /collaborations          301
+# /press, the press and partnerships page, in one permanent hop.
+/press-media            /press          301
+/press-media/           /press          301
 
 # ASTRO ACTIONS keep their POST. Astro's action client always calls
 # /_actions/<name>/ WITH a slash (trailingSlash 'ignore' + directory format),

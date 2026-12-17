@@ -16,7 +16,7 @@ import { pageTitle } from '../data/content.js';
 
 /*
   The press kit's EDITORIAL STANDARDS, word for word
-  (src/pages/collaborations/press-kit.astro). They are the list at the top
+  (src/pages/press/kit.astro). They are the list at the top
   and the headings below it, so the two documents say the same thing.
   scripts/adsense-readiness.test.mjs checks they still match.
 */
@@ -93,7 +93,7 @@ const description =
   /* Clear of the fixed navbar. This was `pt-24 pb-24` on the <main>, which
      did nothing: `.container-page` (layout.css) sets `padding: 0 2rem` and
      wins over Tailwind's utilities, so the title sat under the navbar. Same
-     120px as /collaborations. */
+     120px as /press. */
   .policy-page {
     min-height: 80vh;
     padding-top: 120px;

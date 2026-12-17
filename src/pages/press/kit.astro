@@ -17,6 +17,11 @@ import { SOCIAL_ICONS } from '../../data/icons.js';
 import { Image, getImage, Font } from 'astro:assets';
 import logoImage from '../../assets/logo.webp';
 const optimizedBg = await getImage({ src: logoImage, format: 'webp', width: 400 });
+// The founder's photo is the /about headshot (owner, 2026-12-16), the square
+// crop of the current portrait. It replaced /profile.jpg, an older photo.
+// 1.4in at print resolution is ~270px; 400 covers it at 2x on screen too.
+import andrewHeadshot from '../../assets/andrew-headshot.webp';
+const headshot = await getImage({ src: andrewHeadshot, format: 'webp', width: 400, quality: 82 });
 
 // The three COVERAGE cards lead with the category's Direction 1B-2 mark
 // (LABEL | EMBLEM), from the one mapping the homepage hero uses
@@ -41,14 +46,14 @@ import '../../styles/typo-e.css';
          audience reach and partnership services). A canonical across
          non-duplicates is a hint Google discards, and it kept the press kit
          out of search entirely. Indexable, self-canonical, in the sitemap. -->
-    <link rel="canonical" href={new URL('/collaborations/press-kit', Astro.site).href}>
+    <link rel="canonical" href={new URL('/press/kit', Astro.site).href}>
     <!-- GTM: this document has no <Layout>, so it loads the container itself. -->
     <GtmStandalone />
     <!-- The same share card as /media-kit (owner, 2026-12): it had none. -->
     <meta property="og:title" content="BE Unconventional HQ - Digital Press Kit">
     <meta property="og:description" content="The BE Unconventional HQ press kit: who we are, what we cover across film, TV, games and events, our editorial standards and press contact details.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content={new URL('/collaborations/press-kit', Astro.site).href}>
+    <meta property="og:url" content={new URL('/press/kit', Astro.site).href}>
     <meta property="og:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>
     <meta name="twitter:card" content="summary_large_image">
     <Font cssVariable="--font-display" preload={true} />
@@ -330,7 +335,7 @@ import '../../styles/typo-e.css';
             height: 1.4in; /* Fixed height to match text box */
             background-size: cover;
             background-position: center top;
-            background-image: url('/profile.jpg');
+            background-image: var(--headshot);
             flex-shrink: 0;
             position: relative;
         }
@@ -845,7 +850,7 @@ import '../../styles/typo-e.css';
 
         <!-- 2. Elevator Pitch with Headshot -->
         <div class="pitch-container">
-            <div class="headshot-placeholder"></div>
+            <div class="headshot-placeholder" role="img" aria-label="Andrew Baxter, Founder &amp; Editor" style={`--headshot: url('${headshot.src}')`}></div>
             <div class="pitch">
                 BE Unconventional HQ is an independent outlet covering film, television, games, and creator culture through a cinematic editorial lens. Coverage spans reviews and criticism, awards-season analysis, industry and business analysis, and on-location screening, premiere, and convention reporting. Editorial decisions are made independently, and all provided materials are disclosed.
             </div>
@@ -1009,7 +1014,7 @@ import '../../styles/typo-e.css';
             <span class="icon" style="font-size: 1.2em;">&darr;</span> Download PDF
         </a>
         <a href="/media-kit" class="action-fab">Media Kit</a>
-        <a href="/collaborations" class="action-fab">Press &amp; Partnerships</a>
+        <a href="/press" class="action-fab">Press &amp; Partnerships</a>
         <a href="/" class="action-fab">Return to Site</a>
     </div>
 </body>

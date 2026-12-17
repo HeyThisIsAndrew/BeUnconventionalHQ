@@ -585,10 +585,16 @@ export default defineConfig({
     '/articles': '/feed/articles',
     '/videos': '/feed/videos',
     '/events-new': '/events',
-    // The collaborations hub lived at /press-kit until it grew a second
+    // The press hub (/press, formerly /collaborations) lived at /press-kit until it grew a second
     // one-sheet. PRESS-001 (audit 2026-12-16): anyone typing /press-kit wants
     // THE press kit, so it now lands on it in one hop, not on the hub.
-    '/press-kit': '/collaborations/press-kit',
+    '/press-kit': '/press/kit',
+    // RENAMED 2026-12-16 (owner): /collaborations was not a word the HQ
+    // uses, so the press and partnerships page is /press and its one-sheet
+    // /press/kit. The old addresses (printed QR codes, Google's index, old
+    // emails) each forward in ONE permanent hop, never through /press.
+    '/collaborations': '/press',
+    '/collaborations/press-kit': '/press/kit',
 
     /*
       ─── THE CATEGORY ROUTE MOVE, FINISHED ──────────────────────────────────
@@ -686,7 +692,7 @@ export default defineConfig({
       /ethics is NOT here: it is a real page now (src/pages/ethics.astro),
       not a forward into the press kit.
     */
-    '/contact': '/collaborations',
+    '/contact': '/press',
     '/privacy-policy': '/privacy',
     '/author/andrew': '/author/andrew-baxter',
     '/masthead': '/about#masthead',
@@ -929,7 +935,7 @@ export default defineConfig({
       // a CMS interface must never be advertised to search engines.
       // /local-cms is the dev-only Local CMS admin route — same reasoning.
       // /media-kit IS in the sitemap: indexable and self-canonical since
-      // 2026-12 (owner's call). So is /collaborations/press-kit since
+      // 2026-12 (owner's call). So is /press/kit since
       // 2026-12-14: it is a different document and canonicalises to itself.
       // '/press-kit' is the legacy redirect stub, never a destination.
       filter: (page) => {
@@ -942,6 +948,9 @@ export default defineConfig({
           '/admin',
           '/local-cms',
           '/press-kit',
+          // Renamed to /press and /press/kit (2026-12-16): redirect stubs now.
+          '/collaborations',
+          '/collaborations/press-kit',
           '/articles',
           '/videos',
           '/events-new',

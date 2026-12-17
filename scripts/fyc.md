@@ -335,7 +335,7 @@ the populated layouts can be checked locally. Never set it in a workflow;
 `FycPressDesk.astro`, the owner's copy verbatim, a mailto to the real
 site-wide inbox press@beunconventionalhq.com, and ONE button, "View Press
 Kit" (FYC-065): the shared `<Button />` (`.cta-button-primary`) to
-`/collaborations/press-kit`, in a new tab, exactly as /collaborations links
+`/press/kit`, in a new tab, exactly as /press links
 it. The separate Media kit / Collaborations / Editorial standards links were
 removed from the band; the pages themselves are untouched. No credentials,
 partnerships, access, audience figures or endorsements are claimed anywhere

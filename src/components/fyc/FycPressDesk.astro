@@ -3,12 +3,12 @@
  * Press & Publicity (FYC-055): a quiet band near the foot of /fyc for
  * publicists and studios. It reuses the site's existing contact architecture
  * and nothing else: the one real press inbox (press@beunconventionalhq.com,
- * the same address /ethics, /collaborations, /events and the article rail
+ * the same address /ethics, /press, /events and the article rail
  * use), framed as an unmistakable email link, and ONE button to the press kit
  * (FYC-065: it replaced three links to the media kit, collaborations and the
  * ethics policy, which all still exist). The button is the site's shared
- * <Button /> (`.cta-button-primary`), pointed where /collaborations' own
- * "View Press Kit" points: /collaborations/press-kit, the standalone one-sheet,
+ * <Button /> (`.cta-button-primary`), pointed where /press' own
+ * "View Press Kit" points: /press/kit, the standalone one-sheet,
  * in a new tab as it opens there. It claims no
  * credential, partnership, invitation, audience figure or access: the copy is
  * the owner's sentence and the links are to the site's own pages.
@@ -42,7 +42,7 @@ const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
           <span class="fyc-press__mail-address">{INBOX}</span>
         </span>
       </a>
-      <Button href="/collaborations/press-kit" class="fyc-press__kit" target="_blank" rel="noopener">View Press Kit</Button>
+      <Button href="/press/kit" class="fyc-press__kit" target="_blank" rel="noopener">View Press Kit</Button>
     </div>
   </div>
 </section>

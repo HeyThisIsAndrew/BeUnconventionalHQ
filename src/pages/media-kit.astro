@@ -10,6 +10,10 @@ import { SOCIAL_ICONS } from '../data/icons.js';
 import { Image, getImage, Font } from 'astro:assets';
 import logoImage from '../assets/logo.webp';
 const optimizedBg = await getImage({ src: logoImage, format: 'webp', width: 400 });
+// The founder's photo is the /about headshot, as on the press kit (owner,
+// 2026-12-16): it replaced /profile.jpg, an older photo.
+import andrewHeadshot from '../assets/andrew-headshot.webp';
+const headshot = await getImage({ src: andrewHeadshot, format: 'webp', width: 400, quality: 82 });
 
 import channelStats from '../data/cache/channel-stats.json';
 // @ts-ignore - sanity:client is an alias resolved by Astro
@@ -124,7 +128,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
     <meta property="og:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>
     <meta name="twitter:card" content="summary_large_image">
     <!-- Indexable, canonical to itself (owner's call, 2026-12). It was
-         noindex as a share-only print document; /collaborations/press-kit
+         noindex as a share-only print document; /press/kit
          now canonicalises here. -->
     <link rel="canonical" href={new URL('/media-kit', Astro.site).href}>
     <!-- GTM: this document has no <Layout>, so it loads the container itself. -->
@@ -408,7 +412,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
             height: 1.4in; /* Fixed height to match text box */
             background-size: cover;
             background-position: center top;
-            background-image: url('/profile.jpg');
+            background-image: var(--headshot);
             flex-shrink: 0;
             position: relative;
         }
@@ -934,7 +938,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
 
         <!-- 2. Elevator Pitch with Headshot -->
         <div class="pitch-container">
-            <div class="headshot-placeholder"></div>
+            <div class="headshot-placeholder" role="img" aria-label="Andrew Baxter, Founder &amp; Editor" style={`--headshot: url('${headshot.src}')`}></div>
             <div class="pitch">
                 BE Unconventional HQ was created to share a passion for movies, games, technology, and storytelling with honesty, curiosity, and a cinematic perspective. Whether breaking down cinematography, exploring game mechanics, or geeking out over creative technology, our goal is to slow down, appreciate the craft, and foster a community built on genuine conversations.
             </div>
@@ -1103,8 +1107,8 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
         <a href="/downloads/be-unconventional-hq-media-kit.pdf" class="action-fab" download="BE-Unconventional-HQ-Media-Kit.pdf">
             &darr; Download PDF
         </a>
-        <a href="/collaborations/press-kit" class="action-fab">Press Kit</a>
-        <a href="/collaborations" class="action-fab">Press &amp; Partnerships</a>
+        <a href="/press/kit" class="action-fab">Press Kit</a>
+        <a href="/press" class="action-fab">Press &amp; Partnerships</a>
         <a href="/" class="action-fab">Return to Site</a>
     </div>
 </body>

@@ -40,7 +40,7 @@ const ROUTES = [
   '/featured/marvel-comics',
   '/intel',
   '/intel/mortal-kombat-2-review',
-  '/collaborations',
+  '/press',
   '/links',
   '/privacy',
 ];

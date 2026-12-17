@@ -117,7 +117,7 @@ export const SECTIONS = {
     primary: 'Featured',
     secondary: 'Hubs',
   },
-  collaborations: {
+  press: {
     kicker: 'Work With Us',
     primary: 'Press &',
     secondary: 'Partners',
@@ -235,7 +235,7 @@ export const META = {
     title: 'Page Not Found',
     description: `That page went off-script. Head back to ${site.name}.`,
   },
-  collaborations: {
+  press: {
     title: 'Press & Partnerships',
     description: `Work with ${site.name}: the press kit, media kit, brand assets and contact details for brands, studios, publicists and event organizers.`,
   },

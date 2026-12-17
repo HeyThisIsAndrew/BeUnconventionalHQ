@@ -3,7 +3,7 @@
  *
  * The contact relay (`actions.contact`, which mailed press@ through Resend)
  * was RETIRED in the production audit (SECURITY-001 / PRESS-007, owner's call
- * 2026-12-16): no form on the site called it, /collaborations uses `mailto:`,
+ * 2026-12-16): no form on the site called it, /press uses `mailto:`,
  * and it was a live, unauthenticated way to put mail in the owner's inbox.
  * `/api/contact` now answers 410 Gone. Do not bring the action back without
  * a form, Turnstile and the rate limiter below.

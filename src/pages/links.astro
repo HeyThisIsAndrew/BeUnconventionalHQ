@@ -31,7 +31,7 @@ const latestCoverage = await Promise.all(
 );
 
 const compactLinks = [
-  { label: 'Press & Partnerships', href: '/collaborations', external: false },
+  { label: 'Press & Partnerships', href: '/press', external: false },
   { label: 'Amazon Storefront', href: site.socials.amazon, external: true },
   { label: 'About', href: '/about', external: false },
 ];
@@ -282,7 +282,7 @@ const compactLinks = [
         <h2 id="qr-modal-title" class="qr-title">Scan &amp; Share</h2>
         <div class="qr-image-wrapper">
           <img
-            src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=https://beunconventionalhq.com/collaborations"
+            src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=https://beunconventionalhq.com/press"
             alt="QR code linking to BE Unconventional HQ Collaborations"
             class="qr-code-img"
             width="220"
@@ -291,7 +291,7 @@ const compactLinks = [
             decoding="async"
           />
         </div>
-        <a href="/collaborations" class="qr-collabs-link">Press &amp; Partnerships &rarr;</a>
+        <a href="/press" class="qr-collabs-link">Press &amp; Partnerships &rarr;</a>
         <p class="qr-subtext">Scan with your camera or tap above for press and partnerships.</p>
       </div>
     </div>

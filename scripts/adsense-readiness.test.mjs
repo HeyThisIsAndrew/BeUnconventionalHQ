@@ -44,7 +44,7 @@ test('the privacy policy makes the disclosures AdSense requires', () => {
 });
 
 test('the ethics policy states the press kit\'s editorial standards, word for word', () => {
-  const kit = read('src', 'pages', 'collaborations', 'press-kit.astro');
+  const kit = read('src', 'pages', 'press', 'kit.astro');
   const block = kit.slice(kit.indexOf('EDITORIAL STANDARDS'), kit.indexOf('</ul>', kit.indexOf('EDITORIAL STANDARDS')));
   const standards = [...block.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1].trim());
   assert.equal(standards.length, 5, `expected the press kit's five standards, found ${standards.length}`);

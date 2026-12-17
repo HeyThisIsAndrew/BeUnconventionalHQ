@@ -787,7 +787,7 @@ test('the slide direction follows the nav order on every route', () => {
     ['/privacy', '/fyc/oscars-2026', 'slide-forward'],
     ['/fyc/oscars-2026', '/privacy', 'slide-backward'],
     ['/privacy', '/about', 'slide-backward'],
-    ['/about', '/collaborations', 'slide-forward'],
+    ['/about', '/press', 'slide-forward'],
     ['/events', '/events/2', 'page-rows'],
     ['/events-new', '/events', 'slide-backward'],
   ];

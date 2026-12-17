@@ -190,6 +190,10 @@ const { items = [], profileUrl = 'https://instagram.com/' } = Astro.props;
 
       if (isMobileTouch) {
         track.classList.add('is-mobile-native');
+        /* A swipe row never moves on its own, so the A11Y-002 pause has
+           nothing to stop here: it did nothing and sat over the row's foot
+           (owner, 2026-12-16). Hidden, so it leaves the tab order too. */
+        this.querySelector('.ig-marquee-toggle')?.setAttribute('hidden', '');
         groups.forEach((group, index) => {
           if (index > 0) group.remove(); 
         });
@@ -684,6 +688,13 @@ const { items = [], profileUrl = 'https://instagram.com/' } = Astro.props;
     background: rgba(0, 0, 0, 0.6);
     color: #fff;
     cursor: pointer;
+  }
+  /* Phones and touch screens get a native swipe row that does not move on
+     its own (see isMobileTouch in the script), so there is nothing to pause.
+     The same two conditions, in CSS, so the button never paints first. */
+  .ig-marquee-toggle[hidden] { display: none; }
+  @media (hover: none) and (pointer: coarse), (max-width: 768px) {
+    .ig-marquee-toggle { display: none; }
   }
   .ig-marquee-toggle-play { display: none; }
   .ig-marquee-toggle.is-paused .ig-marquee-toggle-play { display: block; }
