@@ -31,7 +31,9 @@ if (dupes.length) {
 /* SEO-002: every built event page without an overflow page forwards its
    coverage address (both forms) to the event, ABOVE the generic slash rule. */
 const lines = fs.readFileSync(built, 'utf8').split('\n').map((l) => l.trim());
-const generic = lines.findIndex((l) => l.startsWith('/*/'));
+// Cloudflare's edge honours file order for a static rule only ABOVE the
+// first dynamic one (measured 2026-12-17), so that is the bound, not `/*/`.
+const generic = lines.findIndex((l) => { const f = l.split(/\s+/)[0]; return f && !f.startsWith('#') && /[*:]/.test(f); });
 const eventsDir = path.join(root, 'dist/client/events');
 const missing = [];
 let covered = 0;

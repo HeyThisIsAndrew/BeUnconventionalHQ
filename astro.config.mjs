@@ -73,8 +73,8 @@ function minifyInlineScriptsIntegration() {
  * Cloudflare applies redirects BEFORE assets and it would shadow the overflow
  * pages that do exist. So after the build, one static rule per built event
  * page that has no overflow page, both slash forms, written ABOVE the generic
- * trailing-slash rule so the slash form is one hop too.
- * `scripts/redirects-unique.dist.test.mjs` checks the result.
+ * trailing-slash rule, and above every other dynamic rule, so the slash form
+ * is one hop too. `scripts/redirects-unique.dist.test.mjs` checks the result.
  * @returns {import('astro').AstroIntegration}
  */
 function eventCoverageRedirectsIntegration() {
@@ -97,9 +97,17 @@ function eventCoverageRedirectsIntegration() {
         }
         if (!rules.length) return;
         const lines = fs.readFileSync(file, 'utf8').split('\n');
-        const generic = lines.findIndex((l) => l.trim().startsWith('/*/'));
-        const block = ['# SEO-002: coverage addresses of events with no overflow page (generated after the build).', ...rules];
-        if (generic >= 0) lines.splice(generic, 0, ...block);
+        // Above the FIRST dynamic rule (one with `*` or a `:placeholder`), not
+        // merely above the generic slash rule: on Cloudflare's edge a static
+        // rule placed after a dynamic one lost to `/*/` (measured on the
+        // preview, 2026-12-17: every `/events/<slug>/coverage/` took two
+        // hops), though the local engine honoured plain file order.
+        const firstDynamic = lines.findIndex((l) => {
+          const from = l.trim().split(/\s+/)[0];
+          return from && !from.startsWith('#') && /[*:]/.test(from);
+        });
+        const block = ['# SEO-002: coverage addresses of events with no overflow page (generated after the build).', ...rules, ''];
+        if (firstDynamic >= 0) lines.splice(firstDynamic, 0, ...block);
         else lines.push(...block);
         fs.writeFileSync(file, lines.join('\n'));
         logger.info(`${rules.length / 2} event coverage addresses forward to their event`);
