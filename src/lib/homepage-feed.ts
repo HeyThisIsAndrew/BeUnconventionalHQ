@@ -30,7 +30,7 @@ export const HOME_CATEGORIES: HomeCategory[] = ['Film', 'TV', 'Games', 'Events']
  * panel's <img> must both read THIS, or the browser runs two different
  * selections and downloads the art twice (#191, scripts/lcp-preload.test.mjs).
  *
- * It describes the OPEN PANEL, not the viewport. Stacked (phones, and short
+ * It describes the OPEN PANEL, not the viewport. Stacked (through 1024px, UX-002, and short
  * landscape screens: the same two conditions home.css stacks on) the panel is
  * the full width. In the desktop row it is `--open-w` from home.css: the track
  * less four `--strip`s (clamp(128px, 11vw, 180px)) and four 6px gaps. It was
@@ -40,7 +40,7 @@ export const HOME_CATEGORIES: HomeCategory[] = ['Film', 'TV', 'Games', 'Events']
  * 660 KiB in PageSpeed's desktop report. Keep this in step with home.css.
  */
 export const HERO_SIZES =
-  '(max-width: 767px) 100vw, (orientation: landscape) and (max-height: 520px) 100vw, calc(100vw - 4 * clamp(128px, 11vw, 180px) - 24px)';
+  '(max-width: 1024px) 100vw, (orientation: landscape) and (max-height: 520px) 100vw, calc(100vw - 4 * clamp(128px, 11vw, 180px) - 24px)';
 
 /**
  * `sizes` for a CLOSED panel's art. A closed strip shows its art blurred

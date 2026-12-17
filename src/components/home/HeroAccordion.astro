@@ -15,7 +15,8 @@
  * the page would paint blank without JS and late with it.
  *
  * ─── ONE MARKUP, RESTYLED ─────────────────────────────────────────────────
- * Desktop is a row of flex panels; below 768px the same elements stack into a
+ * Desktop is a row of flex panels; through 1024px (UX-002) the same elements
+ * stack into a
  * vertical accordion (hard rule 7: no per-breakpoint duplicate markup).
  *
  * ─── ROTATION ─────────────────────────────────────────────────────────────
@@ -23,7 +24,8 @@
  * running, so a pause resumes with the time that was left. Paused by hover,
  * focus inside, and a touch in progress; the toggle pauses it outright; the
  * first manual panel choice stops it for good (the toggle can restart it).
- * Off by default below 768px, and never with prefers-reduced-motion.
+ * Off by default while stacked (through 1024px), and never with
+ * prefers-reduced-motion.
  */
 import ChalkIcon from './ChalkIcon.astro';
 import HeroAccordionPanel from './HeroAccordionPanel.astro';
@@ -84,9 +86,9 @@ const { panels } = Astro.props;
   import { createAutoAdvance } from '../../lib/auto-advance';
 
   const DURATION = 7000;
-  /* Phones in either orientation: rotation is off by default (the toggle
+  /* Stacked (phones, and tablets through 1024px): rotation is off by default (the toggle
      starts it). The landscape query matches home.css's stacked layout. */
-  const MOBILE = '(max-width: 767px), (orientation: landscape) and (max-height: 520px)';
+  const MOBILE = '(max-width: 1024px), (orientation: landscape) and (max-height: 520px)';
 
   let teardown: (() => void) | null = null;
 

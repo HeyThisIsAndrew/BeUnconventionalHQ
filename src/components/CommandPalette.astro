@@ -244,30 +244,17 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
 
     // Keyboard Shortcuts
     document.addEventListener('keydown', (e) => {
-      const isToggle = (e.metaKey || e.ctrlKey) && e.key === 'k';
       /*
-        `/` opens search too, the convention on GitHub, YouTube and most
-        search-led sites. Never while the reader is typing (any input,
-        textarea, select or contenteditable, including the newsletter form),
-        never with a modifier, and never when the palette is already open,
-        where `/` is a character they may want to search for.
+        Cmd/Ctrl+K only. A bare `/` opened search too until A11Y-004 (audit
+        2026-12-17, owner's call): a single-character shortcut with no way to
+        turn it off or remap it fails WCAG 2.1.4, and speech-input users fire
+        it by accident. The visible search button stays the main way in.
       */
-      const isSlash = e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey;
-      if (!isToggle && !isSlash) return;
-      if (isSlash) {
-        const t = e.target as HTMLElement | null;
-        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      }
+      if (!((e.metaKey || e.ctrlKey) && e.key === 'k')) return;
       const palette = livePalette();
       if (!palette) return;
-      if (isToggle) {
-        e.preventDefault();
-        palette.dialog.open ? palette.close() : palette.open();
-        return;
-      }
-      if (palette.dialog.open) return;
       e.preventDefault();
-      palette.open();
+      palette.dialog.open ? palette.close() : palette.open();
     });
 
     // Ensure it always closes on View Transition navigation

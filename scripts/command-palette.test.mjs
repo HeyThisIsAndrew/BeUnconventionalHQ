@@ -108,13 +108,13 @@ test('the mobile max-height override is declared BELOW the base rule it override
   `lvh` — see scripts/viewport-units.test.mjs for why the opposite is right
   for an element sized to the scroll viewport.
 */
-/* `/` opens search (issue #263), but never while the reader is typing in a
-   field, which would swallow the character they meant to type. */
-test('`/` opens the palette, except while typing', () => {
-  assert.match(paletteCode, /const isSlash = e\.key === '\/' && !e\.metaKey && !e\.ctrlKey && !e\.altKey;/);
-  assert.match(paletteCode, /isContentEditable \|\| \/\^\(INPUT\|TEXTAREA\|SELECT\)\$\/\.test\(t\.tagName\)/);
-  assert.match(paletteCode, /if \(palette\.dialog\.open\) return;\s*e\.preventDefault\(\);\s*palette\.open\(\);/,
-    'never when the palette is already open, where `/` is a character to search for');
+/* A11Y-004 (audit 2026-12-17, owner's call): no single-character shortcut.
+   `/` opened search until then (issue #263); WCAG 2.1.4 needs a way to turn
+   a bare-key shortcut off or remap it, and the site has none. Cmd/Ctrl+K and
+   the visible button stay. */
+test('only Cmd/Ctrl+K opens the palette from the keyboard, never a bare `/`', () => {
+  assert.doesNotMatch(paletteCode, /e\.key === '\/'/);
+  assert.match(paletteCode, /if \(!\(\(e\.metaKey \|\| e\.ctrlKey\) && e\.key === 'k'\)\) return;/);
 });
 
 /*

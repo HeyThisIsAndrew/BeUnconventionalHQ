@@ -50,7 +50,7 @@ console.log('\nHomepage LCP budget');
 
 test('HERO_SIZES is the open panel, not 100vw', () => {
   assert.notEqual(HERO_SIZES, '100vw', 'a 732px desktop panel must not ask for 1350px of art');
-  assert.match(HERO_SIZES, /^\(max-width: 767px\) 100vw, /, 'phones (stacked) are still the full width');
+  assert.match(HERO_SIZES, /^\(max-width: 1024px\) 100vw, /, 'phones and tablets (stacked through 1024px, UX-002) are the full width');
   assert.match(HERO_SIZES, /\(orientation: landscape\) and \(max-height: 520px\) 100vw/, 'short landscape screens stack too');
 });
 

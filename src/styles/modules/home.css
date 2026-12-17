@@ -414,7 +414,7 @@
    transition. --open-w is the open panel's width: the track (the size
    container) less four strips and four 6px gaps. Phone layouts do not
    animate widths and keep the simple rules. */
-@media (min-width: 768px) and (min-height: 521px), (min-width: 768px) and (orientation: portrait) {
+@media (min-width: 1025px) and (min-height: 521px), (min-width: 1025px) and (orientation: portrait) {
   .home-v4 .hero-acc-track {
     container-type: inline-size;
   }
@@ -474,7 +474,7 @@
 .home-v4 .acc-panel.is-open:hover .acc-media img {
   filter: brightness(1.08);
 }
-@media (hover: hover) and (min-width: 768px) {
+@media (hover: hover) and (min-width: 1025px), (hover: hover) and (min-width: 768px) and (max-height: 520px) {
   .home-v4 .acc-panel:hover:not(.is-open) {
     flex-basis: calc(var(--strip) + 28px);
   }
@@ -654,7 +654,7 @@
   pointer-events: auto;
   transition: opacity 0.4s ease-in 0.2s;
 }
-@media (min-width: 768px) {
+@media (min-width: 1025px), (min-width: 768px) and (max-height: 520px) {
   .home-v4 .acc-panel.is-open .acc-chips {
     position: absolute;
     top: var(--acc-pad);
@@ -708,7 +708,7 @@
    same-sized box pinned the same distance from the foot. Both are absolutely
    placed against .acc-body, so neither can push the other around (in flow,
    LATEST's taller label and its NEW tag moved everything). */
-@media (min-width: 768px) {
+@media (min-width: 1025px), (min-width: 768px) and (max-height: 520px) {
   .home-v4 .hero-acc-track {
     --art-box: 104px;
     --art-foot: 1.4rem;
@@ -784,7 +784,7 @@
    strip's box, size and baseline and sits in the bottom-right corner, so
    opening a panel only slides it sideways (Andrew: the jump upwards was
    jarring). The same crop as the strips, for the same reason. */
-@media (min-width: 768px) {
+@media (min-width: 1025px), (min-width: 768px) and (max-height: 520px) {
   .home-v4 .acc-panel.is-open .acc-trigger {
     margin: 0;
   }
@@ -829,7 +829,7 @@
    the word, so the typed label is visually hidden and stays the trigger's
    accessible name. Palette untouched over any art: the strips' own scrim
    does the contrast work. */
-@media (min-width: 768px) {
+@media (min-width: 1025px), (min-width: 768px) and (max-height: 520px) {
   .home-v4 .hero-acc-track {
     --art-box: 46px;
   }
@@ -1030,7 +1030,7 @@
      is the element's own resting style, so nothing visible changes. */
   animation-fill-mode: backwards;
 }
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1024px) and (min-height: 521px) {
   .home-v4 .acc-panel--article.is-open .acc-body {
     position: static;
   }
@@ -1163,6 +1163,14 @@
     /* The phone navbar is ~57px; 84px left a dead band under it. */
     --home-top: var(--nav-h, 64px);
   }
+}
+/* UX-002 (owner, 2026-12-17): the hero stacks through 1024px inclusive, so
+   an iPad in either orientation gets the full-width story instead of a
+   232px column. The phone navbar offset above stays phone-only. Each
+   query adds ONLY tall 768-1024px screens to what it covered before, so a
+   short landscape phone (844x390, stacked by its own rule below) renders
+   exactly as it did. */
+@media (max-width: 767px), (max-width: 1024px) and (min-height: 521px) {
   .home-v4 .hero-acc-track {
     flex-direction: column;
     gap: 4px;
@@ -2191,7 +2199,9 @@
    its corner mark landed on the Watch / Read button (measured: it overlaps
    at 768 and 860, clear from 940). The open panel fades its mark out there;
    its category chip still names the category, and the strips keep theirs. */
-@media (min-width: 768px) and (max-width: 919.98px) {
+/* Hides the open panel's mark at 768-919px. Tall screens in that range stack
+   now (UX-002), so it keeps only the short landscape case it always covered. */
+@media (min-width: 768px) and (max-width: 919.98px) and (max-height: 520px) {
   .home-v4 .acc-panel.is-open .acc-art.acc-art--mark {
     opacity: 0;
   }
@@ -2202,7 +2212,7 @@
    emblems stack in one column down the right edge. The typed label is the
    mark's own word, kept only for screen readers; NEW, when shown, sits just
    left of the mark. */
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-width: 1024px) and (min-height: 521px) {
   .home-v4 .acc-panel:not(.is-open) .acc-trigger:has(.acc-art--mark) {
     display: flex;
     justify-content: flex-end;
