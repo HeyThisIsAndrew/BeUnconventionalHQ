@@ -148,6 +148,9 @@ const sortedYears = Object.keys(groupedEvents).sort((a, b) => Number(a) - Number
                   </div>
 
                   <span class="uel-arrow" aria-hidden="true">&rarr;</span>
+                  {/* Owner brief P5: the arrow is the row's only visible
+                      action cue, so its words are said, not just drawn. */}
+                  <span class="sr-only">Event details</span>
                 </a>
               </li>
             );

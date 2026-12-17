@@ -76,17 +76,26 @@ export function extractSubstackGalleries(html: string): string {
         
         // Extract URLs specifically from the images array to avoid the static collage
         const urls: string[] = [];
+        /* Owner brief P5 (2026-12-17): keep the words Substack has for each
+           image, its own alt, else the gallery's caption, so a gallery image
+           is not silently alt-less on the site. Nothing is made up: neither
+           present leaves alt empty and the image is on the owner's list. */
+        const alts: string[] = [];
+        const galleryCaption = typeof parsed?.gallery?.caption === 'string' ? parsed.gallery.caption.trim() : '';
         if (parsed?.gallery?.images && Array.isArray(parsed.gallery.images)) {
           for (const img of parsed.gallery.images) {
             if (img?.src && typeof img.src === 'string') {
               urls.push(img.src);
+              const own = typeof img.alt === 'string' ? img.alt.trim() : '';
+              alts.push(own || galleryCaption);
             }
           }
         }
         
         if (urls.length === 0) return match;
         
-        const imgTags = urls.map(url => {
+        const escapeAttr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const imgTags = urls.map((url, k) => {
           let width = '';
           let height = '';
           
@@ -97,7 +106,8 @@ export function extractSubstackGalleries(html: string): string {
             height = ` height="${dimMatch[2]}"`;
           }
           
-          return `<img src="${url}"${width}${height} loading="lazy" />`;
+          const alt = alts[k] ? ` alt="${escapeAttr(alts[k])}"` : '';
+          return `<img src="${url}"${width}${height}${alt} loading="lazy" />`;
         });
         
         return `<substack-gallery>${imgTags.join('')}</substack-gallery>`;

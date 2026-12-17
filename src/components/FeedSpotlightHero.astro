@@ -299,7 +299,7 @@ const heroBadges = heroLinks.badges;
 >
   <div class="event-hero-bg-wrapper">
     {heroBg ? (
-      <img
+      <img width="1600" height="900"
         id="hero-bg"
         src={heroBg}
         srcset={heroBgSrcset || undefined}
@@ -521,7 +521,7 @@ const heroBadges = heroLinks.badges;
                alt takes them out of the accessibility tree; omitting the
                attribute entirely leaves them in it with no name, which is what
                Lighthouse's image-alt audit was reporting. */}
-           <img
+           <img width="1600" height="900"
               id="hero-image"
               src={itemBg || undefined}
               srcset={itemBgSrcset || undefined}
@@ -532,7 +532,7 @@ const heroBadges = heroLinks.badges;
               fetchpriority="high"
               decoding="sync"
            />
-           <img
+           <img width="1600" height="900"
               id="hero-image-front"
               src={itemBg || undefined}
               srcset={itemBgSrcset || undefined}
@@ -597,7 +597,7 @@ const heroBadges = heroLinks.badges;
           pointer events while a pane is up.
         */}
         <div class="hub-stage-item active" id="hero-stage-item" style="z-index: 6;">
-          {itemBg && <img id="hero-stage-item-still" src={itemBg} srcset={itemBgSrcset || undefined} sizes="(max-width: 1023px) 100vw, 50vw" alt="" class="hub-stage-item-still" loading="eager" fetchpriority="high" decoding="sync" />}
+          {itemBg && <img width="1600" height="900" id="hero-stage-item-still" src={itemBg} srcset={itemBgSrcset || undefined} sizes="(max-width: 1023px) 100vw, 50vw" alt="" class="hub-stage-item-still" loading="eager" fetchpriority="high" decoding="sync" />}
           <span class="hub-stage-item-scrim"></span>
           <div class="hub-stage-item-copy">
             <span class="hub-stage-item-kind" id="hero-stage-item-kind">{heroKind}</span>

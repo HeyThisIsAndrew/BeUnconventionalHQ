@@ -636,6 +636,14 @@ body {
   transition: color 0.3s ease, opacity 0.3s ease, filter 0.3s ease;
 }
 
+/* The article video tile (YouTubeEmbed) is a player, not a card: its play
+   mark is the only cue that the still is playable, so it is drawn at full
+   strength (owner brief P5, 2026-12-17: the 35% mark failed contrast). The
+   card marks elsewhere keep their quiet 35%. */
+.youtube-tile-overlay .cinematic-play-button svg {
+  opacity: 0.95;
+}
+
 @media (max-width: 768px) {
   .cinematic-play-button {
     background: transparent !important;

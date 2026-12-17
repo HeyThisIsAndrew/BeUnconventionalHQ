@@ -546,7 +546,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         {/* The banner's thumbnail slides: a blurred fill behind the picture
             (same file, one fetch). See `.spotlight-art--fill`. */}
         {slide.art && variant === 'banner' && slide.artFocus === 'thumbnail' && (
-          <img
+          <img width="1600" height="900"
             class="spotlight-art spotlight-art--fill"
             {...artSources(slide.art, index)}
             sizes={sizesFor(slide)}
@@ -558,7 +558,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
           />
         )}
         {slide.art && (
-          <img
+          <img width="1600" height="900"
             class="spotlight-art"
             {...artSources(slide.art, index)}
             sizes={sizesFor(slide)}

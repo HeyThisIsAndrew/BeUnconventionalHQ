@@ -65,7 +65,7 @@ import { getFycBadgeSeason } from '../../lib/fyc-badge';
 import { getItemHubLinks, tagSlotsFor } from '../../lib/hub-badges';
 import { stripCoverImageFromBody } from '../../lib/article-media';
 import { localArticleImage, localiseBodyImages } from '../../lib/article-images.ts';
-import { parseImageDimensions, labelImageLinks } from '../../lib/article-images-transform.ts';
+import { parseImageDimensions, labelImageLinks, altFromCaptions, appendImageCredit } from '../../lib/article-images-transform.ts';
 import { localiseSiteLinks } from '../../lib/articles-transform.ts';
 import { getCardImageSources, isSubstackFetchUrl } from '../../lib/card-images.ts';
 import { getEventsLocal, getFeaturedBrandsLocal } from '../../lib/local-content';
@@ -165,7 +165,11 @@ const hadOutro = true;
    leaves them with no accessible name at all — see labelImageLinks(). Applied
    here rather than at sync time so every article already in the store is fixed
    by the next build. */
-const bodyWithLocalImages = localiseSiteLinks(labelImageLinks(localiseBodyImages(bodyWithoutOutro)));
+/* Owner brief P5: alt from the image's own caption, then the credit after
+   each caption, before the lightbox buttons are named from that alt. */
+const bodyWithLocalImages = localiseSiteLinks(labelImageLinks(
+  appendImageCredit(altFromCaptions(localiseBodyImages(bodyWithoutOutro)), article.editorial?.imageCredit),
+));
 
 /*
   ─── THE COVER, IN THREE FALLBACKS ──────────────────────────────────────────

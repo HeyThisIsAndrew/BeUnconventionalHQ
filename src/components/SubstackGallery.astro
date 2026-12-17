@@ -39,7 +39,9 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'substack-gallery-trigger';
-        button.setAttribute('aria-label', 'View image full screen');
+        /* Owner brief P5: the button names its image. */
+        const altText = (img.getAttribute('alt') || '').trim();
+        button.setAttribute('aria-label', altText ? `View full screen: ${altText}` : `View image ${index + 1} of ${images.length} full screen`);
         
         button.addEventListener('click', (e) => {
           e.preventDefault();

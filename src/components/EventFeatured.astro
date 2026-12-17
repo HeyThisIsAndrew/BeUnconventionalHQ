@@ -405,7 +405,7 @@ const breadcrumbs = breadcrumbSchema([
             getHubBackdrop(). Do not reintroduce that; a hub is somebody
             else's brand.
           */
-                    <img
+                    <img width="1600" height="900"
             src={heroBackdropMobileUrl}
             srcset={heroBackdropSrcset}
             sizes={heroBackdropSizes}
@@ -661,7 +661,7 @@ const breadcrumbs = breadcrumbSchema([
                   here is a blur on the fill, and there is no drop-shadow
                   anywhere near either of them.
                 */
-                                  <img
+                                  <img width="1600" height="900"
                     src={stageArtUrl}
                     srcset={stageArtSrcset}
                     sizes={stageArtSizes}
@@ -671,7 +671,7 @@ const breadcrumbs = breadcrumbSchema([
                     loading="eager"
                     decoding="async"
                   />
-                  <img
+                  <img width="1600" height="900"
                     src={stageArtUrl}
                     srcset={stageArtSrcset}
                     sizes={stageArtSizes}
@@ -786,7 +786,7 @@ const breadcrumbs = breadcrumbSchema([
               */
               return (
                 <div class="hub-stage-item" data-index={i} aria-hidden="true" inert>
-                  {still && <img src={heroItemArt[i].src || still} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? STAGE_PANE_SIZES : undefined} alt="" class="hub-stage-item-still" loading="lazy" />}
+                  {still && <img width="1600" height="900" src={heroItemArt[i].src || still} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? STAGE_PANE_SIZES : undefined} alt="" class="hub-stage-item-still" loading="lazy" />}
                   <span class="hub-stage-item-scrim"></span>
                   <div class="hub-stage-item-copy">
                     <span class="hub-stage-item-kind">{isVideo ? 'Video' : 'Article'}</span>
@@ -835,7 +835,7 @@ const breadcrumbs = breadcrumbSchema([
             positioned against a different box.
           */}
           <div class="hub-stage-item hub-stage-item--dynamic" data-index="dynamic" aria-hidden="true" inert>
-            <img alt="" class="hub-stage-item-still" loading="lazy" style="opacity: 0;" />
+            <img width="1600" height="900" alt="" class="hub-stage-item-still" loading="lazy" style="opacity: 0;" />
             <span class="hub-stage-item-scrim"></span>
             <div class="hub-stage-item-copy">
               <span class="hub-stage-item-kind">Article</span>
@@ -892,7 +892,7 @@ const breadcrumbs = breadcrumbSchema([
                     aria-pressed="false"
                   >
                     {(item.image ?? item.thumbnail) ? (
-                      <img src={heroItemArt[i].src || (item.image ?? item.thumbnail)} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? RAIL_THUMB_SIZES : undefined} alt="" class="hub-rail-thumb" loading="lazy" />
+                      <img width="1600" height="900" src={heroItemArt[i].src || (item.image ?? item.thumbnail)} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? RAIL_THUMB_SIZES : undefined} alt="" class="hub-rail-thumb" loading="lazy" />
                     ) : (
                       <span class="hub-rail-thumb hub-rail-thumb--empty"></span>
                     )}
