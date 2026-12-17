@@ -859,10 +859,22 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
 - **Every trailing slash is ONE 301**, from the last hand-written rule in
   `public/_redirects` (`/*/  /:splat  301`). Workers assets'
   drop-trailing-slash answers 307 otherwise. Rules above it win; `/` never
-  matches it. The one exception sits above it: `/_actions/:name/` is a
+  matches it. The one exception sits above it: `/_actions/<name>/` is a
   **308**, because Astro's action client always POSTs WITH the slash and a
   301 turns that POST into a GET of a page (the newsletter form broke).
-  `scripts/seo-routing.test.mjs`.
+  `scripts/seo-routing.test.mjs`. **On Cloudflare's edge, file order is
+  only honoured for STATIC rules above every dynamic one** (no `*`, no
+  `:placeholder`); the local engine honours plain order, so local tests
+  and CI e2e pass either way. Measured 2026-12-17: the dynamic
+  `/_actions/:name/` 308 lost to `/*/` and production answered the
+  newsletter's POST with a 301, and every Astro `redirects` entry (written
+  after the generic rule) took two hops. So each action has its own static
+  308 line (a new action needs one), and a build step
+  (`hoistStaticRedirects`, astro.config.mjs) moves every static rule above
+  the first dynamic one. `scripts/redirects-unique.dist.test.mjs` fails on
+  a duplicate path (Cloudflare refuses to deploy it), a static rule below a
+  dynamic one, or an action without its 308. Verify redirect changes on the
+  branch preview with curl, never only locally.
 - The muted-grey text palette is a deliberate design trade-off; don't "fix" it
   without the owner. It does NOT, however, fail WCAG the way this note used to
   claim: an automated pass over six routes found zero failures at rest.

@@ -51,8 +51,17 @@ for (const slug of fs.existsSync(eventsDir) ? fs.readdirSync(eventsDir) : []) {
    to it, and every Astro redirect's slash form took two hops in production. */
 const late = lines.filter((l, i) => { const f = l.split(/\s+/)[0]; return i > generic && generic >= 0 && f && !f.startsWith('#') && !/[*:]/.test(f); });
 if (late.length) missing.push(...late.map((l) => `static rule below a dynamic one: ${l}`));
+/* Every Astro action keeps its POST: a STATIC 308 from its slash URL (the
+   client always posts with the slash), above every dynamic rule. */
+const actionsSrc = fs.readFileSync(path.join(root, 'src/actions/index.ts'), 'utf8');
+const actionNames = [...actionsSrc.matchAll(/^\s{2}([A-Za-z0-9_]+):\s*defineAction\(/gm)].map((m) => m[1]);
+if (!actionNames.length) missing.push('no actions found in src/actions/index.ts (the pattern needs updating)');
+for (const name of actionNames) {
+  const i = lines.findIndex((l) => l.split(/\s+/)[0] === `/_actions/${name}/`);
+  if (i < 0 || lines[i].split(/\s+/)[1] !== `/_actions/${name}` || lines[i].split(/\s+/)[2] !== '308' || (generic >= 0 && i > generic)) missing.push(`/_actions/${name}/ needs a static 308 above the dynamic rules`);
+}
 if (missing.length) {
-  console.error(`redirects-unique: coverage addresses without a one-hop 301 to their event:\n  ${missing.join('\n  ')}`);
+  console.error(`redirects-unique: problems in the built _redirects:\n  ${missing.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`redirects-unique: ${seen.size} rules, no duplicate path; ${covered} event coverage addresses forward in one hop.`);
+console.log(`redirects-unique: ${seen.size} rules, no duplicate path; ${covered} event coverage addresses forward in one hop; ${actionNames.length} actions keep their POST (308).`);

@@ -64,20 +64,6 @@ function minifyInlineScriptsIntegration() {
 }
 
 /**
- * SEO-002: `/events/<slug>/coverage` is built only for an event with more
- * coverage than its page shows. Its address for every OTHER event answers one
- * 301 to the event. That cannot live in src/middleware.ts: Astro serves the
- * prerendered 404 page without running middleware, so a middleware rule for
- * an unmatched path never runs (it was tried, and the preview answered 404,
- * 2026-12-17). A dynamic `_redirects` rule cannot do it either, because
- * Cloudflare applies redirects BEFORE assets and it would shadow the overflow
- * pages that do exist. So after the build, one static rule per built event
- * page that has no overflow page, both slash forms, written ABOVE the generic
- * trailing-slash rule, and above every other dynamic rule, so the slash form
- * is one hop too. `scripts/redirects-unique.dist.test.mjs` checks the result.
- * @returns {import('astro').AstroIntegration}
- */
-/**
  * Every STATIC redirect (no `*`, no `:placeholder`) goes above the first
  * dynamic one. Astro appends its `redirects` entries after public/_redirects,
  * i.e. after the generic trailing-slash rule, and on Cloudflare's edge a
@@ -91,9 +77,11 @@ function minifyInlineScriptsIntegration() {
  */
 function hoistStaticRedirects(file, logger) {
   const lines = fs.readFileSync(file, 'utf8').split('\n');
+  /** @type {(l: string) => string} */
   const from = (l) => { const f = l.trim().split(/\s+/)[0]; return f && !f.startsWith('#') ? f : ''; };
   const firstDynamic = lines.findIndex((l) => /[*:]/.test(from(l)));
   if (firstDynamic < 0) return;
+  /** @type {string[]} */
   const late = [];
   const kept = lines.filter((l, i) => {
     if (i > firstDynamic && from(l) && !/[*:]/.test(from(l))) { late.push(l.trim()); return false; }
@@ -105,6 +93,20 @@ function hoistStaticRedirects(file, logger) {
   logger.info(`${late.length} static redirects moved above the first dynamic rule`);
 }
 
+/**
+ * SEO-002: `/events/<slug>/coverage` is built only for an event with more
+ * coverage than its page shows. Its address for every OTHER event answers one
+ * 301 to the event. That cannot live in src/middleware.ts: Astro serves the
+ * prerendered 404 page without running middleware, so a middleware rule for
+ * an unmatched path never runs (it was tried, and the preview answered 404,
+ * 2026-12-17). A dynamic `_redirects` rule cannot do it either, because
+ * Cloudflare applies redirects BEFORE assets and it would shadow the overflow
+ * pages that do exist. So after the build, one static rule per built event
+ * page that has no overflow page, both slash forms, written ABOVE the generic
+ * trailing-slash rule, and above every other dynamic rule, so the slash form
+ * is one hop too. `scripts/redirects-unique.dist.test.mjs` checks the result.
+ * @returns {import('astro').AstroIntegration}
+ */
 function eventCoverageRedirectsIntegration() {
   return {
     name: 'event-coverage-redirects',
@@ -115,7 +117,8 @@ function eventCoverageRedirectsIntegration() {
         if (!fs.existsSync(file)) return;
         const store = JSON.parse(fs.readFileSync(path.resolve('src/data/videos.json'), 'utf8'));
         const docs = Array.isArray(store) ? store : store.documents ?? store.docs ?? Object.values(store).flat();
-        const slugs = [...new Set(docs.filter((d) => d && d._type === 'event').map((d) => d.slug?.current).filter(Boolean))].sort();
+        /** @type {string[]} */
+        const slugs = [...new Set(docs.filter((/** @type {any} */ d) => d && d._type === 'event').map((/** @type {any} */ d) => d.slug?.current).filter(Boolean))].sort();
         const rules = [];
         for (const slug of slugs) {
           const page = path.join(root, 'events', slug, 'index.html');
@@ -329,10 +332,12 @@ try {
    (the static About, Ethics, Privacy, Press) still ships without one. */
 try {
   const store = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'src/data/videos.json'), 'utf-8'));
+  /** @type {(stamp: string | undefined) => string} */
   const iso = (stamp) => {
     const d = stamp ? new Date(stamp) : null;
     return d && !Number.isNaN(d.getTime()) ? d.toISOString() : '';
   };
+  /** @type {(list: string[]) => string} */
   const newest = (list) => list.filter(Boolean).sort().pop() || '';
   const hubDates = [];
   const eventDates = [];
@@ -352,10 +357,11 @@ try {
   const articles = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'src/data/articles.json'), 'utf-8'));
   for (const season of fyc.seasons ?? []) {
     const tag = String(season.tag ?? '').toLowerCase();
-    const inSeason = (doc, tags) => doc?.fycSeason === season.slug || (tag && (tags ?? []).some((t) => String(t).toLowerCase() === tag));
+    /** @type {(doc: any, tags: unknown[] | undefined) => boolean} */
+    const inSeason = (doc, tags) => doc?.fycSeason === season.slug || Boolean(tag && (tags ?? []).some((t) => String(t).toLowerCase() === tag));
     const dates = [
-      ...store.filter((d) => inSeason(d, d.youtubeTags)).map((d) => iso(d.publishedAt)),
-      ...articles.filter((a) => !a?.editorial?.hidden && inSeason(a, a.tags)).map((a) => iso(a.lastUpdated || a.isoDate)),
+      ...store.filter((/** @type {any} */ d) => inSeason(d, d.youtubeTags)).map((/** @type {any} */ d) => iso(d.publishedAt)),
+      ...articles.filter((/** @type {any} */ a) => !a?.editorial?.hidden && inSeason(a, a.tags)).map((/** @type {any} */ a) => iso(a.lastUpdated || a.isoDate)),
     ];
     const date = newest(dates);
     if (date) ARTICLE_LASTMOD.set(`/fyc/${season.slug}`, date);

@@ -35,6 +35,16 @@
 /collaborations/press-kit/  /press/kit      301
 /press-kit                  /press/kit      301
 /press-kit/                 /press/kit      301
+# On Cloudflare's edge the dynamic rule below LOST to the generic slash rule:
+# production answered POST /_actions/subscribe/ with a 301 (measured
+# 2026-12-17), which a browser follows as a GET, so the newsletter form and
+# the preferences page failed in production while every local test passed
+# (the local engine honours file order). Static rules win on the edge, so
+# each action has its own. A NEW action needs a line here:
+# scripts/redirects-unique.dist.test.mjs fails until it has one.
+/_actions/subscribe/        /_actions/subscribe        308
+/_actions/newsletterLink/   /_actions/newsletterLink   308
+/_actions/newsletterPrefs/  /_actions/newsletterPrefs  308
 /_actions/:name/        /_actions/:name          308
 
 # EVERY OTHER TRAILING SLASH, in one permanent hop. Workers assets'
