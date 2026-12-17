@@ -95,7 +95,9 @@ async function runTests() {
     */
     const [response] = await Promise.all([
       page.waitForResponse(
-        (res) => res.url().includes('_actions/') && res.request().method() === 'POST',
+        /* The FINAL answer, not the deliberate 308 hop from /_actions/<name>/
+           to /_actions/<name> (public/_redirects, #319), which keeps the POST. */
+        (res) => res.url().includes('_actions/') && res.request().method() === 'POST' && (res.status() < 300 || res.status() >= 400),
         { timeout: 30000 },
       ),
       page.click('.newsletter-submit'),
@@ -129,9 +131,25 @@ async function runTests() {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }, testEmail);
 
+    /* A real mouse click needs the button to hold still first. Scrolling it
+       into view brings the content-visibility sections above it into layout
+       (hard rule 3), which moves it about 15px AFTER puppeteer has measured
+       it, so the click landed on the subscribe band and nothing submitted. */
+    const submit2 = await page2.$('.newsletter-submit');
+    let last = null;
+    for (let i = 0; i < 20; i++) {
+      await submit2.scrollIntoView();
+      await new Promise((r) => setTimeout(r, 150));
+      const y = await submit2.evaluate((el) => Math.round(el.getBoundingClientRect().y));
+      if (y === last) break;
+      last = y;
+    }
+
     const [secondResponse] = await Promise.all([
       page2.waitForResponse(
-        (res) => res.url().includes('_actions/') && res.request().method() === 'POST',
+        /* The FINAL answer, not the deliberate 308 hop from /_actions/<name>/
+           to /_actions/<name> (public/_redirects, #319), which keeps the POST. */
+        (res) => res.url().includes('_actions/') && res.request().method() === 'POST' && (res.status() < 300 || res.status() >= 400),
         { timeout: 30000 },
       ),
       page2.click('.newsletter-submit'),

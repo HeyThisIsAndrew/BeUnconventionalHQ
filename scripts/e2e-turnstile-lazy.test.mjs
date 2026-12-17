@@ -81,6 +81,10 @@ function check(name, fn) {
 async function newInstrumentedPage(browser) {
   const page = await browser.newPage();
   const requests = [];
+  /* Cache off: with interception on, a second page's request for a file the
+     first page cached (the Prototype E fonts) can stall in Chromium and the
+     page never reaches networkidle. Every request goes to the server. */
+  await page.setCacheEnabled(false);
   await page.setRequestInterception(true);
 
   page.on('request', (req) => {
@@ -351,6 +355,7 @@ async function runTests() {
     async function runExecuteScenario(executeBody, act) {
       const page = await browser.newPage();
       await page.setViewport({ width: 390, height: 844 });
+      await page.setCacheEnabled(false); // see newInstrumentedPage()
       await page.setRequestInterception(true);
       page.on('request', (req) => {
         const url = req.url();
