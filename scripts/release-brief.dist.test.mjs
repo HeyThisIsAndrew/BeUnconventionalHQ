@@ -101,6 +101,29 @@ for (const route of ['feed', 'feed/videos', 'feed/articles', 'author/andrew-baxt
   if (dupes.length) fail(`P9: /${route} shows ${dupes.length} piece(s) more than once, e.g. ${dupes[0]}`);
 }
 
+/* P10: an article's sidebar "More From Intel" never repeats a piece from
+   its "Suggested Reading", and /press's title matches its H1. */
+for (const slug of fs.readdirSync(path.join(dist, 'intel'))) {
+  const file = path.join(dist, 'intel', slug, 'index.html');
+  if (!fs.existsSync(file)) continue;
+  const html = read(file);
+  const section = (cls) => {
+    const at = html.indexOf(cls);
+    if (at < 0) return [];
+    const chunk = html.slice(at, html.indexOf('</ul>', at) + 5);
+    return [...chunk.matchAll(/href="(\/intel\/[^"#?]+)"/g)].map((m) => m[1]);
+  };
+  const column = new Set(section('id="article-related"'));
+  const rail = section('class="article-rail-related article-rail-more');
+  const both = rail.filter((h) => column.has(h));
+  if (both.length) fail(`P10: /intel/${slug} shows ${both[0]} in both Suggested Reading and More From Intel`);
+}
+{
+  const press = read(path.join(dist, 'press', 'index.html'));
+  const title = (press.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+  if (!/^Press &amp; Partners \|/.test(title)) fail(`P10: /press title is "${title}", not its H1 "Press & Partners"`);
+}
+
 if (failures.length) {
   console.error(`release-brief: ${failures.length} problem(s):\n  ${failures.join('\n  ')}`);
   process.exit(1);

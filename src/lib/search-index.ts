@@ -168,7 +168,7 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
     */
     { id: 'press-kit', title: 'Press Kit', type: 'page', url: '/press/kit', excludeFromDefault: true,
       label: 'Digital Press Kit', aliases: ['digital press kit', 'press'] },
-    { id: 'press', title: 'Press & Partnerships', type: 'page', url: '/press', excludeFromDefault: true,
+    { id: 'press', title: 'Press & Partners', type: 'page', url: '/press', excludeFromDefault: true,
       aliases: ['collaborate', 'partnerships', 'partner', 'work with us', 'press and media', 'press media'] },
     { id: 'about', title: 'About', type: 'page', url: '/about', excludeFromDefault: true,
       aliases: ['about the hq', 'about us', 'masthead', 'founder'] },

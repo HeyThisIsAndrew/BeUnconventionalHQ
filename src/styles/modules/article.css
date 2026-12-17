@@ -55,6 +55,21 @@
   color: var(--color-white-muted);
 }
 
+.article-eyebrow-break {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .article-eyebrow-break {
+    display: block;
+    flex-basis: 100%;
+    height: 0;
+  }
+  .article-eyebrow .dot {
+    display: none;
+  }
+}
+
 .article-eyebrow time {
   color: var(--color-white-muted);
 }
@@ -1060,6 +1075,12 @@
   margin: 0 0 1.5rem;
   padding-left: 0.75rem;
   border-left: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.article-event-passed a {
+  color: var(--color-white);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .article-correction {

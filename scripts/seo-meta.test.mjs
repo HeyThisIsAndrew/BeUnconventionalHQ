@@ -40,14 +40,16 @@ test('a long title drops the brand before it loses words', () => {
   assert.equal(composeTitle(name, BRAND), name);
 });
 
-test('a title too long even alone is cut at its separator, never mid-word', () => {
+test('a title too long even alone is cut at a word boundary, never at a separator (P10)', () => {
   const t = fitTitleName("How Resident Evil Makes Being in the Theater Feel Like You're Actually Holding a Controller");
   assert.ok(t.length <= TITLE_MAX, t);
   assert.ok(/…$/.test(t) && !/\s…$/.test(t), t);
   assert.equal(
     fitTitleName('Avengers: Doomsday | When Cinematic Hype Meets Toy-Grade Merchandise Everywhere'),
-    'Avengers: Doomsday',
+    'Avengers: Doomsday | When Cinematic Hype Meets Toy-Grade…',
   );
+  // A name that fits is the whole name, separators and all.
+  assert.equal(fitTitleName('Dune: Part Three | Teaser'), 'Dune: Part Three | Teaser');
 });
 
 test('every composed title is at most 60 characters, whatever the input', () => {

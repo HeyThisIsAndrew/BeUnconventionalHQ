@@ -30,6 +30,7 @@ import seoOverrides from '../../data/seo-overrides.json';
  * Both read from DEFAULT_BYLINE in src/data/sections.js.
  */
 import { formatPublishDate, toPublishZoneIso, visibleUpdateDate, formatYmdLong } from '../../lib/article-dates.ts';
+import { eventPassedNote } from '../../lib/event-passed.ts';
 import { disclosureLine, insertLinkDisclosure } from '../../lib/disclosure.ts';
 import { reviewScore } from '../../lib/tags.ts';
 import Layout from '../../layouts/Layout.astro';
@@ -224,7 +225,13 @@ const verdictScore = reviewScore(article);
 const verdictText = String(article.editorial?.verdict ?? '').trim();
 
 const nextArticle = getNextArticle(article.slug);
-const related = getRelatedArticles(article.slug, article.category, 4);
+/* Owner brief P10 (2026-12-17): the sidebar's "More From Intel" and the
+   column's "Suggested Reading" never show the same piece. Six are taken in
+   one ranked list: the column keeps the first four, the rail the next two.
+   With fewer than six to offer, the rail shows none rather than a repeat. */
+const relatedPool = getRelatedArticles(article.slug, article.category, 6);
+const related = relatedPool.slice(0, 4);
+const railRelated = relatedPool.slice(4, 6);
 /* The FYC badge (src/lib/fyc-badge.ts): on this page when the active awards
    season's hub shows this article, linking back to that hub, and on any
    related piece the hub shows. Null outside a season, so nothing renders. */
@@ -267,6 +274,8 @@ const articleHub = findHubForItem(article, getFeaturedBrandsLocal());
   COVERAGE grid lists this article.
 */
 const articleEvent = findEventForArticle(article, getEventsLocal());
+/* P10: written before its event ended, read after: say the event has passed. */
+const passedNote = eventPassedNote(article.isoDate, articleEvent);
 
 /*
   Fallback anchors for a post with too few headings to index — see the note in
@@ -304,7 +313,10 @@ const modifiedIso = toPublishZoneIso(article.lastUpdated ?? article.isoDate);
   hand-written description replaces the one built from the subtitle, and
   is otherwise left alone: most articles already carry a good one.
 */
-const titleOverride = (seoOverrides.articleTitles as Record<string, string>)[article.slug];
+/* P10: an article's own `editorial.seoTitle` (kept by the Substack sync)
+   beats the shared overrides file. */
+const titleOverride = (article as any).editorial?.seoTitle
+  || (seoOverrides.articleTitles as Record<string, string>)[article.slug];
 const pageTitleText = articleTitle(article.title, site.name, titleOverride);
 const metaDescription =
   (seoOverrides.articleDescriptions as Record<string, string> | undefined)?.[article.slug] ??
@@ -526,6 +538,10 @@ const breadcrumbSchema = {
                 </span>
               )}
               <HubBadges badges={articleBadges} variant="inline" class="article-eyebrow-badges" />
+              {/* On a phone the date always starts its own line and the dot
+                  is hidden (owner brief P10: it was left dangling after the
+                  FYC badge once the date wrapped). */}
+              {articleTags.length > 0 && <span class="article-eyebrow-break" aria-hidden="true"></span>}
               {articleTags.length > 0 && <span class="dot">&bull;</span>}
               <time datetime={publishedIso}>{readableDate}</time>
               {updatedDate && (
@@ -591,6 +607,12 @@ const breadcrumbSchema = {
                 Part of our {fycCard.title} coverage on the road to the {fycCard.awardName}.
               </p>
               <a class="article-fyc-callout__cta" href={fycCard.href}>Explore the season hub <span aria-hidden="true">&rarr;</span></a>
+            </aside>
+          )}
+
+          {passedNote && (
+            <aside class="article-correction article-event-passed" aria-label="This event has passed">
+              <p><strong>This event has passed.</strong> {passedNote.eventName} took place on {passedNote.dates}, after this piece was published. <a href={passedNote.href}>See the event page</a> for the coverage.</p>
             </aside>
           )}
 
@@ -661,7 +683,7 @@ const breadcrumbSchema = {
           )}
         </article>
 
-        <ArticleSupportRail related={related.slice(0, 2)} brand={articleHub} event={articleEvent} awards={fycCard} />
+        <ArticleSupportRail related={railRelated} brand={articleHub} event={articleEvent} awards={fycCard} />
       </div>
     </div>
 

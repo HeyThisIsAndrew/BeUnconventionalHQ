@@ -241,7 +241,7 @@ export const META = {
     description: `That page went off-script. Head back to ${site.name}.`,
   },
   press: {
-    title: 'Press & Partnerships',
+    title: 'Press & Partners', // matches the page's H1 (owner brief P10)
     description: `Work with ${site.name}: the press kit, media kit, brand assets and contact details for brands, studios, publicists and event organizers.`,
   },
 };
