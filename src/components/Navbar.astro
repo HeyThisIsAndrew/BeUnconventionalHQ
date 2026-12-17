@@ -443,6 +443,20 @@ const isActive = (href: string) =>
         closeMobileMenu(true);
       });
 
+      /* A11Y-011 (2026-12-17): the menu is a disclosure, not a modal (the
+         page stays scrollable under it), so focus is not trapped. But a Tab
+         past its last link used to land on page content the open menu
+         covers, out of sight. Focus leaving the navbar now closes the menu,
+         so the next stop is visible. relatedTarget is null when focus goes
+         to the browser chrome or a frame; the menu stays open for that. */
+      document.addEventListener('focusout', (e) => {
+        const navbar = document.getElementById('navbar');
+        if (!navbar || !navbar.classList.contains('menu-open')) return;
+        if (!navbar.contains(e.target)) return;
+        const next = e.relatedTarget;
+        if (next instanceof Node && !navbar.contains(next)) closeMobileMenu(false);
+      });
+
       window['navbarMobileMenuSetup'] = true;
     }
   })();
