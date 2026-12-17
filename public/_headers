@@ -17,6 +17,10 @@
   # record (www, link = the SMTP2GO click tracker) already serves HTTPS and
   # redirects HTTP. No `preload`: that is a list that is slow to leave.
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+  # Owner brief P12 (2026-12-17): keep other origins out of this window's
+  # browsing context group. "allow-popups", not plain same-origin, so a window
+  # the page itself opens (a share dialog, the Studio's sign-in) still works.
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
 
   # ─── AGENT DISCOVERY (#192) ──────────────────────────────────────────────
   #

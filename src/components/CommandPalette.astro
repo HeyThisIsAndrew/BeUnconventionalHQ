@@ -137,7 +137,12 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
 </dialog>
 
 <script>
-  import { turnThenClose, resetX } from '../lib/close-x';
+  /* Loaded when the palette first opens, not with every page (owner brief
+     P12, 2026-12-17): a 241-byte module imported here was a second-hop
+     request on every page load, and PageSpeed logged it timing out. The X
+     only needs it once the palette is open. */
+  let closeXModule: Promise<typeof import('../lib/close-x')> | null = null;
+  const loadCloseX = () => (closeXModule ??= import('../lib/close-x'));
 
   /*
     The ranking engine is src/lib/search-rank.ts, shared with WebMCP and the
@@ -548,7 +553,8 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
         user to whatever they were on.
       */
       lastFocused = opener ?? (document.activeElement as HTMLElement | null);
-      resetX(closeBtn);
+      closeBtn?.classList.remove('is-turning'); /* resetX(), inline so opening never waits */
+      void loadCloseX();
       dialog.showModal();
       if (window.__hqScrollLock) {
         window.__hqScrollLock.lock();
@@ -611,8 +617,9 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
        is a key hint, not an X, and closes at once. */
     closeBtn?.addEventListener('click', () => {
       const glyph = closeBtn.querySelector<HTMLElement>('.close-btn-glyph');
-      if (glyph && getComputedStyle(glyph).display !== 'none') turnThenClose(closeBtn, closePalette);
-      else closePalette();
+      if (glyph && getComputedStyle(glyph).display !== 'none') {
+        loadCloseX().then(({ turnThenClose }) => turnThenClose(closeBtn, closePalette), () => closePalette());
+      } else closePalette();
     });
     dialog.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;

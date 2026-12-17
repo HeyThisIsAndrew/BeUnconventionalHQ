@@ -18,6 +18,7 @@ const BASELINE: Record<string, string> = {
   'X-Frame-Options': 'SAMEORIGIN',
   'Permissions-Policy': 'geolocation=(), camera=(), microphone=()',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
 };
 
 export function securityHeadersFor(pathname: string): Record<string, string> {
