@@ -36,7 +36,9 @@ import { SOCIAL_ICONS } from '../data/icons.js';
         <button class="cta-button-primary tb-video-trigger">
           Watch The Stream
         </button>
-        <a class="tb-external" href="#" target="_blank" rel="noopener noreferrer">
+        {/* The channel's live page until the script names the stream (owner
+            brief P6: never a link to "#"). */}
+        <a class="tb-external" href="https://www.youtube.com/@BeUnconventionalHQ/live" target="_blank" rel="noopener noreferrer">
           <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span>
         </a>
       </div>

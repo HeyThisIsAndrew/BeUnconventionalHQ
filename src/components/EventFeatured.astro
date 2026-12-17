@@ -14,6 +14,7 @@ import { getHubTopicKeywords } from '../lib/instagram-topic';
 import { parseVideoId } from '../lib/platforms/youtube';
 import { urlFor, getFeaturedBrandsLocal, cappedWidths, getImageDimensions } from '../lib/local-content';
 import { formatEventDateRange, formatLocation, getEventTypeLabel, shouldShowEventTicketCta, eventTicketLabel, eventEndYMD, partitionEvents, formatEventDateFull, resolveEventTimeZone, getEventStatus, EVENT_STATUS_LABELS } from '../lib/events';
+import { getPublishedArticles } from '../lib/articles';
 import { buildEventDescription, buildEventPageTitleName, buildEventSchema } from '../lib/event-seo';
 import { pageTitle } from '../data/content.js';
 import logoImage from '../assets/logo-mark.webp';
@@ -71,7 +72,12 @@ const ogImage = event.heroImage
   ? urlFor(event.heroImage).width(1200).height(630).fit('crop').auto('format').url()
   : undefined;
 const seoDescription = buildEventDescription(event);
-const seoTitle = pageTitle(buildEventPageTitleName(event));
+/* Owner brief P6: an ended event drops "Event Guide" from its title. */
+const eventTitleName = buildEventPageTitleName(event, {
+  ended: getEventStatus(event) === 'completed',
+  takenTitles: getPublishedArticles().map((a) => a.title),
+});
+const seoTitle = pageTitle(eventTitleName);
 const canonicalEventUrl = event.slug?.current
   ? new URL(`/events/${event.slug.current}`, Astro.site ?? 'https://beunconventionalhq.com').href
   : undefined;
@@ -533,7 +539,7 @@ const breadcrumbs = breadcrumbSchema([
                   read twice; its alt stays, because alt text is what paints if
                   the mark fails to load. */}
               <h1 class="hero-title-lockup">
-                <span class="sr-only">{buildEventPageTitleName(event)}</span>
+                <span class="sr-only">{eventTitleName}</span>
                 <span class="hero-logo-wrap">
                   <img
                     src={resolvedLogoSrc}
@@ -804,9 +810,9 @@ const breadcrumbs = breadcrumbSchema([
                         <button type="button" class="hub-stage-item-action" data-hub-play={vid}>
                           Play
                         </button>
-                      ) : (
-                        <a href={item.link || '#'} class="hub-stage-item-action">Read</a>
-                      )}
+                      ) : item.link ? (
+                        <a href={item.link} class="hub-stage-item-action">Read</a>
+                      ) : null}
                       {/* Hub buttons (the owner, 2026-12-13): the same size as Read /
                         Play, to its right, never a corner chip. Their own links. */}
                     {heroItemBadges[i].map((b) => (
@@ -840,7 +846,8 @@ const breadcrumbs = breadcrumbSchema([
             <div class="hub-stage-item-copy">
               <span class="hub-stage-item-kind">Article</span>
               <p class="hub-stage-item-title"></p>
-              <a href="#" class="hub-stage-item-action">Read</a>
+              {/* No href until the script fills this pane (owner brief P6: never a link to "#"). */}
+              <a class="hub-stage-item-action">Read</a>
             </div>
           </div>
           </div>

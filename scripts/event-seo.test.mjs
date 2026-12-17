@@ -201,10 +201,17 @@ test('the title carries the real brand, and says it once', () => {
   assert.equal(buildEventPageTitleName(premiere), 'AVENGERS: DOOMSDAY PREMIERE Event Guide');
   assert.equal(buildEventCoverageTitleName(premiere), 'AVENGERS: DOOMSDAY PREMIERE Coverage');
   assert.equal(buildEventPageTitleName({ title: 'SDCC 2027', startDate: '2027-07-21' }), 'SDCC 2027 Event Guide', 'no doubled year');
+  /* Owner brief P6 (2026-12-17): an ENDED event is not a guide. Its name,
+     unless an article already has that headline. */
+  assert.equal(buildEventPageTitleName(sdcc, { ended: true }), 'San Diego Comic Con 2026');
+  const lacc = { title: 'L.A. Comic Con', startDate: '2026-09-25' };
+  assert.equal(buildEventPageTitleName(lacc, { ended: true, takenTitles: ['L.A. Comic Con 2026'] }), 'L.A. Comic Con 2026 Event');
 
   for (const rel of ['EventAnnouncement.astro', 'EventFeatured.astro']) {
     const code = stripComments(readSrc('src', 'components', rel));
-    assert.match(code, /pageTitle\(buildEventPageTitleName\(event\)\)/,
+    assert.match(code, /buildEventPageTitleName\(event, \{\s*ended: getEventStatus\(event\) === 'completed'/,
+      `${rel} must say whether the event has ended`);
+    assert.match(code, /pageTitle\(eventTitleName\)/,
       `${rel} must build its title through the shared helper`);
     assert.ok(
       !/\|\s*Be Unconventional['"`\s]/.test(code),

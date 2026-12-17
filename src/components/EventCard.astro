@@ -42,7 +42,10 @@ const trailerId = parseVideoId(event.trailerUrl);
   falls back to 'Event' for an unset type. So a card with no type on it renders
   exactly the string it used to.
 */
-const typeLabel = getEventTypeLabel(event);
+/* A title that already ends in its kind ("Avengers: Doomsday Premiere")
+   does not get the kind again above it (owner brief P6, 2026-12-17). */
+const rawTypeLabel = getEventTypeLabel(event);
+const typeLabel = rawTypeLabel && String(event?.title ?? '').trim().toLowerCase().endsWith(rawTypeLabel.toLowerCase()) ? '' : rawTypeLabel;
 
 /* EVENTS-002: the event's state, said in one word. "Upcoming" is left
    unsaid: the list a card sits in already says it. */
@@ -111,9 +114,9 @@ const imageSrcset = logo?.srcset ?? hero?.srcset ?? undefined;
       on a dangling separator.
     */}
     <div class="past-event-meta">
-      <span>{typeLabel}</span>
+      {typeLabel && <span>{typeLabel}</span>}
       <span class="past-event-meta-date">
-        <span aria-hidden="true">&bull;</span> {metaDate}
+        {typeLabel && <span aria-hidden="true">&bull;</span>} {metaDate}
       </span>
       {statusLabel && (
         <span class="past-event-meta-date past-event-meta-status" data-event-status={status}>

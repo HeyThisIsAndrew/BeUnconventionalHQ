@@ -444,6 +444,11 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
                   key={segment.id}
                   href={`/events/${segment.slug}`}
                   data-event-id={segment.slug}
+                  /* A one-day bar is too narrow for most names and cuts them
+                     to "Avengers…" (owner brief P6, 2026-12-17). The whole
+                     name is its tooltip and its accessible name. */
+                  title={segment.title}
+                  aria-label={segment.title}
                   className={`dc-highlighter-bar ${segment.isStart ? 'is-start' : ''} ${
                     segment.isEnd ? 'is-end' : ''
                   } ${segment.isContinuation ? 'is-continuation' : ''} ${

@@ -729,9 +729,9 @@ const breadcrumbs = breadcrumbSchema([
                         <button type="button" class="hub-stage-item-action" data-hub-play={vid}>
                           Play
                         </button>
-                      ) : (
-                        <a href={item.link || '#'} class="hub-stage-item-action">Read</a>
-                      )}
+                      ) : item.link ? (
+                        <a href={item.link} class="hub-stage-item-action">Read</a>
+                      ) : null}
                       {/* Hub buttons (the owner, 2026-12-13): the same size as Read /
                         Play, to its right, never a corner chip. Their own links. */}
                     {heroItemBadges[i].map((b) => (
@@ -765,7 +765,8 @@ const breadcrumbs = breadcrumbSchema([
             <div class="hub-stage-item-copy">
               <span class="hub-stage-item-kind">Article</span>
               <p class="hub-stage-item-title"></p>
-              <a href="#" class="hub-stage-item-action">Read</a>
+              {/* No href until the script fills this pane (owner brief P6: never a link to "#"). */}
+              <a class="hub-stage-item-action">Read</a>
             </div>
           </div>
           </div>

@@ -20,7 +20,7 @@
     "lighthouse": "node scripts/lighthouse-check.mjs",
     "dev": "node scripts/dev.mjs",
     "build": "astro build",
-    "test:dist": "node scripts/labs-gating.dist.test.mjs && node scripts/redirects-unique.dist.test.mjs && node scripts/e2e-global-qa-sweep.test.mjs && node scripts/anchor-integrity.dist.test.mjs",
+    "test:dist": "node scripts/labs-gating.dist.test.mjs && node scripts/redirects-unique.dist.test.mjs && node scripts/e2e-global-qa-sweep.test.mjs && node scripts/anchor-integrity.dist.test.mjs && node scripts/release-brief.dist.test.mjs",
     "preview": "node scripts/patch-entry.mjs && astro preview",
     "devbuild": "npm run dev",
     "start:clean": "rm -rf node_modules/.vite dist .astro && sleep 1 && npm run dev",
