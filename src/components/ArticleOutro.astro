@@ -79,7 +79,11 @@ const ctaParts = parts(outro.cta);
   <p class="article-outro-cta">
     {ctaParts.map((part) =>
       part.type === 'link' ? (
-        <a href={part.href} target="_blank" rel="noopener noreferrer">{part.label}</a>
+        /^https?:/.test(part.href)
+          ? <a href={part.href} target="_blank" rel="noopener noreferrer">{part.label}</a>
+          /* Owner brief P4: the newsletter ask is THE HQ DISPATCH form on this
+             page (#subscribe), so there is one ask, not a second Substack one. */
+          : <a href={part.href}>{part.label}</a>
       ) : (
         part.text
       ),

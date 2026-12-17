@@ -85,7 +85,10 @@ test('hero chips carry the /feed metadata pair, never "Video"', () => {
   const bare = vid(3);
   assert.equal(bare.brand, '');
   assert.equal(bare.kicker, '', 'an unclassified video must not fall back to "Video"');
-  assert.equal(art(4, { contentType: 'Review' }).kicker, 'REVIEW');
+  /* Owner brief P3 (2026-12-17): an ARTICLE is a REVIEW only with a score;
+     unscored, it reads ANALYSIS. A video review keeps its label. */
+  assert.equal(art(4, { contentType: 'Review' }).kicker, 'ANALYSIS');
+  assert.equal(art(5, { contentType: 'Review', editorial: { score: { value: 8, best: 10 } } }).kicker, 'REVIEW');
 });
 
 test('empty stores build an empty page, not a crash', () => {

@@ -42,6 +42,13 @@ type Doc = {
     isMock?: boolean;
     /** The enforced brand tag (tags.ts reads it as an article's badge1). */
     brand?: string;
+    /** Owner brief 2026-12-17 (P3/P4/P5/P8/P10). */
+    score?: { value: number; best: number };
+    verdict?: string;
+    disclosure?: { kinds: string[]; host?: string };
+    imageCredit?: string;
+    correction?: { date: string; note: string };
+    seoTitle?: string;
   };
 
   // video / short / live
@@ -3098,6 +3105,42 @@ function ArticleForm({
       </div>
 
       <BrandTagField id={`brand-${doc._id}`} item={doc} value={doc.editorial?.brand || ''} onChange={(v) => updateEditorial('brand', v.trim() ? v : '')} />
+
+      {/* Owner brief 2026-12-17: the trust fields. Each prints nothing on the
+          site until it is filled in; none is ever inferred. */}
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-5 mb-5">
+        <Field label="Review score (e.g. 8)">
+          <input type="number" min={0} step={0.5} value={doc.editorial?.score?.value ?? ''} onChange={(e) => updateEditorial('score', e.target.value === '' ? '' : { value: Number(e.target.value), best: doc.editorial?.score?.best ?? 10 })} className={inputClass} placeholder="No score: the piece reads ANALYSIS, not REVIEW" />
+        </Field>
+        <Field label="Score out of">
+          <input type="number" min={1} value={doc.editorial?.score?.best ?? 10} onChange={(e) => doc.editorial?.score && updateEditorial('score', { value: doc.editorial.score.value, best: Number(e.target.value) || 10 })} className={inputClass} />
+        </Field>
+      </div>
+      <div className="mb-5">
+        <Field label="Verdict (one or two sentences, shown with the score)">
+          <textarea value={doc.editorial?.verdict || ''} onChange={(e) => updateEditorial('verdict', e.target.value)} rows={2} className={inputClass} />
+        </Field>
+      </div>
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-5 mb-5">
+        <Field label="Disclosure (comma separated: screening, premiere, press, travel, gifted, sponsored)">
+          <input type="text" value={(doc.editorial?.disclosure?.kinds || []).join(', ')} onChange={(e) => { const kinds = e.target.value.split(',').map((k) => k.trim()).filter(Boolean); updateEditorial('disclosure', kinds.length ? { kinds, host: doc.editorial?.disclosure?.host || '' } : ''); }} className={inputClass} />
+        </Field>
+        <Field label="Disclosure host (e.g. Sony Pictures)">
+          <input type="text" value={doc.editorial?.disclosure?.host || ''} onChange={(e) => doc.editorial?.disclosure && updateEditorial('disclosure', { kinds: doc.editorial.disclosure.kinds, host: e.target.value })} className={inputClass} />
+        </Field>
+        <Field label="Image credit (shown as Image: ...)">
+          <input type="text" value={doc.editorial?.imageCredit || ''} onChange={(e) => updateEditorial('imageCredit', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Search title (optional, used as written)">
+          <input type="text" value={doc.editorial?.seoTitle || ''} onChange={(e) => updateEditorial('seoTitle', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Correction date (YYYY-MM-DD)">
+          <input type="text" value={doc.editorial?.correction?.date || ''} onChange={(e) => updateEditorial('correction', { date: e.target.value, note: doc.editorial?.correction?.note || '' })} className={inputClass} />
+        </Field>
+        <Field label="Correction note">
+          <input type="text" value={doc.editorial?.correction?.note || ''} onChange={(e) => updateEditorial('correction', e.target.value === '' && !doc.editorial?.correction?.date ? '' : { date: doc.editorial?.correction?.date || '', note: e.target.value })} className={inputClass} />
+        </Field>
+      </div>
 
       <div className="mb-5">
         <Field label="Override Excerpt (Standfirst)">

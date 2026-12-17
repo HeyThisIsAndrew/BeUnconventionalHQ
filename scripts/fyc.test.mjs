@@ -148,7 +148,8 @@ test('dates format without being parsed as a Date (hard rule 1)', () => {
 
 const article = (over = {}) => ({
   slug: 'a-review', guid: 'g1', title: 'A Review', link: '/intel/a-review', isExternal: false,
-  isoDate: '2026-12-10T18:00:00.000Z', contentType: 'Review', tags: ['FYC Oscars 2026', 'A24'], ...over,
+  /* A scored review: owner brief P3 (2026-12-17) labels an unscored one ANALYSIS. */
+  isoDate: '2026-12-10T18:00:00.000Z', contentType: 'Review', score: { value: 8, best: 10 }, tags: ['FYC Oscars 2026', 'A24'], ...over,
 });
 const video = (over = {}) => ({
   youtubeId: 'abc123', title: 'A Video', link: 'https://www.youtube.com/watch?v=abc123',

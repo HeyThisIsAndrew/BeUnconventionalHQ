@@ -30,6 +30,8 @@ import seoOverrides from '../../data/seo-overrides.json';
  * Both read from DEFAULT_BYLINE in src/data/sections.js.
  */
 import { formatPublishDate, toPublishZoneIso, visibleUpdateDate } from '../../lib/article-dates.ts';
+import { disclosureLine, insertLinkDisclosure } from '../../lib/disclosure.ts';
+import { reviewScore } from '../../lib/tags.ts';
 import Layout from '../../layouts/Layout.astro';
 import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import FloatingPageNav from '../../components/FloatingPageNav.astro';
@@ -205,7 +207,17 @@ const heroDimensions = parseImageDimensions(article.image) ?? { width: 1456, hei
 
 // Headings get ids so the contents rail can anchor-scroll to them; `html` is
 // the body with those ids injected.
-const { entries: tocEntries, html: bodyHtml } = buildToc(bodyWithLocalImages);
+const { entries: tocEntries, html: tocBodyHtml } = buildToc(bodyWithLocalImages);
+/* Owner brief P4: a body with an affiliate or ticketing link says so in the
+   text, just before the first one (src/lib/disclosure.ts). */
+const bodyHtml = insertLinkDisclosure(tocBodyHtml);
+/* Owner brief P4: how the HQ came to cover it, only when the owner set it. */
+const accessDisclosure = disclosureLine(article.editorial?.disclosure as any);
+/* Owner brief P8: a correction note, dated, above the body. */
+const correction = article.editorial?.correction?.note ? article.editorial.correction : null;
+/* Owner brief P3: the verdict box, for a scored review only. */
+const verdictScore = reviewScore(article);
+const verdictText = String(article.editorial?.verdict ?? '').trim();
 
 const nextArticle = getNextArticle(article.slug);
 const related = getRelatedArticles(article.slug, article.category, 4);
@@ -272,6 +284,13 @@ const logoUrl = new URL((await getImage({ src: logoImage, width: 512, format: 'w
 const heroImage = article.image || logoUrl;
 
 const readableDate = formatPublishDate(article.isoDate);
+/* "December 14, 2026" from a stored YYYY-MM-DD, as text (hard rule 1). */
+function formatYmdLong(ymd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd));
+  if (!m) return String(ymd);
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return `${months[+m[2] - 1]} ${+m[3]}, ${m[1]}`;
+}
 /* Owner brief P2: "Updated <date>" when a real edit came a day or more
    later (visibleUpdateDate() explains what does not count). */
 const updatedIso = visibleUpdateDate(article, getPublishedArticles());
@@ -577,7 +596,24 @@ const breadcrumbSchema = {
             </aside>
           )}
 
+          {correction && (
+            <aside class="article-correction" aria-label="Correction">
+              <p><strong>Correction{correction.date ? <>, <time datetime={correction.date}>{formatYmdLong(correction.date)}</time></> : null}:</strong> {correction.note}</p>
+            </aside>
+          )}
+
+          {accessDisclosure && <p class="article-access-disclosure">{accessDisclosure}</p>}
+
           <div class="article-body" set:html={bodyHtml} />
+
+          {verdictScore && (
+            <aside class="article-verdict" aria-labelledby="article-verdict-heading">
+              <h2 class="article-verdict__heading" id="article-verdict-heading">The Verdict</h2>
+              <p class="article-verdict__score"><span class="article-verdict__value">{verdictScore.value}</span><span class="article-verdict__best">/{verdictScore.best}</span></p>
+              {verdictText && <p class="article-verdict__text">{verdictText}</p>}
+              <a class="article-verdict__scale" href="/ethics#review-scores">How we score reviews</a>
+            </aside>
+          )}
 
           <ArticleNotes slug={article.slug} part="readNext" />
 

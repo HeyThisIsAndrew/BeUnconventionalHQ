@@ -284,6 +284,23 @@ const TYPE_PATTERNS: Array<{ label: CoverageType; regex: RegExp }> = [
   { label: 'NEWS', regex: /NEWS|ANNOUNCEMENT|TRAILER|DISPATCH/ },
 ];
 
+/** An article record or feed item, as opposed to a video. */
+function isArticleItem(item: any): boolean {
+  if (!item || item.youtubeId || item.videoId) return false;
+  return item.type === 'article' || typeof item.bodyHtml === 'string' || typeof item.isoDate === 'string';
+}
+
+/**
+ * A review's score: the editor's (editorial.score, set in the CMS and kept
+ * across syncs), else one the sync read from the body ("8/10"). Null when
+ * the piece has none.
+ */
+export function reviewScore(item: any): { value: number; best: number } | null {
+  const s = item?.editorial?.score ?? item?.score;
+  if (!s || typeof s.value !== 'number' || typeof s.best !== 'number' || !(s.best > 0)) return null;
+  return { value: s.value, best: s.best };
+}
+
 /** Raw platform tags, punctuation closed up, uppercased, de-duplicated. */
 function tagTokens(item: any): string[] {
   const raw: string[] = [];
@@ -349,6 +366,15 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
     INTERVIEW or a REVIEW keeps that.
   */
   if (!type && String(item.category ?? '').toUpperCase() === 'EVENTS') type = 'EVENT';
+
+  /*
+    A REVIEW is a piece with a score (owner brief P3, 2026-12-17: "every
+    piece labeled REVIEW needs a score and a short verdict box, or a
+    different label"). Until the owner scores an article it reads ANALYSIS
+    everywhere this label is printed: cards, the article eyebrow, FYC, search.
+    Videos are out of scope: they have no verdict box to carry a score.
+  */
+  if (type === 'REVIEW' && isArticleItem(item) && !reviewScore(item)) type = 'ANALYSIS';
 
   return {
     brand,
