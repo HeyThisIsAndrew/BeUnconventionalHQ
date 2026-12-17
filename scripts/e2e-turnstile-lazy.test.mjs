@@ -158,6 +158,28 @@ async function runTests() {
       );
     });
 
+    // ─── 1b. Warm cache, no interception (section 13, 2026-12-17) ──────────
+    /* The instrumented pages run with the cache OFF (a Chromium stall under
+       interception, see newInstrumentedPage). That is a test-harness setting
+       only; this checks the real thing a returning reader gets: cache ON, no
+       interception, the same pages loaded twice. Still zero Turnstile
+       requests before any interaction. */
+    {
+      const warm = await browser.newPage();
+      const seen = [];
+      warm.on('request', (r) => { if (r.url().includes(TURNSTILE_HOST)) seen.push(r.url()); });
+      await warm.setViewport({ width: 390, height: 844 });
+      for (const path of ['/', '/feed', '/']) {
+        await warm.goto(`http://localhost:4321${path}`, { waitUntil: 'networkidle2' });
+      }
+      const cached = await warm.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.transferSize === 0 && e.decodedBodySize > 0).length);
+      check('warm cache, no interception: still no Turnstile request on load', () => {
+        assert.ok(cached > 0, 'the second visit should be served partly from cache, or this is not a warm-cache check');
+        assert.deepEqual(seen, [], `requests to ${TURNSTILE_HOST} on load:\n    ${seen.join('\n    ')}`);
+      });
+      await warm.close();
+    }
+
     // ─── 2. First interaction triggers the load ───────────────────────────
     /*
       Focus the NEWSLETTER form, not the contact one. The only .cf-turnstile
