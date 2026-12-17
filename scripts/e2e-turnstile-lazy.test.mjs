@@ -378,6 +378,15 @@ async function runTests() {
       const page = await browser.newPage();
       await page.setViewport({ width: 390, height: 844 });
       await page.setCacheEnabled(false); // see newInstrumentedPage()
+      /* The CSP carries `upgrade-insecure-requests` (SECURITY-003), and this
+         suite runs on http://localhost. Astro's action client posts to
+         /_actions/subscribe/ WITH the slash, the Worker answers a 308 to the
+         slash-free path, and the browser upgrades that redirect to
+         https://localhost, which has no TLS: "Network error" (CI, 2026-12-17).
+         Production and every preview are https, where the same POST follows
+         the 308 into the action (measured with curl on the preview). CSP is
+         not what these scenarios test, so they bypass it. */
+      await page.setBypassCSP(true);
       await page.setRequestInterception(true);
       page.on('request', (req) => {
         const url = req.url();
