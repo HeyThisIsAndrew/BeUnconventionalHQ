@@ -22,6 +22,7 @@ import {
   mergeSnapshot,
   liftPullQuotes,
   extractInstagramEmbeds,
+  extractYouTubeEmbeds,
   toSiteRelative,
   localiseSiteLinks,
   mapContentType,
@@ -55,6 +56,14 @@ function test(name, fn) {
 console.log('articles.test.mjs');
 
 // ── Heading demotion ────────────────────────────────────────────────────────
+
+test('A11Y-013: a YouTube embed keeps its own title, survives sanitizing, never a generic one', () => {
+  const titled = extractYouTubeEmbeds('<iframe src="https://www.youtube-nocookie.com/embed/abc123" title="Hexed &amp; More"></iframe>');
+  assert.equal(titled, '<youtube-embed video-id="abc123" video-title="Hexed &amp; More"></youtube-embed>');
+  assert.ok(sanitizeArticleHtml('<iframe src="https://www.youtube.com/embed/abc123" title="Hexed Review"></iframe>').includes('video-title="Hexed Review"'));
+  assert.equal(extractYouTubeEmbeds('<iframe src="https://www.youtube.com/embed/abc123" title="YouTube video player"></iframe>'),
+    '<youtube-embed video-id="abc123"></youtube-embed>');
+});
 
 test('in-body h1 is demoted so the article title stays the only h1', () => {
   assert.equal(demoteHeadings('<h1>Body</h1>'), '<h2>Body</h2>');

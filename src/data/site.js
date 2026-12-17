@@ -6,7 +6,10 @@ export const site = {
     'A cinematic creator hub for film, TV, games, and live events: reviews, reactions, and deep dives from BE Unconventional HQ.',
   url: 'https://beunconventionalhq.com/',
   image: 'https://beunconventionalhq.com/og-image.png',
-  ga4: 'G-CF16HJW04T',
+  /* Reference only: nothing reads this. GA4 runs inside the GTM container
+     (GTM-PDDF3D6K), whose tag G-FWG8KL9Z5M reports to property 555912893.
+     It held a stale id (G-CF16HJW04T) until the 2026-12 audit (SEO-008). */
+  ga4: 'G-FWG8KL9Z5M',
 
   /**
    * Google AdSense publisher ID, as AdSense shows it ("ca-pub-" followed by

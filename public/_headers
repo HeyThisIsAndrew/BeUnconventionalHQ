@@ -161,8 +161,6 @@
 # 30 days rather than a year precisely because the paths are NOT hashed: a
 # replaced banner has to reach people in reasonable time. stale-while-revalidate
 # serves the cached copy instantly and refreshes it in the background.
-/banner.webp
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /profile.jpg
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /og-image.png
@@ -173,7 +171,17 @@
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 # FYC-004 (audit 2026-12-16): studio logos and FYC art are unhashed too, and
 # every /fyc visit re-fetched them. Same 30-day rule as above.
-/logos/fyc/*
+# PERF-008: widened to every logo (one rule; Cloudflare JOINS overlapping
+# rules, so /logos/* beside /logos/fyc/* would send Cache-Control twice),
+# plus the self-hosted fonts, the Instagram rail and article images, none of
+# which had a cache policy. (The /banner.webp rule went with the file.)
+/logos/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/fonts/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/instagram/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/article-images/*
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /assets/fyc/*
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400

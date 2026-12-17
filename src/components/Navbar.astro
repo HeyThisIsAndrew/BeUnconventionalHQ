@@ -41,7 +41,7 @@ const isActive = (href: string) =>
           2026-12-15). Written "Home" and uppercased in CSS so a screen
           reader says the word rather than spelling it. tabindex -1 until it
           is revealed; the script below hands focus back on scroll. */}
-      <a href="/" class="nav-identity-wrapper" id="nav-identity" tabindex="-1">
+      <a href="/" class="nav-identity-wrapper" id="nav-identity" tabindex="-1" aria-hidden="true">
         <span class="nav-home-word">Home</span>
       </a>
     </div>
@@ -196,8 +196,14 @@ const isActive = (href: string) =>
         /* `.scrolled` reveals HOME (nav-identity.css), exactly as it revealed
            the old wordmark past 100px. While hidden it leaves the tab order. */
         navbar.classList.toggle('scrolled', !!isVisible);
-        if (isVisible) identity.removeAttribute('tabindex');
-        else identity.setAttribute('tabindex', '-1');
+        /* A11Y-010: hidden from screen readers too while it is hidden. */
+        if (isVisible) {
+          identity.removeAttribute('tabindex');
+          identity.removeAttribute('aria-hidden');
+        } else {
+          identity.setAttribute('tabindex', '-1');
+          identity.setAttribute('aria-hidden', 'true');
+        }
 
         // Restore transitions after state is instantly applied
         if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);

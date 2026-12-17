@@ -414,6 +414,9 @@ const onPage = layout === 'page';
     if (state === 'submitting') form.setAttribute('aria-busy', 'true');
     else form.removeAttribute('aria-busy');
     if (status) status.textContent = message;
+    /* A11Y-014: only the invalid-address path below marks the field; any
+       other state clears it. */
+    if (state !== 'error') form.querySelector('.newsletter-input')?.removeAttribute('aria-invalid');
   }
 
   if (!(window as any).newsletterFormSetup) {
@@ -450,6 +453,7 @@ const onPage = layout === 'page';
 
       if (!email || !input.checkValidity()) {
         setStateForForm(form, 'error', 'Please enter a valid email address.');
+        input.setAttribute('aria-invalid', 'true');
         input.focus();
         return;
       }

@@ -136,6 +136,14 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
     <Font cssVariable="--font-display" preload={true} />
     <Font cssVariable="--font-body" preload={false} />
     <style is:global>
+        /* A11Y-009: these documents do not load the site stylesheet, so its
+           keyboard focus ring is repeated here. Keyboard only, never print. */
+        @media screen {
+            a:focus-visible, button:focus-visible {
+                outline: 2px solid #ef4444;
+                outline-offset: 3px;
+            }
+        }
         /* CSS reset and print setup */
         * {
             box-sizing: border-box;
@@ -920,7 +928,9 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
 </head>
 <body class="mk-body" style={`--bgUrl: url('${optimizedBg.src}')`}>
     <GtmStandalone noscript />
-    <div class="page">
+    {/* A11Y-009: the document's main landmark and its action bar. Roles on
+        the existing boxes, so the print layout is untouched. */}
+    <div class="page" role="main" id="main-content">
         <div class="container">
         
         <!-- 1. Header Section -->
@@ -1103,7 +1113,7 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
     </div>
     
     <!-- Floating Actions Container -->
-    <div class="fab-container">
+    <div class="fab-container" role="navigation" aria-label="Document actions">
         <a href="/downloads/be-unconventional-hq-media-kit.pdf" class="action-fab" download="BE-Unconventional-HQ-Media-Kit.pdf">
             &darr; Download PDF
         </a>

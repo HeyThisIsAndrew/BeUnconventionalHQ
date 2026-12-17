@@ -516,7 +516,13 @@ const watermark = await getImage({
 */
 const SCHEMA_DESCRIPTION_MAX = 300;
 let videoSchemaJson: Record<string, unknown> | null = null;
-if (isVideo && item.youtubeId) {
+/* SEO-003: one VideoObject per video PER PAGE. The homepage described the
+   same video twice when two shelves carried it. Astro.locals lives for one
+   page render, so the set never leaks across pages. Dropping listing-page
+   VideoObjects altogether is the owner's call, not made here. */
+const videoSchemaSeen: Set<string> = ((Astro.locals as any).__videoSchemaSeen ??= new Set<string>());
+if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
+  videoSchemaSeen.add(item.youtubeId);
   /*
     Falls back to the title because `description` is REQUIRED on a VideoObject:
     nine of the shorts in videos.json carry no description at all, and an empty
@@ -555,7 +561,8 @@ if (isVideo && item.youtubeId) {
     "thumbnailUrl": [item.thumbnailUrl || item.thumbnail || cardImage],
     "uploadDate": uploadDate,
     "contentUrl": `https://www.youtube.com/watch?v=${item.youtubeId}`,
-    "embedUrl": `https://www.youtube.com/embed/${item.youtubeId}`,
+    // The embed the site actually serves (nocookie), per SEO-003.
+    "embedUrl": `https://www.youtube-nocookie.com/embed/${item.youtubeId}`,
     // schema.org types familyFriendly as Boolean, not the string "yes".
     "familyFriendly": true
   };

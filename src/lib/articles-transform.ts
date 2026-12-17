@@ -23,7 +23,7 @@ const ALLOWED_ATTRS: Record<string, string[]> = {
   a: ['href', 'title', 'rel', 'target'],
   img: ['src', 'alt', 'title', 'width', 'height'],
   'substack-gallery': [],
-  'youtube-embed': ['video-id'],
+  'youtube-embed': ['video-id', 'video-title'],
   'instagram-embed': ['instagram-id', 'thumbnail-url', 'title', 'author-name'],
 };
 
@@ -123,7 +123,14 @@ export function extractYouTubeEmbeds(html: string): string {
       // Find a YouTube src attribute
       const srcMatch = attrs.match(/src=["'](?:https?:)?\/\/(?:www\.)?(?:youtube\.com|youtube-nocookie\.com)\/embed\/([A-Za-z0-9_-]+)[^"']*["']/i);
       if (srcMatch) {
-        return `<youtube-embed video-id="${srcMatch[1]}"></youtube-embed>`;
+        /* A11Y-013: carry the embed's own title, so the tile and its player
+           name the video instead of "YouTube video player". */
+        const titleMatch = attrs.match(/\btitle=(?:"([^"]*)"|'([^']*)')/i);
+        const title = (titleMatch?.[1] ?? titleMatch?.[2] ?? '').trim();
+        const titleAttr = title && !/^youtube( video)?( player)?$/i.test(title)
+          ? ` video-title="${title.replace(/"/g, '&quot;').replace(/</g, '&lt;')}"`
+          : '';
+        return `<youtube-embed video-id="${srcMatch[1]}"${titleAttr}></youtube-embed>`;
       }
       return match;
     }

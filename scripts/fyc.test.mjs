@@ -1198,7 +1198,8 @@ test('share card: the season\'s own 1200x630 card, from the preview\'s own addre
     }
   }
   const layout = readFileSync(join(ROOT, 'src/layouts/Layout.astro'), 'utf8');
-  assert.match(layout, /\{imageWidth && <meta property="og:image:width"/);
+  /* A page's own width wins; the default 1200x630 card states its size too (SEO-008). */
+  assert.match(layout, /\{\(imageWidth \|\| image === site\.image\) && <meta property="og:image:width" content=\{String\(imageWidth \|\| 1200\)\}/);
   assert.match(layout, /\{imageAlt && <meta property="og:image:alt"/);
   const page = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
   assert.match(page, /imageWidth=\{season\.ogImage \? season\.ogImageWidth : 1200\}/);

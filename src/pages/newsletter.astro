@@ -352,7 +352,13 @@ const LINK_SUBJECT = prefsEmail('').subject;
     request.addEventListener('submit', async (event) => {
       event.preventDefault();
       const email = emailInput.value.trim();
-      if (!email || !emailInput.checkValidity()) return sayRequest('Please enter a valid email address.', true);
+      if (!email || !emailInput.checkValidity()) {
+        /* A11Y-014: name the field as the problem and put the reader in it. */
+        emailInput.setAttribute('aria-invalid', 'true');
+        emailInput.focus();
+        return sayRequest('Please enter a valid email address.', true);
+      }
+      emailInput.removeAttribute('aria-invalid');
       sayRequest('Sending...');
       let human: string | undefined;
       try {

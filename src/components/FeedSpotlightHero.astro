@@ -360,6 +360,9 @@ const heroBadges = heroLinks.badges;
               changes with every card clicked, and it made /feed, its two
               sub-feeds and every category page ship two h1s. */}
           <h2 id="hero-title" class="hero-title leading-tight">{heroTitle}</h2>
+          {/* A11Y-008: a card swap changes the hero without a page load; this
+              says so. Focus stays on the card the reader chose. */}
+          <p id="spotlight-status" class="sr-only" aria-live="polite"></p>
           <p id="hero-description" class="hero-tagline">{heroDescription}</p>
           {/*
             ─── THE ACTION ROW ─────────────────────────────────────────────────
@@ -2672,6 +2675,8 @@ const heroBadges = heroLinks.badges;
       const performDOMUpdate = () => {
         // Update Text Content
         heroTitle.textContent = title;
+        const spotlightStatus = document.getElementById('spotlight-status');
+        if (spotlightStatus) spotlightStatus.textContent = title ? `Now in the spotlight: ${title}` : '';
 
       /*
         THE EYEBROW TAKES THE CARD'S OWN TAGS.

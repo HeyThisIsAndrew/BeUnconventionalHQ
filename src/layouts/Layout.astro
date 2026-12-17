@@ -95,6 +95,24 @@ const canonicalPath =
 const url = Astro.props.url ?? new URL(canonicalPath, site.url).toString();
 const isHomePage = Astro.url.pathname === '/';
 
+/* SEO-006: page 2 onward of a paginated list repeated page 1's description
+   word for word. A page past the first (it has a prevUrl) whose path ends in
+   its number says which page it is, trimmed at a word to stay short. The
+   prev/next links are absolute, like the canonical. */
+const paginatedNumber = prevUrl ? canonicalPath.match(/\/(\d+)$/)?.[1] : undefined;
+const metaDescription = (() => {
+  if (!paginatedNumber) return description;
+  const suffix = ` Page ${paginatedNumber}.`;
+  const room = 160 - suffix.length;
+  let base = String(description).trim();
+  if (base.length > room) base = base.slice(0, room).replace(/\s+\S*$/, '').replace(/[\s,;:.]+$/, '') + '.';
+  if (!/[.!?]$/.test(base)) base += '.';
+  return `${base}${suffix}`;
+})();
+const absolute = (href: string | undefined) => (href ? new URL(href, site.url).toString() : undefined);
+const prevHref = absolute(prevUrl);
+const nextHref = absolute(nextUrl);
+
 // Sitewide structured data: tells search engines who this brand is and
 // which social accounts are officially ours. Per-page Article/VideoObject
 // schema is layered on separately. SearchAction is intentionally omitted
@@ -460,9 +478,9 @@ const fallbackMark = await getImage({
     )}
 
     <meta name="theme-color" content="#000000" />
-    <meta name="description" content={description} />
-    {prevUrl && <link rel="prev" href={prevUrl} />}
-    {nextUrl && <link rel="next" href={nextUrl} />}
+    <meta name="description" content={metaDescription} />
+    {prevHref && <link rel="prev" href={prevHref} />}
+    {nextHref && <link rel="next" href={nextHref} />}
     {preloadImage && <link rel="preload" as="image" href={preloadImage} imagesrcset={preloadImageSrcset || undefined} imagesizes={preloadImageSizes || undefined} fetchpriority="high" />}
 
     {/*
@@ -582,16 +600,21 @@ const fallbackMark = await getImage({
     <meta name="msapplication-TileImage" content={`/apple-touch-icon.png?v=${ICON_VERSION}`} />
     <title>{title}</title>
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={metaDescription} />
     <meta property="og:image" content={image} />
-    {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
-    {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
+    {/* SEO-008: the default share card is a known 1200x630, so it says so
+        even when a page passes no dimensions. */}
+    {(imageWidth || image === site.image) && <meta property="og:image:width" content={String(imageWidth || 1200)} />}
+    {(imageHeight || image === site.image) && <meta property="og:image:height" content={String(imageHeight || 630)} />}
     {imageAlt && <meta property="og:image:alt" content={imageAlt} />}
     {!omitCanonical && <meta property="og:url" content={url} />}
     <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content="en_US" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@beunconhq" />
     <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:description" content={metaDescription} />
     <meta name="twitter:image" content={image} />
     {imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
     <TypographyLabBoot />
