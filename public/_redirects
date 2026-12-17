@@ -23,12 +23,17 @@
 # and the 301 below turned that POST into a GET of a page: the newsletter
 # form got the 404 page back instead of a subscription (e2e-turnstile-lazy,
 # 2026-12-15). A 308 repeats the same POST, body and all, without the slash.
-# Renamed pages, WITH the slash: straight to the destination in ONE hop. The
-# generic rule below would send /collaborations/ to /collaborations first and
-# Astro's redirect would then make a second hop (measured on the preview,
-# 2026-12-17). The slash-free forms are Astro redirects (astro.config.mjs).
+# RENAMED PRESS PAGES (2026-12-16): each old address reaches its page in ONE
+# permanent hop, with or without the slash. They live here and NOT in
+# astro.config.mjs `redirects`: Astro writes its rules below the generic
+# trailing-slash rule (two hops for the slash form, measured on the preview),
+# and the same path in both places is a duplicate Cloudflare refuses to
+# deploy. /press-kit was the hub's old address; it now means THE press kit.
+/collaborations             /press          301
 /collaborations/            /press          301
+/collaborations/press-kit   /press/kit      301
 /collaborations/press-kit/  /press/kit      301
+/press-kit                  /press/kit      301
 /press-kit/                 /press/kit      301
 /_actions/:name/        /_actions/:name          308
 

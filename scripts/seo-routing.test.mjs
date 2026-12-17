@@ -393,14 +393,28 @@ test('renamed press pages are ONE 301 with or without the trailing slash', () =>
   const rules = fs.readFileSync(path.join(repoRoot, 'public/_redirects'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/));
   const at = (from) => rules.findIndex((r) => r[0] === from);
   const generic = at('/*/');
-  for (const [from, to] of [['/collaborations/', '/press'], ['/collaborations/press-kit/', '/press/kit'], ['/press-kit/', '/press/kit']]) {
+  for (const [from, to] of [['/collaborations', '/press'], ['/collaborations/', '/press'], ['/collaborations/press-kit', '/press/kit'], ['/collaborations/press-kit/', '/press/kit'], ['/press-kit', '/press/kit'], ['/press-kit/', '/press/kit']]) {
     const i = at(from);
     assert.ok(i >= 0, `${from} has no direct rule`);
     assert.deepEqual(rules[i].slice(1), [to, '301'], from);
     assert.ok(i < generic, `${from} must sit above the generic trailing-slash rule`);
   }
-  assert.match(config, /'\/collaborations': '\/press'/);
-  assert.match(config, /'\/collaborations\/press-kit': '\/press\/kit'/);
+  // Never ALSO in astro.config.mjs: Astro would emit the same paths again and
+  // Cloudflare rejects a _redirects file with a duplicate path.
+  assert.doesNotMatch(config, /^\s*'\/(collaborations|press-kit)[^']*':/m);
+});
+
+test('the built _redirects has no duplicate path (Cloudflare refuses the deploy)', () => {
+  const built = path.join(repoRoot, 'dist/client/_redirects');
+  if (!fs.existsSync(built)) return;
+  const seen = new Map();
+  for (const line of fs.readFileSync(built, 'utf8').split('\n')) {
+    const t = line.trim();
+    if (!t || t.startsWith('#')) continue;
+    const from = t.split(/\s+/)[0];
+    assert.ok(!seen.has(from), `duplicate _redirects rule for ${from}`);
+    seen.set(from, true);
+  }
 });
 
 if (failures > 0) {

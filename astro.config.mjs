@@ -630,16 +630,12 @@ export default defineConfig({
     '/articles': '/feed/articles',
     '/videos': '/feed/videos',
     '/events-new': '/events',
-    // The press hub (/press, formerly /collaborations) lived at /press-kit until it grew a second
-    // one-sheet. PRESS-001 (audit 2026-12-16): anyone typing /press-kit wants
-    // THE press kit, so it now lands on it in one hop, not on the hub.
-    '/press-kit': '/press/kit',
-    // RENAMED 2026-12-16 (owner): /collaborations was not a word the HQ
-    // uses, so the press and partnerships page is /press and its one-sheet
-    // /press/kit. The old addresses (printed QR codes, Google's index, old
-    // emails) each forward in ONE permanent hop, never through /press.
-    '/collaborations': '/press',
-    '/collaborations/press-kit': '/press/kit',
+    // /press-kit, /collaborations and /collaborations/press-kit (the press
+    // rename, 2026-12-16) are NOT here: they live in public/_redirects, both
+    // slash forms, above the generic trailing-slash rule. Listed here, Astro
+    // appends both forms BELOW that rule, so the slash form took two hops,
+    // and listing them in both places is a duplicate rule Cloudflare refuses
+    // to deploy (preview upload, 2026-12-17: "Duplicate rule for path").
 
     /*
       ─── THE CATEGORY ROUTE MOVE, FINISHED ──────────────────────────────────
