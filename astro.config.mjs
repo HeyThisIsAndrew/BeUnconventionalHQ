@@ -13,7 +13,7 @@ import { validateStorePayload, serializeStore, validatePromotionPayload } from '
 import { minifyInlineScripts } from './src/lib/minify-inline-scripts.mjs';
 import fycConfig from './src/data/fyc.json' with { type: 'json' };
 import { endedSeasons } from './src/lib/fyc.ts';
-import { previewBuildEnv } from './src/lib/preview-origin.mjs';
+import { previewBuildEnv, labsEnabled, LAB_ROUTES } from './src/lib/preview-origin.mjs';
 
 /*
   FYC season hub (scripts/fyc.md). Decided at BUILD time from
@@ -533,6 +533,9 @@ if (fycAllowMock && !process.env.PUBLIC_FYC_ALLOW_MOCK) {
    alias): stamp the commit and the builder, and give share cards the
    preview's own address. src/lib/preview-origin.mjs explains the race. */
 Object.assign(process.env, previewBuildEnv(process.env));
+/* SECURITY-009: decided here, before Vite reads the environment, so
+   TypographyLabBoot sees the same answer as the route injection below. */
+process.env.PUBLIC_ENABLE_LABS = labsEnabled(process.env, process.argv.includes('dev') ? 'dev' : 'build') ? 'true' : 'false';
 
 export default defineConfig({
   cache: { provider: cacheCloudflare() },
@@ -921,6 +924,10 @@ export default defineConfig({
               entrypoint: 'src/dev-routes/local-cms.astro'
             });
           }
+          /* SECURITY-009: the typography and player labs are dev and
+             branch-preview only. A production build has no such pages, so
+             the URLs 404, and TypographyLabBoot renders nothing. */
+          if (labsEnabled(process.env, command)) for (const route of LAB_ROUTES) injectRoute(route);
         }
       }
     },

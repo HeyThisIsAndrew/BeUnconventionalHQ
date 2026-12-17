@@ -16,9 +16,8 @@
   build. It surfaced as Best Practices 73 in a production Lighthouse run, with
   all four Trust and Safety audits failing at once.
 
-  Losing the CSP also takes `unsafe-eval` with it, which Partytown requires to
-  rehydrate its `resolveUrl`; the same report showed the CORS failures that
-  issue #63 documented as the signature of exactly that.
+  (Losing the CSP once also took `unsafe-eval` with it, which Partytown then
+  required; Partytown has since left the build, see SECURITY-003.)
 
   So: one block per path. Additions go inside the block that already exists.
 */
@@ -76,13 +75,23 @@ check('the site-wide block still carries every security header', () => {
   }
 });
 
-check("the CSP keeps 'unsafe-eval', which Partytown cannot work without", () => {
-  /* Not a nice-to-have: without it Partytown's `new Function` rehydration of
-     resolveUrl is blocked, it loads vendor scripts cross-origin instead, and
-     they fail CORS. See the long note in _headers and issue #63. */
+check("the CSP has no 'unsafe-eval' now Partytown is gone, and upgrades insecure requests (SECURITY-003)", () => {
+  /* It existed only for Partytown's `new Function` rehydration (issue #63).
+     Partytown left the build; measured on production, no document of ours
+     calls eval with every vendor loaded (see the note in _headers). If
+     Partytown ever returns, this fails and the note says why. */
   const policy = raw.split('\n').map((l) => l.trim()).find((l) => l.startsWith('Content-Security-Policy:'));
   assert.ok(policy, 'no Content-Security-Policy directive found in _headers');
-  assert.match(policy, /script-src[^;]*'unsafe-eval'/);
+  assert.doesNotMatch(policy, /'unsafe-eval'/);
+  assert.match(policy, /upgrade-insecure-requests/);
+  const pkg = fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8');
+  assert.doesNotMatch(pkg, /partytown/i, 'Partytown is back: it needs unsafe-eval, see _headers');
+});
+
+check('HSTS covers subdomains, in _headers and on Worker responses alike', () => {
+  assert.match(raw, /Strict-Transport-Security: max-age=31536000; includeSubDomains/);
+  const mw = fs.readFileSync(new URL('../src/middleware.ts', import.meta.url), 'utf8');
+  assert.match(mw, /'Strict-Transport-Security': 'max-age=31536000; includeSubDomains'/);
 });
 
 check("script-src does NOT allow data:, whatever a QA report says", () => {

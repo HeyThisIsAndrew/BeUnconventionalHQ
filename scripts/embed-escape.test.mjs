@@ -385,9 +385,9 @@ const IFRAME_FILES = [
   'src/components/YouTubeEmbed.astro',
   'src/components/InstagramEmbed.astro',
   // The Featured V2 decision gate (owner, 2026-12-14): a test page, not a feature.
-  'src/pages/lab/_player-test-diag.ts',
+  'src/dev-routes/lab/_player-test-diag.ts',
   // Internal Typography Design Lab preview frames (allowfullscreen so embedded previews can fullscreen).
-  'src/pages/design-lab/typography.astro',
+  'src/dev-routes/design-lab/typography.astro',
   'src/components/FeaturedHighlights.astro',
 ];
 for (const rel of IFRAME_FILES) {

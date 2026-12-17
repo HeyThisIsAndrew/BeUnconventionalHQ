@@ -42,13 +42,13 @@ assert.match(stripComments(layout), /<meta name="viewport" content=\{viewport\} 
 // 2. No page, component or layout outside the lab asks for cover.
 const offenders = walk(join(ROOT, 'src'))
   .filter((f) => /\.(astro|ts|tsx|js|mjs|html)$/.test(f))
-  .filter((f) => !relative(ROOT, f).startsWith('src/pages/lab/'))
+  .filter((f) => !relative(ROOT, f).startsWith('src/dev-routes/lab/'))
   .filter((f) => /viewport-fit\s*=\s*cover/.test(stripComments(readFileSync(f, 'utf8'))))
   .map((f) => relative(ROOT, f));
 assert.deepEqual(offenders, [], `viewport-fit=cover outside the lab: ${offenders.join(', ')}`);
 
 // 3. The lab control still reproduces the bug, so the iPhone gate stays meaningful.
-const lab = readFileSync(join(ROOT, 'src/pages/lab/_player-test-configs.ts'), 'utf8');
+const lab = readFileSync(join(ROOT, 'src/dev-routes/lab/_player-test-configs.ts'), 'utf8');
 assert.match(lab, /viewport-fit=cover/, 'the lab keeps a cover configuration as the control');
 
 console.log('viewport-fit: no page outside the lab sets viewport-fit=cover; Layout default verified');
