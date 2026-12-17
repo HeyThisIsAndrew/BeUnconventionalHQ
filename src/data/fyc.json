@@ -1,5 +1,5 @@
 {
-  "_readme": "FYC (For Your Consideration) season hub. Runbook: scripts/fyc.md. A season shows on the site only between its startDate and endDate (YYYY-MM-DD, both days included, Los Angeles time). Coverage is any article or long-form video carrying the season's exact `tag` (on Substack or YouTube), plus anything listed in `picks` (an article slug, or a YouTube id, which is also how a Short gets in). Company badges come only from `companies`: an item gets one when its own tags name exactly one company. `companies` is also the brands row: the curated primary lineup, in order, never added to automatically. A company's `subsidiaries` (Pixar, Illumination, Sony Pictures Classics) file a piece under that company in the row while the piece keeps its own studio name. `distributors` only NAME a studio outside the lineup (Ketchup Entertainment, MUBI): every piece outside the lineup, named or not, sits under the one `otherGroup` tile, and the Season Archive lists each distributor on its own. A season may carry its own `companies` and `otherGroup` (an Emmys lineup of networks); it falls back to these. Dates of null mean TBD and the season is not rendered anywhere. `tagAliases` are other spellings of the season tag the owner uses on his own coverage, matched exactly like `tag`. `titles` is the season's title dataset (owner-authored): the Film Collection lists every title in it plus every title its coverage names, whatever the coverage's age. The page shows live coverage only: there is no mock content.",
+  "_readme": "FYC (For Your Consideration) season hub. Runbook: scripts/fyc.md. A season shows on the site only between its startDate and endDate (YYYY-MM-DD, both days included, Los Angeles time). Coverage is any article or long-form video carrying the season's exact `tag` (on Substack or YouTube), plus anything listed in `picks` (an article slug, or a YouTube id, which is also how a Short gets in). Company badges come only from `companies`: an item gets one when its own tags name exactly one company. `companies` is also the brands row: the curated primary lineup, in order, never added to automatically. A company's `subsidiaries` (Pixar, Illumination, Sony Pictures Classics) file a piece under that company in the row while the piece keeps its own studio name. `distributors` only NAME a studio outside the lineup (Ketchup Entertainment, MUBI): every piece outside the lineup, named or not, sits under the one `otherGroup` tile, and the Season Archive lists each distributor on its own. A season may carry its own `companies` and `otherGroup` (an Emmys lineup of networks); it falls back to these. Dates of null mean TBD and the season is not rendered anywhere. `tagAliases` are other spellings of the season tag the owner uses on his own coverage, matched exactly like `tag`. `titles` is the season's title dataset (owner-authored): the Film Collection lists every title in it plus every title its coverage names, whatever the coverage's age. The page shows live coverage only: there is no mock content. `playlists` are the creator's FYC playlists on YouTube, by stable id (verified as the channel's own via the Data API): a video in one counts as a pick for the season whose dates hold its publish date (scripts/fyc.md). A `titles` entry's `aliases` are exact tags that identify the title, `studioKey` is the studio the site displays, and `distributors` lists every company with a verified distribution role.",
   "seasons": [
     {
       "slug": "oscars-2026",
@@ -7,7 +7,20 @@
       "tag": "FYC Oscars 2026",
       "tagAliases": ["FYC 2026", "Oscars 99"],
       "titleKind": "film",
-      "titles": [],
+      "titles": [
+        {
+          "key": "michael",
+          "title": "Michael",
+          "kind": "film",
+          "studioKey": "universal",
+          "distributors": ["lionsgate", "universal"],
+          "aliases": ["Michael movie", "Michael 2026", "Michael Jackson movie", "Michael Jackson biopic", "Michael FYC screening", "Michael FYC"]
+        },
+        { "key": "hexed", "title": "Hexed", "kind": "film", "match": "\\bhexed\\b" },
+        { "key": "dune-part-three", "title": "Dune: Part Three", "kind": "film", "match": "dune:?\\s*part\\s*three" },
+        { "key": "coyote-vs-acme", "title": "Coyote vs. Acme", "kind": "film", "match": "coyote\\s*vs\\.?\\s*acme" },
+        { "key": "the-invite", "title": "The Invite", "kind": "film", "match": "^the invite\\b|\\bthe invite (movie|film|review)\\b" }
+      ],
       "startDate": "2026-12-07",
       "endDate": "2027-03-14",
       "endLabel": "the 99th Academy Awards",
@@ -235,6 +248,9 @@
     }
   ],
   "otherGroup": { "label": "Independent & Other" },
+  "playlists": [
+    { "id": "PLU1mAdUdtCEc", "label": "FYC", "verifiedOn": "2026-12-16" }
+  ],
   "distributors": [
     {
       "key": "mubi",

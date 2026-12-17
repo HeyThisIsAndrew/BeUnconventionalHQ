@@ -46,6 +46,9 @@
     "platform": "youtube",
     "lastSyncedAt": "2026-12-17T00:10:57.153Z",
     "thumbnailVersion": "1797466103",
+    "playlists": [
+      "PLU1mAdUdtCEc"
+    ],
     "contentStatus": "published",
     "manualTypeOverride": "",
     "featured": false,
@@ -56,6 +59,12 @@
     "featuredSeries": false,
     "seriesAccent": "",
     "editorialNotes": "",
+    "editorial": {
+      "fycSeason": "oscars-2026",
+      "fycFilm": "michael",
+      "fycOutlet": "universal",
+      "fycFormat": "Q&A"
+    },
     "sortDate": "",
     "badge1": "",
     "customHeroLogo": "",
@@ -902,6 +911,9 @@
     "platform": "youtube",
     "lastSyncedAt": "2026-12-17T00:10:57.153Z",
     "thumbnailVersion": "1796865937",
+    "playlists": [
+      "PLU1mAdUdtCEc"
+    ],
     "contentStatus": "published",
     "manualTypeOverride": "",
     "featured": false,

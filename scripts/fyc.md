@@ -32,7 +32,53 @@ Either of these, per piece:
    (`FYC` alone or `FYC season` does not count). The next sync picks it up.
 2. **Pick it** by adding its id to the season's `picks` in `src/data/fyc.json`:
    an article slug (`hexed-how-walt-disney-animation-studios`) or a YouTube id
-   (`hKdEutqFLT0`). This is also the only way a Short gets in.
+   (`hKdEutqFLT0`).
+3. **Add it to the FYC playlist** on YouTube (videos and Shorts). The playlist
+   is `PLU1mAdUdtCEc` ("FYC"), stored by id in fyc.json `playlists` and
+   verified on 2026-12-16 as the channel's own through the Data API. The
+   scheduled YouTube sync reads it every run (playlistItems, 1 quota unit per
+   50 items) and writes the FACTUAL `playlists` field on each video. A video in
+   the playlist counts as a pick for the season whose `startDate`/`endDate`
+   hold its publish date; outside every season it claims nothing, and the
+   report below lists it. Only the channel's OWN public uploads count, so a
+   third-party or private entry never becomes HQ coverage. A failed or
+   cut-short playlist read keeps every stored membership; only a complete
+   read that omits a video removes it. WebSub does not fire when a video is
+   added to a playlist, so a later addition shows on the next scheduled sync,
+   not instantly.
+
+### Film, studio and type: how a piece is classified (2026-12-16)
+
+One resolver for the hub, the badge, every card and the newsletter
+(`collectSeasonCoverage()` in src/lib/fyc.ts):
+
+- **Film**: an editor's `editorial.fycFilm` (a `titles` key), else a season
+  `titles` entry whose `aliases` match one of the piece's tags EXACTLY, or
+  whose `match` pattern fits its headline or tags, else the legacy list, else
+  (flagged) the headline's first clause. Never substring-match a one-word
+  title: Michael is recognised by "Michael movie", "Michael FYC screening" and
+  the like, never by "Michael".
+- **Studio** (precedence): `editorial.fycOutlet`, then the title's
+  `studioKey` (the studio the site DISPLAYS; the title's `distributors` keeps
+  every verified distributor on record), then exactly one company in the
+  piece's tags, or one hub among several, then none (Independent & Other).
+  A studio decided by the first two also replaces a card's house rule (a
+  piece naming both distributors of one film); an inferred one never does,
+  so a real comparison (Dune vs. Doomsday) stays neutral
+  (`fycStudioWins()`). A studio with no logo file renders as text; never
+  substitute another company's mark.
+- **Type**: `badge2`, then `editorial.fycFormat`, then the tag table in
+  tags.ts. "FYC Q&A panel" and "Variety FYC Q&A" are Q&A; "Hexed Q&A" (an
+  event name) is not.
+
+Michael (vb4YjO1vWw8) is the reference: film Michael, studio Universal
+Pictures (`studioKey`; Lionsgate domestic and Universal international are
+both in `distributors`), type Q&A. It also carries the explicit editorial
+override, so it holds even if its tags change.
+
+`node scripts/fyc-classify.mjs` prints how every piece of every dated season
+was classified (`[override]`, `[title-data]`, `[metadata]`, `[headline]`,
+`[none]`) and what needs a decision. Read-only; fix findings with data.
 
 A season can also list `tagAliases` (for FYC Oscars 2026: `FYC 2026`,
 `Oscars 99`), other exact tags the owner already uses for the same season;
@@ -45,7 +91,8 @@ under consideration). Never add one without him.
 A piece's coverage TYPE is its stored label (Review, Q&A, News, Analysis),
 separate from its FORMAT (Article or Video). A video's type comes from
 `editorial.fycFormat` in `videos.json` (the Local CMS "FYC Format" select,
-Q&A included); a video with none is plain "Video". So the archive's
+Q&A included); a video with none takes the type its cards show, and plain
+"Video" only when there is none. So the archive's
 Videos filter catches video reviews and Q&As, and Review catches both
 formats.
 

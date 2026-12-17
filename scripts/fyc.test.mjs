@@ -238,13 +238,13 @@ test('live coverage: the season tag, its aliases and the owner\'s picks resolve 
   assert.deepEqual(OSCARS.tagAliases, ['FYC 2026', 'Oscars 99']);
   const items = collectSeasonCoverage(OSCARS, { ...liveInputs(), allowMock: true });
   // 9 since 2026-12-13: the owner's "Dune: Part Three vs. Avengers: Doomsday"
-  // carries the season tag.
-  assert.equal(items.length, 9);
+  // carries the season tag. 10 since 2026-12-17: the Michael FYC Q&A video.
+  assert.equal(items.length, 10);
   assert.ok(items.every((i) => !i.isMock && !i.isPlaceholder));
   assert.equal(items.filter((i) => i.kind === 'article').length, 5);
-  assert.equal(items.filter((i) => i.kind === 'video' && i.youtubeId).length, 4);
+  assert.equal(items.filter((i) => i.kind === 'video' && i.youtubeId).length, 5);
   const films = new Set(items.map((i) => i.filmKey));
-  assert.deepEqual([...films].sort(), ['coyote-vs-acme', 'dune-part-three', 'hexed', 'the-invite']);
+  assert.deepEqual([...films].sort(), ['coyote-vs-acme', 'dune-part-three', 'hexed', 'michael', 'the-invite']);
   for (const gone of ['resident-evil', 'the-last-house']) assert.ok(!films.has(gone), `${gone} is not under consideration`);
   assert.ok(existsSync(join(ROOT, 'public/logos/fyc/ketchup-entertainment.png')));
   assert.ok(items.every((i) => !i.brandLogo || existsSync(join(ROOT, 'public', i.brandLogo))), 'every logo is self-hosted');
@@ -448,7 +448,7 @@ test('the edition on live data: Hexed covers, every title is in the Film Collect
     assert.ok(!ids.includes(edition.coverStory?.id), 'the Cover Story piece does not repeat in Inside Awards Season');
   }
   /* Every title, A to Z (a leading "The" ignored), each once. */
-  assert.deepEqual(edition.filmCollection.map((d) => d.filmTitle), ['Coyote vs. Acme', 'Dune: Part Three', 'Hexed', 'The Invite']);
+  assert.deepEqual(edition.filmCollection.map((d) => d.filmTitle), ['Coyote vs. Acme', 'Dune: Part Three', 'Hexed', 'The Invite', 'Michael']);
   assert.notEqual(edition.filmCollection[edition.filmLeadIndex].filmKey, 'hexed', 'the flagship is not the cover film');
   const hexed = edition.filmCollection.find((d) => d.filmKey === 'hexed');
   assert.equal(hexed?.items.length, 3);
@@ -465,7 +465,7 @@ test('the edition on live data: Hexed covers, every title is in the Film Collect
     assert.ok(m.parts.every((p) => !/piece|coverage|latest/i.test(p)), `${d.filmTitle}: no counts or prefixes in its line`);
   }
   assert.equal(edition.filmCollection.reduce((n, d) => n + d.items.length, 0), items.length, 'no piece lost or doubled');
-  assert.equal(edition.seasonArchive.length, 9);
+  assert.equal(edition.seasonArchive.length, 10);
 });
 
 test('the title list: dataset titles with no coverage still appear, a title is never doubled', () => {
@@ -983,7 +983,7 @@ test('FYC badge: every piece the hub shows matches in every card shape, nothing 
   const badgedVideos = live.videos.filter(isFyc).map((v) => v.youtubeId).sort();
   assert.deepEqual(badgedArticles, items.filter((i) => i.kind === 'article').map((i) => i.id.slice('article:'.length)).sort());
   assert.deepEqual(badgedVideos, items.filter((i) => i.kind === 'video').map((i) => i.youtubeId).sort());
-  assert.equal(badgedArticles.length + badgedVideos.length, 9);
+  assert.equal(badgedArticles.length + badgedVideos.length, 10);
 
   // No keys (outside a season) means no badge, whatever the item.
   assert.equal(fycLib.isFycCoverage(null, { slug: 'hexed-how-walt-disney-animation-studios' }), false);

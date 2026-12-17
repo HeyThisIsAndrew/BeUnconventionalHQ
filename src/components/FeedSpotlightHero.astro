@@ -1,5 +1,7 @@
 ---
 import { getVideosUnified } from '../lib/videos-source';
+import { fycStudioWins } from '../lib/fyc.ts';
+import { fycStudioLogo } from '../lib/fyc-badge';
 import { parseVideoId } from '../lib/platforms/youtube';
 import { feedSortTime } from '../lib/feed-items';
 import { getDisplayTagSlots } from '../lib/tags';
@@ -113,7 +115,7 @@ const heroLinks = await getItemHubLinks(latestVideo);
    2026-12-15; tags.ts `house`): the HQ crown is the hero mark and no
    brand chip is printed. */
 const heroIsHouse = !!heroSlots.house;
-if (heroLinks.fyc?.studioLabel && !heroIsHouse && !heroSlots.forced) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
+if (heroLinks.fyc && fycStudioWins(heroLinks.fyc, { house: heroIsHouse, forced: heroSlots.forced })) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
 
 /*
   The hub this item belongs to — a featuredBrand OR an event.
@@ -168,8 +170,15 @@ const fallbackLogoSrc = (await getImage({ src: logoImage, height: 360, format: '
    2x the tallest this mark is shown). `.url()` alone asked for the original:
    Ketchup's is a 3364x1091 PNG, fetched at high priority beside the LCP. */
 const overrideLogo = latestVideo.customHeroLogo ? urlFor(latestVideo.customHeroLogo).height(320).auto('format').url() : null;
+/* An FYC piece whose studio the hub DECIDED (an editor's fycOutlet or the
+   season title's primary studio) shows that studio's mark, with the same
+   name as its alt text and the brand chip (pipeline brief, 2026-12-16:
+   Michael is Universal Pictures, not the HQ crown). A studio with no logo
+   file keeps falling through, never to another company's mark. */
+const fycDecided = heroLinks.fyc?.studioDecided && fycStudioWins(heroLinks.fyc, { house: heroIsHouse, forced: heroSlots.forced });
+const fycLogo = fycDecided ? fycStudioLogo(heroLinks.fyc!.studioKey)?.src || null : null;
 const taxonomyLogo = heroIsHouse ? null : entity?.logo || null;
-const brandLogo = overrideLogo || taxonomyLogo || fallbackLogoSrc;
+const brandLogo = overrideLogo || fycLogo || taxonomyLogo || fallbackLogoSrc;
 
 /*
   ─── THE LABEL NAMES WHICHEVER MARK ACTUALLY WON ───────────────────────────
@@ -185,8 +194,11 @@ const brandLogo = overrideLogo || taxonomyLogo || fallbackLogoSrc;
 */
 const overrideLabel = latestVideo.customHeroBrandLabel || null;
 const taxonomyLabel = entity?.title || '';
+const titleCase = (s: string) => s.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase());
 const brandLabel = overrideLogo
   ? overrideLabel || taxonomyLabel || 'BE Unconventional HQ'
+  : fycLogo
+    ? titleCase(heroLinks.fyc!.studioLabel)
   : taxonomyLogo
     ? taxonomyLabel || 'BE Unconventional HQ'
     : 'BE Unconventional HQ';

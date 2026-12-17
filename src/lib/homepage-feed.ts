@@ -578,11 +578,16 @@ export function buildHomepageFeed(
     );
     if (story) picked.set(cat, story);
   }
+  /* LATEST RENDERS FIRST, too (pipeline brief, 2026-12-16): Latest, Film,
+     TV, Games, Events. It claimed first but was appended last, so a fresh
+     load opened on Film (the accordion opens panel 0) and the newest story
+     sat in the last tile. Panel 0 is also what index.astro preloads as the
+     LCP image, so the preload follows the open panel automatically. */
+  if (latest) hero.push({ key: 'latest', label: HERO_LABELS.latest, story: latest });
   for (const cat of HOME_CATEGORIES) {
     const story = picked.get(cat);
     if (story) hero.push({ key: catKey[cat], label: HERO_LABELS[catKey[cat]], story });
   }
-  if (latest) hero.push({ key: 'latest', label: HERO_LABELS.latest, story: latest });
 
   /* 2. Featured world, from what the hero left. The lead is the newest
         ARTICLE in the world with an image, else its newest story with art;

@@ -274,6 +274,7 @@ export default defineType({
     defineField({ name: 'seriesAccent', title: 'Series Accent', type: 'string', description: 'Hex accent for the series row.' }),
     defineField({ name: 'sortDate', title: 'Sort Date', type: 'string', description: 'Overrides the publish date for ordering only.' }),
     defineField({ name: 'badge1', title: 'Brand tag (enforced)', type: 'string', description: 'The brand printed on the card, overriding what the tags alone would print.' }),
+    defineField({ name: 'playlists', title: 'Tracked Playlists', type: 'array', of: [{ type: 'string' }], readOnly: true, description: 'FACTUAL: the tracked YouTube playlists this video is in (fyc.json `playlists`, the FYC playlist), written by the YouTube sync. A video in the FYC playlist counts as an FYC pick for the season it was published in.' }),
     defineField({ name: 'retiredAt', title: 'Retired At', type: 'string', readOnly: true, description: 'Set by the sync when a video left the channel. The record is kept.' }),
   ],
   preview: {

@@ -141,9 +141,10 @@ test('hero panels keep the fixed order; LATEST takes the newest, each category i
     art(5, { category: 'Film' }),
   ];
   const feed = buildHomepageFeed(articles, []);
-  assert.deepEqual(feed.hero.map((p) => p.key), ['film', 'tv', 'games', 'events', 'latest']);
-  assert.equal(feed.hero[0].story.id, 'article:g1', 'FILM shows the newest Film story LATEST left');
-  const latest = feed.hero.at(-1);
+  /* Latest first (pipeline brief, 2026-12-16): the accordion opens panel 0. */
+  assert.deepEqual(feed.hero.map((p) => p.key), ['latest', 'film', 'tv', 'games', 'events']);
+  assert.equal(feed.hero[1].story.id, 'article:g1', 'FILM shows the newest Film story LATEST left');
+  const latest = feed.hero[0];
   assert.equal(latest.story.id, 'article:g5', 'LATEST is the newest story of all');
   assert.equal('isNew' in latest, false, 'NEW is decided in the browser from newUntil(), not baked into the build');
 });
@@ -161,7 +162,7 @@ test('event coverage of any category fills the Events tile; its own category tak
   ];
   const feed = buildHomepageFeed(articles, []);
   const tile = (key) => feed.hero.find((p) => p.key === key)?.story.id;
-  assert.deepEqual(feed.hero.map((p) => p.key), ['film', 'games', 'events', 'latest'], 'panels keep the fixed order');
+  assert.deepEqual(feed.hero.map((p) => p.key), ['latest', 'film', 'games', 'events'], 'panels keep the fixed order');
   assert.equal(tile('events'), 'article:g3', 'the event-tagged Games story takes Events');
   assert.equal(tile('games'), 'article:g2', 'Games takes its next newest story');
   assert.equal(tile('latest'), 'article:g5');
@@ -307,7 +308,7 @@ test('a pinned (featured) story keeps its category tile and never moves to LATES
 
 test('a category with no stories drops its panel instead of rendering empty', () => {
   const feed = buildHomepageFeed([art(1, { category: 'Film' }), art(2, { category: 'Film' })], []);
-  assert.deepEqual(feed.hero.map((p) => p.key), ['film', 'latest']);
+  assert.deepEqual(feed.hero.map((p) => p.key), ['latest', 'film']);
 });
 
 test('featured world matches whole words only and needs art for its lead', () => {

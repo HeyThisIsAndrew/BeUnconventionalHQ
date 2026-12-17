@@ -1,4 +1,5 @@
 ---
+import { fycStudioWins } from '../lib/fyc.ts';
 import { getDisplayTagSlots } from '../lib/tags';
 import { editorialPreview } from '../lib/editorial-text';
 
@@ -131,7 +132,7 @@ const tagSlots = { ...getDisplayTagSlots(item) };
 /* A piece whose tags name several companies is the house's (owner,
    2026-12-15; tags.ts `house`): no brand tag, no FYC studio, no studio link. */
 const isHouse = !!tagSlots.house;
-if (fycInfo?.studioLabel && !isHouse && !tagSlots.forced) tagSlots.brand = fycInfo.studioLabel.toUpperCase();
+if (fycInfo && fycStudioWins(fycInfo, { house: isHouse, forced: tagSlots.forced })) tagSlots.brand = fycInfo.studioLabel.toUpperCase();
 /* Context branding: inside a hub, the hub's brand (see the prop). */
 if (brandContext) tagSlots.brand = brandContext;
 

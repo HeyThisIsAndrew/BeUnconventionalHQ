@@ -27,6 +27,8 @@ export interface UnifiedVideo {
   customHeroBrandLabel?: string;
   tags?: string[];
   youtubeTags?: string[];
+  /** Tracked YouTube playlists the video is in (FACTUAL; fyc.json `playlists`). */
+  playlists?: string[];
   date: string;
   isShort: boolean;
   isLive: boolean;
@@ -155,6 +157,7 @@ export function mapSanityVideo(doc: any, { categorize }: MapOptions = {}): Unifi
     badge3: doc.badge3,
     tags: (doc.topics ?? []).map(String),
     youtubeTags: doc.youtubeTags ?? [],
+    ...(Array.isArray(doc.playlists) && doc.playlists.length ? { playlists: doc.playlists.map(String) } : {}),
     date,
     isShort,
     isLive,

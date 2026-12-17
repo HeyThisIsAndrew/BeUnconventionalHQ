@@ -270,7 +270,11 @@ const TYPE_PATTERNS: Array<{ label: CoverageType; regex: RegExp }> = [
   { label: 'FIRST IMPRESSION', regex: /FIRSTIMPRESSION|FIRSTLOOK/ },
   /* An exact Q&A tag only. "Hexed Q&A" names the event a clip came from,
      and one of those clips is a spoiler-free reaction. */
-  { label: 'Q&A', regex: /^Q&A$|^QANDA$|^Q\+A$/ },
+  /* A tag that names a Q&A PANEL or an FYC Q&A ("FYC Q&A panel", "Variety
+     FYC Q&A") is the format itself, not an event name (pipeline brief,
+     2026-12-16: the Michael screening panel read REVIEW from its generic
+     "Movie Review" tag). */
+  { label: 'Q&A', regex: /^Q&A$|^QANDA$|^Q\+A$|Q&APANEL$|FYCQ&A$/ },
   { label: 'INTERVIEW', regex: /INTERVIEW/ },
   { label: 'REACTION', regex: /REACTION/ },
   { label: 'VLOG', regex: /VLOG/ },

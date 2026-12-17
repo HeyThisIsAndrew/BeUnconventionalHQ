@@ -68,7 +68,7 @@ const { season } = Astro.props as { season: FycSeason };
 /* The season's studio lineup (the brands row), its "Independent & Other"
    group and the named distributors outside it: one resolver for the page,
    the FYC badge and the newsletter (src/lib/fyc.ts seasonLineup). */
-const { companies, distributors, otherGroup } = seasonLineup(fycConfig as FycConfig, season);
+const { companies, distributors, otherGroup, playlists } = seasonLineup(fycConfig as FycConfig, season);
 const state = seasonState(season);
 const ended = state === 'ended';
 const startShort = formatShortYmd(season.startDate);
@@ -96,6 +96,7 @@ const displayItems = sortNewestFirst(collectSeasonCoverage(season, {
   shorts,
   companies,
   distributors,
+  playlists,
   allowMock: false,
 }));
 
