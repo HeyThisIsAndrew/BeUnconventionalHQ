@@ -1,4 +1,5 @@
 ---
+import { pickHeroMark } from '../lib/hero-mark.ts';
 import { getVideosUnified } from '../lib/videos-source';
 import { fycStudioWins } from '../lib/fyc.ts';
 import { fycStudioLogo } from '../lib/fyc-badge';
@@ -178,7 +179,17 @@ const overrideLogo = latestVideo.customHeroLogo ? urlFor(latestVideo.customHeroL
 const fycDecided = heroLinks.fyc?.studioDecided && fycStudioWins(heroLinks.fyc, { house: heroIsHouse, forced: heroSlots.forced });
 const fycLogo = fycDecided ? fycStudioLogo(heroLinks.fyc!.studioKey)?.src || null : null;
 const taxonomyLogo = heroIsHouse ? null : entity?.logo || null;
-const brandLogo = overrideLogo || fycLogo || taxonomyLogo || fallbackLogoSrc;
+/* One cascade with the client swap (src/lib/hero-mark.ts). */
+const heroMark = pickHeroMark({
+  overrideSrc: overrideLogo,
+  overrideLabel: latestVideo.customHeroBrandLabel || null,
+  fycSrc: fycLogo,
+  fycLabel: heroLinks.fyc?.studioLabel ?? null,
+  hubSrc: taxonomyLogo,
+  hubLabel: entity?.title || '',
+  house: heroIsHouse,
+});
+const brandLogo = heroMark.src || fallbackLogoSrc;
 
 /*
   ─── THE LABEL NAMES WHICHEVER MARK ACTUALLY WON ───────────────────────────
@@ -192,16 +203,7 @@ const brandLogo = overrideLogo || fycLogo || taxonomyLogo || fallbackLogoSrc;
   So the label follows the logo. If the override resolved to a real image, its
   label applies; if it fell through to the crown, the crown's own name does.
 */
-const overrideLabel = latestVideo.customHeroBrandLabel || null;
-const taxonomyLabel = entity?.title || '';
-const titleCase = (s: string) => s.toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase());
-const brandLabel = overrideLogo
-  ? overrideLabel || taxonomyLabel || 'BE Unconventional HQ'
-  : fycLogo
-    ? titleCase(heroLinks.fyc!.studioLabel)
-  : taxonomyLogo
-    ? taxonomyLabel || 'BE Unconventional HQ'
-    : 'BE Unconventional HQ';
+const brandLabel = heroMark.label;
 
 const brandHero = entity?.hero || '';
 const itemBgRaw = latestVideo.thumbnail || latestVideo.image || '';
@@ -2544,6 +2546,7 @@ const heroBadges = heroLinks.badges;
   import { getYouTubeEmbedUrl } from '../lib/youtube-url';
   import { playWhenReady } from '../lib/youtube-start';
   import { readHubBadges, renderHubButtons } from '../lib/hub-badge-client';
+  import { pickHeroMark } from '../lib/hero-mark';
   /*
     ─── THE HERO OWNS ITS OWN SWAP ───────────────────────────────────────────
 
@@ -2655,7 +2658,18 @@ const heroBadges = heroLinks.badges;
       const heroLabelOverride = card.getAttribute('data-hero-brand-label') || '';
       /* The house's piece (tags.ts `house`) takes the crown, never a hub's mark. */
       const cardIsHouse = card.getAttribute('data-tag-house') === '1';
-      const brandLogo = heroLogoOverride || (cardIsHouse ? '' : parsedBrand.logo) || '';
+      /* The server's cascade, from the same function (src/lib/hero-mark.ts):
+         override, the FYC studio the card says won, the hub, the house. */
+      const heroMark = pickHeroMark({
+        overrideSrc: heroLogoOverride,
+        overrideLabel: heroLabelOverride,
+        fycSrc: card.getAttribute('data-fyc-logo'),
+        fycLabel: card.getAttribute('data-fyc-label'),
+        hubSrc: parsedBrand.logo,
+        hubLabel: parsedBrand.title,
+        house: cardIsHouse,
+      });
+      const brandLogo = heroMark.src;
       const brandHero = parsedBrand.hero || '';
       /*
         `data-href` FIRST. A feed card is a <div role="button"> — ContentCard
@@ -2764,10 +2778,7 @@ const heroBadges = heroLinks.badges;
            previous item happened to have. */
         /* The label follows whichever mark won, or a screen reader is told the
            wrong company -- the same rule the server-rendered cascade uses. */
-        heroBrandLogo.alt =
-          (heroLogoOverride && (heroLabelOverride || parsedBrand.title)) ||
-          (brandLogo && parsedBrand.title) ||
-          'BE Unconventional HQ';
+        heroBrandLogo.alt = heroMark.label;
         heroBrandLogo.classList.remove('hidden');
       }
 

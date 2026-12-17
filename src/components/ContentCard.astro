@@ -1,5 +1,6 @@
 ---
 import { fycStudioWins } from '../lib/fyc.ts';
+import { fycStudioLogo } from '../lib/fyc-badge';
 import { getDisplayTagSlots } from '../lib/tags';
 import { editorialPreview } from '../lib/editorial-text';
 
@@ -382,6 +383,14 @@ const heroLogoOverride = (item as any).customHeroLogo
   ? urlFor((item as any).customHeroLogo).height(320).auto('format').url()
   : null;
 const heroLabelOverride = (item as any).customHeroBrandLabel || null;
+/* The FYC studio's mark for the /feed hero swap, decided exactly as the
+   hero's own server render decides it (src/lib/hero-mark.ts). Without it a
+   card swap or /feed?play=<id> fell through to the house mark on an FYC title
+   whose studio hub has no logo of its own (Michael / Universal, 2026-12-17).
+   Not inside a hub, where the hub's brand is the context. */
+const fycHeroDecided = !brandContext && !!fycInfo?.studioDecided
+  && fycStudioWins(fycInfo, { house: isHouse, forced: tagSlots.forced });
+const fycHeroLogo = fycHeroDecided ? fycStudioLogo(fycInfo!.studioKey)?.src || null : null;
 
 const baseProps = {
   class: `reveal video-card-home content-card w-full variant-${variant}${isCinematic ? ' content-card--cinematic' : ''}${isCondensed ? ' content-card--condensed' : ''}`,
@@ -399,6 +408,8 @@ const baseProps = {
   'data-brand': brandData,
   'data-hero-logo': heroLogoOverride || undefined,
   'data-hero-brand-label': heroLabelOverride || undefined,
+  'data-fyc-logo': fycHeroLogo || undefined,
+  'data-fyc-label': fycHeroLogo ? fycInfo!.studioLabel : undefined,
   /*
     The card's own display slots, carried so the Feed hero can show them when a
     card is promoted into it. Recomputing them in the swap handler would mean a
