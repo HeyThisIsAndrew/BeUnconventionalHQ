@@ -112,6 +112,11 @@ export const SECTIONS = {
     primary: 'Past Event',
     secondary: 'Archive',
   },
+  videoArchive: {
+    kicker: 'Videos',
+    primary: 'Video',
+    secondary: 'Archive',
+  },
   featured: {
     kicker: 'Spotlight',
     primary: 'Featured',

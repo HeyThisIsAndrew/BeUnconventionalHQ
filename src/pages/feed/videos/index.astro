@@ -32,4 +32,26 @@ const description = META.feedVideos.description;
 >
   <FeedSpotlightHero slot="hero" />
   <FeedGrid page={page} allItems={allItems} />
+  {/* Owner brief P9: each video sits in one rail above, so every video,
+      newest first and dated, lives in the paged archive. */}
+  <p class="feed-archive-link"><a href="/feed/videos/page/1">Every video, newest first <span aria-hidden="true">&rarr;</span></a></p>
 </FeedLayout>
+
+<style>
+  .feed-archive-link {
+    text-align: center;
+    margin: 2rem auto 4rem;
+    font-family: var(--type-ui);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .feed-archive-link a {
+    color: var(--color-white);
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-accent);
+    padding-bottom: 0.25rem;
+  }
+  .feed-archive-link a:hover { color: var(--color-accent-text); }
+</style>

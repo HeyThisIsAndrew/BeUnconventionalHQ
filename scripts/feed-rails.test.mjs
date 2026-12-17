@@ -34,6 +34,7 @@ import {
   RAIL_ANCHORS,
   RAIL_LIMIT,
   LATEST_LIMIT,
+  uniquePerPage,
 } from '../src/lib/feed-rails.ts';
 import { HUB_CATEGORY_LABELS } from '../src/lib/hub-labels.ts';
 
@@ -324,3 +325,22 @@ test('every homepage tile has somewhere on the Feed to land', () => {
 });
 
 console.log('\nFeed rails: all assertions ran.');
+
+test('each piece appears once per page; FYC then Latest claim first; empty rails drop (owner brief P9)', () => {
+  const a = { id: 'a' }, b = { id: 'b' }, c = { id: 'c' }, d = { id: 'd' };
+  const rails = [
+    { id: 'latest', items: [a, b, c] },
+    { id: 'fyc', items: [a] },
+    { id: 'studios', items: [b, d] },
+    { id: 'film', items: [c] },
+  ];
+  const out = uniquePerPage(rails, { claimOrder: ['fyc', 'latest'], alreadyPlaced: [d] });
+  assert.deepEqual(out.map((r) => r.id), ['latest', 'fyc'], 'page order kept; studios and film had nothing left');
+  assert.deepEqual(out.find((r) => r.id === 'fyc').items, [a]);
+  assert.deepEqual(out.find((r) => r.id === 'latest').items, [b, c]);
+  const seen = out.flatMap((r) => r.items);
+  assert.equal(new Set(seen).size, seen.length, 'no piece twice');
+  /* An emptied rail's address moves to where its pieces went, so a link to
+     /feed/videos#film still lands on the film pieces. */
+  assert.deepEqual(out.find((r) => r.id === 'latest').aliases, ['studios', 'film']);
+});

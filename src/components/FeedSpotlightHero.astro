@@ -1925,10 +1925,14 @@ const heroBadges = heroLinks.badges;
   .hub-stage-item-scrim {
     position: absolute;
     inset: 0;
+    /* Owner brief P9 (2026-12-17): the caption and Play sit on the lower
+       third, which is where the channel's thumbnails burn in their own title
+       and a red "FYC Q&A" badge. At 0.86 both read through the copy; held
+       near-opaque to 24% they do not. The top of the art is unchanged. */
     background: linear-gradient(to top,
-      rgba(5,5,5,0.94) 0%, rgba(5,5,5,0.86) 14%, rgba(5,5,5,0.66) 30%,
-      rgba(5,5,5,0.40) 46%, rgba(5,5,5,0.18) 62%, rgba(5,5,5,0.05) 78%,
-      transparent 92%);
+      rgba(5,5,5,0.97) 0%, rgba(5,5,5,0.95) 14%, rgba(5,5,5,0.90) 24%,
+      rgba(5,5,5,0.62) 38%, rgba(5,5,5,0.30) 52%, rgba(5,5,5,0.10) 68%,
+      transparent 86%);
   }
   /* The copy spans the pane so its type tag can sit in the TOP LEFT corner
      while the headline and action stay at the foot (owner, 2026-12-12: the

@@ -4,7 +4,8 @@ import Layout from '../../layouts/Layout.astro';
 import { getFeaturedBrandsLocal, getHubBackdropOverride, urlFor, HUB_CATEGORY_LABELS } from '../../lib/local-content';
 import { parseVideoId } from '../../lib/platforms/youtube';
 import { collectHubCoverage } from '../../lib/hub-coverage';
-import { getArticleItems } from '../../lib/feed-items';
+import { getArticleItems, getAllFeedItems } from '../../lib/feed-items';
+import { isOnFycHub } from '../../lib/fyc-badge';
 import { getVideosUnified } from '../../lib/videos-source';
 import FycMonogram from '../../components/fyc/FycMonogram.astro';
 import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
@@ -104,11 +105,24 @@ const sortedCategories = Object.keys(groupedBrands).sort((a, b) => {
 const coverageVideos = (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive);
 const coverageArticles = getArticleItems();
 const hasCoverage = new Map<string, boolean>();
+/* Owner brief P9 (2026-12-17): each hub card states how much coverage it
+   holds, counted by the same matcher its own page uses (collectHubCoverage),
+   and the season hub by the badge's own membership test (isOnFycHub). */
+const coverageCount = new Map<string, number>();
+let fycCount = 0;
+for (const item of await getAllFeedItems()) if (await isOnFycHub(item)) fycCount += 1;
 for (const brand of brands) {
   const slug = brand.slug?.current;
-  if (!slug || slug === 'fyc') { if (slug) hasCoverage.set(slug, true); continue; }
-  hasCoverage.set(slug, collectHubCoverage({ hub: brand, videos: coverageVideos, articles: coverageArticles }).items.length > 0);
+  if (!slug) continue;
+  if ((brand as any).fyc) { hasCoverage.set(slug, true); coverageCount.set(slug, fycCount); continue; }
+  const n = collectHubCoverage({ hub: brand, videos: coverageVideos, articles: coverageArticles }).items.length;
+  coverageCount.set(slug, n);
+  hasCoverage.set(slug, n > 0);
 }
+const countLabel = (slug: string | undefined) => {
+  const n = slug ? coverageCount.get(slug) ?? 0 : 0;
+  return n > 0 ? `${n} ${n === 1 ? 'story' : 'stories'}` : '';
+};
 for (const key of Object.keys(groupedBrands)) {
   groupedBrands[key] = [...groupedBrands[key]].sort((a: Brand, b: Brand) =>
     Number(hasCoverage.get(b.slug?.current || '') ?? true) - Number(hasCoverage.get(a.slug?.current || '') ?? true));
@@ -730,6 +744,7 @@ ${activeFonts
                                 )
                               )}
                               <span class="deck-card-desc">{metaCard.desc}</span>
+                              {countLabel(brand.slug?.current) && <span class="deck-card-count">{countLabel(brand.slug?.current)}</span>}
                             </span>
 
                             <span class="deck-card-enter" aria-hidden="true">
@@ -3531,6 +3546,17 @@ ${activeFonts
     The billing block. Small, tracked out and dim on purpose — on a poster
     this is the line nobody reads first, and that is exactly its job here.
   */
+  /* Owner brief P9: the hub's coverage count, under its line. */
+  .deck-card-count {
+    display: block;
+    margin-top: 0.35rem;
+    font-family: var(--type-ui);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+  }
   .deck-card-desc {
     font-size: 0.7rem;
     font-weight: 500;
