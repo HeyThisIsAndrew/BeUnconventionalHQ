@@ -820,6 +820,38 @@
     transition: left 0.7s cubic-bezier(0.65, 0, 0.35, 1);
   }
 }
+/* ─── THE 1B-2 CATEGORY MARK (brief, 2026-12-16) ─────────────────────────
+   A horizontal LABEL | EMBLEM lockup replaced the square chalk tiles. It
+   rides the same box, at the same foot, with the same glide, but is shown
+   WHOLE (contain, never the tiles' cover-and-scale crop, which would cut the
+   foot-slash) and the box is only as tall as the lockup at the strip's
+   width (strip 128-180px: the mark draws 29-42px tall). The mark carries
+   the word, so the typed label is visually hidden and stays the trigger's
+   accessible name. Palette untouched over any art: the strips' own scrim
+   does the contrast work. */
+@media (min-width: 768px) {
+  .home-v4 .hero-acc-track {
+    --art-box: 46px;
+  }
+  /* Two classes on the art so it outranks the strip's and the open
+     panel's `:not(.is-open)` / `.is-open` cover-and-scale crop. */
+  .home-v4 .acc-panel .acc-art.acc-art--mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    transform: none;
+  }
+}
+.home-v4 .acc-panel .acc-art--mark + .acc-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  writing-mode: horizontal-tb;
+}
 .home-v4 .acc-label {
   font: 600 0.78rem/1 var(--font-home);
   letter-spacing: 0.16em;
@@ -2154,3 +2186,42 @@
   max-width: calc(var(--page-max, 1536px) + 2 * var(--home-gutter));
   padding-inline: var(--home-gutter);
 }
+
+/* Tablet portrait (768-919px): the open panel is only 232-400px wide, and
+   its corner mark landed on the Watch / Read button (measured: it overlaps
+   at 768 and 860, clear from 940). The open panel fades its mark out there;
+   its category chip still names the category, and the strips keep theirs. */
+@media (min-width: 768px) and (max-width: 919.98px) {
+  .home-v4 .acc-panel.is-open .acc-art.acc-art--mark {
+    opacity: 0;
+  }
+}
+
+/* Phones: each closed row shows the 1B-2 mark alone, FLUSH RIGHT (Andrew,
+   2026-12-16: not far left). Every mark shares one frame, so the pipes and
+   emblems stack in one column down the right edge. The typed label is the
+   mark's own word, kept only for screen readers; NEW, when shown, sits just
+   left of the mark. */
+@media (max-width: 767px) {
+  .home-v4 .acc-panel:not(.is-open) .acc-trigger:has(.acc-art--mark) {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .home-v4 .acc-panel:not(.is-open) .acc-trigger:has(.acc-art--mark) .acc-new {
+    order: -1;
+  }
+  .home-v4 .acc-art.acc-art--mark {
+    width: min(168px, 46vw);
+    height: auto;
+    overflow: visible;
+  }
+  .home-v4 .acc-art.acc-art--mark img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    transform: none;
+  }
+}
+

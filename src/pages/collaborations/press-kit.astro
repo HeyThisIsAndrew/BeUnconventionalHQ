@@ -18,22 +18,15 @@ import { Image, getImage, Font } from 'astro:assets';
 import logoImage from '../../assets/logo.webp';
 const optimizedBg = await getImage({ src: logoImage, format: 'webp', width: 400 });
 
-// The three COVERAGE cards carry the same hand-drawn pillar artwork the
-// homepage uses, as a low-opacity watermark behind the text. Pulled from
-// data/categories.js rather than re-importing the PNGs directly so the two
-// surfaces can't drift: swap the homepage's film/tv/games art and this
-// sheet follows. Still fully static - categories.js is a local module of
-// static asset imports, no fetch of any kind.
-import { categories } from '../../data/categories.js';
+// The three COVERAGE cards lead with the category's Direction 1B-2 mark
+// (LABEL | EMBLEM), from the one mapping the homepage hero uses
+// (src/data/category-marks.ts, brief 2026-12-16). It replaced the chalk
+// pillar watermark, now archived. The mark carries the word, so the card
+// keeps it only as the image's alt text.
+import { CATEGORY_MARKS } from '../../data/category-marks';
 import GtmStandalone from '../../components/analytics/GtmStandalone.astro';
 import TypographyLabBoot from '../../components/TypographyLabBoot.astro';
 import '../../styles/typo-e.css';
-const categoryBySlug = Object.fromEntries(categories.map((cat) => [cat.slug, cat]));
-const [filmArt, tvArt, gamesArt] = await Promise.all(
-  ['film', 'tv', 'games'].map((slug) =>
-    getImage({ src: categoryBySlug[slug].image, format: 'webp', width: 400 })
-  )
-);
 ---
 <!DOCTYPE html>
 <html lang="en" data-typo="e">
@@ -418,25 +411,6 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
             z-index: 2; /* stays above the watermark below */
         }
 
-        /* Pillar artwork watermark, set per card via --cardArt. The source
-           PNGs are a near-black torn-paper shape with white chalk linework
-           on transparency, so on this surface only the linework reads - it
-           sits behind the value/label as texture, never as an image. Scaled
-           past the card's height on purpose and clipped by the card's own
-           overflow:hidden, which is what keeps it feeling like a watermark
-           rather than a centered icon. */
-        .metric-card::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background-image: var(--cardArt);
-            background-repeat: no-repeat;
-            background-position: center;
-            background-size: auto 190%;
-            opacity: 0.18;
-            z-index: 0;
-            pointer-events: none;
-        }
 
         /* 0.26in here where the media kit uses 0.35in. The media kit's card
            values are short formatted numbers (319.8K, US); this sheet's are
@@ -454,6 +428,15 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
            can be: 'TV/STREAMING' would have forced every card down to 0.144in,
            barely above the 0.13in label, so streaming lives in card two's
            label instead of its headline. */
+        /* The 1B-2 mark in place of the typed word: as tall as the word's
+           cap box plus the lockup's hairline, never wider than the card. */
+        .metric-mark {
+            display: block;
+            height: 0.42in;
+            width: auto;
+            max-width: 100%;
+            margin: 0 auto;
+        }
         .metric-value {
             font-family: var(--font-display);
             font-size: 0.26in;
@@ -873,18 +856,18 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
             <h2 class="section-title">COVERAGE</h2>
             <div class="metrics-grid">
 
-                <div class="metric-card" style={`--cardArt: url('${filmArt.src}')`}>
-                    <div class="metric-value">FILM</div>
+                <div class="metric-card">
+                    <div class="metric-value metric-value--mark"><img class="metric-mark" src={CATEGORY_MARKS.film.src} alt={CATEGORY_MARKS.film.label} width="218" height="56" /></div>
                     <div class="metric-label">Reviews &amp; Criticism</div>
                 </div>
 
-                <div class="metric-card" style={`--cardArt: url('${tvArt.src}')`}>
-                    <div class="metric-value">TV</div>
+                <div class="metric-card">
+                    <div class="metric-value metric-value--mark"><img class="metric-mark" src={CATEGORY_MARKS.tv.src} alt={CATEGORY_MARKS.tv.label} width="218" height="56" /></div>
                     <div class="metric-label">Streaming &amp; Seasons</div>
                 </div>
 
-                <div class="metric-card" style={`--cardArt: url('${gamesArt.src}')`}>
-                    <div class="metric-value">GAMES</div>
+                <div class="metric-card">
+                    <div class="metric-value metric-value--mark"><img class="metric-mark" src={CATEGORY_MARKS.games.src} alt={CATEGORY_MARKS.games.label} width="218" height="56" /></div>
                     <div class="metric-label">Coverage &amp; Analysis</div>
                 </div>
 

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 110" width="260" height="110" fill="none">
+  <text x="164" y="62" text-anchor="end" fill="#FFFFFF" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="3.4">FILM</text>
+  <rect x="178" y="34" width="2.4" height="38" fill="#CC0000"/>
+  <g id="emblem-film" transform="translate(194,36) scale(1.08)">
+    <rect x="2" y="4" width="28" height="24" stroke="#FFFFFF" stroke-width="2.1"/>
+    <line x1="8" y1="4" x2="8" y2="28" stroke="#FFFFFF" stroke-width="1.4"/>
+    <line x1="24" y1="4" x2="24" y2="28" stroke="#FFFFFF" stroke-width="1.4"/>
+    <rect x="4" y="7" width="2.2" height="3.2" fill="#FFFFFF"/>
+    <rect x="4" y="14.4" width="2.2" height="3.2" fill="#FFFFFF"/>
+    <rect x="4" y="21.8" width="2.2" height="3.2" fill="#FFFFFF"/>
+    <rect x="25.8" y="7" width="2.2" height="3.2" fill="#FFFFFF"/>
+    <rect x="25.8" y="14.4" width="2.2" height="3.2" fill="#FFFFFF"/>
+    <rect x="25.8" y="21.8" width="2.2" height="3.2" fill="#FFFFFF"/>
+    <rect x="11" y="11" width="10" height="10" fill="#CC0000"/>
+  </g>
+  <line x1="22" y1="84" x2="210" y2="84" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.2"/>
+  <polygon points="216,81.8 238,80.4 235.5,85.8 213.5,87.2" fill="#CC0000"/>
+</svg>

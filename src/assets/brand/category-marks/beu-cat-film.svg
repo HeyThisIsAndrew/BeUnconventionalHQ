@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 33 218 55.5" fill="none" role="img" aria-label="Film">
+  <path d="M96.48 62L96.48 43.82L108.89 43.82L108.89 47.39L100.87 47.39L100.87 51.12L108.1 51.12L108.1 54.69L100.87 54.69L100.87 62ZM118.89 43.82L118.89 62L114.49 62L114.49 43.82ZM125.04 62L125.04 43.82L129.43 43.82L129.43 58.43L137 58.43L137 62ZM142.67 43.82L148.11 43.82L152.73 55.08L152.94 55.08L157.56 43.82L163 43.82L163 62L158.72 62L158.72 50.83L158.57 50.83L154.2 61.88L151.47 61.88L147.1 50.77L146.95 50.77L146.95 62L142.67 62Z" fill="#FFFFFF"/>
+  <rect x="178" y="34" width="2.4" height="38" fill="#CC0000"/>
+  <g transform="translate(194,36) scale(1.08)">
+  <rect x="2" y="4" width="28" height="24" stroke="#FFFFFF" stroke-width="2.1"/>
+  <line x1="8" y1="4" x2="8" y2="28" stroke="#FFFFFF" stroke-width="1.4"/>
+  <line x1="24" y1="4" x2="24" y2="28" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="4" y="7" width="2.2" height="3.2" fill="#FFFFFF"/>
+  <rect x="4" y="14.4" width="2.2" height="3.2" fill="#FFFFFF"/>
+  <rect x="4" y="21.8" width="2.2" height="3.2" fill="#FFFFFF"/>
+  <rect x="25.8" y="7" width="2.2" height="3.2" fill="#FFFFFF"/>
+  <rect x="25.8" y="14.4" width="2.2" height="3.2" fill="#FFFFFF"/>
+  <rect x="25.8" y="21.8" width="2.2" height="3.2" fill="#FFFFFF"/>
+  <rect x="11" y="11" width="10" height="10" fill="#CC0000"/>
+  </g>
+  <line x1="22" y1="84" x2="210" y2="84" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.2"/>
+  <polygon points="216,81.8 238,80.4 235.5,85.8 213.5,87.2" fill="#CC0000"/>
+</svg>
