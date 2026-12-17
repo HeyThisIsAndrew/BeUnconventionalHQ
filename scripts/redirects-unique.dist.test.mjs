@@ -47,6 +47,10 @@ for (const slug of fs.existsSync(eventsDir) ? fs.readdirSync(eventsDir) : []) {
     else covered += 1;
   }
 }
+/* No static rule may sit below a dynamic one: on Cloudflare's edge it loses
+   to it, and every Astro redirect's slash form took two hops in production. */
+const late = lines.filter((l, i) => { const f = l.split(/\s+/)[0]; return i > generic && generic >= 0 && f && !f.startsWith('#') && !/[*:]/.test(f); });
+if (late.length) missing.push(...late.map((l) => `static rule below a dynamic one: ${l}`));
 if (missing.length) {
   console.error(`redirects-unique: coverage addresses without a one-hop 301 to their event:\n  ${missing.join('\n  ')}`);
   process.exit(1);

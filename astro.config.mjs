@@ -77,6 +77,34 @@ function minifyInlineScriptsIntegration() {
  * is one hop too. `scripts/redirects-unique.dist.test.mjs` checks the result.
  * @returns {import('astro').AstroIntegration}
  */
+/**
+ * Every STATIC redirect (no `*`, no `:placeholder`) goes above the first
+ * dynamic one. Astro appends its `redirects` entries after public/_redirects,
+ * i.e. after the generic trailing-slash rule, and on Cloudflare's edge a
+ * static rule after a dynamic one loses to it: `/videos/`, `/privacy-policy/`,
+ * `/contact/`, `/feed/2/` and the rest each took TWO hops in production
+ * (measured 2026-12-17), `/videos/` -> `/videos` -> `/feed/videos`. Order among
+ * the static rules and among the dynamic rules is kept; hoisted rules move
+ * without their comments (the source keeps them).
+ * @param {string} file
+ * @param {{ info: (m: string) => void }} logger
+ */
+function hoistStaticRedirects(file, logger) {
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  const from = (l) => { const f = l.trim().split(/\s+/)[0]; return f && !f.startsWith('#') ? f : ''; };
+  const firstDynamic = lines.findIndex((l) => /[*:]/.test(from(l)));
+  if (firstDynamic < 0) return;
+  const late = [];
+  const kept = lines.filter((l, i) => {
+    if (i > firstDynamic && from(l) && !/[*:]/.test(from(l))) { late.push(l.trim()); return false; }
+    return true;
+  });
+  if (!late.length) return;
+  kept.splice(firstDynamic, 0, '# Static rules generated from astro.config.mjs `redirects`, hoisted above the dynamic rules.', ...late, '');
+  fs.writeFileSync(file, kept.join('\n'));
+  logger.info(`${late.length} static redirects moved above the first dynamic rule`);
+}
+
 function eventCoverageRedirectsIntegration() {
   return {
     name: 'event-coverage-redirects',
@@ -95,7 +123,7 @@ function eventCoverageRedirectsIntegration() {
           if (!fs.existsSync(page) || fs.existsSync(overflow)) continue;
           rules.push(`/events/${slug}/coverage   /events/${slug}   301`, `/events/${slug}/coverage/  /events/${slug}   301`);
         }
-        if (!rules.length) return;
+        if (!rules.length) return hoistStaticRedirects(file, logger);
         const lines = fs.readFileSync(file, 'utf8').split('\n');
         // Above the FIRST dynamic rule (one with `*` or a `:placeholder`), not
         // merely above the generic slash rule: on Cloudflare's edge a static
@@ -111,6 +139,7 @@ function eventCoverageRedirectsIntegration() {
         else lines.push(...block);
         fs.writeFileSync(file, lines.join('\n'));
         logger.info(`${rules.length / 2} event coverage addresses forward to their event`);
+        hoistStaticRedirects(file, logger);
       },
     },
   };
