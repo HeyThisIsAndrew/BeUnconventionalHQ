@@ -316,7 +316,10 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
 - **Event pages cap coverage at six** (`COVERAGE_PAGE_LIMIT`) and overflow to
   `/events/<slug>/coverage`, paginated at 12 — the same display-cap-plus-
   overflow-route pattern "Past Event Archive" uses on `/events`. The overflow
-  route builds only for events that have coverage.
+  route builds only for events with MORE than six (SEO-002, 2026-12-17), the
+  same condition as the event page's "All coverage" link, so it is never an
+  unlinked copy of the event's own section. Its URL for any other event is
+  one 301 to the event (`EVENT_COVERAGE_PATH` in `src/middleware.ts`).
 - **The "Official <X> Hub" card is `HubCard.astro`**, used by the event
   template AND the article rail. Its heading comes from the hub's own
   `hubCategory` via `getHubKindHeading()` in `src/lib/hub-labels.ts`

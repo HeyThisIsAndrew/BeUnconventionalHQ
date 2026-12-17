@@ -240,6 +240,48 @@ try {
   // Graceful degradation: sitemap just ships without event lastmods
 }
 
+/* SEO-005 (2026-12-17): the hubs, their index pages and the FYC season had no
+   <lastmod>. Each date here is a fact in the data, never the build time:
+   a hub's own `_updatedAt`; an index page's newest hub; a season's newest
+   story carrying its exact tag or assigned to it. A page with no such date
+   (the static About, Ethics, Privacy, Press) still ships without one. */
+try {
+  const store = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'src/data/videos.json'), 'utf-8'));
+  const iso = (stamp) => {
+    const d = stamp ? new Date(stamp) : null;
+    return d && !Number.isNaN(d.getTime()) ? d.toISOString() : '';
+  };
+  const newest = (list) => list.filter(Boolean).sort().pop() || '';
+  const hubDates = [];
+  const eventDates = [];
+  for (const doc of store) {
+    const slug = doc?.slug?.current;
+    if (!slug) continue;
+    const stamp = iso(doc._updatedAt || doc._createdAt);
+    if (doc._type === 'featuredBrand' && stamp) { ARTICLE_LASTMOD.set(`/featured/${slug}`, stamp); hubDates.push(stamp); }
+    if (doc._type === 'event' && stamp) eventDates.push(stamp);
+  }
+  if (hubDates.length) ARTICLE_LASTMOD.set('/featured', newest(hubDates));
+  if (eventDates.length) {
+    ARTICLE_LASTMOD.set('/events', newest(eventDates));
+    ARTICLE_LASTMOD.set('/events/archive', newest(eventDates));
+  }
+  const fyc = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'src/data/fyc.json'), 'utf-8'));
+  const articles = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'src/data/articles.json'), 'utf-8'));
+  for (const season of fyc.seasons ?? []) {
+    const tag = String(season.tag ?? '').toLowerCase();
+    const inSeason = (doc, tags) => doc?.fycSeason === season.slug || (tag && (tags ?? []).some((t) => String(t).toLowerCase() === tag));
+    const dates = [
+      ...store.filter((d) => inSeason(d, d.youtubeTags)).map((d) => iso(d.publishedAt)),
+      ...articles.filter((a) => !a?.editorial?.hidden && inSeason(a, a.tags)).map((a) => iso(a.lastUpdated || a.isoDate)),
+    ];
+    const date = newest(dates);
+    if (date) ARTICLE_LASTMOD.set(`/fyc/${season.slug}`, date);
+  }
+} catch {
+  // Same degradation as above: no date is better than an invented one.
+}
+
 
 /**
  * Article-section categories that currently have NOTHING in them.
@@ -1029,7 +1071,10 @@ export default defineConfig({
         if (url.pathname !== '/' && url.pathname.endsWith('/')) {
           url.pathname = url.pathname.slice(0, -1);
         }
-        const lastmod = ARTICLE_LASTMOD.get(url.pathname);
+        /* A paginated page (/intel/2, /category/film/3) changes when its
+           section does, so it takes the section's date. */
+        const lastmod = ARTICLE_LASTMOD.get(url.pathname)
+          ?? ARTICLE_LASTMOD.get(url.pathname.replace(/\/\d+$/, ''));
         return lastmod ? { ...item, url: url.toString(), lastmod } : { ...item, url: url.toString() };
       },
     }),

@@ -1,5 +1,5 @@
 ---
-import { fitDescription, ogImageFromItems } from '../../../../lib/seo-meta.ts';
+import { fitDescription, ogImageFromItems, breadcrumbSchema, jsonLd } from '../../../../lib/seo-meta.ts';
 import { buildEventCoverageTitleName, buildEventEditionName } from '../../../../lib/event-seo';
 /**
  * /events/<slug>/coverage — one event's full coverage feed (and /2, /3 …).
@@ -31,7 +31,7 @@ import { getEventsLocal, urlFor } from '../../../../lib/local-content';
 import { site } from '../../../../data/site.js';
 import { getArticleItems } from '../../../../lib/feed-items';
 import { getVideosUnified } from '../../../../lib/videos-source';
-import { collectHubCoverage, COVERAGE_FEED_PAGE_SIZE } from '../../../../lib/hub-coverage';
+import { collectHubCoverage, COVERAGE_FEED_PAGE_SIZE, COVERAGE_PAGE_LIMIT } from '../../../../lib/hub-coverage';
 import { pageTitle } from '../../../../data/content.js';
 import { formatEventDateRange } from '../../../../lib/events';
 
@@ -51,7 +51,13 @@ export async function getStaticPaths({ paginate }: any) {
       videos: longFormVideos,
       articles: allArticles,
     });
-    if (items.length === 0) return [];
+    /* SEO-002 (2026-12-17): built only when the event page cannot show it
+       all. With six or fewer items this page was a copy of the event's own
+       coverage section that nothing linked to, yet it sat in the sitemap.
+       The event page's "All coverage" link has the same condition, so a
+       built overflow page is always linked. An old URL for an event without
+       overflow is a 301 to the event (src/middleware.ts). */
+    if (items.length <= COVERAGE_PAGE_LIMIT) return [];
 
     return paginate(items, {
       params: { slug },
@@ -79,14 +85,22 @@ const description = fitDescription(
 const ogImage = event.heroImage
   ? urlFor(event.heroImage).width(1200).height(630).fit('crop').auto('format').url()
   : ogImageFromItems(page.data);
+/* SEO-004: Home > Events > the event > Coverage. */
+const breadcrumbs = breadcrumbSchema([
+  { name: 'Home', path: '/' },
+  { name: 'Events', path: '/events' },
+  { name: event.title, path: eventHref },
+  { name: 'Coverage', path: `${eventHref}/coverage` },
+], site.url);
 ---
 
 <Layout title={title} description={description} image={ogImage} preconnect={["https://cdn.sanity.io"]}>
+  {breadcrumbs && <script slot="head" type="application/ld+json" is:inline set:html={jsonLd(breadcrumbs)} />}
   <main class="event-coverage-page flex-1 flex flex-col w-full">
     <div class="container-page">
       <header class="coverage-header animate-on-scroll" data-nav-anchor>
         <a class="coverage-back" href={eventHref}>&larr; {event.title}</a>
-        <h1 class="coverage-title">Coverage</h1>
+        <h1 class="coverage-title"><span class="sr-only">{buildEventEditionName(event)} </span>Coverage</h1>
         {dateRange && <p class="coverage-dates">{dateRange}</p>}
       </header>
 

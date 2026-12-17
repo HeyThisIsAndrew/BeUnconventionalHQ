@@ -389,6 +389,20 @@ test('/events/ is ONE permanent redirect to /events, never a loop', () => {
   assert.ok(!/^\s*'\/events\/?':/m.test(redirectBlock), 'an astro.config redirect for /events emits both slash forms: /events -> /events would loop');
 });
 
+test('renamed press pages are ONE 301 with or without the trailing slash', () => {
+  const rules = fs.readFileSync(path.join(repoRoot, 'public/_redirects'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/));
+  const at = (from) => rules.findIndex((r) => r[0] === from);
+  const generic = at('/*/');
+  for (const [from, to] of [['/collaborations/', '/press'], ['/collaborations/press-kit/', '/press/kit'], ['/press-kit/', '/press/kit']]) {
+    const i = at(from);
+    assert.ok(i >= 0, `${from} has no direct rule`);
+    assert.deepEqual(rules[i].slice(1), [to, '301'], from);
+    assert.ok(i < generic, `${from} must sit above the generic trailing-slash rule`);
+  }
+  assert.match(config, /'\/collaborations': '\/press'/);
+  assert.match(config, /'\/collaborations\/press-kit': '\/press\/kit'/);
+});
+
 if (failures > 0) {
   console.error(`\nseo-routing: ${failures} failing test(s)`);
   process.exit(1);

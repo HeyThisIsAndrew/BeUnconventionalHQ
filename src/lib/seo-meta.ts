@@ -136,3 +136,30 @@ export function ogImageFromItems(items: Array<{ image?: unknown; thumbnailUrl?: 
   }
   return undefined;
 }
+
+/**
+ * A schema.org BreadcrumbList from a trail of { name, path } (SEO-004,
+ * 2026-12-17). Paths are resolved against the site origin, so every `item`
+ * is absolute, which is what Search Console expects. The last crumb is the
+ * page itself. Returns null for a trail of fewer than two crumbs: a list
+ * with only Home in it says nothing.
+ */
+export function breadcrumbSchema(trail: Array<{ name: unknown; path: string }>, origin: string): Record<string, unknown> | null {
+  const crumbs = (trail ?? []).filter((c) => c && String(c.name ?? '').trim() && typeof c.path === 'string');
+  if (crumbs.length < 2) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: String(crumb.name).trim(),
+      item: new URL(crumb.path, origin).toString(),
+    })),
+  };
+}
+
+/** A JSON-LD payload safe to drop into a <script> (no "</script>" breakout). */
+export function jsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}

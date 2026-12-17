@@ -1,4 +1,6 @@
 ---
+import { breadcrumbSchema, jsonLd } from '../lib/seo-meta.ts';
+import { site as siteForCrumbs } from '../data/site.js';
 import Layout from '../layouts/Layout.astro';
 import InstagramFeed from './InstagramFeed.astro';
 import SubscribeCTA from './SubscribeCTA.astro';
@@ -351,6 +353,12 @@ const herePath = Astro.url.pathname.replace(/\/$/, '');
 const eventAwards = fycSeasonForEvent(event?.slug?.current);
 const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubLinks(it))))
   .map((l) => l.badges.filter((b) => b.href.split('?')[0] !== herePath));
+/* SEO-004: Home > Events > this event. */
+const breadcrumbs = breadcrumbSchema([
+  { name: 'Home', path: '/' },
+  { name: 'Events', path: '/events' },
+  { name: event?.title, path: `/events/${event?.slug?.current ?? ''}` },
+], siteForCrumbs.url);
 ---
 
 <Layout
@@ -362,7 +370,8 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
   preloadImageSrcset={heroBackdropSrcset || undefined}
   preloadImageSizes={event.heroImage ? heroBackdropSizes : undefined}
 >
-  {/*
+
+  {breadcrumbs && <script slot="head" type="application/ld+json" is:inline set:html={jsonLd(breadcrumbs)} />}  {/*
     schema.org/Event, into Layout's named head slot.
 
     `is:inline` and the `<` escape match the site's other JSON-LD blocks: an

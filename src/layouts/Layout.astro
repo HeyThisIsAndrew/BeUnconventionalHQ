@@ -126,7 +126,8 @@ const structuredData = {
       '@id': orgId,
       name: site.name,
       url: site.url,
-      logo: new URL(organizationLogoSrc, site.url).toString(),
+      /* SEO-010: an ImageObject, which is what the logo rich result reads. */
+      logo: { '@type': 'ImageObject', url: new URL(organizationLogoSrc, site.url).toString() },
       description: site.description,
       sameAs: OFFICIAL_SOCIALS.map((s) => s.href).filter(Boolean),
     },

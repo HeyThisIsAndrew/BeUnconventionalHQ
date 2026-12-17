@@ -23,6 +23,13 @@
 # and the 301 below turned that POST into a GET of a page: the newsletter
 # form got the 404 page back instead of a subscription (e2e-turnstile-lazy,
 # 2026-12-15). A 308 repeats the same POST, body and all, without the slash.
+# Renamed pages, WITH the slash: straight to the destination in ONE hop. The
+# generic rule below would send /collaborations/ to /collaborations first and
+# Astro's redirect would then make a second hop (measured on the preview,
+# 2026-12-17). The slash-free forms are Astro redirects (astro.config.mjs).
+/collaborations/            /press          301
+/collaborations/press-kit/  /press/kit      301
+/press-kit/                 /press/kit      301
 /_actions/:name/        /_actions/:name          308
 
 # EVERY OTHER TRAILING SLASH, in one permanent hop. Workers assets'

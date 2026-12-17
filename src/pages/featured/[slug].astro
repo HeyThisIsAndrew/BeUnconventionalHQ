@@ -1,5 +1,6 @@
 ---
-import { fitDescription } from '../../lib/seo-meta.ts';
+import { fitDescription, breadcrumbSchema, jsonLd } from '../../lib/seo-meta.ts';
+import { site as siteForCrumbs } from '../../data/site.js';
 import Layout from '../../layouts/Layout.astro';
 import { getArticleItems } from '../../lib/feed-items';
 import { getVideosUnified } from '../../lib/videos-source';
@@ -285,6 +286,12 @@ const episodeGuide = buildEpisodeGuide(event as any);
 const herePath = Astro.url.pathname.replace(/\/$/, '');
 const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubLinks(it))))
   .map((l) => l.badges.filter((b) => b.href.split('?')[0] !== herePath));
+/* SEO-004: Home > Featured > this hub. */
+const breadcrumbs = breadcrumbSchema([
+  { name: 'Home', path: '/' },
+  { name: 'Featured', path: '/featured' },
+  { name: event?.title, path: `/featured/${event?.slug?.current ?? ''}` },
+], siteForCrumbs.url);
 ---
 
 {/* Layout renders <title> verbatim and appends nothing, so this went out as
@@ -300,6 +307,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
   preloadImageSrcset={heroBackdropSrcset || undefined}
   preloadImageSizes={heroBackdrop ? heroBackdropSizes : undefined}
 >
+  {breadcrumbs && <script slot="head" type="application/ld+json" is:inline set:html={jsonLd(breadcrumbs)} />}
   <main class="event-dashboard" data-story-font="off" style={`--brand-color: ${brandColor}; --brand-rgb: ${brandRgb};`}>
     
     {/* TODO: Refactor this hero section into a reusable component to share with

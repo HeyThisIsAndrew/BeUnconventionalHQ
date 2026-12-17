@@ -250,6 +250,10 @@ export function buildEventSchema(
     still emitted, because name + date is genuinely useful on its own.
   */
 
+  /* SEO-010: a venue means the event happens in person. Only then: an
+     event with no place says nothing about how to attend it. */
+  if (schema.location) schema.eventAttendanceMode = 'https://schema.org/OfflineEventAttendanceMode';
+
   if (imageUrl) schema.image = [imageUrl];
   if (url) schema.url = url;
 

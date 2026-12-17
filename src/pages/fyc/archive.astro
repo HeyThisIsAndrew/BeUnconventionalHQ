@@ -12,11 +12,33 @@ import fycConfig from '../../data/fyc.json';
 import { activeSeason, endedSeasons, formatYmd, type FycSeason } from '../../lib/fyc.ts';
 import EmptyState from '../../components/EmptyState.astro';
 import { pageTitle } from '../../data/content.js';
+import { breadcrumbSchema, jsonLd } from '../../lib/seo-meta.ts';
+import { site } from '../../data/site.js';
 
 const past = endedSeasons(fycConfig.seasons as FycSeason[]);
 /* FYC-006: an empty archive points somewhere useful, the running season or
    the events calendar, rather than ending the visit. */
 const current = activeSeason(fycConfig.seasons as FycSeason[]);
+
+/* SEO-010: structured data only while the page is indexable (it has past
+   seasons to list); an empty, noindex archive describes nothing. */
+const archiveUrl = new URL('/fyc/archive', site.url).toString();
+const archiveSchema = past.length
+  ? [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'FYC Archive',
+        url: archiveUrl,
+        isPartOf: { '@type': 'WebSite', name: site.name, url: site.url },
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: past.map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: s.title, url: new URL(`/fyc/${s.slug}`, site.url).toString() })),
+        },
+      },
+      breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'FYC Archive', path: '/fyc/archive' }], site.url),
+    ]
+  : null;
 ---
 
 <Layout
@@ -24,6 +46,7 @@ const current = activeSeason(fycConfig.seasons as FycSeason[]);
   description="Past For Your Consideration seasons on BE Unconventional HQ, each with its reviews, interviews and video coverage."
   noindex={past.length === 0}
 >
+  {archiveSchema && <script slot="head" type="application/ld+json" is:inline set:html={jsonLd(archiveSchema)} />}
   <main class="fyc-archive container-page flex-1 w-full">
     <header class="fyc-archive__header" data-nav-anchor>
       <h1 class="fyc-archive__title">FYC Archive</h1>

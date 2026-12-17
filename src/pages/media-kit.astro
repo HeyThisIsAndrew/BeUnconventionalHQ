@@ -111,6 +111,25 @@ const sourceNote = [
 const hasImpressions = impressions > 0;
 const headlineMetricValue = hasImpressions ? compact(impressions) : compact(totalViews);
 const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views';
+import { breadcrumbSchema, jsonLd } from '../lib/seo-meta.ts';
+/* SEO-001: what this document is, and where it sits. Facts only: the name,
+   the URL and the publisher, never a metric. */
+const kitUrl = new URL('/media-kit', Astro.site).href;
+const kitSchema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'BE Unconventional HQ Media Kit',
+    url: kitUrl,
+    isPartOf: { '@type': 'WebSite', name: 'BE Unconventional HQ', url: new URL('/', Astro.site).href },
+    publisher: { '@type': 'Organization', name: 'BE Unconventional HQ', url: new URL('/', Astro.site).href, logo: { '@type': 'ImageObject', url: new URL('/apple-touch-icon.png', Astro.site).href } },
+  },
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Press', path: '/press' },
+    { name: 'Media Kit', path: '/media-kit' },
+  ], String(Astro.site)),
+].filter(Boolean);
 ---
 <!DOCTYPE html>
 <html lang="en" data-typo="e">
@@ -127,6 +146,16 @@ const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views'
     <meta property="og:url" content={new URL('/media-kit', Astro.site).href}>
     <meta property="og:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>
     <meta name="twitter:card" content="summary_large_image">
+    {/* SEO-001 (2026-12-17): this document has no Layout, so it carries the
+        social, robots and structured data tags Layout gives every other page.
+        Descriptions are the page's own, read back from the meta above. */}
+    <meta name="twitter:site" content="@beunconhq">
+    <meta name="twitter:title" content="BE Unconventional HQ - Digital Media Kit">
+    <meta name="twitter:description" content="The BE Unconventional HQ media kit: audience reach, YouTube, Instagram and TikTok numbers, demographics and production services for brand partners.">
+    <meta name="twitter:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>
+    <meta name="robots" content="max-image-preview:large">
+    <link rel="alternate" type="application/rss+xml" title="BE Unconventional HQ" href={new URL('/rss.xml', Astro.site).href}>
+    <script type="application/ld+json" is:inline set:html={jsonLd(kitSchema)} />
     <!-- Indexable, canonical to itself (owner's call, 2026-12). It was
          noindex as a share-only print document; /press/kit
          now canonicalises here. -->

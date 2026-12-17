@@ -552,13 +552,20 @@ test('the overflow link appears only when something is behind it', () => {
   }
 });
 
-test('the overflow route exists, and is generated only where there is coverage', () => {
+test('the overflow route exists, and is generated only where there is overflow', () => {
   const rel = join('src', 'pages', 'events', '[slug]', 'coverage', '[...page].astro');
   assert.ok(existsSync(join(here, '..', rel)), `${rel} is missing; every "All coverage" link 404s`);
 
   const route = stripComments(readSrc(rel));
-  assert.match(route, /if \(items\.length === 0\) return \[\]/,
-    'an event with no coverage must not build an empty, indexable page');
+  /* SEO-002: the page must exist exactly when the event page links it. */
+  assert.match(route, /if \(items\.length <= COVERAGE_PAGE_LIMIT\) return \[\]/,
+    'an event whose page already shows all its coverage must not build an unlinked copy of it');
+  const event = stripComments(readSrc(join('src', 'components', 'EventFeatured.astro')));
+  assert.match(event, /coverageTotal > unifiedContent\.length && \(/, 'the link shows exactly when there is more than the page holds');
+  const mw = readSrc(join('src', 'middleware.ts'));
+  assert.match(mw, /response\.status === 404 \? EVENT_COVERAGE_PATH\.exec/, 'an unbuilt coverage URL is redirected, not left as a 404');
+  assert.match(mw, /status: 301, headers: \{ Location: `\/events\/\$\{orphan\[1\]\}`/);
+  assert.match(route, /<span class="sr-only">\{buildEventEditionName\(event\)\} <\/span>Coverage<\/h1>/, 'the h1 names the event');
   assert.match(route, /pageSize: COVERAGE_FEED_PAGE_SIZE/,
     'the feed must page at the shared size');
   assert.match(route, /collectHubCoverage\(/,

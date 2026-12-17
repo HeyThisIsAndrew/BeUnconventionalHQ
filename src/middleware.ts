@@ -43,8 +43,21 @@ export function applySecurityHeaders(response: Response, pathname: string): Resp
   }
 }
 
+/** SEO-002: an event's overflow coverage page exists only when the event has
+    more than the page shows. Its URL for any other event answers ONE 301 to
+    the event, never a 404. Only a request that found no page gets here: a
+    built overflow page is a static asset and is served before the Worker. */
+export const EVENT_COVERAGE_PATH = /^\/events\/([a-z0-9-]+)\/coverage\/?$/;
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
+  const orphan = response.status === 404 ? EVENT_COVERAGE_PATH.exec(context.url.pathname) : null;
+  if (orphan) {
+    return applySecurityHeaders(
+      new Response(null, { status: 301, headers: { Location: `/events/${orphan[1]}`, 'Cache-Control': 'public, max-age=3600' } }),
+      context.url.pathname,
+    );
+  }
   if (context.isPrerendered) return response;
   return applySecurityHeaders(response, context.url.pathname);
 });
