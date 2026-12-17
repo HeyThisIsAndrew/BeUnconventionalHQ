@@ -144,8 +144,14 @@ export async function collectPlaylistMembership(yt, playlistId, channelId, { max
   let pages = 0;
   try {
     do {
-      const { items, nextPageToken } = await yt.getPlaylistItems(playlistId, pageToken);
-      for (const it of items ?? []) {
+      const page = await yt.getPlaylistItems(playlistId, pageToken);
+      /* A page with no items ARRAY is a malformed or truncated answer, not
+         an empty playlist: reading it as empty would drop every stored
+         membership. Fail the read, which keeps what was stored. */
+      if (!page || !Array.isArray(page.items)) return { ok: false, error: 'malformed playlist page (no items array)' };
+      const { items, nextPageToken } = page;
+      if (nextPageToken && nextPageToken === pageToken) return { ok: false, error: 'playlist page token did not advance' };
+      for (const it of items) {
         if (!it?.id || it.ownerChannelId !== channelId) continue;
         if (it.privacyStatus && it.privacyStatus !== 'public') continue;
         ids.add(it.id);

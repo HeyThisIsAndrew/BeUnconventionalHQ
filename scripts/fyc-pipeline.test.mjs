@@ -161,6 +161,22 @@ test('playlist sync: pages, dedupes, drops third-party and private entries, surv
   assert.deepEqual(resolvePlaylistMembership('v9', stored, new Map([[FYC_PLAYLIST, bad]])), [FYC_PLAYLIST], 'a failed read keeps the membership');
   assert.deepEqual(resolvePlaylistMembership('v9', stored, new Map([[FYC_PLAYLIST, ok]])), [], 'a good read that omits it is a removal');
   assert.deepEqual(resolvePlaylistMembership('v4', {}, new Map([[FYC_PLAYLIST, ok]])), [FYC_PLAYLIST], 'a later addition is picked up');
+
+  /* Malformed, truncated or rate-limited answers are failures, never an
+     empty playlist (that would silently drop every membership). */
+  for (const page of [undefined, null, {}, { items: null }, { error: { code: 429 } }]) {
+    const r = await collectPlaylistMembership({ getPlaylistItems: async () => page }, FYC_PLAYLIST, 'UCme');
+    assert.equal(r.ok, false, `${JSON.stringify(page)} must not read as empty`);
+    assert.deepEqual(resolvePlaylistMembership('v9', stored, new Map([[FYC_PLAYLIST, r]])), [FYC_PLAYLIST]);
+  }
+  const loop = await collectPlaylistMembership({ getPlaylistItems: async () => ({ items: [], nextPageToken: 'same' }) }, FYC_PLAYLIST, 'UCme');
+  assert.equal(loop.ok, false, 'a token that never advances stops as a failure');
+  /* A genuinely empty playlist is a real answer. */
+  const empty = await collectPlaylistMembership({ getPlaylistItems: async () => ({ items: [] }) }, FYC_PLAYLIST, 'UCme');
+  assert.equal(empty.ok, true);
+  /* Idempotent: the same answer twice gives the same sorted membership. */
+  const once = resolvePlaylistMembership('v4', {}, new Map([[FYC_PLAYLIST, ok]]));
+  assert.deepEqual(resolvePlaylistMembership('v4', { playlists: once }, new Map([[FYC_PLAYLIST, ok]])), once);
 });
 
 test('editorial overrides and playlist membership survive repeated syncs', () => {
@@ -194,4 +210,28 @@ test('season rollover: the active season is chosen by date, a TBD season never a
   assert.equal(activeSeason(fyc.seasons, '2027-03-15'), null);
   const emmys = fyc.seasons.find((s) => s.slug === 'emmys-2027');
   assert.equal(ymdInSeason('2027-06-01', emmys), false, 'null dates are TBD');
+});
+
+/* Cross-season precedence (2026-12-17). A FIXTURE Emmys season whose window
+   overlaps Oscars and which shares a tag; fyc.json itself is untouched. */
+test('an explicit season excludes every other season; tags and the playlist decide only unassigned items', () => {
+  const EMMYS = { ...OSCARS, slug: 'emmys-2027-fixture', tag: 'FYC Emmys 2027', picks: [] };
+  const emmyCover = (videos) => collectSeasonCoverage(EMMYS, { articles: [], videos, shorts: [], ...seasonLineup(fyc, EMMYS), allowMock: false });
+  const assigned = video({ fycSeason: 'oscars-2026', youtubeTags: [...MICHAEL_TAGS, 'FYC Emmys 2027'], playlists: [FYC_PLAYLIST], publishedAt: '2026-12-20T18:00:00Z' });
+  assert.deepEqual(cover([assigned], [], { playlists: [FYC_PLAYLIST] }).map((i) => i.youtubeId), ['vb4YjO1vWw8'], 'it stays in its own season');
+  assert.deepEqual(emmyCover([assigned]), [], 'and never joins another through a tag or the playlist');
+  const free = video({ youtubeTags: ['FYC Emmys 2027'], hubs: [] });
+  assert.equal(emmyCover([free]).length, 1, 'an unassigned item still joins by tag');
+  const pickedThere = video({ fycSeason: 'oscars-2026' });
+  const emmysPick = { ...EMMYS, picks: ['vb4YjO1vWw8'] };
+  assert.equal(collectSeasonCoverage(emmysPick, { articles: [], videos: [pickedThere], shorts: [], ...seasonLineup(fyc, emmysPick), allowMock: false }).length, 1, "the owner's pick for a season still wins");
+});
+
+test('playlist membership marks eligibility only: it never invents a studio, film or format', () => {
+  const bare = video({ youtubeId: 'gggggggggg7', link: 'https://www.youtube.com/watch?v=gggggggggg7', title: 'A night out in Burbank', youtubeTags: ['vlog'], hubs: [], publishedAt: '2026-12-20T18:00:00Z', playlists: [FYC_PLAYLIST] });
+  const [item] = cover([bare], [], { playlists: [FYC_PLAYLIST] });
+  assert.ok(item, 'in-season playlist membership makes it eligible');
+  assert.equal(item.company ?? null, null, 'no studio from membership');
+  assert.equal(item.filmResolvedBy, 'headline', 'no season title from membership: it groups under its own headline');
+  assert.notEqual(item.typeLabel, 'Q&A', 'no format from membership');
 });

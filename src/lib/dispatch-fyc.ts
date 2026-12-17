@@ -68,13 +68,36 @@ export interface FycModulePlan {
 const escapeHtml = (s: string) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** A link's path without a trailing slash, whether it came absolute or relative. */
-function linkPath(link: string): string {
+const YT_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/**
+ * One key per STORY, however its link is written (2026-12-17). A video is the
+ * same story as a YouTube watch URL, a youtu.be link, a /shorts/ or /embed/
+ * URL, or the site's /feed?play=<id>, so it keys on its YouTube id. Anything
+ * else keys on its path, lowercased, with no trailing slash, query or hash,
+ * so tracking parameters (?utm_source=...) never make a second story.
+ */
+export function storyKey(link: string): string {
+  let u: URL;
   try {
-    return new URL(link, 'https://beunconventionalhq.com').pathname.replace(/\/+$/, '') || '/';
+    u = new URL(String(link || ''), 'https://beunconventionalhq.com');
   } catch {
-    return link;
+    return String(link || '');
   }
+  const host = u.hostname.toLowerCase().replace(/^(www|m)\./, '');
+  let id = '';
+  if (host === 'youtu.be') id = u.pathname.split('/')[1] || '';
+  else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+    id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/)?.[1] ?? '');
+  } else if (u.searchParams.get('play')) id = u.searchParams.get('play') || '';
+  if (YT_ID.test(id)) return `yt:${id}`;
+  return `path:${u.pathname.toLowerCase().replace(/\/+$/, '') || '/'}`;
+}
+
+/** A season story's key: its stable id when it is a video, else its link. */
+function fycStoryKey(s: Pick<FycDispatchStory, 'id' | 'link'>): string {
+  const m = /^video:([A-Za-z0-9_-]{11})$/.exec(String(s.id || ''));
+  return m ? `yt:${m[1]}` : storyKey(s.link);
 }
 
 /** Is the module on for an issue published on `ymd`? */
@@ -110,15 +133,14 @@ export function planFycModule(
   if (!block || !active) return empty;
 
   const sinceYmd = zonedYmd(opts.since, tz);
-  /* Compared by PATH: the issue's slots carry absolute links
-     (https://beunconventionalhq.com/intel/x) and the season's stories carry
-     site paths (/intel/x), so comparing the strings never matched and a
-     story in the main slots was carried again in the module. */
-  const used = new Set((opts.usedLinks ?? []).map(linkPath));
+  /* Compared by STORY (storyKey): the issue's slots carry absolute links
+     and the season's stories carry site paths, and a video can be written
+     five ways, so comparing strings let a main-slot story come back here. */
+  const used = new Set((opts.usedLinks ?? []).map(storyKey));
   const previous = new Set(opts.previousIds ?? []);
   const excluded = new Set(block.exclude ?? []);
   const isExcluded = (s: FycDispatchStory) => excluded.has(s.id) || [...excluded].some((x) => x && s.link.endsWith(`/${x}`));
-  const pool = block.stories.filter((s) => !used.has(linkPath(s.link)) && !isExcluded(s));
+  const pool = block.stories.filter((s) => !used.has(fycStoryKey(s)) && !used.has(storyKey(s.link)) && !isExcluded(s));
   const picks = pool.filter((s) => s.pick && !previous.has(s.id));
   const fresh = pool.filter((s) => !s.pick && s.ymd > sinceYmd && !previous.has(s.id));
   const stories = [...picks, ...fresh].slice(0, Math.max(0, block.maxStories || 3));

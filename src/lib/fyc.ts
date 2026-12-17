@@ -805,7 +805,13 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const tags = [...(a?.tags ?? [])];
     const explicitSeason = compactTag(a?.fycSeason || a?.editorial?.fycSeason || '');
     const seasonMatch = Boolean(explicitSeason) && (explicitSeason === compactTag(season.slug) || explicitSeason === compactTag(season.tag));
-    if (!seasonMatch && !hasSeasonTag(tags) && !ids.some((id) => picks.has(id))) continue;
+    const pickedHere = ids.some((id) => picks.has(id));
+    /* Precedence (2026-12-17): the owner's pick for THIS season, then an
+       explicit season, then tags. An item an editor assigned to another
+       season never joins this one through a tag or the playlist, so an
+       Oscars piece cannot reappear under a later Emmys season. */
+    if (explicitSeason && !seasonMatch && !pickedHere) continue;
+    if (!seasonMatch && !hasSeasonTag(tags) && !pickedHere) continue;
     if (!a?.title || !a?.link) continue;
     const id = `article:${a.slug || a.guid}`;
     if (seen.has(id)) continue;
@@ -872,6 +878,11 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
        season window it claims nothing (scripts/fyc-classify.mjs lists it). */
     const listed = (v?.playlists ?? []).some((id: string) => playlistIds.has(String(id)))
       && ymdInSeason(isoToYmd(v.publishedAt), season);
+    /* Same precedence as articles: a pick, then an explicit season (which
+       excludes every other season), then playlist membership in-window and
+       tags. Membership marks eligibility only; it never names a studio,
+       film or format (those come from the editorial fields or the tags). */
+    if (explicitSeason && !seasonMatch && !picked) continue;
     if (!picked && !listed && !seasonMatch && (short || !hasSeasonTag(tags))) continue;
     if (!v?.title || !v?.link) continue;
     const id = `video:${yt || v.link}`;
