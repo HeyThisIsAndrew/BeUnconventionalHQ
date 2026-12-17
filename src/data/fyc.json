@@ -3,7 +3,7 @@
   "seasons": [
     {
       "slug": "oscars-2026",
-      "title": "FYC Oscars 2026",
+      "title": "99th Academy Awards (2026–27 season)",
       "tag": "FYC Oscars 2026",
       "tagAliases": ["FYC 2026", "Oscars 99"],
       "titleKind": "film",
@@ -33,8 +33,8 @@
       "ogImageWidth": 1200,
       "ogImageHeight": 630,
       "ogImageAlt": "FYC/26, For Your Consideration, 99th Academy Awards, over a wall of studio logos.",
-      "credentialBadge": "OSCARS 2026",
-      "seasonLabel": "2026–2027 Season",
+      "credentialBadge": "Oscars",
+      "seasonLabel": "2026–27 Season",
       "eyebrow": "The Road to the Oscars",
       "ceremonyNight": "Oscar Night",
       "timelineTitle": "The Road to Oscar Night",
@@ -67,7 +67,7 @@
         "milestones": [
           { "key": "eligibility", "kind": "period", "label": "2026 eligibility year", "doneLabel": "Eligibility year closed", "start": "2026-01-01", "end": "2026-12-31", "sources": ["academy-rules", "academy-rules-approved"] },
           { "key": "bp-entry-first-half", "kind": "deadline", "label": "Best Picture entry deadline (January to June releases)", "doneLabel": "Best Picture entries closed (January to June releases)", "start": "2026-09-17", "endTime": "17:00", "sources": ["academy-rules"] },
-          { "key": "bp-entry-second-half", "kind": "deadline", "label": "Best Picture entry deadline (July to December releases)", "doneLabel": "Best Picture entries closed", "start": "2026-11-12", "endTime": "17:00", "sources": ["academy-rules", "academy-bp-deadline"] },
+          { "key": "bp-entry-second-half", "kind": "deadline", "label": "Best Picture entry deadline (July to December releases)", "doneLabel": "Best Picture entries closed (July to December releases)", "start": "2026-11-12", "endTime": "17:00", "sources": ["academy-rules", "academy-bp-deadline"] },
           { "key": "preliminary-voting", "kind": "voting", "label": "Preliminary voting", "doneLabel": "Preliminary voting closed", "start": "2026-12-07", "startTime": "09:00", "end": "2026-12-11", "endTime": "17:00", "sources": ["academy-key-dates"] },
           { "key": "shortlists", "kind": "announcement", "label": "Shortlists", "doneLabel": "Shortlists announced", "start": "2026-12-15", "note": "Announcement time not yet published by the Academy.", "sources": ["academy-key-dates"] },
           { "key": "nominations-voting", "kind": "voting", "label": "Nominations voting", "doneLabel": "Nominations voting closed", "start": "2027-01-11", "startTime": "09:00", "end": "2027-01-15", "endTime": "17:00", "sources": ["academy-key-dates"] },

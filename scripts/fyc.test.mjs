@@ -36,12 +36,14 @@ const OSCARS = CONFIG.seasons.find((s) => s.slug === 'oscars-2026');
 const EMMYS = CONFIG.seasons.find((s) => s.slug === 'emmys-2027');
 const COMPANIES = CONFIG.companies;
 
-test('the current season: FYC Oscars 2026 for the 2026–2027 season, the route keeps its slug, dates come from the schedule', () => {
+test('the current season: the 99th Academy Awards, 2026–27 season, the route keeps its slug, dates come from the schedule', () => {
   assert.equal(OSCARS.slug, 'oscars-2026', 'the route /fyc/oscars-2026 is never renamed without the owner');
   assert.equal(OSCARS.tag, 'FYC Oscars 2026', 'the coverage tag is the owner\'s contract with Substack and YouTube');
-  assert.equal(OSCARS.title, 'FYC Oscars 2026');
-  assert.equal(OSCARS.credentialBadge, 'OSCARS 2026');
-  assert.equal(OSCARS.seasonLabel, '2026–2027 Season');
+  /* Owner brief P7 (2026-12-17): the hub is named for the ceremony and its
+     season, and the hero no longer reads "OSCARS 2026 2026–2027 SEASON". */
+  assert.equal(OSCARS.title, '99th Academy Awards (2026–27 season)');
+  assert.equal(OSCARS.credentialBadge, 'Oscars');
+  assert.equal(OSCARS.seasonLabel, '2026–27 Season');
   assert.equal(OSCARS.eyebrow, 'The Road to the Oscars');
   assert.equal(OSCARS.award, '99th Academy Awards');
   assert.equal(OSCARS.eventHref, '/events/oscars-2027');
@@ -76,7 +78,7 @@ test('the current season: FYC Oscars 2026 for the 2026–2027 season, the route 
   assert.equal(OSCARS.categories.length, 24, 'the 99th has 24 competitive categories');
   assert.ok(!OSCARS.categories.some((c) => /stunt/i.test(c.id + c.officialName)), 'Stunt Design starts at the 100th');
   const info = seasonInfo(OSCARS, Date.parse('2026-12-10T20:00:00Z'));
-  assert.equal(info.credentialYear, 'OSCARS 2026');
+  assert.equal(info.credentialYear, 'OSCARS');
   assert.equal(info.heroSubline, 'FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS');
   assert.equal(info.nominationsWhen, 'January 21, 2027');
   assert.equal(info.ceremonyWhen, 'March 14, 2027');
@@ -1223,11 +1225,13 @@ test('share card: the season\'s own 1200x630 card, from the preview\'s own addre
 test('film-year branding: mark, badge and title agree on 2026, the slug is unchanged', () => {
   assert.equal(OSCARS.slug, 'oscars-2026', 'the route is not migrated without the owner');
   assert.equal(OSCARS.heroMark, 'FYC/26');
-  assert.equal(OSCARS.title, 'FYC Oscars 2026');
-  assert.equal(OSCARS.credentialBadge, 'OSCARS 2026');
+  /* The NAME follows the owner's 2026-12-17 brief (the ceremony and its
+     season); the MARK keeps the film year, which is the 2026-12-14 call. */
+  assert.equal(OSCARS.title, '99th Academy Awards (2026–27 season)');
+  assert.equal(OSCARS.credentialBadge, 'Oscars');
   assert.equal(OSCARS.ogImage, '/assets/fyc/fyc-og-oscars-2026-1200x630.jpg', 'the share card shows FYC/26');
   assert.ok(OSCARS.ogImageAlt.startsWith('FYC/26,'), 'the share card alt names the mark it shows');
-  assert.equal(OSCARS.seasonLabel, '2026–2027 Season');
+  assert.equal(OSCARS.seasonLabel, '2026–27 Season');
   assert.equal(OSCARS.awardName, '99th Academy Awards');
   for (const s of CONFIG.seasons) {
     const year = (s.title.match(/(20\d\d)\s*$/) || [])[1];
