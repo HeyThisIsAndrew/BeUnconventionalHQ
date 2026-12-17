@@ -123,10 +123,11 @@
   X-Robots-Tag: noindex
 
 # Public feed endpoint consumed cross-origin by external portfolio and hub sites.
+# X-Robots-Tag comes from /api/* above; repeating it here sent it twice
+# (SECURITY-005, audit 2026-12-16).
 /api/latest-posts.json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
-  X-Robots-Tag: noindex
 
 # RFC 9727 requires this media type, and the file has no extension for
 # Cloudflare to infer one from, so it would otherwise be served as
@@ -136,8 +137,10 @@
 
 # Same problem, different files: these have no extension either, and a skill
 # served as octet-stream is a skill nothing will read.
-/.well-known/agent-skills/*
-  Access-Control-Allow-Origin: *
+# No Access-Control-Allow-Origin here: /.well-known/* below already sends it,
+# and Cloudflare joins matching rules, so it went out as "*, *", which a
+# browser rejects outright (SECURITY-005). These files need no rule of their
+# own until one needs a Content-Type.
 /auth.md
   Content-Type: text/markdown; charset=utf-8
 

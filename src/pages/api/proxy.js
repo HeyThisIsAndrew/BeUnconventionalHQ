@@ -27,14 +27,21 @@ export async function GET({ request }) {
   }
 
   try {
+    /* SECURITY-007 (audit 2026-12-16): never follow a redirect, which could
+       leave the allowed host, and relay only images. */
     const response = await fetch(targetUrl, {
+      redirect: 'manual',
       headers: {
         'User-Agent': request.headers.get('User-Agent') || 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       }
     });
     
     if (!response.ok) {
-      return new Response('Proxy target returned error', { status: response.status });
+      return new Response('Proxy target returned error', { status: response.status >= 300 && response.status < 400 ? 502 : response.status });
+    }
+    const contentType = response.headers.get('content-type') || '';
+    if (!/^image\//i.test(contentType)) {
+      return new Response('Proxy target is not an image', { status: 415 });
     }
     
     // We proxy both scripts AND images now, so we must stream the raw body
@@ -43,7 +50,7 @@ export async function GET({ request }) {
     return new Response(response.body, {
       status: 200,
       headers: {
-        'Content-Type': response.headers.get('content-type') || 'application/javascript',
+        'Content-Type': contentType,
         'Cache-Control': 'public, max-age=3600',
         'Access-Control-Allow-Origin': origin,
         'X-Content-Type-Options': 'nosniff',
@@ -51,6 +58,6 @@ export async function GET({ request }) {
       }
     });
   } catch (error) {
-    return new Response('Error proxying script', { status: 500 });
+    return new Response('Error proxying image', { status: 500 });
   }
 }
