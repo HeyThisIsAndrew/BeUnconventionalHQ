@@ -1,6 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site.js';
+import { PRESS_EMAIL, PRIVACY_EMAIL, POLICY_UPDATED } from '../data/hq-facts.js';
+import { formatYmdLong } from '../lib/article-dates.ts';
+
+/* Owner brief P8 (2026-12-17). TODO(owner): a dedicated privacy address in
+   hq-facts.js; until then requests go to the editorial inbox, which this
+   page says plainly. */
+const privacyEmail = PRIVACY_EMAIL || PRESS_EMAIL;
 
 const title = `Privacy Policy | ${site.name}`;
 const description = `How ${site.name} collects, uses and protects your data, and the choices you have about cookies, Google Analytics and our newsletter.`;
@@ -10,7 +17,7 @@ const description = `How ${site.name} collects, uses and protects your data, and
   <main class="privacy-page container-page">
     <div class="privacy-header animate-on-scroll">
       <h1 class="privacy-title">PRIVACY POLICY</h1>
-      <p class="privacy-subtitle">Last updated <time datetime="2026-10">October 2026</time></p>
+      <p class="privacy-subtitle">Last updated <time datetime={POLICY_UPDATED}>{formatYmdLong(POLICY_UPDATED)}</time></p>
     </div>
 
     <div class="privacy-content animate-on-scroll" data-delay="100">
@@ -58,14 +65,14 @@ const description = `How ${site.name} collects, uses and protects your data, and
         Some pages embed <strong>YouTube</strong> players. We use YouTube's privacy-enhanced mode, but once you play a video, YouTube receives your request directly and may set its own cookies. That interaction is governed by Google's privacy policy.
       </p>
 
-      <h2>Newsletter Subscriptions</h2>
+      <h2 id="newsletter">Newsletter Subscriptions</h2>
       <p>
-        If you submit your email address to our newsletter form, we store that address along with the date you subscribed. Subscriber records are held in <strong>Cloudflare KV</strong> storage on our own infrastructure, and are kept until you ask us to remove them or we retire the list. We use them only to send you updates about BE Unconventional HQ. We do not sell or rent them.
+        THE HQ DISPATCH is sent through our newsletter provider, <strong>Kit</strong> (kit.com). If you sign up, your email address, the date you subscribed and the topics you choose are stored with Kit and in <strong>Cloudflare KV</strong> storage on our own infrastructure. Kit sends you a confirmation email first, and nothing else is sent until you confirm. Like most email services, Kit may record whether an email is opened and which links in it are clicked. We use your address only to send you the newsletter. We do not sell or rent it.
       </p>
 
       <h2>Contact Inquiries</h2>
       <p>
-        When you contact our editorial team directly at <a href="mailto:press@beunconventionalhq.com">press@beunconventionalhq.com</a>, we use your email address and the details of your message solely to respond to your editorial, press, or partnership inquiry. We never sell or rent this information.
+        When you contact our editorial team directly at <a href={`mailto:${PRESS_EMAIL}`}>{PRESS_EMAIL}</a>, we use your email address and the details of your message solely to respond to your editorial, press, or partnership inquiry. We never sell or rent this information.
       </p>
 
       <h2>Hosting & Infrastructure</h2>
@@ -73,12 +80,50 @@ const description = `How ${site.name} collects, uses and protects your data, and
         This site is hosted on <strong>Cloudflare</strong>. As with any web host, Cloudflare processes requests to the site and may log technical information such as IP address, user agent, and timestamps for security, abuse prevention, and reliability.
       </p>
 
-      <h2>Your Rights & Choices</h2>
+      <h2 id="cookies">Cookies and Similar Technologies</h2>
+      <p>These are the services that can set cookies or similar identifiers when you use the site. Each sets and names its own; the provider's policy is the authority on exactly which.</p>
+      <ul>
+        <li><strong>Google Analytics 4</strong>: measures visits and page views (cookies such as <code>_ga</code>).</li>
+        <li><strong>Meta Pixel</strong> and <strong>TikTok Pixel</strong>: measure visits from those platforms and how ads perform (cookies such as <code>_fbp</code> and <code>_ttp</code>).</li>
+        <li><strong>Microsoft Clarity</strong>: heatmaps and session replays (cookies such as <code>_clck</code> and <code>_clsk</code>).</li>
+        <li><strong>Google AdSense</strong>: serves and measures advertising, as described above.</li>
+        <li><strong>YouTube</strong>: only once you play an embedded video.</li>
+        <li><strong>Cloudflare</strong>: security and bot protection, including Turnstile.</li>
+      </ul>
+
+      <h2 id="retention">How Long We Keep It</h2>
+      <ul>
+        <li>Newsletter records are kept while you are subscribed. When you unsubscribe we keep a note that you did, so you are not emailed again, and we delete the record entirely if you ask.</li>
+        <li>Emails you send us are kept in our inbox for as long as we need them to answer you and keep a record of the conversation.</li>
+        <li>Analytics, advertising, replay and hosting data is kept by each provider under its own retention schedule.</li>
+      </ul>
+
+      <h2 id="your-rights">Your Rights & Choices</h2>
       <p>
         You can limit analytics and advertising tracking through your browser's cookie settings or with an extension that blocks tracking scripts. Depending on where you live, you may also have the right to request a copy of the personal information we hold about you, ask us to correct it, or ask us to delete it, including removing your address from our subscriber list.
       </p>
+
+      <h2 id="withdraw-consent">Withdrawing Consent</h2>
+      <ul>
+        <li>Newsletter: use the unsubscribe link at the foot of every email, or email us.</li>
+        <li>Cookies: clear them and block them in your browser's settings.</li>
+        <li>Personalized advertising: turn it off in Google's <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">Ads Settings</a>.</li>
+        <li>Anything else: email us and we will act on it.</li>
+      </ul>
+
+      <h2 id="california">California Residents</h2>
       <p>
-        To make any of those requests, email <a href="mailto:press@beunconventionalhq.com">press@beunconventionalhq.com</a> and we will respond as promptly as we reasonably can.
+        If you live in California, the California Consumer Privacy Act gives you the right to know what personal information we collect and how it is used, to have it deleted or corrected, and to opt out of its sale or sharing, without being treated differently for asking. We do not sell personal information. The analytics and advertising services listed above receive identifiers from your browser, and you can stop that with the choices above or by emailing us.
+      </p>
+
+      <h2 id="children">Children's Privacy</h2>
+      <p>
+        This site is not directed to children under 13, and we do not knowingly collect personal information from them. If you believe a child has given us personal information, email us and we will delete it.
+      </p>
+
+      <h2 id="contact">Privacy Contact</h2>
+      <p>
+        To make any of these requests, email <a href={`mailto:${privacyEmail}`}>{privacyEmail}</a>{!PRIVACY_EMAIL && ', our editorial inbox, which also handles privacy requests'}. We will respond as promptly as we reasonably can.
       </p>
     </div>
   </main>

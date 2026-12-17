@@ -13,6 +13,8 @@
 import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site.js';
 import { pageTitle } from '../data/content.js';
+import { foundedDisplay, SONY_DISCLOSURE, ETHICS_TEXT, POLICY_UPDATED, PRESS_EMAIL } from '../data/hq-facts.js';
+import { formatYmdLong } from '../lib/article-dates.ts';
 
 /*
   The press kit's EDITORIAL STANDARDS, word for word
@@ -37,12 +39,12 @@ const description =
   <main class="policy-page container-page">
     <div class="policy-header animate-on-scroll">
       <h1 class="policy-title">ETHICS POLICY</h1>
-      <p class="policy-subtitle">Last updated <time datetime="2026-10">October 2026</time></p>
+      <p class="policy-subtitle">Last updated <time datetime={POLICY_UPDATED}>{formatYmdLong(POLICY_UPDATED)}</time></p>
     </div>
 
     <div class="policy-content animate-on-scroll" data-delay="100">
       <p>
-        {site.name} was founded in 2026 and is run independently, with no publisher, no network, and no editorial mandate from anyone else. These are the standards our coverage is held to.
+        {site.name} was founded in {foundedDisplay()} and is run independently, with no publisher, no network, and no editorial mandate from anyone else. These are the standards our coverage is held to.
       </p>
 
       <h2 id="editorial-standards">Our Editorial Standards</h2>
@@ -74,6 +76,36 @@ const description =
       <p>
         Press, publicists, and readers can reach the editorial team directly at <a href="mailto:press@beunconventionalhq.com">press@beunconventionalhq.com</a>.
       </p>
+
+      {/* Owner brief P8 (2026-12-17). Each section states what the site does
+          today; wording only the owner can give comes from hq-facts.js and
+          renders once he has written it. */}
+      <h2 id="review-scores">How We Score Reviews</h2>
+      <p>
+        A review that carries a score shows it in a verdict box at the end of the piece, as a number out of the scale printed beside it. A piece without a score is labelled Analysis or Reaction, not Review.
+      </p>
+      {ETHICS_TEXT.reviewScale && <p>{ETHICS_TEXT.reviewScale}</p>}
+
+      <h2 id="corrections">How Corrections Are Labeled</h2>
+      <p>
+        A corrected article carries a note at the top of the piece, headed Correction with the date it was made, saying what changed. The original error is not silently rewritten.
+      </p>
+
+      <h2 id="conflicts">Conflicts of Interest</h2>
+      <p>{SONY_DISCLOSURE}</p>
+
+      <h2 id="gifted-products">Gifted Products and Access</h2>
+      <p>
+        When coverage involves a screening, a premiere, a press event, travel, a gifted product or sponsored access, the piece says so in a line above the article.
+      </p>
+      {ETHICS_TEXT.giftedProducts && <p>{ETHICS_TEXT.giftedProducts}</p>}
+
+      {ETHICS_TEXT.aiPolicy && (
+        <>
+          <h2 id="ai-policy">Use of AI</h2>
+          <p>{ETHICS_TEXT.aiPolicy}</p>
+        </>
+      )}
 
       <h2>Affiliate Links & Sponsorships</h2>
       <p>

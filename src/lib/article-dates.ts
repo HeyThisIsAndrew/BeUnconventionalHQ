@@ -96,3 +96,17 @@ export function cardDate(item: { publishedAt?: string; isoDate?: string; date?: 
   }
   return null;
 }
+
+const LONG_MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/**
+ * "2026-12-17" -> "December 17, 2026". Read off the string's own parts, never
+ * through `new Date("YYYY-MM-DD")`, which is UTC midnight and prints the day
+ * before west of Greenwich (hard rule 1). Anything else comes back as given.
+ */
+export function formatYmdLong(ymd: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd ?? '').trim());
+  if (!m) return String(ymd ?? '');
+  const month = LONG_MONTHS[Number(m[2]) - 1];
+  return month ? `${month} ${Number(m[3])}, ${m[1]}` : String(ymd);
+}

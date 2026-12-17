@@ -31,10 +31,13 @@ const latestArticles = getArticleFeedItems().slice(0, 4);
 /* The critic's portfolio (typography brief P2, review discoverability,
    2026-12-14): the film and TV REVIEWS, as Substack's tags classify them
    (contentType 'Review'), newest first. Real pieces only; the section is not
-   rendered at all if there are none. A review already in Latest Articles is
-   kept: this list answers "what has he reviewed", that one "what is new". */
+   rendered at all if there are none. A piece already in Latest Articles is
+   left out here (owner brief P8, 2026-12-17: each piece once per page; The
+   Invite was in both). */
+const latestKeys = new Set(latestArticles.map((a: any) => a.link));
 const reviews = getArticleFeedItems()
   .filter((a: any) => a.contentType === 'Review' && (a.category === 'Film' || a.category === 'TV'))
+  .filter((a: any) => !latestKeys.has(a.link))
   .slice(0, 8);
 const latestVideos = (await getVideoItems()).slice(0, 4);
 
@@ -78,6 +81,7 @@ const profileSchema = {
   }
 };
 
+import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CREDENTIALED_AT } from '../../data/hq-facts.js';
 ---
 
 
@@ -130,8 +134,10 @@ const profileSchema = {
           
           <div class="founder-text">
             <p>
-              He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. That background informs the coverage: not access, but a working knowledge of how these products are built, tested, and shipped, and what that means for the people who play and watch them. He founded BE Unconventional HQ in 2026 and edits its film, television, and games coverage.
+              He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. He founded BE Unconventional HQ in {foundedDisplay()} and edits its film, television, and games coverage.
             </p>
+            {/* Owner brief P8: the founder's former employer, disclosed. */}
+            <p class="founder-disclosure">{SONY_DISCLOSURE}</p>
           </div>
           <div class="masthead-links">
             <a href="/about#masthead" class="masthead-link">About the HQ</a>
@@ -436,5 +442,17 @@ const profileSchema = {
       align-items: center;
       width: 100%;
     }
+  }
+
+  /* Owner brief P8: the disclosure under the founder's bio. A footnote, so
+     it reads smaller and quieter than the bio it qualifies. */
+  .founder-text .founder-disclosure {
+    font-family: var(--type-ui);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--color-white-muted);
+    border-left: 2px solid rgba(255, 255, 255, 0.18);
+    padding-left: 0.85rem;
+    margin: 0.5rem 0 1rem;
   }
 </style>
