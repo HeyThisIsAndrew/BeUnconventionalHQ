@@ -68,6 +68,15 @@ export interface FycModulePlan {
 const escapeHtml = (s: string) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** A link's path without a trailing slash, whether it came absolute or relative. */
+function linkPath(link: string): string {
+  try {
+    return new URL(link, 'https://beunconventionalhq.com').pathname.replace(/\/+$/, '') || '/';
+  } catch {
+    return link;
+  }
+}
+
 /** Is the module on for an issue published on `ymd`? */
 export function fycModuleActive(block: Pick<FycDispatchBlock, 'mode' | 'activeFrom' | 'activeTo'> | null | undefined, ymd: string): { active: boolean; reason: string } {
   if (!block) return { active: false, reason: 'no FYC season in the feed' };
@@ -101,11 +110,15 @@ export function planFycModule(
   if (!block || !active) return empty;
 
   const sinceYmd = zonedYmd(opts.since, tz);
-  const used = new Set(opts.usedLinks ?? []);
+  /* Compared by PATH: the issue's slots carry absolute links
+     (https://beunconventionalhq.com/intel/x) and the season's stories carry
+     site paths (/intel/x), so comparing the strings never matched and a
+     story in the main slots was carried again in the module. */
+  const used = new Set((opts.usedLinks ?? []).map(linkPath));
   const previous = new Set(opts.previousIds ?? []);
   const excluded = new Set(block.exclude ?? []);
   const isExcluded = (s: FycDispatchStory) => excluded.has(s.id) || [...excluded].some((x) => x && s.link.endsWith(`/${x}`));
-  const pool = block.stories.filter((s) => !used.has(s.link) && !isExcluded(s));
+  const pool = block.stories.filter((s) => !used.has(linkPath(s.link)) && !isExcluded(s));
   const picks = pool.filter((s) => s.pick && !previous.has(s.id));
   const fresh = pool.filter((s) => !s.pick && s.ymd > sinceYmd && !previous.has(s.id));
   const stories = [...picks, ...fresh].slice(0, Math.max(0, block.maxStories || 3));

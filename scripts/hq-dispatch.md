@@ -51,7 +51,7 @@ src/data/videos.json  ──┼─> selectDispatchEntries() ─┬─> /dispatch
 | `scripts/sync-dispatch-images.mjs` | Builds each listed story's image. `npm run sync:dispatch-images -- --execute`. Runs in CI after every article and YouTube sync. |
 | `scripts/dispatch-image.mjs` | The image composer (the "never cut off" rule lives here) |
 | `scripts/build-dispatch-art.mjs` | Renders the header and the fallback art. `npm run build:dispatch-art`, only when the design changes. |
-| `public/dispatch/` | `header-1200x400.png`, `fallback-1200x675.jpg`, and `images/` (one JPEG per story) |
+| `public/dispatch/` | `header-v3-1200x400.png` (current masthead), `fallback-v2-1200x675.jpg`, `crown-a1-160.png` (footer crown), `images/` (one JPEG per story), and every older header/fallback, kept because sent emails still point at them |
 | `src/data/dispatch-images.json` | Source image URL to composed file |
 | `scripts/hq-dispatch-email.test.mjs`, `scripts/dispatch-feed.test.mjs` | Offline guards, both in `npm test` |
 
@@ -74,9 +74,10 @@ is copied; the values are.
 - **FEATURED** opens on its image at the full width of the box, always (a story with no art gets the fallback, below).
 - **LATEST** rows put a 16:9 thumbnail beside the text, **centred vertically** on it; they stack on a phone.
 - **Button**: the site's `.cta-button-primary`, a `#cc0000` outline around white uppercase type, filling red on hover. 48px tall, full width on a phone.
-- **Section headings**: the `PageTitle` lockup (red spaced kicker, heavy uppercase title, a red "HQ" tucked under it).
+- **Section headings** (since 2026-12-16): the site's Prototype E section header, a JetBrains Mono kicker over a Barlow Condensed 700 uppercase title behind a 3px `#cc0000` bar, with a 1px rule running on to the right. Story headlines use the Oswald stack: FEATURED in capitals like the hero, LATEST rows in title case like the tiles. Web fonts are still not loaded (#266): every stack falls back to Arial Narrow / Roboto Condensed, and Outlook keeps its Arial override.
+- **Footer**: the A1 crown, then the motto ONE line each, BE UNCONVENTIONAL. in HQ red (a permanent brand line, CLAUDE.md), then the tagline in mono.
 - **Brand glow**: `radial-gradient`s of `rgba(204,0,0,…)` over a solid `bgcolor`, so Outlook desktop shows plain dark.
-- **Header image**: the logo and a Syne "THE HQ / DISPATCH" lockup, rendered by headless Chrome, because the email itself can't load web fonts. Elsewhere the email uses the system font at weight 800 to 900.
+- **Header image** (`header-v3`, 2026-12-16): the A1 crown beside a Barlow Condensed "THE HQ / DISPATCH" lockup behind the red bar (v2 was a Syne lockup with no mark), rendered by headless Chrome, because the email itself can't load web fonts. Elsewhere the email uses the system font at weight 800 to 900.
 
 ### Links
 
@@ -239,8 +240,9 @@ deployed. `--subtitle` changes the preview only; the article and
 keeps its own copy: Kit > Send > Email Templates > open the HQ Dispatch
 template > switch to the HTML editor > select all, paste the new
 `email/hq-dispatch/template.html` > Save. The new masthead
-(`/dispatch/header-v2-1200x400.png`) only loads once the site is deployed,
-so do this after the merge, not before.
+(`/dispatch/header-v3-1200x400.png`) and footer crown only load once the
+site is deployed, so do this after the merge, not before. Step by step:
+`scripts/kit-dispatch-update.md`.
 
 ### By topic: one FEATURED, four slots, the reader's choice (branch feat/newsletter-topics)
 
@@ -488,7 +490,7 @@ All hosted on the site; nothing to host by hand.
 
 | Asset | Where |
 | --- | --- |
-| Header, 1200x400 | `public/dispatch/header-1200x400.png`, referenced absolutely from `template.html`. To use other art, replace that URL with any absolute https URL to a 1200x400 image. |
+| Header, 1200x400 | `public/dispatch/header-v3-1200x400.png`, referenced absolutely from `template.html`. To use other art, replace that URL with any absolute https URL to a 1200x400 image. |
 | Fallback art, 1200x675 | `public/dispatch/fallback-1200x675.jpg` |
 | Story images, 1200x675 | `public/dispatch/images/`, built by the sync |
 | Address | Typed in the template: Anaheim, CA 92805 |

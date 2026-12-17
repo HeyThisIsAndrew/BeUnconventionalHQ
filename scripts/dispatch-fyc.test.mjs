@@ -69,6 +69,18 @@ test('stories: picks first, then fresh coverage since the last issue, minus excl
   assert.ok(plan.html.startsWith('<HEAD>') && plan.html.endsWith('<FOOT>'));
 });
 
+test('a story in the main slots is not carried again: slots are absolute, season stories are paths', () => {
+  /* The real shapes: /dispatch.json's items carry https links, the FYC block
+     carries /intel/<slug>. Comparing the strings let Dune vs. Doomsday sit in
+     a main slot AND in the module of the same issue. */
+  const rel = (id) => ({ ...story(id, '2027-01-06'), link: `/intel/${id}` });
+  const plan = planFycModule(block({ stories: [rel('dune-vs-doomsday'), rel('other')] }), {
+    now: LA('2027-01-07'), since: LA('2027-01-03'),
+    usedLinks: ['https://beunconventionalhq.com/intel/dune-vs-doomsday/'],
+  });
+  assert.deepEqual(plan.stories.map((s) => s.id), ['other']);
+});
+
 test('a pick carried by the previous issue does not repeat', () => {
   const plan = planFycModule(block({ stories: [story('pinned', '2026-11-01', true)] }), { now: LA('2027-01-14'), since: LA('2027-01-07'), previousIds: ['pinned'] });
   assert.deepEqual(plan.stories, []);

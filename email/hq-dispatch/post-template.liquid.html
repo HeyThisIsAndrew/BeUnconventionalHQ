@@ -57,11 +57,22 @@
   <!-- ============ FEATURED ============ -->
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
     <tr>
-      <td align="center" style="padding:8px 0 24px 0; text-align:center;">
-        <h2 style="margin:0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align:center;">
-          <span class="dx-red" style="display:block; font-size:12px; line-height:16px; font-weight:700; letter-spacing:0.3em; text-transform:uppercase; color:#ff6b6b; padding-bottom:8px;">This week</span>
-          <span class="dx-title dx-white" style="display:block; font-size:30px; line-height:34px; font-weight:900; letter-spacing:0.03em; text-transform:uppercase; color:#f0f0f0;">Featured</span>
-        </h2>
+      <td align="left" style="padding:8px 0 24px 0; text-align:left;">
+        <!-- The site's section header (Prototype E, 2026-12): a monospace
+             kicker, then the condensed title behind a 3px HQ-red bar with a
+             1px rule running on to the right. Web fonts are not loaded (#266):
+             each stack falls back to the nearest condensed face. -->
+        <p class="dx-red" style="margin:0 0 8px 0; font-family:'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'Courier New', monospace; font-size:11px; line-height:16px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#ff6b6b;">This week</p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+          <tr>
+            <td style="white-space:nowrap; border-left:3px solid #cc0000; padding:0 14px 0 12px;">
+              <h2 class="dx-title dx-white" style="margin:0; font-family:'Barlow Condensed', 'Oswald', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif; font-size:30px; line-height:32px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:#f0f0f0;">Featured</h2>
+            </td>
+            <td width="100%" style="width:100%;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;"><tr><td height="1" bgcolor="#2e2e2e" style="height:1px; line-height:1px; font-size:0; background-color:#2e2e2e;">&nbsp;</td></tr></table>
+            </td>
+          </tr>
+        </table>
       </td>
     </tr>
   </table>
@@ -82,7 +93,7 @@
     <tr>
       <td class="dx-pad" style="padding:26px 28px 30px 28px;">
         <p class="dx-red" style="margin:0 0 12px 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:16px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#ff6b6b;">{{ dx_cat }}</p>
-        <h3 style="margin:0 0 14px 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:27px; line-height:33px; font-weight:800; letter-spacing:-0.01em; color:#f0f0f0;">
+        <h3 style="margin:0 0 14px 0; font-family:'Oswald', 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif; font-size:28px; line-height:33px; font-weight:600; letter-spacing:0.005em; text-transform:uppercase; color:#f0f0f0;">
           <a href="{{ post.url }}" class="dx-hl dx-white dx-feature-hl" style="color:#f0f0f0; text-decoration:none; font-size:27px; line-height:33px;"><span class="dx-gm-screen"><span class="dx-gm-diff">{{ post.title }}</span></span></a>
         </h3>
         <!-- Two separate fields, never merged: the SUBTITLE is the author's
@@ -116,12 +127,22 @@
   <!-- ============ LATEST FROM THE HQ ============ -->
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
     <tr>
-      <td align="center" style="padding:48px 0 24px 0; text-align:center;">
-        <h2 style="margin:0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; text-align:center;">
-          <span class="dx-red" style="display:block; font-size:12px; line-height:16px; font-weight:700; letter-spacing:0.3em; text-transform:uppercase; color:#ff6b6b; padding-bottom:8px;">The dispatch</span>
-          <span class="dx-title dx-white" style="display:block; font-size:30px; line-height:34px; font-weight:900; letter-spacing:0.03em; text-transform:uppercase; color:#f0f0f0;">Latest from the</span>
-          <span class="dx-title-hq dx-red-lg" style="display:block; padding-left:150px; font-size:26px; line-height:26px; font-weight:900; letter-spacing:0.03em; text-transform:uppercase; color:#cc0000; text-shadow:0 0 18px rgba(204,0,0,0.55);">HQ</span>
-        </h2>
+      <td align="left" style="padding:48px 0 24px 0; text-align:left;">
+        <!-- The site's section header (Prototype E, 2026-12): a monospace
+             kicker, then the condensed title behind a 3px HQ-red bar with a
+             1px rule running on to the right. Web fonts are not loaded (#266):
+             each stack falls back to the nearest condensed face. -->
+        <p class="dx-red" style="margin:0 0 8px 0; font-family:'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'Courier New', monospace; font-size:11px; line-height:16px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#ff6b6b;">The dispatch</p>
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;">
+          <tr>
+            <td style="white-space:nowrap; border-left:3px solid #cc0000; padding:0 14px 0 12px;">
+              <h2 class="dx-title dx-white" style="margin:0; font-family:'Barlow Condensed', 'Oswald', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif; font-size:30px; line-height:32px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:#f0f0f0;">Latest from the <span class="dx-red-lg" style="color:#cc0000;">HQ</span></h2>
+            </td>
+            <td width="100%" style="width:100%;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;"><tr><td height="1" bgcolor="#2e2e2e" style="height:1px; line-height:1px; font-size:0; background-color:#2e2e2e;">&nbsp;</td></tr></table>
+            </td>
+          </tr>
+        </table>
       </td>
     </tr>
   </table>
@@ -163,7 +184,7 @@
                   <tr>
                     <td style="padding:0; text-align:left;">
                       <p class="dx-red" style="margin:0 0 8px 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:12px; line-height:16px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#ff6b6b;">{{ dx_cat }}</p>
-                      <h3 style="margin:0 0 6px 0; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:18px; line-height:24px; font-weight:800; color:#f0f0f0;">
+                      <h3 style="margin:0 0 6px 0; font-family:'Oswald', 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif; font-size:20px; line-height:25px; font-weight:600; letter-spacing:0.005em; color:#f0f0f0;">
                         <a href="{{ post.url }}" class="dx-hl dx-white" style="color:#f0f0f0; text-decoration:none;"><span class="dx-gm-screen"><span class="dx-gm-diff">{{ post.title }}</span></span></a>
                       </h3>
                       {% if dx_blurb != blank %}
