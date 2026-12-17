@@ -319,7 +319,9 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   route builds only for events with MORE than six (SEO-002, 2026-12-17), the
   same condition as the event page's "All coverage" link, so it is never an
   unlinked copy of the event's own section. Its URL for any other event is
-  one 301 to the event (`EVENT_COVERAGE_PATH` in `src/middleware.ts`).
+  one 301 to the event: static `_redirects` rules written after the build
+  (`eventCoverageRedirectsIntegration` in astro.config.mjs). Never in
+  middleware: Astro serves the prerendered 404 without running it.
 - **The "Official <X> Hub" card is `HubCard.astro`**, used by the event
   template AND the article rail. Its heading comes from the hub's own
   `hubCategory` via `getHubKindHeading()` in `src/lib/hub-labels.ts`

@@ -63,6 +63,51 @@ function minifyInlineScriptsIntegration() {
   };
 }
 
+/**
+ * SEO-002: `/events/<slug>/coverage` is built only for an event with more
+ * coverage than its page shows. Its address for every OTHER event answers one
+ * 301 to the event. That cannot live in src/middleware.ts: Astro serves the
+ * prerendered 404 page without running middleware, so a middleware rule for
+ * an unmatched path never runs (it was tried, and the preview answered 404,
+ * 2026-12-17). A dynamic `_redirects` rule cannot do it either, because
+ * Cloudflare applies redirects BEFORE assets and it would shadow the overflow
+ * pages that do exist. So after the build, one static rule per built event
+ * page that has no overflow page, both slash forms, written ABOVE the generic
+ * trailing-slash rule so the slash form is one hop too.
+ * `scripts/redirects-unique.dist.test.mjs` checks the result.
+ * @returns {import('astro').AstroIntegration}
+ */
+function eventCoverageRedirectsIntegration() {
+  return {
+    name: 'event-coverage-redirects',
+    hooks: {
+      'astro:build:done': async ({ dir, logger }) => {
+        const root = dir instanceof URL ? dir.pathname : String(dir);
+        const file = path.join(root, '_redirects');
+        if (!fs.existsSync(file)) return;
+        const store = JSON.parse(fs.readFileSync(path.resolve('src/data/videos.json'), 'utf8'));
+        const docs = Array.isArray(store) ? store : store.documents ?? store.docs ?? Object.values(store).flat();
+        const slugs = [...new Set(docs.filter((d) => d && d._type === 'event').map((d) => d.slug?.current).filter(Boolean))].sort();
+        const rules = [];
+        for (const slug of slugs) {
+          const page = path.join(root, 'events', slug, 'index.html');
+          const overflow = path.join(root, 'events', slug, 'coverage');
+          if (!fs.existsSync(page) || fs.existsSync(overflow)) continue;
+          rules.push(`/events/${slug}/coverage   /events/${slug}   301`, `/events/${slug}/coverage/  /events/${slug}   301`);
+        }
+        if (!rules.length) return;
+        const lines = fs.readFileSync(file, 'utf8').split('\n');
+        const generic = lines.findIndex((l) => l.trim().startsWith('/*/'));
+        const block = ['# SEO-002: coverage addresses of events with no overflow page (generated after the build).', ...rules];
+        if (generic >= 0) lines.splice(generic, 0, ...block);
+        else lines.push(...block);
+        fs.writeFileSync(file, lines.join('\n'));
+        logger.info(`${rules.length / 2} event coverage addresses forward to their event`);
+      },
+    },
+  };
+}
+
 const isProd = process.env.NODE_ENV === 'production';
 
 // Same project the Studio and urlFor() already point at (src/lib/local-content.ts).
@@ -952,6 +997,7 @@ export default defineConfig({
     react(),
     googlePreferredSource({ injectScript: false }),
     minifyInlineScriptsIntegration(),
+    eventCoverageRedirectsIntegration(),
     {
       name: 'dev-only-routes',
       hooks: {

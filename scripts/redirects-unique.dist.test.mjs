@@ -28,4 +28,25 @@ if (dupes.length) {
   console.error(`redirects-unique: Cloudflare will refuse this _redirects file:\n  ${dupes.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`redirects-unique: ${seen.size} rules, no duplicate path.`);
+/* SEO-002: every built event page without an overflow page forwards its
+   coverage address (both forms) to the event, ABOVE the generic slash rule. */
+const lines = fs.readFileSync(built, 'utf8').split('\n').map((l) => l.trim());
+const generic = lines.findIndex((l) => l.startsWith('/*/'));
+const eventsDir = path.join(root, 'dist/client/events');
+const missing = [];
+let covered = 0;
+for (const slug of fs.existsSync(eventsDir) ? fs.readdirSync(eventsDir) : []) {
+  const dir = path.join(eventsDir, slug);
+  if (!fs.existsSync(path.join(dir, 'index.html')) || fs.existsSync(path.join(dir, 'coverage'))) continue;
+  if (slug === 'archive') continue; // /events/archive is a listing, not an event
+  for (const from of [`/events/${slug}/coverage`, `/events/${slug}/coverage/`]) {
+    const i = lines.findIndex((l) => l.split(/\s+/)[0] === from);
+    if (i < 0 || lines[i].split(/\s+/)[1] !== `/events/${slug}` || (generic >= 0 && i > generic)) missing.push(from);
+    else covered += 1;
+  }
+}
+if (missing.length) {
+  console.error(`redirects-unique: coverage addresses without a one-hop 301 to their event:\n  ${missing.join('\n  ')}`);
+  process.exit(1);
+}
+console.log(`redirects-unique: ${seen.size} rules, no duplicate path; ${covered} event coverage addresses forward in one hop.`);

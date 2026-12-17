@@ -562,9 +562,13 @@ test('the overflow route exists, and is generated only where there is overflow',
     'an event whose page already shows all its coverage must not build an unlinked copy of it');
   const event = stripComments(readSrc(join('src', 'components', 'EventFeatured.astro')));
   assert.match(event, /coverageTotal > unifiedContent\.length && \(/, 'the link shows exactly when there is more than the page holds');
-  const mw = readSrc(join('src', 'middleware.ts'));
-  assert.match(mw, /response\.status === 404 \? EVENT_COVERAGE_PATH\.exec/, 'an unbuilt coverage URL is redirected, not left as a 404');
-  assert.match(mw, /status: 301, headers: \{ Location: `\/events\/\$\{orphan\[1\]\}`/);
+  /* An unbuilt coverage URL is ONE 301 to its event, from static _redirects
+     rules written after the build (middleware never sees an unmatched path:
+     Astro serves the prerendered 404 without it). The built file is checked
+     by scripts/redirects-unique.dist.test.mjs. */
+  const config = readSrc('astro.config.mjs');
+  assert.match(config, /eventCoverageRedirectsIntegration\(\),/, 'the coverage redirect step is registered');
+  assert.doesNotMatch(readSrc(join('src', 'middleware.ts')), /EVENT_COVERAGE_PATH/, 'the dead middleware rule stays gone');
   assert.match(route, /<span class="sr-only">\{buildEventEditionName\(event\)\} <\/span>Coverage<\/h1>/, 'the h1 names the event');
   assert.match(route, /pageSize: COVERAGE_FEED_PAGE_SIZE/,
     'the feed must page at the shared size');
