@@ -10,6 +10,7 @@ import ReferralLinks from '../../components/ReferralLinks.astro';
 import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import SpanningCalendarModal from '../../components/SpanningCalendarModal.astro';
 import { getEventsLocal, urlFor } from '../../lib/local-content';
+import { site } from '../../data/site.js';
 import { partitionEvents } from '../../lib/events';
 import { getPublishedArticles, articleHref } from '../../lib/articles';
 
@@ -55,7 +56,8 @@ const secondaryUpcoming = upcomingEventsAll.filter((e: any) => e._id !== feature
 
 /* The six most recent finished events. Capped here, with its own overflow
    route at /events/archive — unchanged by the pagination removal above. */
-const pastEvents = archivedEventsAll.slice(0, 6);
+/* Owner, 2026-12-17: hidden unless site.showPastEventArchive is on. */
+const pastEvents = site.showPastEventArchive ? archivedEventsAll.slice(0, 6) : [];
 
 /* Layout appends nothing to <title>, so a page that does not call pageTitle()
    ships brandless. See src/lib/event-seo.ts for the same rule on the detail

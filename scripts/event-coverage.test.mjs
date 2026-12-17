@@ -808,5 +808,18 @@ test('a video the reader chose is never torn down by the trailer\'s timers', () 
   }
 });
 
+test('the /events Past Event Archive is hidden unless the owner turns it on', () => {
+  // Owner, 2026-12-17: default OFF. The section and every link to it go;
+  // the events, their URLs and /events/archive itself stay.
+  const site = readSrc('src', 'data', 'site.js');
+  assert.match(site, /showPastEventArchive:\s*false,/);
+  const page = readSrc('src', 'pages', 'events', 'index.astro');
+  assert.match(page, /const pastEvents = site\.showPastEventArchive \? archivedEventsAll\.slice\(0, 6\) : \[\];/);
+  const search = readSrc('src', 'lib', 'search-index.ts');
+  assert.match(search, /\.\.\.\(site\.showPastEventArchive \? \[\{\s*id: 'events-archive'/);
+  assert.ok(existsSync(join(here, '..', 'src', 'pages', 'events', 'archive', '[...page].astro')),
+    'the archive route must keep building: hiding is not deleting');
+});
+
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${passed} passed, ${failed} failed.`);
 process.exit(failed === 0 ? 0 : 1);

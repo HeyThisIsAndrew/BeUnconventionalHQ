@@ -16,6 +16,7 @@
 import { getVideosUnified } from './videos-source.ts';
 import { getArticleItems } from './feed-items.ts';
 import { getEventsLocal, getFeaturedBrandsLocal, urlFor } from './local-content.ts';
+import { site } from '../data/site.js';
 import { parseVideoId } from './platforms/youtube.ts';
 import { getFycBadgeSeason } from './fyc-badge';
 import { fycBadgeFor } from './fyc.ts';
@@ -149,13 +150,14 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       behind a link. Without an entry here the palette could reach an
       individual past event by name but never the page that lists them all.
     */
-    {
+    // Listed only while /events shows its archive (site.showPastEventArchive).
+    ...(site.showPastEventArchive ? [{
       id: 'events-archive',
       title: 'Past Event Archive',
-      type: 'page',
+      type: 'page' as const,
       url: '/events/archive',
       excludeFromDefault: true,
-    },
+    }] : []),
     { id: 'media-kit', title: 'Media Kit', type: 'page', url: '/media-kit', excludeFromDefault: true,
       aliases: ['advertise', 'advertising', 'sponsorship', 'audience'] },
     /*

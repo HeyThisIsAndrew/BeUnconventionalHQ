@@ -24,6 +24,15 @@ export const site = {
   adsensePublisherId: '',
 
   /**
+   * Show the "Past Event Archive" section on /events (owner, 2026-12-17:
+   * default OFF). Off hides only the section and every link to it (the
+   * /events section and the search palette entry). Past events keep their
+   * records, their own URLs and coverage, /events/archive still builds, and
+   * they still appear in feeds and hubs.
+   */
+  showPastEventArchive: false,
+
+  /**
    * Primary navigation — the single source for BOTH the navbar and the footer.
    *
    * These two used to hardcode their own copies of this list, which is why
