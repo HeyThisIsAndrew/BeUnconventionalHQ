@@ -29,7 +29,7 @@ import seoOverrides from '../../data/seo-overrides.json';
  * on-page half of that; the `author` node in the JSON-LD is the machine half.
  * Both read from DEFAULT_BYLINE in src/data/sections.js.
  */
-import { PUBLISH_TIME_ZONE } from '../../lib/publish-timezone.js';
+import { formatPublishDate, toPublishZoneIso, visibleUpdateDate } from '../../lib/article-dates.ts';
 import Layout from '../../layouts/Layout.astro';
 import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import FloatingPageNav from '../../components/FloatingPageNav.astro';
@@ -271,12 +271,14 @@ const canonical = new URL(`${ARTICLE_SECTION.path}/${article.slug}`, site.url).t
 const logoUrl = new URL((await getImage({ src: logoImage, width: 512, format: 'webp', quality: 80 })).src, site.url).toString();
 const heroImage = article.image || logoUrl;
 
-const readableDate = new Date(article.isoDate).toLocaleDateString('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: PUBLISH_TIME_ZONE,
-});
+const readableDate = formatPublishDate(article.isoDate);
+/* Owner brief P2: "Updated <date>" when a real edit came a day or more
+   later (visibleUpdateDate() explains what does not count). */
+const updatedIso = visibleUpdateDate(article, getPublishedArticles());
+const updatedDate = updatedIso ? formatPublishDate(updatedIso) : '';
+/* Metadata in Los Angeles time, so it names the same day as the byline. */
+const publishedIso = toPublishZoneIso(article.isoDate);
+const modifiedIso = toPublishZoneIso(article.lastUpdated ?? article.isoDate);
 
 /*
   Search title and description. Every article title is "Name | Brand"
@@ -336,8 +338,8 @@ const articleNode: Record<string, any> = {
   headline: article.title,
   description: metaDescription,
   image: heroImage,
-  datePublished: article.isoDate,
-  dateModified: article.lastUpdated ?? article.isoDate,
+  datePublished: publishedIso,
+  dateModified: modifiedIso,
   author: { '@id': personId },
   publisher: { '@id': orgId },
   mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
@@ -364,7 +366,7 @@ if (article.contentType === 'Review' && article.score) {
     '@id': `${canonical}#review`,
     name: article.title,
     url: canonical,
-    datePublished: article.isoDate,
+    datePublished: publishedIso,
     author: { '@id': personId },
     publisher: { '@id': orgId },
     itemReviewed: { '@type': itemType, name: reviewedWorkName(article.title), image: heroImage },
@@ -443,8 +445,8 @@ const breadcrumbSchema = {
     is:inline
     set:html={JSON.stringify(breadcrumbSchema)}
   />
-  <meta property="article:published_time" content={article.isoDate} slot="head" />
-  {article.lastUpdated && <meta property="article:modified_time" content={article.lastUpdated} slot="head" />}
+  <meta property="article:published_time" content={publishedIso} slot="head" />
+  {article.lastUpdated && <meta property="article:modified_time" content={modifiedIso} slot="head" />}
   <meta property="article:author" content={author.url} slot="head" />
   <meta property="article:section" content={article.category} slot="head" />
 
@@ -508,7 +510,10 @@ const breadcrumbSchema = {
               )}
               <HubBadges badges={articleBadges} variant="inline" class="article-eyebrow-badges" />
               {articleTags.length > 0 && <span class="dot">&bull;</span>}
-              <time datetime={article.isoDate}>{readableDate}</time>
+              <time datetime={publishedIso}>{readableDate}</time>
+              {updatedDate && (
+                <span class="article-updated">Updated <time datetime={toPublishZoneIso(updatedIso)}>{updatedDate}</time></span>
+              )}
               {article.score && (
                 <span class="article-score">
                   {article.score.value}/{article.score.best}

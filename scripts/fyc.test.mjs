@@ -554,7 +554,7 @@ test('FYC-018: with only the cover film to show, it still leads (no empty sectio
   assert.equal(edition.filmCollection[0]?.filmKey, 'solo');
 });
 
-test('FYC-024: the metadata line is STUDIO | TYPE | DATE (article) or DURATION (video), and the studio is a logo OR a name', () => {
+test('FYC-024: the metadata line is STUDIO | TYPE | DATE (article) or DATE | DURATION (video, owner brief P2), and the studio is a logo OR a name', () => {
   const disney = COMPANIES.find((c) => c.key === 'disney');
   const base = {
     id: 'x', title: 'X', href: '/x', external: false, kind: 'video', typeLabel: 'VIDEO REVIEW', ymd: '2026-12-07',
@@ -562,10 +562,10 @@ test('FYC-024: the metadata line is STUDIO | TYPE | DATE (article) or DURATION (
   };
   const withLogo = fycMeta(base);
   assert.equal(withLogo.mark?.src, disney.logo);
-  assert.deepEqual(withLogo.parts, ['REVIEW', '07:50'], 'the logo is the studio slot: the name is not repeated');
+  assert.deepEqual(withLogo.parts, ['REVIEW', 'DEC 7, 2026', '07:50'], 'the logo is the studio slot: the name is not repeated');
   const noLogo = fycMeta({ ...base, company: null, outletLabel: 'Sony Pictures' });
   assert.equal(noLogo.mark, null);
-  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'REVIEW', '07:50']);
+  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'REVIEW', 'DEC 7, 2026', '07:50']);
   const article = fycMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01', company: null, outletLabel: 'Disney', durationLabel: undefined });
   assert.deepEqual(article.parts, ['DISNEY', 'REVIEW', 'DEC 1, 2026']);
   const noDuration = fycMeta({ ...base, durationLabel: undefined });
@@ -871,7 +871,7 @@ test('FYC-062: a film\'s line is film-level copy the owner wrote, never a covera
   assert.ok(!/\.deck\b|paragraphs/.test(src), 'the Film Collection never reads a coverage excerpt');
 });
 
-test('Film Collection metadata: [LOGO] | DATE for a film, TYPE | RUNTIME or TYPE | DATE for a row, no counts', () => {
+test('Film Collection metadata: [LOGO] | DATE for a film, TYPE | DATE | RUNTIME or TYPE | DATE for a row, no counts', () => {
   const logo = { brandLogo: '/logos/fyc/disney.svg', brandName: 'Disney', company: null, outletLabel: 'HQ' };
   const m = fycFilmMeta({ ...logo, newestYmd: '2026-12-01' });
   assert.ok(m.mark, 'the studio logo is the first part');
@@ -883,8 +883,8 @@ test('Film Collection metadata: [LOGO] | DATE for a film, TYPE | RUNTIME or TYPE
   assert.deepEqual(undated.parts, [], 'no date leaves the logo alone, never an empty part');
 
   const base = { id: 'x', title: 'T', href: '/x', external: false, priority: 0, company: null, outletLabel: 'HQ', filmKey: 'f', filmTitle: 'F', dateLabel: '' };
-  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'VIDEO REVIEW', durationLabel: '05:59', ymd: '2026-12-01' }).parts, ['REVIEW', '05:59']);
-  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'Q&A', durationLabel: '24:54', ymd: '2026-12-01' }).parts, ['Q&A', '24:54']);
+  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'VIDEO REVIEW', durationLabel: '05:59', ymd: '2026-12-01' }).parts, ['REVIEW', 'DEC 1, 2026', '05:59']);
+  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'Q&A', durationLabel: '24:54', ymd: '2026-12-01' }).parts, ['Q&A', 'DEC 1, 2026', '24:54']);
   assert.deepEqual(fycCoverageMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01' }).parts, ['REVIEW', 'DEC 1, 2026']);
   assert.deepEqual(fycCoverageMeta({ ...base, kind: 'article', typeLabel: 'NEWS', ymd: '2026-11-02' }).parts, ['NEWS', 'NOV 2, 2026']);
   assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'VIDEO', durationLabel: '', ymd: '2026-11-02' }).parts, ['VIDEO', 'NOV 2, 2026'], 'no runtime falls back to the date');

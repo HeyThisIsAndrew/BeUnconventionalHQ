@@ -1431,8 +1431,8 @@ export function fycStudioMark(item: Pick<FycItem, 'brandLogo' | 'brandName' | 'c
 /**
  * The metadata line (FYC-024), in the order the site's Intel and "The HQ Is
  * Watching" cards read: STUDIO | TYPE | DATE for an article, STUDIO | TYPE |
- * DURATION for a video ("DISNEY | REVIEW | DEC 1, 2026",
- * "SONY PICTURES | VIDEO REVIEW | 07:50"). The studio slot is the LOGO when the
+ * DATE | DURATION for a video ("DISNEY | REVIEW | DEC 1, 2026",
+ * "SONY PICTURES | VIDEO REVIEW | AUG 4, 2026 | 07:50"). The studio slot is the LOGO when the
  * item has one (rendered before the text by FycMeta.astro), and its NAME only
  * when it has none, so the studio is never said twice. A video with no known
  * duration falls back to its date. No byline: site previews carry none.
@@ -1480,12 +1480,16 @@ export function fycFilmMeta(d: Pick<FycFilmDossier, 'brandLogo' | 'brandName' | 
 export function fycCoverageMeta(item: FycItem): FycMeta {
   const parts = [fycTypeLabel(item)];
   const sr = [''];
+  /* Owner brief P2 (2026-12-17): every card shows its publish date, so a
+     video carries its date AND its runtime ("REACTION | DEC 2, 2026 | 02:47"),
+     where it used to carry the runtime in place of the date. */
+  if (item.ymd) {
+    parts.push(formatShortYmd(item.ymd).toUpperCase());
+    sr.push('Published ');
+  }
   if (item.kind === 'video' && item.durationLabel) {
     parts.push(item.durationLabel);
     sr.push('Runtime ');
-  } else if (item.ymd) {
-    parts.push(formatShortYmd(item.ymd).toUpperCase());
-    sr.push('Published ');
   }
   return { parts, mark: null, sr };
 }
@@ -1502,8 +1506,9 @@ export function fycMeta(
   }
   parts.push(fycTypeLabel(item));
   const date = item.ymd ? formatShortYmd(item.ymd) : item.dateLabel;
-  const tail = item.kind === 'video' && opts.withDuration !== false && item.durationLabel ? item.durationLabel : date;
-  if (tail) parts.push(tail);
+  /* The date always (owner brief P2), then a video's runtime. */
+  if (date) parts.push(date);
+  if (item.kind === 'video' && opts.withDuration !== false && item.durationLabel) parts.push(item.durationLabel);
   for (const e of opts.extra ?? []) if (e) parts.push(e);
   return { parts: parts.map((p) => p.toUpperCase()), mark };
 }

@@ -784,6 +784,15 @@
   color: var(--color-accent-text);
 }
 
+/* "Updated <date>" beside the publish date (owner brief P2): same type as
+   the date it follows, set apart by a thin rule rather than another dot. */
+.article-eyebrow .article-updated {
+  color: var(--color-white-muted);
+  padding-left: 0.6em;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  white-space: nowrap;
+}
+
 .article-score {
   margin-left: auto;
   font-family: var(--font-display);

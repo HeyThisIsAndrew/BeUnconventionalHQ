@@ -21,6 +21,7 @@ import HubBadges from './HubBadges.astro';
 import CardHeadline from './CardHeadline.astro';
 import { getItemHubLinks, hubBadgesAttr } from '../lib/hub-badges';
 import { getImage } from 'astro:assets';
+import { cardDate } from '../lib/article-dates.ts';
 
 export interface Props {
   item: any;
@@ -130,6 +131,8 @@ const hubLinks = await getItemHubLinks(item);
 const hubBadges = hubLinks.badges;
 const fycInfo = hubLinks.fyc;
 const tagSlots = { ...getDisplayTagSlots(item) };
+/* Owner brief P2: every card carries its publish date on the metadata line. */
+const publishDate = cardDate(item);
 /* A piece whose tags name several companies is the house's (owner,
    2026-12-15; tags.ts `house`): no brand tag, no FYC studio, no studio link. */
 const isHouse = !!tagSlots.house;
@@ -686,7 +689,7 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
          (`.tile-overlay` / `.tile-meta`, as `.intel-feature-overlay`); the
          headline, description and CTA beneath. Before the play mark in the
          DOM so the mark paints over it. */
-      <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} class="tile-overlay content-card-spotlight-head" part="meta" />
+      <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} date={publishDate} class="tile-overlay content-card-spotlight-head" part="meta" />
     )}
 
     {isVideo && (isHeroPlayer ? (
@@ -748,7 +751,7 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
       video and the watermark moved to the top right, which is what the
       collision was.
     */}
-    {!isSpotlight && <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} />}
+    {!isSpotlight && <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} date={publishDate} />}
     {isSpotlight && <CardHeadline slots={tagSlots} title={item.title} class="content-card-spotlight-title" part="title" />}
 
     {isSpotlight && (
