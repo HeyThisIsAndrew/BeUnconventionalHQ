@@ -134,6 +134,13 @@ test('wiring: every promotional surface reads promotion.json, and the Lanterns c
   assert.match(read('src/data/homepage-feed.ts'), /getAllArticles\(\)\.filter\(promotable\)/);
   assert.match(read('src/data/homepage-feed.ts'), /\(await getVideosUnified\(\)\)\.filter\(promotable\)/);
   assert.match(read('src/pages/intel/[...page].astro'), /withoutSunset\(getArticleFeedItems\(\), promotion\)/);
+  /* CONTENT-008: the category pages follow the same rule, and their video
+     strip is the category's own. */
+  const topic = read('src/pages/intel/topic/[category]/[...page].astro');
+  assert.match(topic, /sunsetLast\(inCategory, promotionConfig as PromotionConfig\)\.slice\(0, MAGAZINE_SIZE\)/);
+  assert.match(topic, /inCategory\.filter\(\(a\) => !spread\.has\(a\)\)/, 'the archive grid keeps everything the spread does not');
+  assert.match(topic, /withoutSunset\(\(await getVideoItems\(\)\)\.filter\(inCategoryVideo\), promotionConfig as PromotionConfig\)/);
+  assert.doesNotMatch(topic, /\(await getVideoItems\(\)\)\.slice\(0, 4\)/, 'no unfiltered channel-wide strip');
   assert.match(read('src/components/FeedRowBanner.astro'), /<section|<div/, 'the banner component still exists');
   assert.match(read('src/components/FeedGrid.astro'), /<FeedRowBanner/, 'and the row still renders it when a show is featured');
 });
@@ -267,4 +274,25 @@ test('CONTENT-003: Events is a site category and vlogs are not auto-filed as Eve
   assert.match(read('src/lib/videos.ts'), /events: 'Events'/);
   const cat = read('src/data/categorize.js');
   assert.doesNotMatch(cat, /\[2, \/\\b\(vlog\|/);
+});
+
+/* Section 13 (2026-12-17): e2e-homepage-freshness now applies the promotion
+   rule to its expectation. These fixtures prove the rule itself, so that
+   change cannot hide a regression: eligible new videos ARE promoted, a
+   needs-review one is NOT, and needs-review is never unpublished. */
+test('fixtures: a new eligible video is promotable; needs-review is not, and stays published', () => {
+  const ctx = { cfg: config, today: '2026-12-17' };
+  const fresh = { youtubeId: 'aaaaaaaaaa1', title: 'New review', publishedAt: '2026-12-16T17:00:00Z', contentStatus: 'published', topics: ['film'], requiresReview: false };
+  const review = { ...fresh, youtubeId: 'bbbbbbbbbb2', topics: ['uncategorized'], requiresReview: true };
+  assert.equal(isPromotable(fresh, ctx), true, 'eligible new content needs no pin');
+  assert.deepEqual(resolvePromotionEligibility(review, ctx), { eligible: false, reason: 'needs-review' });
+  /* The live store: the WB Studio Store vlog is held for review and is
+     still a published video (the Feed's gate is contentStatus alone). */
+  const store = JSON.parse(read('src/data/videos.json'));
+  const vlog = store.find((d) => d.youtubeId === 'yVA4_YMuFgI');
+  assert.equal(vlog.requiresReview, true);
+  assert.equal(vlog.contentStatus, 'published', 'held off promotion, never unpublished');
+  assert.equal(isPromotable(vlog, ctx), false);
+  /* And the homepage reads through that rule (src/data/homepage-feed.ts). */
+  assert.match(read('src/data/homepage-feed.ts'), /\(await getVideosUnified\(\)\)\.filter\(promotable\)/);
 });
