@@ -319,11 +319,16 @@ test('a redirect into a fragment lands on an id that exists', () => {
 test('the footer links the press and contact page once, not twice', () => {
   // A separate Contact link went to the same page as the press link and
   // orphaned a seventh item on a third row. The owner's call: one link.
-  // PRESS-001 (audit 2026-12-16): its label is "Press & Partnerships".
+  // Its label is "Press" (owner, 2026-12-17): "Press & Partnerships" overflowed
+  // the phone footer. The /press page itself keeps the full name.
   const footer = fs.readFileSync(path.join(repoRoot, 'src/components/Footer.astro'), 'utf-8');
-  assert.match(footer, /<a href="\/press">Press &amp; Partnerships<\/a>/);
+  assert.match(footer, /<a href="\/press">Press<\/a>/);
   assert.equal((footer.match(/href="\/press[#"]/g) ?? []).length, 1,
     'the footer links /press more than once');
+  // No footer word may overhang its column (it ran "Press & Partnerships" off
+  // a 320px screen): the column gap scales with the viewport, capped at 2rem.
+  const css = fs.readFileSync(path.join(repoRoot, 'src/styles/modules/footer.css'), 'utf-8');
+  assert.match(css, /gap: 1rem min\(2rem, 4vw\);/);
 });
 
 test('/ethics is a real policy page, not a forward into the press kit', () => {

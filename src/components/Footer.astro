@@ -56,7 +56,10 @@ const socialIcons = SOCIAL_ICONS;
            removed (owner's call, 2026-10-31), since it was a second link to
            this same page and orphaned a seventh item on a third row.
            /contact still 301s here for anyone who types it. */}
-        <li><a href="/press">Press &amp; Partnerships</a></li>
+        {/* "Press", not "Press & Partnerships" (owner, 2026-12-17): the long
+            label overflowed the footer's middle column on a phone. The page
+            itself keeps the full name. */}
+        <li><a href="/press">Press</a></li>
         <!-- <li class="break"></li> -->
         <!-- <li><a href={`/about`}>About</a></li> -->
       </ul>
@@ -68,7 +71,7 @@ const socialIcons = SOCIAL_ICONS;
             <li><a href={`/local-cms`} style="color: var(--color-accent-text); font-weight: 600;">Local CMS (Dev)</a></li>
             <li><a href={`/admin`} style="color: var(--color-accent-text); font-weight: 600;">Sanity CMS (Dev)</a></li>
             <li><a href={`/media-kit`} style="color: var(--color-accent-text); font-weight: 600;">Media Kit (Dev)</a></li>
-            <li><a href={`/press`} style="color: var(--color-accent-text); font-weight: 600;">Press &amp; Partnerships (Dev)</a></li>
+            <li><a href={`/press`} style="color: var(--color-accent-text); font-weight: 600;">Press (Dev)</a></li>
             <li><a href={`/press/kit`} style="color: var(--color-accent-text); font-weight: 600;">Press Kit (Dev)</a></li>
           </ul>
         </div>
