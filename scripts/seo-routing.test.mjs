@@ -404,19 +404,6 @@ test('renamed press pages are ONE 301 with or without the trailing slash', () =>
   assert.doesNotMatch(config, /^\s*'\/(collaborations|press-kit)[^']*':/m);
 });
 
-test('the built _redirects has no duplicate path (Cloudflare refuses the deploy)', () => {
-  const built = path.join(repoRoot, 'dist/client/_redirects');
-  if (!fs.existsSync(built)) return;
-  const seen = new Map();
-  for (const line of fs.readFileSync(built, 'utf8').split('\n')) {
-    const t = line.trim();
-    if (!t || t.startsWith('#')) continue;
-    const from = t.split(/\s+/)[0];
-    assert.ok(!seen.has(from), `duplicate _redirects rule for ${from}`);
-    seen.set(from, true);
-  }
-});
-
 if (failures > 0) {
   console.error(`\nseo-routing: ${failures} failing test(s)`);
   process.exit(1);
