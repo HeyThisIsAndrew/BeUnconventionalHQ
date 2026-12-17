@@ -38,6 +38,7 @@ export const PRIVACY_EMAIL = '';
  * { label: 'YouTube subscribers', value: '12,400', source: 'YouTube Studio' }.
  * With no `asOf` or no figures, no audience block renders anywhere.
  */
+/** @type {{ asOf: string, figures: Array<{ label: string, value: string, source?: string }> }} */
 export const AUDIENCE = {
   asOf: '', // 'YYYY-MM-DD', the day the figures were read
   figures: [],
@@ -49,6 +50,7 @@ export const hasAudience = () => Boolean(AUDIENCE.asOf) && AUDIENCE.figures.leng
  * { name, year } and only events where press credentials were actually
  * issued. Empty renders no "Credentialed at" list.
  */
+/** @type {Array<{ name: string, year?: string }>} */
 export const CREDENTIALED_AT = [];
 
 /**
