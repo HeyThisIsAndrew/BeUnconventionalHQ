@@ -139,6 +139,16 @@ function turnstileConfig(label: string): { secret?: string; configured: boolean 
   return { secret, configured: Boolean(secret) && Boolean(siteKey) };
 }
 
+/** The live site's own hostnames, where a missing Turnstile key fails closed. */
+export const PRODUCTION_HOSTS = new Set(['beunconventionalhq.com', 'www.beunconventionalhq.com']);
+export function isProductionHost(request: Request): boolean {
+  try {
+    return PRODUCTION_HOSTS.has(new URL(request.url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Throw unless this request is from a human.
  *
@@ -153,8 +163,20 @@ async function requireHuman(
   const { secret, configured } = turnstileConfig(label);
 
   if (!configured) {
+    /* Production FAILS CLOSED (owner brief, 2026-12-17). Production has both
+       keys (wrangler.jsonc pins the site key; TURNSTILE_SECRET_KEY is a
+       Worker secret), so a missing key there is a misconfiguration, and
+       accepting unverified submissions on the live site is the worse outcome.
+       Previews and local builds keep the warned, permissive path. */
+    if (isProductionHost(context.request)) {
+      console.error(`[actions.${label}] Turnstile is not configured on production: refusing the submission.`);
+      throw new ActionError({
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Sign-ups are briefly unavailable. Please try again soon.',
+      });
+    }
     console.warn(
-      `[actions.${label}] Turnstile is not configured — accepting without a bot ` +
+      `[actions.${label}] Turnstile is not configured, accepting without a bot ` +
         'check. Set both keys in production or the form is unprotected.',
     );
     return;

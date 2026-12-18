@@ -29,6 +29,21 @@ import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
 import assert from 'node:assert/strict';
 
+/*
+  NO REAL EMAIL, EVER (owner rule, 2026-12-17). wrangler.jsonc has
+  KIT_SYNC_SIGNUPS "true", so a run that could see a KIT_API_KEY would create
+  a real Kit subscriber and Kit would send a real confirmation email. The
+  subscribe path never calls Resend. Refuse to run where a Kit key is
+  reachable; the KV record is all this test needs.
+*/
+import fs from 'node:fs';
+for (const file of ['.dev.vars', '.env', '.env.local', '.env.production']) {
+  if (process.env.KIT_API_KEY || (fs.existsSync(file) && /^\s*KIT_API_KEY\s*=/m.test(fs.readFileSync(file, 'utf8')))) {
+    console.error(`e2e-newsletter-subscribe: refusing to run, a KIT_API_KEY is reachable (${process.env.KIT_API_KEY ? 'env' : file}). It would subscribe a real address in Kit.`);
+    process.exit(1);
+  }
+}
+
 async function runTests() {
   console.log('Starting Astro preview server for Newsletter Subscribe E2E...');
   const { stop } = await startPreviewServer();

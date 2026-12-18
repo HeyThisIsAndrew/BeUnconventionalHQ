@@ -362,6 +362,14 @@ check('the retired contact URL still sends a crawler to /press', () => {
   assert.match(contactRoute, /Location: '\/press'/);
 });
 
+check('a missing Turnstile key FAILS CLOSED on the production host (2026-12-17)', () => {
+  const actionsSrc = read('src/actions/index.ts');
+  const block = actionsSrc.slice(actionsSrc.indexOf('if (!configured) {'), actionsSrc.indexOf('const cookieSecret = humanCookieSecret();'));
+  assert.match(block, /if \(isProductionHost\(context\.request\)\) \{[\s\S]*?throw new ActionError/, 'production must throw before the permissive return');
+  assert.ok(block.indexOf('throw new ActionError') < block.indexOf('return;'), 'the throw must come before the warned return');
+  assert.match(actionsSrc, /PRODUCTION_HOSTS = new Set\(\['beunconventionalhq\.com', 'www\.beunconventionalhq\.com'\]\)/);
+});
+
 console.log(
   failures === 0
     ? '\nAll actions/forms checks passed.\n'
