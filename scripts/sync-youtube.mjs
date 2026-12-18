@@ -151,9 +151,18 @@ export async function collectPlaylistMembership(yt, playlistId, channelId, { max
       if (!page || !Array.isArray(page.items)) return { ok: false, error: 'malformed playlist page (no items array)' };
       const { items, nextPageToken } = page;
       if (nextPageToken && nextPageToken === pageToken) return { ok: false, error: 'playlist page token did not advance' };
+      /* A page whose items carry NO privacy status at all is an answer
+         without the `status` part, not a playlist of private videos: fail
+         the read so the stored membership is kept. */
+      if (items.length && items.every((it) => !it?.privacyStatus)) {
+        return { ok: false, error: 'playlist page has no privacy status on any item' };
+      }
       for (const it of items) {
         if (!it?.id || it.ownerChannelId !== channelId) continue;
-        if (it.privacyStatus && it.privacyStatus !== 'public') continue;
+        /* Only a KNOWN public video counts (owner brief, 2026-12-17): an
+           unknown or empty status must never admit unlisted or private
+           content. */
+        if (it.privacyStatus !== 'public') continue;
         ids.add(it.id);
       }
       pageToken = nextPageToken;

@@ -171,6 +171,19 @@ test('playlist sync: pages, dedupes, drops third-party and private entries, surv
   }
   const loop = await collectPlaylistMembership({ getPlaylistItems: async () => ({ items: [], nextPageToken: 'same' }) }, FYC_PLAYLIST, 'UCme');
   assert.equal(loop.ok, false, 'a token that never advances stops as a failure');
+  /* An unknown or unlisted status never admits a video (2026-12-17). */
+  const mixed = await collectPlaylistMembership({ getPlaylistItems: async () => ({ items: [
+    { id: 'u1', ownerChannelId: 'UCme', privacyStatus: '' },
+    { id: 'u2', ownerChannelId: 'UCme', privacyStatus: 'unlisted' },
+    { id: 'u3', ownerChannelId: 'UCme', privacyStatus: 'public' },
+    { id: 'u4', ownerChannelId: '', privacyStatus: 'public' },
+  ] }) }, FYC_PLAYLIST, 'UCme');
+  assert.equal(mixed.ok, true);
+  assert.deepEqual([...mixed.ids], ['u3'], 'only a known-public video of the channel\'s own counts');
+  /* A page with no status on ANY item is a malformed answer: keep what was stored. */
+  const noStatus = await collectPlaylistMembership({ getPlaylistItems: async () => ({ items: [{ id: 'v1', ownerChannelId: 'UCme' }] }) }, FYC_PLAYLIST, 'UCme');
+  assert.equal(noStatus.ok, false);
+  assert.deepEqual(resolvePlaylistMembership('v1', stored, new Map([[FYC_PLAYLIST, noStatus]])), [FYC_PLAYLIST]);
   /* A genuinely empty playlist is a real answer. */
   const empty = await collectPlaylistMembership({ getPlaylistItems: async () => ({ items: [] }) }, FYC_PLAYLIST, 'UCme');
   assert.equal(empty.ok, true);
