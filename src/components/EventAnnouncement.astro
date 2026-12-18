@@ -255,6 +255,16 @@ const stageArtAt = (w: number) =>
 const stageArtUrl = !stageMarkUrl && event.heroImage ? stageArtAt(900) : null;
 const stageArtSrcset = stageArtUrl ? STAGE_WIDTHS.map((w) => `${stageArtAt(w)} ${w}w`).join(', ') : '';
 const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw';
+/*
+  WHICH IMAGE IS THE LCP (owner brief P12, 2026-12-17). On a stage that shows
+  the event's MARK, the mark is the largest thing painted: Lighthouse named
+  it on /events/pax-west-2027 (mobile 88, FCP 2.9s) while the page preloaded
+  the blurred backdrop at high priority and left the mark to queue behind it.
+  In art mode the backdrop plate IS the LCP (measured on the Doomsday premiere
+  and the Marvel hub), so it keeps the preload there. One high-priority image
+  per page, and the preload is that same request (QA sweep rule 1).
+*/
+const preloadMark = !!stageMarkUrl;
 
 const HERO_ITEM_LIMIT = 5;
 function pickHeroItems(items: any[]) {
@@ -366,9 +376,9 @@ const breadcrumbs = breadcrumbSchema([
   description={seoDescription}
   image={ogImage}
   type="article"
-  preloadImage={heroBackdropMobileUrl || undefined}
-  preloadImageSrcset={heroBackdropSrcset || undefined}
-  preloadImageSizes={event.heroImage ? heroBackdropSizes : undefined}
+  preloadImage={preloadMark ? stageMarkUrl : heroBackdropMobileUrl || undefined}
+  preloadImageSrcset={heroBackdropSrcset && !preloadMark ? heroBackdropSrcset : undefined}
+  preloadImageSizes={event.heroImage && !preloadMark ? heroBackdropSizes : undefined}
 >
 
   {breadcrumbs && <script slot="head" type="application/ld+json" is:inline set:html={jsonLd(breadcrumbs)} />}  {/*
@@ -412,7 +422,7 @@ const breadcrumbs = breadcrumbSchema([
             alt=""
             class="event-hero-bg-animated hero-backdrop-plate"
             loading="eager"
-            fetchpriority="high"
+            fetchpriority={preloadMark ? undefined : 'high'}
           />
         ) : (
           <div class="event-hero-bg-animated" style={`background-image: ${fallbackGradient};`}></div>
@@ -643,7 +653,7 @@ const breadcrumbs = breadcrumbSchema([
             >
               {stageMarkUrl ? (
                 /* HARD RULE 6: no filter on the <img>. The glow is on the wrapper. */
-                <img src={stageMarkUrl} alt="" class="hub-stage-mark-img" />
+                <img src={stageMarkUrl} alt="" class="hub-stage-mark-img" fetchpriority="high" />
               ) : stageArtUrl ? (
                 /*
                   TWO COPIES OF ONE FILE. Same src, same srcset, so the

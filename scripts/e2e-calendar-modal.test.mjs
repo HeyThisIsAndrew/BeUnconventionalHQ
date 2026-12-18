@@ -107,14 +107,16 @@ async function runTests() {
 
     /*
       And it must be a real calendar on the cold path too, not just an open
-      dialog. This is the assertion that pins the island to client:load.
+      dialog. This is the assertion that keeps the island hydrating on open
+      (client:visible since 2026-12-17; client:load before).
 
       The images above are still stalled, so the document cannot reach `load`.
       client:load hydrates off the module graph and does not care. client:idle
       would be waiting on requestIdleCallback on a page that is still fetching,
       animating a kenburns loop and running observers — precisely the starvation
-      the directive comment in SpanningCalendarModal.astro describes. Same for
-      client:visible, which never fires at all inside a closed <dialog>.
+      the directive comment in SpanningCalendarModal.astro describes.
+      client:visible passes: showModal() makes the island visible and it
+      hydrates then, load or no load.
     */
     await cold.waitForSelector('#spanning-calendar-modal .dc-day-number', { timeout: 5000 });
     const coldDayCells = await cold.$$eval(
