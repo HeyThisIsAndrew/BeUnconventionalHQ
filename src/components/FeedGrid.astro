@@ -344,7 +344,7 @@ if (fycSeason) {
   }
   if (fycItems.length > 0) {
     const at = rails.findIndex((r) => r.id === 'latest');
-    rails.splice(at + 1, 0, { id: 'fyc', title: fycSeason.title || 'Awards Season', items: fycItems, href: fycSeason.href });
+    rails.splice(at + 1, 0, { id: 'fyc', title: fycSeason.shortTitle || 'Awards Season', items: fycItems, href: fycSeason.href });
   }
 }
 
@@ -1507,7 +1507,7 @@ const navItems = [
             <div class="feed-row-actions">
               {rail.href && (
                 <a href={rail.href} class="feed-hub-link">
-                  <span>EXPLORE {rail.title.toUpperCase()}</span>
+                  <span>EXPLORE {rail.id === 'fyc' ? 'FYC' : rail.title.toUpperCase()}</span>
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
                     <path d="M5 12h14M12 5l7 7-7 7" />
                   </svg>

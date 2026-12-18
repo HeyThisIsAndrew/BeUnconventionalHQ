@@ -1277,7 +1277,12 @@ test('discovery: an in-season FYC link in the navbar, an Awards Season rail on /
   const feed = readFileSync(join(ROOT, 'src/components/FeedGrid.astro'), 'utf8');
   assert.match(feed, /const fycSeason = await getFycBadgeSeason\(\);/);
   assert.match(feed, /if \(await isOnFycHub\(item\)\) fycItems\.push\(item\);/, 'rail membership is the badge test');
-  assert.match(feed, /rails\.splice\(at \+ 1, 0, \{ id: 'fyc', title: fycSeason\.title \|\| 'Awards Season', items: fycItems, href: fycSeason\.href \}\)/);
+  assert.match(feed, /rails\.splice\(at \+ 1, 0, \{ id: 'fyc', title: fycSeason\.shortTitle \|\| 'Awards Season', items: fycItems, href: fycSeason\.href \}\)/);
+  // 2026-12-17: the hub's full name ("99th Academy Awards (2026–27 season)")
+  // stacked five lines deep as the row heading on a phone. Rows, cards and
+  // sentences read the season's short name; only the hub page keeps the full one.
+  assert.ok(OSCARS.shortTitle && OSCARS.shortTitle.length <= 20, 'the season has a short name that fits a row heading');
+  assert.match(feed, /EXPLORE \{rail\.id === 'fyc' \? 'FYC' : rail\.title\.toUpperCase\(\)\}/, 'the row link stays short');
 });
 
 test('condensed tile: the content tile everywhere, format then FYC badge top left, words on the art', () => {

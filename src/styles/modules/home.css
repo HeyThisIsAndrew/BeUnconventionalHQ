@@ -2235,3 +2235,30 @@
   }
 }
 
+/* Phone LANDSCAPE (2026-12-17, Andrew's screenshot): the closed rows still
+   used the old square tiles' crop (a 52x34 box, cover, scale 1.22), which
+   cut the wide 1B-2 wordmarks to "TEST", "MES" and "NTS". The same rule as
+   phone portrait: the whole mark, flush right, one column down the edge. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .home-v4 .acc-panel:not(.is-open) .acc-trigger:has(.acc-art--mark) {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .home-v4 .acc-panel:not(.is-open) .acc-trigger:has(.acc-art--mark) .acc-new {
+    order: -1;
+  }
+  .home-v4 .acc-panel:not(.is-open) .acc-art.acc-art--mark {
+    width: min(150px, 70%);
+    height: auto;
+    overflow: visible;
+  }
+  .home-v4 .acc-panel:not(.is-open) .acc-art.acc-art--mark img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    transform: none;
+  }
+}
+

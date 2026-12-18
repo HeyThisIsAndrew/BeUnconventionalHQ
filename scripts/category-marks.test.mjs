@@ -95,3 +95,18 @@ test('the A1 master crown is byte-for-byte unchanged', () => {
     assert.equal(createHash('sha256').update(readFileSync(join(ROOT, 'src/assets/brand', f))).digest('hex'), hash, f);
   }
 });
+
+test('phone landscape shows each closed row\'s mark whole, never the old tile crop', () => {
+  // 2026-12-17, the owner's screenshot: in phone landscape the closed rows
+  // still used the square tiles' crop (52x34 box, cover, scale 1.22), which
+  // cut the wide wordmarks to "TEST", "MES" and "NTS".
+  const css = readFileSync(join(ROOT, 'src/styles/modules/home.css'), 'utf8');
+  const blocks = css.split('@media (orientation: landscape) and (max-height: 520px) {').slice(1);
+  const fix = blocks.find((b) => b.includes('.acc-art.acc-art--mark img'));
+  assert.ok(fix, 'a landscape rule targets the mark image');
+  const rule = fix.slice(fix.indexOf('.acc-art.acc-art--mark img'));
+  const body = rule.slice(rule.indexOf('{') + 1, rule.indexOf('}'));
+  assert.match(body, /object-fit:\s*contain/);
+  assert.match(body, /transform:\s*none/);
+  assert.match(body, /height:\s*auto/);
+});

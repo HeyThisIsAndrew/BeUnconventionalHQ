@@ -126,6 +126,9 @@ export interface FycSeason {
   picks?: string[];
   /** "2026–2027 Season": the awards season, never a date range. */
   seasonLabel?: string;
+  /** "Oscars 2026–27": the season's name where the full title will not fit
+   *  (a /feed row, a card, a sentence). The hub page keeps `title`. */
+  shortTitle?: string;
   /** "The Road to the Oscars". */
   eyebrow?: string;
   /** The ceremony as a night ("Oscar Night"): the season timeline's last

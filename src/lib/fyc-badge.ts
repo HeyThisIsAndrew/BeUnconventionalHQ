@@ -29,8 +29,12 @@ export interface FycBadgeSeason {
   keys: Set<string>;
   /** Film and studio per piece, for the deep links (src/lib/fyc.ts). */
   index: FycBadgeIndex;
-  /** The season's display name, e.g. "FYC Oscars 2026". */
+  /** The season's full name, e.g. "99th Academy Awards (2026–27 season)". */
   title: string;
+  /** The name for tight places (a feed row, a card, a sentence), e.g.
+   *  "Oscars 2026–27"; the full title only fits the hub page (2026-12-17:
+   *  it stacked five lines deep as a /feed row heading on a phone). */
+  shortTitle: string;
   /** The ceremony, e.g. "99th Academy Awards". */
   awardName: string;
   /** Last day (YYYY-MM-DD, Los Angeles) the season is promoted. */
@@ -60,6 +64,7 @@ async function load(): Promise<FycBadgeSeason | null> {
         keys: index.keys,
         index,
         title: String((season as any).title ?? ''),
+        shortTitle: String((season as any).shortTitle || (season as any).title || ''),
         awardName: String((season as any).awardName ?? ''),
         endDate: String(season.endDate ?? ''),
       }

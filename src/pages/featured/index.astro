@@ -34,7 +34,7 @@ const fycInfo = fycSeason ? seasonInfo(fycSeason) : null;
 const fycRow: Brand[] = fycSeason && fycInfo ? [{
   _id: `fyc-${fycSeason.slug}`,
   slug: { current: `fyc-${fycSeason.slug}` },
-  title: fycSeason.title,
+  title: fycSeason.shortTitle || fycSeason.title,
   hubCategory: 'fyc',
   heroImage: null,
   description: [fycInfo.seasonLabel, fycInfo.awardName].filter(Boolean).join(' · '),

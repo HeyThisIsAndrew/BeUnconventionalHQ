@@ -356,7 +356,7 @@ if (fycSeason && wants('fyc')) {
     key: 'fyc',
     /* FYC-057: the season's own eyebrow ("The Road to the Oscars"). */
     eyebrow: fycInfo.eyebrow || 'Awards Season',
-    title: fycSeason.title,
+    title: fycSeason.shortTitle || fycSeason.title,
     href: `/fyc/${fycSeason.slug}`,
     cta: 'See the coverage',
     art: { src: FYC_HOME_ART.src, srcset: FYC_HOME_ART.srcset },
