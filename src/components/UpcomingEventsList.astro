@@ -579,9 +579,11 @@ const sortedYears = Object.keys(groupedEvents).sort((a, b) => Number(a) - Number
   }
 
   .uel-badge-day {
-    font-family: var(--font-display, 'Syne Variable', sans-serif);
+    font-family: var(--type-trade-condensed, 'Barlow Condensed', sans-serif);
     font-size: 2rem;
-    font-weight: 800;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
     line-height: 1;
     color: #fff;
   }

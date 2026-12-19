@@ -17,9 +17,9 @@ export const FOUNDED = {
     the HQ began in February 2024. Change `year` (and `month` if wanted) and
     every page follows. `confirmed` stays false until the owner says so.
   */
-  year: '2026',
+  year: '2024',
   month: null,
-  confirmed: false,
+  confirmed: true,
 };
 export const foundedDisplay = () => (FOUNDED.month ? `${FOUNDED.month} ${FOUNDED.year}` : FOUNDED.year);
 

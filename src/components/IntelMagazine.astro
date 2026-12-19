@@ -173,7 +173,10 @@ const FEATURE_SIZES = INTEL_FEATURE_SIZES;
   Odd counts put the extra tile on the left, which is the half holding the
   newer articles.
 */
-const railArticles = articles;
+const leadSlug = feature?.slug;
+const railArticles = leadSlug
+  ? articles.filter((a: any) => a.slug !== leadSlug)
+  : articles.slice(1);
 const splitAt = Math.ceil(railArticles.length / 2);
 const leftRail = railArticles.slice(0, splitAt);
 const rightRail = railArticles.slice(splitAt);

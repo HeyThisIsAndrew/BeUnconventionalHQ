@@ -102,8 +102,9 @@
 
 .dc-month {
   font-size: 2rem;
-  font-weight: 800;
-  font-family: var(--font-display, 'Inter', sans-serif);
+  font-weight: 700;
+  font-family: var(--type-trade-condensed, 'Barlow Condensed', sans-serif);
+  letter-spacing: 0.04em;
   margin: 0;
   line-height: 1;
   color: white;
@@ -119,6 +120,8 @@
 
 
 .dc-year {
+  font-family: var(--type-trade-data, 'JetBrains Mono', monospace);
+  font-variant-numeric: tabular-nums;
   font-size: 1.2rem;
   color: rgba(255, 255, 255, 0.5);
   font-weight: 600;
@@ -242,6 +245,8 @@
 @media (min-width: 768px) { .dc-calendar-cell { padding: 0.5rem; } }
 .dc-calendar-cell.empty { background: rgba(255, 255, 255, 0.02); }
 .dc-day-number {
+  font-family: var(--type-trade-data, 'JetBrains Mono', monospace);
+  font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: rgba(255, 255, 255, 0.8);
   font-weight: 600;
