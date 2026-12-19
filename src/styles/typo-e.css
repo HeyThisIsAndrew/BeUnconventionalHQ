@@ -526,17 +526,24 @@ html[data-typo="e"] body.mk-body .metric-value {
   font-variant-numeric: tabular-nums;
 }
 
-html[data-typo="e"] body.mk-body .mini-platform-grid > div > div:first-child {
+html[data-typo="e"] body.mk-body .mini-platform-grid > div > div:first-child,
+html[data-typo="e"] body.mk-body .kit-audience-value {
   font-family: var(--type-trade-data) !important;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em !important;
 }
 
 html[data-typo="e"] body.mk-body .metric-label,
-html[data-typo="e"] body.mk-body .metric-note {
+html[data-typo="e"] body.mk-body .metric-note,
+html[data-typo="e"] body.mk-body .kit-audience-label {
   font-family: var(--type-trade-data);
 }
 
 html[data-typo="e"] body.mk-body .metric-note {
   font-size: 11px;
+}
+
+.google-preferred-source-btn,
+.google-preferred-source-btn .glow-aura {
+  border-radius: 0 !important;
 }

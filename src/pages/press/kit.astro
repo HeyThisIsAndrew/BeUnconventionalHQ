@@ -490,10 +490,11 @@ const kitSchema = [
             background: rgba(255,255,255,0.02);
         }
         .kit-audience-value {
-            font-family: var(--font-display);
+            font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+            font-variant-numeric: tabular-nums;
             font-size: 0.15in;
             font-weight: 800;
-            letter-spacing: -0.02em;
+            letter-spacing: 0.02em;
             color: #fff;
         }
         .kit-audience-label {
@@ -756,7 +757,7 @@ const kitSchema = [
                 height: auto;
                 min-height: 100vh;
                 margin: 0;
-                padding: 2rem 1.25rem 12rem; /* bottom clears the fixed action bar below */
+                padding: 2rem 1.25rem 2rem;
                 box-shadow: none;
                 overflow-x: hidden; /* .page::before's ambient glow is positioned with a
                    negative right offset by design (bleeds past the edge on the
@@ -879,6 +880,7 @@ const kitSchema = [
                then the site. See the .action-fab rule for why it is one
                column per row on this breakpoint. */
             .fab-container {
+                position: static;
                 top: auto;
                 bottom: 0;
                 left: 0;
@@ -916,7 +918,7 @@ const kitSchema = [
                needs that much room after it or its last rows (the contact
                line, the socials, the logo) can never be scrolled clear. */
             body {
-                padding-bottom: 4.5rem;
+                padding-bottom: 0;
             }
         }
 

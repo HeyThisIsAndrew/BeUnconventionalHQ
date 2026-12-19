@@ -129,6 +129,11 @@ const onPage = layout === 'page';
     </button>
   </div>
 
+  {/* aria-live so the outcome is announced, not just shown. `role="status"`
+      keeps it polite rather than interrupting. Placed directly under the email
+      input and button so validation errors appear immediately below the field. */}
+  <p class="newsletter-status" id="newsletter-status" role="status" aria-live="polite"></p>
+
   {onPage ? <NewsletterTopics variant="accordion" id="prefs-topics" /> : <NewsletterTopics variant="modal" />}
 
   {/* Mount point for the explicitly-rendered Turnstile widget. Empty in the
@@ -136,10 +141,6 @@ const onPage = layout === 'page';
       escalates to an interactive challenge. Rendered only when a key exists,
       so there is no stray element when Turnstile is not configured. */}
   {turnstileSiteKey && <div class="newsletter-turnstile" id="newsletter-turnstile"></div>}
-
-  {/* aria-live so the outcome is announced, not just shown. `role="status"`
-      keeps it polite rather than interrupting. */}
-  <p class="newsletter-status" id="newsletter-status" role="status" aria-live="polite"></p>
 
   {/* SECURITY-002: the privacy policy sits next to the promise, at the
       point a reader hands over an address. */}

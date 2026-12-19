@@ -78,6 +78,7 @@ const {
     while A0/C0 passed without it). Lab pages can still override via `viewport`.
   */
   viewport = 'width=device-width, initial-scale=1, interactive-widget=resizes-content',
+  includeVideoModal = true,
 } = Astro.props;
 
 // Self-referential canonical URL: absolute, no trailing slash (except root)
@@ -976,6 +977,7 @@ const fallbackMark = await getImage({
     <slot name="modals" />
 
     <!-- Unified Video Modal -->
+    {includeVideoModal && (
     <div
       id="video-modal"
       inert
@@ -1055,6 +1057,7 @@ const fallbackMark = await getImage({
         </div>
       </div>
     </div>
+    )}
 
     {/*
       NOT `is:inline` any more.

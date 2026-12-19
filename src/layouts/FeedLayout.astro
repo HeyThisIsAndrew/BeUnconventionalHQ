@@ -100,6 +100,7 @@ interface Props {
    * unaffected.
    */
   showFilters?: boolean;
+  includeVideoModal?: boolean;
 }
 
 const {
@@ -123,10 +124,11 @@ const {
   hasSpotlightHero = false,
   showFilters = true,
   heading = '',
+  includeVideoModal = true,
 } = Astro.props;
 ---
 
-<Layout title={title} description={description} image={image} prevUrl={page.url.prev} nextUrl={page.url.next} preloadImage={preloadImage} preloadImageSrcset={preloadImageSrcset} preloadImageSizes={preloadImageSizes} noindex={noindex} preconnect={preconnect}>
+<Layout title={title} description={description} image={image} prevUrl={page.url.prev} nextUrl={page.url.next} preloadImage={preloadImage} preloadImageSrcset={preloadImageSrcset} preloadImageSizes={preloadImageSizes} noindex={noindex} preconnect={preconnect} includeVideoModal={includeVideoModal}>
   <main class:list={['feed-page', { 'has-spotlight-hero': hasSpotlightHero }, 'flex-1', 'flex', 'flex-col', 'w-full', mainClass]}>
     <slot name="hero" />
     <div class="container-page flex-1 flex flex-col">
