@@ -90,8 +90,6 @@ export interface Rail {
    * See RAIL_ANCHORS.
    */
   anchor?: string;
-  /** Addresses of rails emptied by uniquePerPage whose pieces this rail now holds. */
-  aliases?: string[];
 }
 
 /*
@@ -346,54 +344,4 @@ export function buildRails(items: any[], options: BuildOptions): Rail[] {
   }
 
   return rails;
-}
-
-/**
- * Each piece once per page (owner brief P9, 2026-12-17). /feed/videos showed
- * 84 tiles for 35 videos because a piece sat in every rail it belonged to.
- *
- * `claimOrder` is the order rails CLAIM pieces in, by rail id; rails not
- * named claim afterwards in page order. Collections claim before any rail.
- * The FYC rail claims first so the season's rail is not emptied by The
- * Latest, which would otherwise hold every recent awards piece. Page order
- * is unchanged, and a rail left with nothing is dropped.
- */
-export function uniquePerPage<T extends { id: string; items: any[]; aliases?: string[] }>(
-  rails: T[],
-  options: { claimOrder?: string[]; alreadyPlaced?: Iterable<any> } = {},
-): T[] {
-  const placed = new Set<any>(options.alreadyPlaced ?? []);
-  const first = options.claimOrder ?? [];
-  const order = [
-    ...first.map((id) => rails.find((r) => r.id === id)).filter(Boolean),
-    ...rails.filter((r) => !first.includes(r.id)),
-  ] as T[];
-  const kept = new Map<T, any[]>();
-  for (const rail of order) {
-    const items = rail.items.filter((item) => !placed.has(item));
-    items.forEach((item) => placed.add(item));
-    kept.set(rail, items);
-  }
-  const survivors = rails
-    .map((rail) => ({ ...rail, items: kept.get(rail) ?? [] }))
-    .filter((rail) => rail.items.length > 0);
-  /*
-    A rail emptied here keeps its ADDRESS. Category pages deep-link to
-    /feed/videos#film, and the film videos did not vanish: they are in the
-    rail that claimed them first. Its anchor moves to the surviving rail that
-    holds the most of its pieces, as `aliases` (ids rendered as extra anchors
-    inside that rail), so the link lands where those pieces are.
-  */
-  for (const rail of rails) {
-    if ((kept.get(rail) ?? []).length > 0 || rail.items.length === 0) continue;
-    const own = new Set(rail.items);
-    let best: any = null;
-    let bestCount = 0;
-    for (const s of survivors) {
-      const n = s.items.filter((i: any) => own.has(i)).length;
-      if (n > bestCount) { best = s; bestCount = n; }
-    }
-    if (best) best.aliases = [...(best.aliases ?? []), (rail as any).anchor ?? rail.id];
-  }
-  return survivors;
 }

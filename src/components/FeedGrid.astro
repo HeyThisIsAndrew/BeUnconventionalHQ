@@ -22,7 +22,6 @@ import {
   byNewest,
   HUB_CATEGORY_ORDER,
   RAIL_LIMIT,
-  uniquePerPage,
 } from '../lib/feed-rails';
 
 export interface Props {
@@ -348,14 +347,11 @@ if (fycSeason) {
   }
 }
 
-/* Owner brief P9 (2026-12-17): each piece once per page. Collections keep
-   theirs; the FYC rail claims next, then The Latest, then the rest in page
-   order (uniquePerPage in feed-rails.ts). */
-const uniqueRails = uniquePerPage(rails, {
-  claimOrder: ['fyc', 'latest'],
-  alreadyPlaced: collections.flatMap((c) => c.items),
-});
-rails.splice(0, rails.length, ...uniqueRails);
+/* Every row keeps its full set (owner, 2026-12-18). A piece may sit in The
+   Latest AND its category row: these are shelves to browse by, not one list.
+   "Each piece once per page" (P9, 2026-12-17) halved /feed (95 cards to 43)
+   and dropped Studios and Film outright; the owner had it reverted. The
+   complete, never-repeating list is the dated archive, /feed/videos/page/1. */
 
 const hasRows = collections.length > 0 || rails.length > 0;
 
@@ -1499,9 +1495,6 @@ const navItems = [
       */}
       {rails.map((rail) => (
         <section class="feed-row feed-rail" id={rail.anchor ?? rail.id} data-row={rail.id}>
-          {/* A row emptied by "each piece once per page" hands its address to
-              this one, where its pieces now are (uniquePerPage). */}
-          {((rail as any).aliases ?? []).map((alias: string) => <span id={alias} class="feed-row-alias" aria-hidden="true"></span>)}
           <div class="feed-row-head">
             <h2 class="feed-row-title feed-rail-title">{rail.title}</h2>
             <div class="feed-row-actions">

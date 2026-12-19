@@ -9,6 +9,7 @@ import { ogImageFromItems } from '../../../lib/seo-meta.ts';
  * whole video set, so those were unreachable duplicates too. Both are
  * forwarded here in `redirects` in astro.config.mjs.
  */
+import FeedViewSwitch from '../../../components/FeedViewSwitch.astro';
 import FeedLayout from '../../../layouts/FeedLayout.astro';
 import FeedSpotlightHero from '../../../components/FeedSpotlightHero.astro';
 import { META, pageTitle } from '../../../data/content.js';
@@ -31,6 +32,7 @@ const description = META.feedVideos.description;
   isNavMode={true}
 >
   <FeedSpotlightHero slot="hero" />
+  <FeedViewSwitch />
   <FeedGrid page={page} allItems={allItems} />
   {/* Owner brief P9: each video sits in one rail above, so every video,
       newest first and dated, lives in the paged archive. */}

@@ -5,7 +5,7 @@
 //   P1  /events renders no Past Event Archive (the flag is off), and the
 //       archive's own URL still builds (records and URLs are kept).
 //   P2  every content card carries its publish date.
-//   P9  each piece once per page on the feeds, archive and author page.
+//   P9  each piece once on the video archive and the author page.
 //   P6  no link anywhere points at "#"; an ended event's title does not say
 //       "Event Guide"; an upcoming event never says "Explore coverage" or
 //       "View Coverage"; /events has no second "Upcoming Events" heading.
@@ -82,8 +82,9 @@ if (/Explore coverage/i.test(visible(eventsIndex)) && /data-event-status="upcomi
   if (hero && /Explore coverage/i.test(hero[0])) fail('P6: the /events hero promises coverage for an upcoming event');
 }
 
-/* P9: each piece once per page on the feeds, the video archive and the
-   author page. A card's key is its video id or its article URL. The
+/* P9: each piece once on the video archive and the author page. The three
+   feeds are shelves and DO repeat a piece across rows (owner, 2026-12-18:
+   de-duplicating them halved /feed), so they are not checked here. A card's key is its video id or its article URL. The
    homepage is exempt: its "Watching" shelf is the newest-video shelf by the
    owner's rule, independent of Featured. */
 const cardKeys = (html) => {
@@ -93,7 +94,7 @@ const cardKeys = (html) => {
     return (chunk.match(/data-video-id="([^"]+)"/) || chunk.match(/href="(\/intel\/[^"#?]+)"/) || [])[1] || null;
   }).filter(Boolean);
 };
-for (const route of ['feed', 'feed/videos', 'feed/articles', 'author/andrew-baxter', ...fs.readdirSync(path.join(dist, 'feed/videos/page')).map((n) => `feed/videos/page/${n}`)]) {
+for (const route of ['author/andrew-baxter', ...fs.readdirSync(path.join(dist, 'feed/videos/page')).map((n) => `feed/videos/page/${n}`)]) {
   const file = path.join(dist, route, 'index.html');
   if (!fs.existsSync(file)) { fail(`P9: /${route} did not build`); continue; }
   const keys = cardKeys(read(file));
