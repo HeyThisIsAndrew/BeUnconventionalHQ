@@ -23,7 +23,6 @@ import { ogImageFromItems } from '../../lib/seo-meta.ts';
  * with no previous or next. It is built by hand rather than by paginate()
  * precisely so no second page can ever come back by accident.
  */
-import FeedViewSwitch from '../../components/FeedViewSwitch.astro';
 import FeedLayout from '../../layouts/FeedLayout.astro';
 import FeedSpotlightHero from '../../components/FeedSpotlightHero.astro';
 import { META, pageTitle } from '../../data/content.js';
@@ -84,7 +83,6 @@ const description = META.feed.description;
   preconnect={["https://i.ytimg.com"]}
 >
   <FeedSpotlightHero slot="hero" />
-  <FeedViewSwitch />
   <FeedGrid page={page} allItems={allItems} />
 </FeedLayout>
 

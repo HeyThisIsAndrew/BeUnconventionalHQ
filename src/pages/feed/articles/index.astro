@@ -17,7 +17,6 @@ import { ogImageFromItems } from '../../../lib/seo-meta.ts';
  * renders the flat grid instead, which is why FeedGrid's grid-hiding rule is
  * gated on `data-has-rows`.
  */
-import FeedViewSwitch from '../../../components/FeedViewSwitch.astro';
 import FeedLayout from '../../../layouts/FeedLayout.astro';
 import FeedSpotlightHero from '../../../components/FeedSpotlightHero.astro';
 import { META, pageTitle } from '../../../data/content.js';
@@ -40,6 +39,5 @@ const description = META.feedArticles.description;
   isNavMode={true}
 >
   <FeedSpotlightHero slot="hero" item={allItems[0] ?? null} />
-  <FeedViewSwitch />
   <FeedGrid page={page} allItems={allItems} />
 </FeedLayout>
