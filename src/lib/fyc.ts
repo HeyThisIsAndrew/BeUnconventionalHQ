@@ -58,6 +58,9 @@ export interface FycTitle {
   categories?: string[];
   /** The film's key art, set by the owner. Beats any coverage image. */
   image?: string;
+  /** Optional poster or still image URL on a film record; beats coverage art. */
+  poster?: string;
+  still?: string;
   /** The owner's own film-level description (one short paragraph). The Film
    *  Collection shows it under the title; nothing is ever generated. */
   synopsis?: string;
@@ -1087,9 +1090,9 @@ export interface FycFilmDossier {
   brandLogo?: string;
   brandName?: string;
   image?: string;
-  /** Where `image` came from: the title's own entry, or its newest article's
-   *  cover (that article's lead art). '' when it has none (flag for review). */
-  imageSource?: 'title' | 'article' | '';
+  /** Where `image` came from: the title's own entry, its newest article's
+   *  cover, or its newest video's thumbnail when no article cover exists. */
+  imageSource?: 'title' | 'article' | 'video' | '';
   /** The owner's film-level description from the season's `titles` entry. */
   synopsis?: string;
   /** Every piece of HQ coverage on the title, newest first. May be empty. */
@@ -1277,8 +1280,9 @@ export function buildFilmCollection(
       d.brandName = t.brandName;
       if (t.brandLogo) d.brandLogo = t.brandLogo;
     }
-    if (t.image) {
-      d.image = t.image;
+    const titleArt = t.image || t.poster || t.still;
+    if (titleArt) {
+      d.image = titleArt;
       d.imageSource = 'title';
     }
     if (t.synopsis?.trim()) d.synopsis = t.synopsis.trim();
@@ -1313,28 +1317,28 @@ export function buildFilmCollection(
   return [...map.values()]
     .map((d) => {
       if (d.image) return d;
-      const image = fycFilmArtwork(d.items);
-      return image ? { ...d, image, imageSource: 'article' as const } : { ...d, imageSource: '' as const };
+      const newest = [...d.items].sort((a, b) => (b.ymd || '').localeCompare(a.ymd || ''));
+      const articleImg = newest.find((i) => i.kind === 'article' && i.image)?.image;
+      if (articleImg) return { ...d, image: articleImg, imageSource: 'article' as const };
+      const videoImg = fycFilmArtwork(d.items);
+      return videoImg ? { ...d, image: videoImg, imageSource: 'video' as const } : { ...d, imageSource: '' as const };
     })
     .sort(byTitle);
 }
 
 /**
- * The picture a film is shown with when its `titles` entry sets none: the
- * COVER of its newest article, the image the editor chose to lead that piece
- * (for every current title it is the film's own key art or poster).
- *
- * Never a body image picked by position, and never a video thumbnail. Both
- * were tried: a hardcoded "fourth body image" put a red-carpet portrait of a
- * cast member on Hexed (the owner's iPhone review, 2026-12-12), and video
- * thumbnails are the channel's own covers, often a photo of the presenter
- * (the same lesson as the hub backdrops in CLAUDE.md). A film with no article
- * cover shows no picture and is listed for the owner instead
- * (scripts/fyc-editorial-review.md).
+ * The picture a film is shown with when its `titles` entry sets no `image`,
+ * `poster`, or `still`: the COVER of its newest article first, falling back
+ * to the YouTube thumbnail of its newest video when no article cover exists.
+ * Never a body image picked by position.
  */
-export function fycFilmArtwork(items: Pick<FycItem, 'kind' | 'image' | 'ymd'>[]): string {
+export function fycFilmArtwork(items: Pick<FycItem, 'kind' | 'image' | 'ymd' | 'youtubeId'>[]): string {
   const newest = [...items].sort((a, b) => (b.ymd || '').localeCompare(a.ymd || ''));
-  return newest.find((i) => i.kind === 'article' && i.image)?.image ?? '';
+  const articleImg = newest.find((i) => i.kind === 'article' && i.image)?.image;
+  if (articleImg) return articleImg;
+  const video = newest.find((i) => i.kind === 'video' && (i.image || i.youtubeId));
+  if (!video) return '';
+  return video.image || (video.youtubeId ? `https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg` : '');
 }
 
 /* ── Coverage taxonomy (2026-12-11) ──────────────────────────────────────

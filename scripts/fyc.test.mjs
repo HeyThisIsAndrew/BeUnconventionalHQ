@@ -896,13 +896,19 @@ test('Film Collection metadata: [LOGO] | DATE for a film, TYPE | DATE | RUNTIME 
   }
 });
 
-test('Film Collection artwork: the newest article cover, never a body image or a video thumbnail', () => {
+test('Film Collection artwork: title image/poster/still first, then newest article cover, then newest video thumbnail', () => {
   assert.equal(fycFilmArtwork([
     { kind: 'video', image: 'https://i.ytimg.com/vi/x/hq.jpg', ymd: '2026-12-09' },
     { kind: 'article', image: 'https://s3/old.jpg', ymd: '2026-10-01' },
     { kind: 'article', image: 'https://s3/new.jpg', ymd: '2026-12-01' },
   ]), 'https://s3/new.jpg');
-  assert.equal(fycFilmArtwork([{ kind: 'video', image: 'https://i.ytimg.com/vi/x/hq.jpg', ymd: '2026-12-09' }]), '', 'a video thumbnail is never film art');
+  assert.equal(fycFilmArtwork([
+    { kind: 'video', image: 'https://i.ytimg.com/vi/old/hq.jpg', ymd: '2026-12-01' },
+    { kind: 'video', image: 'https://i.ytimg.com/vi/new/hq.jpg', ymd: '2026-12-09' },
+  ]), 'https://i.ytimg.com/vi/new/hq.jpg', 'falls back to newest video thumbnail when no article cover exists');
+  assert.equal(fycFilmArtwork([
+    { kind: 'video', youtubeId: 'abc123', ymd: '2026-12-09' },
+  ]), 'https://i.ytimg.com/vi/abc123/hqdefault.jpg', 'synthesizes hqdefault from youtubeId when video has no image url');
   const lib = readFileSync(join(ROOT, 'src/lib/fyc.ts'), 'utf8');
   assert.ok(!/bodyImages\s*\[\s*\d/.test(lib), 'no film picks a body image by position');
 });
