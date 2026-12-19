@@ -16,6 +16,7 @@
 import { getVideosUnified } from './videos-source.ts';
 import { getArticleItems } from './feed-items.ts';
 import { getEventsLocal, getFeaturedBrandsLocal, urlFor } from './local-content.ts';
+import { site } from '../data/site.js';
 import { parseVideoId } from './platforms/youtube.ts';
 import { getFycBadgeSeason } from './fyc-badge';
 import { fycBadgeFor } from './fyc.ts';
@@ -32,6 +33,15 @@ import { dedupeEntries, isValidEntry, type RankableEntry } from './search-rank.t
  * above every real article and made the palette open on nothing but hubs.
  * Undated rows sort last here and the default view curates a mix instead.
  */
+/* FYC-006 (audit 2026-12-16): the awards body's words come from the season,
+   never a hardcoded "Oscars", so an Emmys season is not found as the Oscars. */
+function fycBodyKeywords(href: string, awardName: string): { tags: string[]; pins: string[] } {
+  const key = `${href} ${awardName}`.toLowerCase();
+  if (/emmy|television academy/.test(key)) return { tags: ['Emmys', 'Emmy Awards'], pins: ['emmys', 'emmy awards'] };
+  if (/oscar|academy award/.test(key)) return { tags: ['Oscars', 'Academy Awards'], pins: ['oscars', 'academy awards'] };
+  return { tags: [], pins: [] };
+}
+
 export interface SearchEntry extends RankableEntry {
   id: string;
   title: string;
@@ -140,13 +150,14 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       behind a link. Without an entry here the palette could reach an
       individual past event by name but never the page that lists them all.
     */
-    {
+    // Listed only while /events shows its archive (site.showPastEventArchive).
+    ...(site.showPastEventArchive ? [{
       id: 'events-archive',
       title: 'Past Event Archive',
-      type: 'page',
+      type: 'page' as const,
       url: '/events/archive',
       excludeFromDefault: true,
-    },
+    }] : []),
     { id: 'media-kit', title: 'Media Kit', type: 'page', url: '/media-kit', excludeFromDefault: true,
       aliases: ['advertise', 'advertising', 'sponsorship', 'audience'] },
     /*
@@ -155,9 +166,9 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       "About", "Newsletter" returned unrelated articles). Out of the empty
       view; findable by name.
     */
-    { id: 'press-kit', title: 'Press Kit', type: 'page', url: '/collaborations/press-kit', excludeFromDefault: true,
+    { id: 'press-kit', title: 'Press Kit', type: 'page', url: '/press/kit', excludeFromDefault: true,
       label: 'Digital Press Kit', aliases: ['digital press kit', 'press'] },
-    { id: 'collaborations', title: 'Collaborations', type: 'page', url: '/collaborations', excludeFromDefault: true,
+    { id: 'press', title: 'Press & Partners', type: 'page', url: '/press', excludeFromDefault: true,
       aliases: ['collaborate', 'partnerships', 'partner', 'work with us', 'press and media', 'press media'] },
     { id: 'about', title: 'About', type: 'page', url: '/about', excludeFromDefault: true,
       aliases: ['about the hq', 'about us', 'masthead', 'founder'] },
@@ -190,11 +201,11 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
         hubCategory: 'awards',
         aliases: ['fyc', 'for your consideration', 'awards season'],
         tags: [
-          'FYC', 'For Your Consideration', 'Awards Season', 'Oscars', 'Academy Awards',
+          'FYC', 'For Your Consideration', 'Awards Season', ...fycBodyKeywords(fycSeason.href, fycSeason.awardName).tags,
           fycSeason.awardName,
           ...[...fycSeason.index.byTitle.values()].map((f) => f.filmTitle),
         ].filter(Boolean),
-        pinFor: ['fyc', 'for your consideration', 'awards season', 'awards', 'oscars', 'academy awards'],
+        pinFor: ['fyc', 'for your consideration', 'awards season', 'awards', ...fycBodyKeywords(fycSeason.href, fycSeason.awardName).pins],
       }]
     : [];
 
@@ -258,7 +269,13 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       endDate: e.endDate || e.startDate,
       status: e.status,
       slug: e.slug?.current,
-      tags: []
+      /* EVENTS-006: the event's own tags, city and organizer, so "comic-con",
+         "anaheim" or "disney" finds the event a reader means. */
+      tags: [...new Set(
+        [...(Array.isArray(e.youtubeSyncKeywords) ? e.youtubeSyncKeywords : []), e.location?.city, e.organizer]
+          .filter((t: unknown): t is string => typeof t === 'string' && t.trim() !== '')
+          .map((t: string) => t.trim()),
+      )],
     })),
     ...hubs.map((h: any): SearchEntry => ({
       id: h.slug?.current || h._id,

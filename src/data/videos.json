@@ -195,7 +195,16 @@
       "universal"
     ],
     "requiresReview": false,
-    "manualTaxonomyOverride": false
+    "manualTaxonomyOverride": false,
+    "playlists": [
+      "PLU1mAdUdtCEc"
+    ],
+    "editorial": {
+      "fycSeason": "oscars-2026",
+      "fycFilm": "michael",
+      "fycOutlet": "universal",
+      "fycFormat": "Q&A"
+    }
   },
   {
     "_id": "youtube-DiUAJpWvNZs",
@@ -1050,7 +1059,10 @@
       "warner-bros"
     ],
     "requiresReview": false,
-    "manualTaxonomyOverride": false
+    "manualTaxonomyOverride": false,
+    "playlists": [
+      "PLU1mAdUdtCEc"
+    ]
   },
   {
     "_id": "youtube-at-toLCwGuw",
@@ -16860,7 +16872,8 @@
       "dc",
       "dc comics",
       "dcu",
-      "dc universe"
+      "dc universe",
+      "dc studios"
     ],
     "hubCategory": "universes",
     "description": "Gods, monsters, and the dawn of a new cinematic universe.",
@@ -16900,7 +16913,7 @@
     },
     "startDate": "2026-07-22",
     "status": "scheduled",
-    "title": "San Diego Comic Con",
+    "title": "San Diego Comic-Con",
     "trailerUrl": "https://youtu.be/AbExGOtOLuM",
     "videoIds": [
       ""
@@ -16984,7 +16997,8 @@
       "d23-2026",
       "d232026"
     ],
-    "tagline": "The Ultimate Disney Fan Event"
+    "tagline": "The Ultimate Disney Fan Event",
+    "relatedBrandSlug": "disney"
   },
   {
     "_id": "topic-film",
@@ -17527,7 +17541,7 @@
   {
     "_id": "local-d9452e75-e559-45d9-b805-cd343c61be98",
     "_type": "event",
-    "title": "AVENGERS: DOOMSDAY PREMIERE",
+    "title": "Avengers: Doomsday Premiere",
     "slug": {
       "_type": "slug",
       "current": "avengers-doomsday-premiere"
@@ -17537,7 +17551,6 @@
     "startDate": "2026-12-14",
     "endDate": "2026-12-14",
     "location": {
-      "venue": "TBD",
       "city": "Los Angeles",
       "region": "CA",
       "country": "USA"
@@ -17551,9 +17564,7 @@
     "heroImage": "image-bc9bb7a3d26d193fad4bdf231bc773ebe602330a-2560x1440-jpg",
     "youtubeSyncKeywords": [
       "AVENGERS DOOMSDAY",
-      "AVENGERS DOOMSDAY PREMIERE",
-      "Doomsday",
-      "Avengers"
+      "AVENGERS DOOMSDAY PREMIERE"
     ],
     "videoAssets": [],
     "gallery": [],
@@ -17635,7 +17646,8 @@
     ],
     "stageLogo": "image-845565b43c84ef77c231549fe19e767cb429f2a2-2998x1031-png",
     "stageShowMark": true,
-    "heroLogo": "image-7c11d9fbbafb1a61ab902f782440a4d59fed4e3d-2998x1218-png"
+    "heroLogo": "image-7c11d9fbbafb1a61ab902f782440a4d59fed4e3d-2998x1218-png",
+    "timeZone": "America/New_York"
   },
   {
     "_id": "2101c701-1746-4991-b845-df5f4db879fc",
@@ -17773,7 +17785,8 @@
     "organizer": "Penny Arcade",
     "stageShowMark": true,
     "stageLogo": "image-4bd84aa094982c7d6d8d3e7885b2596d43dc030f-3000x1022-png",
-    "heroLogo": "image-b8a35a983735ef4479191bfd6153c56c5e907eca-3000x2101-png"
+    "heroLogo": "image-b8a35a983735ef4479191bfd6153c56c5e907eca-3000x2101-png",
+    "signUpLabel": "Event Updates & Newsletter"
   },
   {
     "_id": "527ef487-2747-4c35-ab00-6a354ff136e0",
@@ -17842,7 +17855,8 @@
       "south by south west 27",
       "sxsw27",
       "sxsw2027"
-    ]
+    ],
+    "timeZone": "America/Chicago"
   },
   {
     "_id": "b9b486b0-b0cd-4a0e-ac85-0d6191aca4ae",
@@ -17982,7 +17996,7 @@
     "_id": "b970277a-4ef7-4d5f-bc60-af3a0646cc3c",
     "_type": "event",
     "_updatedAt": "2026-09-07T22:07:25.526Z",
-    "description": "The Academy of Motion Picture Arts and Sciences and ABC today announced the 99th Oscars® will take place on Sunday, March 14, 2027, and the 100th Oscars® will take place on Sunday, March 5, 2028. The shows will air live at 7 p.m. EST / 4 p.m. PST on ABC and in more than 200 territories worldwide from the Dolby® Theatre at Ovation Hollywood.",
+    "description": "The Academy of Motion Picture Arts and Sciences and ABC today announced the 99th Oscars® will take place on Sunday, March 14, 2027, and the 100th Oscars® will take place on Sunday, March 5, 2028. The shows will air live at 7 p.m. ET / 4 p.m. PT on ABC and in more than 200 territories worldwide from the Dolby® Theatre at Ovation Hollywood.",
     "endDate": "2027-03-14",
     "eventType": "industry-awards",
     "location": {
@@ -18046,7 +18060,9 @@
     "organizer": "Penny Arcade",
     "stageShowMark": true,
     "stageLogo": "image-4bd84aa094982c7d6d8d3e7885b2596d43dc030f-3000x1022-png",
-    "heroLogo": "image-6421ffd801e36052d35ea80e7bfd3209262f071a-3000x2101-png"
+    "heroLogo": "image-6421ffd801e36052d35ea80e7bfd3209262f071a-3000x2101-png",
+    "timeZone": "America/New_York",
+    "signUpLabel": "Event Updates & Newsletter"
   },
   {
     "_id": "c7bc76f2-cc46-4878-bafb-930478c9e727",
@@ -18082,7 +18098,8 @@
     "organizer": "Penny Arcade",
     "stageShowMark": true,
     "stageLogo": "image-4bd84aa094982c7d6d8d3e7885b2596d43dc030f-3000x1022-png",
-    "heroLogo": "image-f58f5cd5ce25d76c30b60e7ea0cbd9504de6a7b4-3000x2101-png"
+    "heroLogo": "image-f58f5cd5ce25d76c30b60e7ea0cbd9504de6a7b4-3000x2101-png",
+    "timeZone": "Australia/Melbourne"
   },
   {
     "_id": "f2651d8d-8f7e-44ec-9ed2-945a48695d3d",
@@ -18118,19 +18135,20 @@
     "organizer": "Penny Arcade",
     "stageLogo": "image-4bd84aa094982c7d6d8d3e7885b2596d43dc030f-3000x1022-png",
     "heroLogo": "image-aa902904d1bb9b196ee514b23899f60eccc324ec-3000x2092-png",
-    "stageShowMark": true
+    "stageShowMark": true,
+    "timeZone": "America/New_York"
   },
   {
     "_id": "article-outro",
     "_type": "articleOutro",
     "heading": "Where Nerd Culture Gets Cinematic",
     "intro": "{brand} is a publication for fans who love the craft behind the stories. If we are talking cinema, our content should look like cinema. We skip the clickbait and artificial outrage to focus on genuine conversations, unfiltered honesty, and independent analysis across Film, TV, Games, and Events.",
-    "cta": "If you want our full convention coverage, event photos, and articles delivered straight to your inbox, subscribe to our {substack}. Don’t forget to check out the {youtube} for our long-form videos and event recaps as well. I’ll see you there.",
+    "cta": "If you want our full convention coverage, event photos, and articles delivered straight to your inbox, sign up for {substack} below. Don’t forget to check out the {youtube} for our long-form videos and event recaps as well. I’ll see you there.",
     "signOff": "BE YOURSELF. BE PASSIONATE. BE UNCONVENTIONAL.",
     "brandLabel": "BE Unconventional HQ",
     "brandHref": "https://beunconventionalhq.com/",
-    "substackLabel": "Substack publication",
-    "substackHref": "https://beunconventionalhq.substack.com/",
+    "substackLabel": "THE HQ DISPATCH",
+    "substackHref": "#subscribe",
     "youtubeLabel": "BE Unconventional HQ YouTube channel",
     "youtubeHref": "https://www.youtube.com/@BeUnconventionalHQ"
   },
@@ -18138,7 +18156,7 @@
     "_id": "homepage-featured-settings",
     "_type": "homeFeaturedSettings",
     "title": "Homepage Featured",
-    "mode": "series",
-    "series": "Lanterns"
+    "mode": "mixed",
+    "series": ""
   }
 ]

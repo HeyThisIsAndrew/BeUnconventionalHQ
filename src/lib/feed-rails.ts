@@ -157,7 +157,11 @@ export function inSeries(item: any, name: string): boolean {
 
 /** Newest first, honouring the editorial ordering override. */
 export function sortTime(item: any): number {
-  for (const raw of [item?.sortDate, item?.isoDate, item?.date, item?.publishedAt]) {
+  /* Precise timestamps before the display date (owner, 2026-12-18). A video's
+     `date` is its calendar day ("December 9, 2026", parsed as midnight), so
+     reading it before `publishedAt` put every video below a same-day article
+     in The Latest, whatever the hour. */
+  for (const raw of [item?.sortDate, item?.isoDate, item?.publishedAt, item?.date]) {
     if (!raw) continue;
     const t = new Date(raw).getTime();
     if (!Number.isNaN(t)) return t;

@@ -67,7 +67,9 @@ const overlayItems = categories.map((c) => {
               let target = isActive ? '/feed' : t.href;
               if (!isActive && currentPath.startsWith('/category/')) {
                 const categorySlug = currentPath.split('/category/')[1].split('/')[0];
-                target = `${target}#${categorySlug}`;
+                /* Only a category the feed has a row for (CONTENT-005): Events
+                   has none, and its hash landed the reader at the top. */
+                if (categorySlug !== 'events') target = `${target}#${categorySlug}`;
               }
               return (
                 <a
@@ -91,7 +93,9 @@ const overlayItems = categories.map((c) => {
               let target = isActive ? '/feed' : t.href;
               if (!isActive && currentPath.startsWith('/category/')) {
                 const categorySlug = currentPath.split('/category/')[1].split('/')[0];
-                target = `${target}#${categorySlug}`;
+                /* Only a category the feed has a row for (CONTENT-005): Events
+                   has none, and its hash landed the reader at the top. */
+                if (categorySlug !== 'events') target = `${target}#${categorySlug}`;
               }
               return (
                 <a

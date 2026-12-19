@@ -190,20 +190,42 @@ check('both actions read secrets through the Workers env, not import.meta alone'
   );
 });
 
-check('contact (and the newsletter link request) run the same Turnstile gate as subscribe', () => {
+check('every public action runs the Turnstile gate, behind the rate limiter', () => {
   // Every action a stranger can trigger from a public form. newsletterPrefs
   // is not here on purpose: it needs a signed link, which is its gate.
-  for (const label of ['subscribe', 'contact', 'newsletterLink']) {
+  for (const label of ['subscribe', 'newsletterLink']) {
     assert.match(actionsCode, new RegExp(`await requireHuman\\([^)]*'${label}'\\)`), `${label} must gate on requireHuman`);
+    const limit = actionsCode.indexOf(`await requireUnderRateLimit(context, '${label}')`);
+    const human = actionsCode.search(new RegExp(`await requireHuman\\([^)]*'${label}'\\)`));
+    assert.ok(limit > -1, `${label} must be rate limited (SECURITY-001)`);
+    assert.ok(limit < human, `${label}: the rate limit runs before siteverify`);
   }
   const calls = actionsCode.match(/await requireHuman\(/g) ?? [];
-  assert.equal(calls.length, 3, 'a new public action needs adding here, gated');
+  assert.equal(calls.length, 2, 'a new public action needs adding here, gated');
 });
 
-check('submitted values are escaped before going into the contact email HTML', () => {
-  assert.match(actions, /escapeHtml\(message\)/);
-  assert.match(actions, /escapeHtml\(name\)/);
-  assert.doesNotMatch(actionsCode, /<strong>Name:<\/strong> \$\{name\}/);
+check('SECURITY-001: the skip cookie must be VERIFIED, never merely present', () => {
+  /* `cookies.has('hq_verified')` let `Cookie: hq_verified=1` skip Turnstile
+     on every form. The cookie is signed now (src/lib/human-cookie.ts). */
+  assert.doesNotMatch(actionsCode, /cookies\.has\(/);
+  assert.doesNotMatch(actionsCode, /cookies\.set\([^,]+,\s*'true'/);
+  assert.match(actionsCode, /await verifyHumanCookie\(/);
+  assert.match(actionsCode, /await signHumanCookie\(/);
+});
+
+check('SECURITY-001: the limiter binding is declared in wrangler.jsonc', () => {
+  const wrangler = read('wrangler.jsonc');
+  assert.match(wrangler, /"name":\s*"FORM_RATE_LIMITER"/);
+  assert.match(actionsCode, /readEnv\('FORM_RATE_LIMITER'\)/);
+  assert.match(actionsCode, /code: 'TOO_MANY_REQUESTS'/);
+});
+
+check('PRESS-007: the contact relay is retired, not merely unlinked', () => {
+  /* It mailed press@ through Resend for anyone who POSTed JSON. Owner's call
+     2026-12-16: /press uses mailto:, so the action is gone. */
+  assert.doesNotMatch(actionsCode, /\bcontact:\s*defineAction/);
+  assert.doesNotMatch(code(contactRoute), /callAction|resend/i);
+  assert.match(contactRoute, /status: 410/);
 });
 
 console.log('\nnewsletter form: the execute-mode invariants');
@@ -316,18 +338,15 @@ check('no em dashes in the copy the visitor reads', () => {
 
 console.log('\napi shims: the old URLs still answer');
 
-check('both routes call the action through callAction', () => {
+check('the subscribe route calls the action through callAction', () => {
   /* Calling `actions.subscribe(body)` bare throws ActionCalledFromServerError
      — the handler needs an action API context as `this`. */
   assert.match(subscribeRoute, /context\.callAction\(actions\.subscribe, body/);
-  assert.match(contactRoute, /context\.callAction\(actions\.contact, body/);
 });
 
-check('neither route carries the dead .safe / bare-call fallbacks', () => {
-  for (const [name, source] of [['subscribe', subscribeRoute], ['contact', contactRoute]]) {
-    assert.doesNotMatch(code(source), /\.safe\(/, `${name} still probes a non-existent .safe()`);
-    assert.doesNotMatch(code(source), /result \|\| result/, `${name} still has \`result || result\``);
-  }
+check('the subscribe route carries no dead .safe / bare-call fallbacks', () => {
+  assert.doesNotMatch(code(subscribeRoute), /\.safe\(/);
+  assert.doesNotMatch(code(subscribeRoute), /result \|\| result/);
 });
 
 check('both stay on-demand so the prerenderer does not try to GET them', () => {
@@ -336,9 +355,19 @@ check('both stay on-demand so the prerenderer does not try to GET them', () => {
 });
 
 check('a non-JSON body is rejected as a 400, not a 500', () => {
-  for (const source of [subscribeRoute, contactRoute]) {
-    assert.match(source, /Expected a JSON body\./);
-  }
+  assert.match(subscribeRoute, /Expected a JSON body\./);
+});
+
+check('the retired contact URL still sends a crawler to /press', () => {
+  assert.match(contactRoute, /Location: '\/press'/);
+});
+
+check('a missing Turnstile key FAILS CLOSED on the production host (2026-12-17)', () => {
+  const actionsSrc = read('src/actions/index.ts');
+  const block = actionsSrc.slice(actionsSrc.indexOf('if (!configured) {'), actionsSrc.indexOf('const cookieSecret = humanCookieSecret();'));
+  assert.match(block, /if \(isProductionHost\(context\.request\)\) \{[\s\S]*?throw new ActionError/, 'production must throw before the permissive return');
+  assert.ok(block.indexOf('throw new ActionError') < block.indexOf('return;'), 'the throw must come before the warned return');
+  assert.match(actionsSrc, /PRODUCTION_HOSTS = new Set\(\['beunconventionalhq\.com', 'www\.beunconventionalhq\.com'\]\)/);
 });
 
 console.log(

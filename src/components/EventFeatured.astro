@@ -1,4 +1,6 @@
 ---
+import { breadcrumbSchema, jsonLd } from '../lib/seo-meta.ts';
+import { site as siteForCrumbs } from '../data/site.js';
 import Layout from '../layouts/Layout.astro';
 import InstagramFeed from './InstagramFeed.astro';
 import SubscribeCTA from './SubscribeCTA.astro';
@@ -11,7 +13,8 @@ import { fycSeasonForEvent } from '../lib/fyc-badge';
 import { getHubTopicKeywords } from '../lib/instagram-topic';
 import { parseVideoId } from '../lib/platforms/youtube';
 import { urlFor, getFeaturedBrandsLocal, cappedWidths, getImageDimensions } from '../lib/local-content';
-import { formatEventDateRange, formatLocation, getEventTypeLabel } from '../lib/events';
+import { formatEventDateRange, formatLocation, getEventTypeLabel, shouldShowEventTicketCta, eventTicketLabel, eventEndYMD, partitionEvents, formatEventDateFull, resolveEventTimeZone, getEventStatus, EVENT_STATUS_LABELS } from '../lib/events';
+import { getPublishedArticles } from '../lib/articles';
 import { buildEventDescription, buildEventPageTitleName, buildEventSchema } from '../lib/event-seo';
 import { pageTitle } from '../data/content.js';
 import logoImage from '../assets/logo-mark.webp';
@@ -69,7 +72,12 @@ const ogImage = event.heroImage
   ? urlFor(event.heroImage).width(1200).height(630).fit('crop').auto('format').url()
   : undefined;
 const seoDescription = buildEventDescription(event);
-const seoTitle = pageTitle(buildEventPageTitleName(event));
+/* Owner brief P6: an ended event drops "Event Guide" from its title. */
+const eventTitleName = buildEventPageTitleName(event, {
+  ended: getEventStatus(event) === 'completed',
+  takenTitles: getPublishedArticles().map((a) => a.title),
+});
+const seoTitle = pageTitle(eventTitleName);
 const canonicalEventUrl = event.slug?.current
   ? new URL(`/events/${event.slug.current}`, Astro.site ?? 'https://beunconventionalhq.com').href
   : undefined;
@@ -253,6 +261,16 @@ const stageArtAt = (w: number) =>
 const stageArtUrl = !stageMarkUrl && event.heroImage ? stageArtAt(900) : null;
 const stageArtSrcset = stageArtUrl ? STAGE_WIDTHS.map((w) => `${stageArtAt(w)} ${w}w`).join(', ') : '';
 const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw';
+/*
+  WHICH IMAGE IS THE LCP (owner brief P12, 2026-12-17). On a stage that shows
+  the event's MARK, the mark is the largest thing painted: Lighthouse named
+  it on /events/pax-west-2027 (mobile 88, FCP 2.9s) while the page preloaded
+  the blurred backdrop at high priority and left the mark to queue behind it.
+  In art mode the backdrop plate IS the LCP (measured on the Doomsday premiere
+  and the Marvel hub), so it keeps the preload there. One high-priority image
+  per page, and the preload is that same request (QA sweep rule 1).
+*/
+const preloadMark = !!stageMarkUrl;
 
 const HERO_ITEM_LIMIT = 5;
 function pickHeroItems(items: any[]) {
@@ -351,6 +369,12 @@ const herePath = Astro.url.pathname.replace(/\/$/, '');
 const eventAwards = fycSeasonForEvent(event?.slug?.current);
 const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubLinks(it))))
   .map((l) => l.badges.filter((b) => b.href.split('?')[0] !== herePath));
+/* SEO-004: Home > Events > this event. */
+const breadcrumbs = breadcrumbSchema([
+  { name: 'Home', path: '/' },
+  { name: 'Events', path: '/events' },
+  { name: event?.title, path: `/events/${event?.slug?.current ?? ''}` },
+], siteForCrumbs.url);
 ---
 
 <Layout
@@ -358,11 +382,12 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
   description={seoDescription}
   image={ogImage}
   type="article"
-  preloadImage={heroBackdropMobileUrl || undefined}
-  preloadImageSrcset={heroBackdropSrcset || undefined}
-  preloadImageSizes={event.heroImage ? heroBackdropSizes : undefined}
+  preloadImage={preloadMark ? stageMarkUrl : heroBackdropMobileUrl || undefined}
+  preloadImageSrcset={heroBackdropSrcset && !preloadMark ? heroBackdropSrcset : undefined}
+  preloadImageSizes={event.heroImage && !preloadMark ? heroBackdropSizes : undefined}
 >
-  {/*
+
+  {breadcrumbs && <script slot="head" type="application/ld+json" is:inline set:html={jsonLd(breadcrumbs)} />}  {/*
     schema.org/Event, into Layout's named head slot.
 
     `is:inline` and the `<` escape match the site's other JSON-LD blocks: an
@@ -396,14 +421,14 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             getHubBackdrop(). Do not reintroduce that; a hub is somebody
             else's brand.
           */
-                    <img
+                    <img width="1600" height="900"
             src={heroBackdropMobileUrl}
             srcset={heroBackdropSrcset}
             sizes={heroBackdropSizes}
             alt=""
             class="event-hero-bg-animated hero-backdrop-plate"
             loading="eager"
-            fetchpriority="high"
+            fetchpriority={preloadMark ? undefined : 'high'}
           />
         ) : (
           <div class="event-hero-bg-animated" style={`background-image: ${fallbackGradient};`}></div>
@@ -464,6 +489,16 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                   {eventDateLabel}
                 </time>
               )}
+              {/* EVENTS-002: one short state word. The data attributes let the
+                  browser move it on (Upcoming to Happening Now to Concluded)
+                  if this page outlives the build that wrote it. */}
+              <span
+                class="hero-meta-tag hero-meta-tag--status"
+                data-event-status={getEventStatus(event)}
+                data-event-start={event.isDateTbd ? '' : (event.startDate ?? '')}
+                data-event-end={event.isDateTbd ? '' : eventEndYMD(event)}
+                data-event-tz={resolveEventTimeZone(event)}
+              >{EVENT_STATUS_LABELS[getEventStatus(event)]}</span>
             </div>
 
             {/*
@@ -514,7 +549,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                   read twice; its alt stays, because alt text is what paints if
                   the mark fails to load. */}
               <h1 class="hero-title-lockup">
-                <span class="sr-only">{buildEventPageTitleName(event)}</span>
+                <span class="sr-only">{eventTitleName}</span>
                 <span class="hero-logo-wrap">
                   <img
                     src={resolvedLogoSrc}
@@ -624,7 +659,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             >
               {stageMarkUrl ? (
                 /* HARD RULE 6: no filter on the <img>. The glow is on the wrapper. */
-                <img src={stageMarkUrl} alt="" class="hub-stage-mark-img" />
+                <img src={stageMarkUrl} alt="" class="hub-stage-mark-img" fetchpriority="high" />
               ) : stageArtUrl ? (
                 /*
                   TWO COPIES OF ONE FILE. Same src, same srcset, so the
@@ -642,7 +677,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                   here is a blur on the fill, and there is no drop-shadow
                   anywhere near either of them.
                 */
-                                  <img
+                                  <img width="1600" height="900"
                     src={stageArtUrl}
                     srcset={stageArtSrcset}
                     sizes={stageArtSizes}
@@ -652,7 +687,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                     loading="eager"
                     decoding="async"
                   />
-                  <img
+                  <img width="1600" height="900"
                     src={stageArtUrl}
                     srcset={stageArtSrcset}
                     sizes={stageArtSizes}
@@ -767,7 +802,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
               */
               return (
                 <div class="hub-stage-item" data-index={i} aria-hidden="true" inert>
-                  {still && <img src={heroItemArt[i].src || still} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? STAGE_PANE_SIZES : undefined} alt="" class="hub-stage-item-still" loading="lazy" />}
+                  {still && <img width="1600" height="900" src={heroItemArt[i].src || still} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? STAGE_PANE_SIZES : undefined} alt="" class="hub-stage-item-still" loading="lazy" />}
                   <span class="hub-stage-item-scrim"></span>
                   <div class="hub-stage-item-copy">
                     <span class="hub-stage-item-kind">{isVideo ? 'Video' : 'Article'}</span>
@@ -785,9 +820,9 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                         <button type="button" class="hub-stage-item-action" data-hub-play={vid}>
                           Play
                         </button>
-                      ) : (
-                        <a href={item.link || '#'} class="hub-stage-item-action">Read</a>
-                      )}
+                      ) : item.link ? (
+                        <a href={item.link} class="hub-stage-item-action">Read</a>
+                      ) : null}
                       {/* Hub buttons (the owner, 2026-12-13): the same size as Read /
                         Play, to its right, never a corner chip. Their own links. */}
                     {heroItemBadges[i].map((b) => (
@@ -816,12 +851,13 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             positioned against a different box.
           */}
           <div class="hub-stage-item hub-stage-item--dynamic" data-index="dynamic" aria-hidden="true" inert>
-            <img alt="" class="hub-stage-item-still" loading="lazy" style="opacity: 0;" />
+            <img width="1600" height="900" alt="" class="hub-stage-item-still" loading="lazy" style="opacity: 0;" />
             <span class="hub-stage-item-scrim"></span>
             <div class="hub-stage-item-copy">
               <span class="hub-stage-item-kind">Article</span>
               <p class="hub-stage-item-title"></p>
-              <a href="#" class="hub-stage-item-action">Read</a>
+              {/* No href until the script fills this pane (owner brief P6: never a link to "#"). */}
+              <a class="hub-stage-item-action">Read</a>
             </div>
           </div>
           </div>
@@ -873,7 +909,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                     aria-pressed="false"
                   >
                     {(item.image ?? item.thumbnail) ? (
-                      <img src={heroItemArt[i].src || (item.image ?? item.thumbnail)} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? RAIL_THUMB_SIZES : undefined} alt="" class="hub-rail-thumb" loading="lazy" />
+                      <img width="1600" height="900" src={heroItemArt[i].src || (item.image ?? item.thumbnail)} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? RAIL_THUMB_SIZES : undefined} alt="" class="hub-rail-thumb" loading="lazy" />
                     ) : (
                       <span class="hub-rail-thumb hub-rail-thumb--empty"></span>
                     )}
@@ -943,18 +979,15 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                 <Fragment set:html={event.body || `<p>${event.description}</p>`} />
               ) : (
                 <Fragment>
+                  {/* EVENTS-003: a factual line from the event's own fields. The
+                      old fallback printed the location object raw, carried an
+                      em dash, and on this template described every event as
+                      D23 ("three unforgettable days of ... exclusive shopping"). */}
                   <p>
-                    {event.startDate && (
-                      <Fragment>
-                        {new Date(event.startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}
-                        {event.endDate && event.endDate !== event.startDate && (
-                          <Fragment>–{new Date(event.endDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</Fragment>
-                        )}
-                        {event.location && <Fragment> in {event.location}</Fragment>}
-                        {' — '}
-                      </Fragment>
-                    )}
-                    three unforgettable days of showcases, sneak peeks, exclusive shopping, and once-in-a-lifetime experiences.
+                    {event.title}{' '}
+                    {getEventStatus(event) === 'completed' ? 'ran' : 'runs'}{' '}
+                    {event.startDate && !event.isDateTbd ? formatEventDateRange(event.startDate, event.endDate) : 'on dates still to be announced'}
+                    {formatLocation(event.location, { includeVenue: true }) && <Fragment> at {formatLocation(event.location, { includeVenue: true })}</Fragment>}.
                   </p>
                 </Fragment>
               )}
@@ -974,13 +1007,21 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                   {event.startDate && (
                     <div class="flex flex-col">
                       <dt class="font-bold text-gray-200 text-[0.7rem] tracking-[0.15em] uppercase" style="margin-bottom: 0.4rem;">Start</dt>
-                      <dd class="text-base text-gray-300">{new Date(event.startDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</dd>
+                      <dd class="text-base text-gray-300">{formatEventDateFull(event.startDate)}</dd>
                     </div>
                   )}
                   {event.endDate && event.endDate !== event.startDate && (
                     <div class="flex flex-col">
                       <dt class="font-bold text-gray-200 text-[0.7rem] tracking-[0.15em] uppercase" style="margin-bottom: 0.4rem;">End</dt>
-                      <dd class="text-base text-gray-300">{new Date(event.endDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</dd>
+                      <dd class="text-base text-gray-300">{formatEventDateFull(event.endDate)}</dd>
+                    </div>
+                  )}
+                  {/* EVENTS-002: how the HQ covered it, only when the editor
+                      has said so. Never inferred from coverage or dates. */}
+                  {({ 'in-person': 'On the ground', remote: 'Remote coverage', hybrid: 'On the ground and remote' } as Record<string, string>)[event.coverageMode ?? ''] && (
+                    <div class="flex flex-col">
+                      <dt class="font-bold text-gray-200 text-[0.7rem] tracking-[0.15em] uppercase" style="margin-bottom: 0.4rem;">Coverage</dt>
+                      <dd class="text-base text-gray-300">{({ 'in-person': 'On the ground', remote: 'Remote coverage', hybrid: 'On the ground and remote' } as Record<string, string>)[event.coverageMode ?? '']}</dd>
                     </div>
                   )}
                   {event.officialWebsite && (
@@ -989,13 +1030,15 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                       <dd class="text-base"><a href={event.officialWebsite} target="_blank" rel="noopener noreferrer" class="press-desk-link">{event.officialWebsite.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></dd>
                     </div>
                   )}
-                  {event.signUpLink && (
-                    <div class="mt-2 flex items-start">
+                  {/* EVENTS-001: only while the event is upcoming or live, and
+                      removed in the browser if this page outlives the end date. */}
+                  {shouldShowEventTicketCta(event) && (
+                    <div class="mt-2 flex items-start" data-ticket-cta data-event-end={eventEndYMD(event)} data-event-tz={resolveEventTimeZone(event)}>
                       {/* A <dl> may hold only dt/dd groups (axe definition-list):
                           the button is the definition of a sr-only term. */}
-                      <dt class="sr-only">Tickets</dt>
+                      <dt class="sr-only">{eventTicketLabel(event)}</dt>
                       <dd>
-                      <a href={event.signUpLink} target="_blank" rel="noopener noreferrer" class="cta-button-primary w-auto inline-flex px-8 py-3">Tickets / RSVP</a>
+                      <a href={event.signUpLink} target="_blank" rel="noopener noreferrer" class="cta-button-primary w-auto inline-flex px-8 py-3">{eventTicketLabel(event)}</a>
                       </dd>
                     </div>
                   )}
@@ -1008,7 +1051,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                     <div class="flex flex-col">
                       <dt class="font-bold text-gray-200 text-[0.7rem] tracking-[0.15em] uppercase" style="margin-bottom: 0.4rem;">Venue</dt>
                       <dd class="text-base text-gray-300">
-                        {typeof event.location === 'string' ? event.location : (event.location.venue || 'TBA')}
+                        {formatLocation(event.location, { includeVenue: true }) || 'TBA'}
                       </dd>
                     </div>
                   </dl>
@@ -1063,7 +1106,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             {/* Calendar */}
             <div class="article-rail-related">
               <p class="article-rail-head" id="article-support-head">Upcoming Events</p>
-              <MiniCalendarSidebar events={Astro.props.allEvents?.filter((e: any) => (e.endDate || e.startDate).slice(0, 10) >= new Date().toISOString().split('T')[0]).sort((a: any, b: any) => a.startDate.localeCompare(b.startDate)) || []} />
+              <MiniCalendarSidebar events={partitionEvents(Astro.props.allEvents ?? []).upcoming} />
             </div>
 
             {/*
@@ -1084,7 +1127,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                 kind="awards"
                 brand={{ title: eventAwards.title, slug: { current: 'fyc' }, brandColor: '#CC0000' }}
                 href={eventAwards.href}
-                copy={`Explore our coverage on the road to the ${eventAwards.awardName}.`}
+                copy={eventAwards.state === 'ended' ? `Revisit our coverage of the ${eventAwards.awardName} season.` : `Explore our coverage on the road to the ${eventAwards.awardName}.`}
               />
             )}
 
@@ -1092,9 +1135,9 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             <div class="article-rail-related" style="margin-top: 3.5rem;">
               <p class="article-rail-head">Coverage Inquiry</p>
               <p class="text-sm text-gray-400 leading-relaxed" style="margin-bottom: 1.5rem;">
-                BE Unconventional HQ provides premium editorial coverage for events, including live photography, video interviews, and written features.
+                BE Unconventional HQ covers live events with video reporting, event photography, filmmaker Q&amp;A coverage, and written features.
               </p>
-              <a href="mailto:press@beunconventionalhq.com?subject=Coverage%20Inquiry" class="press-desk-link">Contact Press Desk &rarr;</a>
+              <a href="mailto:press@beunconventionalhq.com?subject=Press%20%26%20Publicity%20Inquiry%20-%20Event%20Coverage" class="press-desk-link">Press &amp; Publicity Inquiries &rarr;</a>
             </div>
             
             {/* Affiliate / Support Cards */}
@@ -1113,6 +1156,16 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
     <SubscribeCTA />
 
   </main>
+
+<script>
+  /* EVENTS-001: a page built before this event ended must not keep selling
+     its tickets. Removes [data-ticket-cta] once its end date has passed. */
+  import { hideExpiredTicketCtas, reconcileEventStatusPills } from '../lib/events';
+  document.addEventListener('astro:page-load', () => {
+    hideExpiredTicketCtas();
+    reconcileEventStatusPills();
+  });
+</script>
 
 <script>
   import { playWhenReady } from '../lib/youtube-start';
@@ -3175,6 +3228,18 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
   .hero-meta-tag--date {
     letter-spacing: 0.14em;
     white-space: normal;
+  }
+
+  /* EVENTS-002: the state pill. Neutral at rest; only "Happening Now" takes
+     the HQ red, in the legible text red (--color-accent-text). */
+  .hero-meta-tag--status[data-event-status='live'] {
+    color: var(--color-accent-text, #ef4444);
+    border-color: rgba(239, 68, 68, 0.55);
+  }
+  .hero-meta-tag--status[data-event-status='cancelled'],
+  .hero-meta-tag--status[data-event-status='postponed'] {
+    color: rgba(255, 255, 255, 0.86);
+    border-color: rgba(255, 255, 255, 0.35);
   }
 
   .hero-logo {

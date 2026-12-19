@@ -1,0 +1,4 @@
+# Sign-off previews: regenerate with
+#   node scripts/brand/build-category-marks.mjs
+#   node scripts/brand/preview-category-marks.mjs http://127.0.0.1:4321
+category-marks/previews/

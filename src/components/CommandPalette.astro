@@ -92,7 +92,7 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
         visible "ESC" for WCAG 2.5.3 (Label in Name).
       */}
       <button type="button" class="clear-search-btn" id="cmd-palette-clear" aria-label="Clear search" hidden>
-        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
@@ -102,7 +102,13 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
         <span class="close-btn-glyph" aria-hidden="true">&#215;</span>
       </button>
     </div>
-    <div class="cmd-palette-results" id="cmd-palette-results" role="listbox">
+    {/* A11Y-003 (audit 2026-12-16): the listbox holds options and nothing
+        else. The loading/failure status, the empty state and the START HERE
+        eyebrow used to sit inside it, where a screen reader met them as
+        broken options. The scrolling panel is the outer div now; the
+        listbox is #cmd-palette-results inside it, so the combobox's
+        aria-controls still names the listbox. */}
+    <div class="cmd-palette-results" id="cmd-palette-panel">
       {/*
         "No results found." is a status code with a full stop. This is the one
         moment the search talks back to a person, and it is the moment they
@@ -121,16 +127,22 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
         <span class="cmd-status-line" id="cmd-status-line"></span>
         <button type="button" class="cmd-status-retry" id="cmd-status-retry" hidden>Try again</button>
       </div>
-      <div class="cmd-palette-empty" id="cmd-palette-empty">
+      <div class="cmd-palette-empty" id="cmd-palette-empty" role="status" aria-live="polite">
         <span class="cmd-empty-line">No matches found.</span>
         <span class="cmd-empty-hint">Try a title, a studio, or a franchise.</span>
       </div>
+      <div class="cmd-palette-list" id="cmd-palette-results" role="listbox" aria-label="Search results"></div>
     </div>
   </div>
 </dialog>
 
 <script>
-  import { turnThenClose, resetX } from '../lib/close-x';
+  /* Loaded when the palette first opens, not with every page (owner brief
+     P12, 2026-12-17): a 241-byte module imported here was a second-hop
+     request on every page load, and PageSpeed logged it timing out. The X
+     only needs it once the palette is open. */
+  let closeXModule: Promise<typeof import('../lib/close-x')> | null = null;
+  const loadCloseX = () => (closeXModule ??= import('../lib/close-x'));
 
   /*
     The ranking engine is src/lib/search-rank.ts, shared with WebMCP and the
@@ -237,30 +249,17 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
 
     // Keyboard Shortcuts
     document.addEventListener('keydown', (e) => {
-      const isToggle = (e.metaKey || e.ctrlKey) && e.key === 'k';
       /*
-        `/` opens search too, the convention on GitHub, YouTube and most
-        search-led sites. Never while the reader is typing (any input,
-        textarea, select or contenteditable, including the newsletter form),
-        never with a modifier, and never when the palette is already open,
-        where `/` is a character they may want to search for.
+        Cmd/Ctrl+K only. A bare `/` opened search too until A11Y-004 (audit
+        2026-12-17, owner's call): a single-character shortcut with no way to
+        turn it off or remap it fails WCAG 2.1.4, and speech-input users fire
+        it by accident. The visible search button stays the main way in.
       */
-      const isSlash = e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey;
-      if (!isToggle && !isSlash) return;
-      if (isSlash) {
-        const t = e.target as HTMLElement | null;
-        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      }
+      if (!((e.metaKey || e.ctrlKey) && e.key === 'k')) return;
       const palette = livePalette();
       if (!palette) return;
-      if (isToggle) {
-        e.preventDefault();
-        palette.dialog.open ? palette.close() : palette.open();
-        return;
-      }
-      if (palette.dialog.open) return;
       e.preventDefault();
-      palette.open();
+      palette.dialog.open ? palette.close() : palette.open();
     });
 
     // Ensure it always closes on View Transition navigation
@@ -304,10 +303,15 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
     const DEFAULT_HUB_COUNT = 4;
     const DEFAULT_EVENT_COUNT = 2;
 
+    const resultsPanel = document.getElementById('cmd-palette-panel');
     const clearRows = () => {
-      Array.from(resultsContainer.children).forEach(child => {
-        if (child !== emptyState && child !== statusEl) child.remove();
-      });
+      resultsContainer.replaceChildren();
+      resultsPanel?.querySelectorAll('.cmd-palette-eyebrow').forEach((el) => el.remove());
+    };
+    /* A11Y-003: an empty listbox is hidden and the combobox says so. */
+    const setListOpen = (open: boolean) => {
+      resultsContainer.hidden = !open;
+      if (dialog.open) input.setAttribute('aria-expanded', String(open));
     };
 
     /* Loading or failed: say which, never pretend it was a search. */
@@ -319,6 +323,7 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
         return;
       }
       clearRows();
+      setListOpen(false);
       emptyState.style.display = 'none';
       statusEl.hidden = false;
       statusEl.dataset.state = state;
@@ -334,10 +339,12 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
 
       if (results.length === 0) {
         emptyState.style.display = 'block';
+        setListOpen(false);
         return;
       }
-      
+
       emptyState.style.display = 'none';
+      setListOpen(true);
       
       if (isDefaultView) {
         const eyebrow = document.createElement('div');
@@ -354,7 +361,8 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
           other eyebrows already use ("EXPLORE THE HQ", "WHAT WE COVER").
         */
         eyebrow.textContent = 'START HERE';
-        resultsContainer.appendChild(eyebrow);
+        /* Outside the listbox (A11Y-003): a heading over it, not an option. */
+        resultsPanel?.insertBefore(eyebrow, resultsContainer);
       }
 
       results.slice(0, DEFAULT_VIEW_SIZE).forEach((result, idx) => {
@@ -545,7 +553,8 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
         user to whatever they were on.
       */
       lastFocused = opener ?? (document.activeElement as HTMLElement | null);
-      resetX(closeBtn);
+      closeBtn?.classList.remove('is-turning'); /* resetX(), inline so opening never waits */
+      void loadCloseX();
       dialog.showModal();
       if (window.__hqScrollLock) {
         window.__hqScrollLock.lock();
@@ -608,8 +617,9 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
        is a key hint, not an X, and closes at once. */
     closeBtn?.addEventListener('click', () => {
       const glyph = closeBtn.querySelector<HTMLElement>('.close-btn-glyph');
-      if (glyph && getComputedStyle(glyph).display !== 'none') turnThenClose(closeBtn, closePalette);
-      else closePalette();
+      if (glyph && getComputedStyle(glyph).display !== 'none') {
+        loadCloseX().then(({ turnThenClose }) => turnThenClose(closeBtn, closePalette), () => closePalette());
+      } else closePalette();
     });
     dialog.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
@@ -923,6 +933,10 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
   */
   #cmd-palette-input {
     flex: 1;
+    /* UX-001: a flex item's min-width defaults to its content, which pushed
+       the clear and close buttons off a narrow screen. */
+    min-width: 0;
+    width: 100%;
     background: transparent;
     border: none;
     color: var(--color-white);
@@ -1045,7 +1059,9 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
   .close-btn-glyph {
     display: none;
   }
-  @media (max-width: 640px) {
+  /* UX-003: a landscape phone (wider than 640px) and any touch screen get
+     the same 44x44 targets as a portrait phone. */
+  @media (max-width: 640px), (orientation: landscape) and (max-height: 600px), (pointer: coarse) {
     /*
       44x44, the same as .close-btn beside it and the house minimum every other
       control here holds to (issue #180 lists it explicitly). The desktop rule
@@ -1337,6 +1353,14 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
     font-size: 0.8rem;
     font-weight: 400;
     letter-spacing: 0.06em;
-    opacity: 0.7;
+    /* A11Y-003: a muted token that clears 4.5:1, not opacity over white. */
+    color: var(--color-white-muted, #888888);
   }
+  /* The listbox lays its rows out exactly as the panel used to. */
+  .cmd-palette-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .cmd-palette-list[hidden] { display: none; }
 </style>

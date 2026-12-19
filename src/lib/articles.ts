@@ -49,6 +49,8 @@ export interface ArticleRecord {
     newsletterBlurb?: string;
     image?: string;
     category?: string;
+    /** CONTENT-007: the editor's word on what kind of piece this is. */
+    contentType?: string;
     featured?: boolean;
     hidden?: boolean;
     sortWeight?: number;
@@ -56,6 +58,21 @@ export interface ArticleRecord {
     fycOutlet?: string;
     fycFormat?: string;
     isMock?: boolean;
+    /** Owner brief P3: the review's score, e.g. { value: 8, best: 10 }. Only a
+        scored piece is labelled REVIEW (tags.ts). */
+    score?: { value: number; best: number };
+    /** Owner brief P3: one or two sentences for the verdict box. */
+    verdict?: string;
+    /** Owner brief P4: how the HQ came to cover it (see src/lib/disclosure.ts). */
+    disclosure?: { kind: string; host?: string };
+    /** Owner brief P5: "Image: <credit>" after body image captions. */
+    imageCredit?: string;
+    /** Owner brief P8: a correction note shown above the body, with its date. */
+    correction?: { date: string; note: string };
+    /** Owner brief P10: an optional search title, used as written. */
+    seoTitle?: string;
+    brand?: string;
+    fycFilm?: string;
   };
   featured?: boolean;
 }
@@ -72,6 +89,8 @@ function applyEditorial(record: ArticleRecord): ArticleRecord {
     excerpt: e.excerpt ?? record.excerpt,
     image: e.image ?? record.image,
     category: e.category ?? record.category,
+    contentType: e.contentType ?? (record as any).contentType,
+    score: e.score ?? record.score,
     featured: e.featured ?? record.featured,
   };
 }

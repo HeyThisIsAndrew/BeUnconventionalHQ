@@ -13,7 +13,10 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   isSunset, isSunsetSeries, withoutSunset, sunsetLast, featuredCollections, pickHubRotation,
+  resolvePromotionEligibility, isPromotable, isActivePin, promotionKey, laDayOrdinal,
 } from '../src/lib/promotion.ts';
+import { linksToRetiredStory } from '../src/lib/instagram-visibility.ts';
+import { getEventStatus } from '../src/lib/events.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -126,9 +129,170 @@ test('wiring: every promotional surface reads promotion.json, and the Lanterns c
   assert.match(read('src/components/FeedGrid.astro'), /alreadyShown: demoted/);
   assert.match(read('src/components/HomeSpotlightBar.astro'), /featuredCollections\(items, promotionConfig/);
   assert.match(read('src/data/homepage-featured.ts'), /isSunsetSeries\(settings\.series, promotion\)/);
-  assert.match(read('src/data/homepage-feed.ts'), /withoutSunset\(getAllArticles\(\), promotion\)/);
-  assert.match(read('src/data/homepage-feed.ts'), /withoutSunset\(await getVideosUnified\(\), promotion\)/);
+  /* CONTENT-001: the homepage filters through the one eligibility rule,
+     which still includes the sunset check (resolvePromotionEligibility). */
+  assert.match(read('src/data/homepage-feed.ts'), /getAllArticles\(\)\.filter\(promotable\)/);
+  assert.match(read('src/data/homepage-feed.ts'), /\(await getVideosUnified\(\)\)\.filter\(promotable\)/);
   assert.match(read('src/pages/intel/[...page].astro'), /withoutSunset\(getArticleFeedItems\(\), promotion\)/);
+  /* CONTENT-008: the category pages follow the same rule, and their video
+     strip is the category's own. */
+  const topic = read('src/pages/intel/topic/[category]/[...page].astro');
+  assert.match(topic, /sunsetLast\(inCategory, promotionConfig as PromotionConfig\)\.slice\(0, MAGAZINE_SIZE\)/);
+  assert.match(topic, /inCategory\.filter\(\(a\) => !spread\.has\(a\)\)/, 'the archive grid keeps everything the spread does not');
+  assert.match(topic, /withoutSunset\(\(await getVideoItems\(\)\)\.filter\(inCategoryVideo\), promotionConfig as PromotionConfig\)/);
+  assert.doesNotMatch(topic, /\(await getVideoItems\(\)\)\.slice\(0, 4\)/, 'no unfiltered channel-wide strip');
   assert.match(read('src/components/FeedRowBanner.astro'), /<section|<div/, 'the banner component still exists');
   assert.match(read('src/components/FeedGrid.astro'), /<FeedRowBanner/, 'and the row still renders it when a show is featured');
+});
+
+
+// ─── CONTENT-001/002: resolvePromotionEligibility (production audit 2026-12-16)
+const eventsBySlug = new Map(videos.filter((d) => d._type === 'event').map((e) => [e.slug.current, e]));
+const ctxAt = (iso, cfg = config) => {
+  const now = new Date(iso);
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(now);
+  return { cfg, today: day, eventStatus: (slug) => (eventsBySlug.has(slug) ? getEventStatus(eventsBySlug.get(slug), now) : undefined) };
+};
+const art = (slug) => articles.find((a) => a.slug === slug);
+const tgaTop3 = art('the-game-awards-2026-my-top-three');
+const tgaTickets = art('the-game-awards-2026-tickets-on-sale');
+const gta = art('grand-theft-auto-vi-the-worlds-biggest');
+
+test('the three audited promos are keyed in promotion.json', () => {
+  for (const a of [tgaTop3, tgaTickets, gta]) assert.ok(a, 'article exists');
+  assert.equal(config.items[promotionKey(tgaTop3)].boundEventSlug, 'the-game-awards-2026');
+  assert.equal(config.items[promotionKey(tgaTickets)].boundEventSlug, 'the-game-awards-2026');
+  assert.equal(config.items[promotionKey(gta)].lifecycle, 'campaign-promo');
+});
+
+test('scenario 1/2: TGA previews are promotable before and during the show (Dec 9, Dec 10 PST)', () => {
+  assert.equal(resolvePromotionEligibility(tgaTop3, ctxAt('2026-12-09T20:00:00Z')).eligible, true);
+  assert.equal(resolvePromotionEligibility(tgaTop3, ctxAt('2026-12-11T07:30:00Z')).eligible, true, '23:30 PST Dec 10');
+});
+
+test('scenario 3/12: they retire at midnight after the show, and stay retired', () => {
+  for (const when of ['2026-12-11T08:00:30Z', '2026-12-16T20:00:00Z', '2027-06-01T20:00:00Z']) {
+    assert.deepEqual(resolvePromotionEligibility(tgaTop3, ctxAt(when)), { eligible: false, reason: 'bound-event-ended' });
+    assert.equal(resolvePromotionEligibility(tgaTickets, ctxAt(when)).eligible, false);
+  }
+});
+
+test('scenario 12: GTA VI sweepstakes retires after promoteUntil (LA day)', () => {
+  assert.equal(isPromotable(gta, ctxAt('2026-11-20T07:59:00Z')), true, '23:59 PST Nov 19');
+  assert.deepEqual(resolvePromotionEligibility(gta, ctxAt('2026-11-20T08:00:30Z')), { eligible: false, reason: 'promote-until-passed' });
+});
+
+test('scenario 12: a campaign-promo with no end date retires campaignPromoDays after publishing', () => {
+  const promo = { guid: 'x1', isoDate: '2026-11-01T18:00:00Z' };
+  const cfg = { items: { 'article:x1': { lifecycle: 'campaign-promo' } }, campaignPromoDays: 21 };
+  assert.equal(isPromotable(promo, { cfg, today: '2026-11-22' }), true);
+  assert.deepEqual(resolvePromotionEligibility(promo, { cfg, today: '2026-11-23' }), { eligible: false, reason: 'campaign-expired' });
+});
+
+test('scenario 8: a cancelled event retires its bound promos at once, before its dates', () => {
+  const promo = { guid: 'p1' };
+  const cfg = { items: { 'article:p1': { lifecycle: 'event-bound', boundEventSlug: 'future' } } };
+  assert.equal(isPromotable(promo, { cfg, today: '2026-12-16', eventStatus: () => 'upcoming' }), true);
+  assert.equal(isPromotable(promo, { cfg, today: '2026-12-16', eventStatus: () => 'cancelled' }), false);
+  assert.equal(isPromotable(promo, { cfg, today: '2026-12-16', eventStatus: () => 'postponed' }), true, 'postponed is not over');
+});
+
+test('scenario 14/16: evergreen work and post-event coverage are never retired by these rules', () => {
+  const ctx = ctxAt('2027-12-01T20:00:00Z');
+  const evergreen = articles.filter((a) => !config.items[promotionKey(a)] && !(config.sunsetSeries ?? []).some((n) => isSunset(a, config)));
+  assert.ok(evergreen.length >= articles.length - 10, `${evergreen.length} of ${articles.length}`);
+  for (const a of evergreen) assert.equal(resolvePromotionEligibility(a, ctx).eligible, true, a.slug);
+});
+
+test('scenario 15: manual retire, needs-review, and pins with pinUntil (read, never created)', () => {
+  const cfg = { items: { 'video:abc': { lifecycle: 'retired' }, 'video:pin': { pinUntil: '2026-12-20' } }, sunsetSeries: ['Lanterns'] };
+  assert.deepEqual(resolvePromotionEligibility({ youtubeId: 'abc' }, { cfg, today: '2026-12-16' }), { eligible: false, reason: 'retired-manual' });
+  assert.deepEqual(resolvePromotionEligibility({ youtubeId: 'rr', requiresReview: true }, { cfg, today: '2026-12-16' }), { eligible: false, reason: 'needs-review' });
+  const pinned = { youtubeId: 'pin', featured: true, series: 'Lanterns' };
+  assert.equal(isActivePin(pinned, { cfg, today: '2026-12-20' }), true);
+  assert.equal(resolvePromotionEligibility(pinned, { cfg, today: '2026-12-20' }).reason, 'pinned');
+  assert.equal(isActivePin(pinned, { cfg, today: '2026-12-21' }), false);
+  assert.equal(resolvePromotionEligibility(pinned, { cfg, today: '2026-12-21' }).reason, 'sunset-series', 'an expired pin falls back to the normal rules');
+  assert.equal(isActivePin({ youtubeId: 'n' }, { cfg, today: '2026-12-21' }), false);
+});
+
+test('scenario 15: skipLatest lives in promotion.json, not in TypeScript', () => {
+  assert.deepEqual(config.skipLatest, ['article:228746986']);
+  const feed = read('src/data/homepage-feed.ts');
+  assert.match(feed, /new Set\(promotion\.skipLatest \?\? \[\]\)/);
+  assert.doesNotMatch(feed, /'article:\d+'/);
+});
+
+test('hard rule 13: promotion.json never pins, and no item in the stores gained a pin here', () => {
+  for (const meta of Object.values(config.items ?? {})) assert.equal(meta.pinUntil, undefined);
+  assert.doesNotMatch(read('src/lib/promotion.ts'), /\.featured\s*=(?!=)/, 'reads pins, never assigns one');
+});
+
+test('scenario 13: when a hub lead retires, the rotation promotes the next eligible story with no empty slot', () => {
+  const hubs = [{ slug: 'games', title: 'Games' }, { slug: 'film', title: 'Film' }];
+  const items = [
+    { id: 'old-promo', hub: 'games', date: '2026-12-09', retired: true },
+    { id: 'games-2', hub: 'games', date: '2026-12-05' },
+    { id: 'film-1', hub: 'film', date: '2026-12-08' },
+    { id: 'film-2', hub: 'film', date: '2026-11-01' },
+  ];
+  const picks = pickHubRotation(items, hubs, {
+    matchesHub: (i, slug) => i.hub === slug, isExcluded: (i) => i.retired, now: new Date('2026-12-16T20:00:00Z'), limit: 3,
+  });
+  assert.equal(picks.length, 3);
+  assert.ok(!picks.some((p) => p.item.id === 'old-promo'));
+  assert.ok(picks.some((p) => p.item.id === 'games-2' && p.hub?.slug === 'games'));
+});
+
+test('scenario 6: the rotation turns at midnight in Los Angeles, not at UTC midnight', () => {
+  // 23:30 PST Dec 15 is 07:30 UTC Dec 16: still the 15th in LA.
+  assert.equal(laDayOrdinal(new Date('2026-12-16T07:30:00Z')), laDayOrdinal(new Date('2026-12-15T20:00:00Z')));
+  assert.equal(laDayOrdinal(new Date('2026-12-16T08:00:30Z')), laDayOrdinal(new Date('2026-12-15T20:00:00Z')) + 1);
+  assert.match(read('src/lib/promotion.ts'), /const day = laDayOrdinal\(new Date\(now\)\);/);
+});
+
+test('CONTENT-002: a Field Dispatches cross-post of a retired story leaves the carousel, by exact URL', () => {
+  const paths = ['/intel/the-game-awards-2026-my-top-three'];
+  assert.equal(linksToRetiredStory('Our read on it...\nhttps://beunconventionalhq.com/intel/the-game-awards-2026-my-top-three\n#TGA', paths), true);
+  assert.equal(linksToRetiredStory('https://beunconventionalhq.com/intel/the-game-awards-2026-my-top-three-recap', paths), false);
+  assert.equal(linksToRetiredStory('no link here', paths), false);
+  const ig = read('src/lib/instagram.ts');
+  assert.match(ig, /topicKeywords === undefined \? retiredArticlePaths\(getAllArticles\(\)\) : \[\]/, 'homepage only; hub rails keep every post');
+});
+
+test('invariant: retiring a promotion removes nothing from the stores, hubs, search or pages', () => {
+  // Retirement is decided only at promotional call sites; the store readers never consult it.
+  for (const f of ['src/lib/articles.ts', 'src/lib/videos-source.ts', 'src/lib/hub-coverage.ts', 'src/lib/search-index.ts']) {
+    let src = '';
+    try { src = read(f); } catch { continue; }
+    assert.doesNotMatch(src, /resolvePromotionEligibility|isPromotable|promotable\b/, `${f} must not filter by promotion`);
+  }
+  for (const a of [tgaTop3, tgaTickets, gta]) assert.equal(a.hasBody, true, `${a.slug} still published`);
+});
+
+test('CONTENT-003: Events is a site category and vlogs are not auto-filed as Events', () => {
+  assert.match(read('src/lib/videos.ts'), /events: 'Events'/);
+  const cat = read('src/data/categorize.js');
+  assert.doesNotMatch(cat, /\[2, \/\\b\(vlog\|/);
+});
+
+/* Section 13 (2026-12-17): e2e-homepage-freshness now applies the promotion
+   rule to its expectation. These fixtures prove the rule itself, so that
+   change cannot hide a regression: eligible new videos ARE promoted, a
+   needs-review one is NOT, and needs-review is never unpublished. */
+test('fixtures: a new eligible video is promotable; needs-review is not, and stays published', () => {
+  const ctx = { cfg: config, today: '2026-12-17' };
+  const fresh = { youtubeId: 'aaaaaaaaaa1', title: 'New review', publishedAt: '2026-12-16T17:00:00Z', contentStatus: 'published', topics: ['film'], requiresReview: false };
+  const review = { ...fresh, youtubeId: 'bbbbbbbbbb2', topics: ['uncategorized'], requiresReview: true };
+  assert.equal(isPromotable(fresh, ctx), true, 'eligible new content needs no pin');
+  assert.deepEqual(resolvePromotionEligibility(review, ctx), { eligible: false, reason: 'needs-review' });
+  /* The live store: the WB Studio Store vlog is held for review and is
+     still a published video (the Feed's gate is contentStatus alone). */
+  const store = JSON.parse(read('src/data/videos.json'));
+  const vlog = store.find((d) => d.youtubeId === 'yVA4_YMuFgI');
+  assert.equal(vlog.requiresReview, true);
+  assert.equal(vlog.contentStatus, 'published', 'held off promotion, never unpublished');
+  assert.equal(isPromotable(vlog, ctx), false);
+  /* And the homepage reads through that rule (src/data/homepage-feed.ts). */
+  assert.match(read('src/data/homepage-feed.ts'), /\(await getVideosUnified\(\)\)\.filter\(promotable\)/);
 });

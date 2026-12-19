@@ -139,7 +139,9 @@ const progressLine = (p: { done: number; total: number }) => `${p.done} of ${p.t
               <span class="fyc-timeline__sum-when" data-sum-when hidden={!tl.last}>{tl.last?.when}</span>
             </dd>
           </div>
-          <div class="fyc-timeline__sum fyc-timeline__sum--next" data-sum="next">
+          {/* FYC-005: once every milestone has passed there is no "next", so
+              the cell goes rather than promising a "Season complete" step. */}
+          <div class="fyc-timeline__sum fyc-timeline__sum--next" data-sum="next" hidden={!tl.next}>
             <dt>Next milestone</dt>
             <dd>
               <span class="fyc-timeline__sum-title" data-sum-title>{tl.next ? tl.next.name : 'Season complete'}</span>
@@ -278,6 +280,8 @@ const progressLine = (p: { done: number; total: number }) => `${p.done} of ${p.t
     };
     sum('last', tl.last ? tl.last.title : 'None yet', tl.last?.when ?? '');
     sum('next', tl.next ? tl.next.name : 'Season complete', tl.next?.when ?? '');
+    const nextCell = root.querySelector<HTMLElement>('[data-sum="next"]');
+    if (nextCell) nextCell.hidden = !tl.next;
     sum('progress', `${tl.progress.done} of ${tl.progress.total} stages complete`, '');
 
     const detail = root.querySelector<HTMLElement>('[data-tracker-detail]');

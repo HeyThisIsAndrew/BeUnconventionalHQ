@@ -5,7 +5,7 @@
      - / (homepage)
      - /intel/mortal-kombat-2-review/ (article page)
      - /media-kit/ (standalone print document 1)
-     - /collaborations/press-kit/ (standalone print document 2)
+     - /press/kit/ (standalone print document 2)
   2. clientPrerender Speculation Rules in Chromium:
      - When hovering over an internal link, dynamic <script type="speculationrules"> is injected.
      - Fallback mechanism cleanly operates when speculation rules are unsupported.
@@ -30,7 +30,7 @@ async function runTests() {
       { path: '/', name: 'Homepage' },
       { path: '/intel/mortal-kombat-2-review/', name: 'Article Page' },
       { path: '/media-kit/', name: 'Media Kit (Print Document 1)' },
-      { path: '/collaborations/press-kit/', name: 'Press Kit (Print Document 2)' }
+      { path: '/press/kit/', name: 'Press Kit (Print Document 2)' }
     ];
 
     console.log('\n--- 1. Testing Font Declarations and Fallback Metrics ---');

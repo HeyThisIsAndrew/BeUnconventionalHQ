@@ -353,6 +353,13 @@ export default defineType({
       description: 'Where attendees register or buy tickets (distinct from the official website).',
     }),
     defineField({
+      name: 'signUpLabel',
+      title: 'Sign Up Button Label',
+      type: 'string',
+      fieldset: 'details',
+      description: 'Words on the sign-up button. Blank means "Tickets / RSVP". Use it when the link is not a ticket, e.g. "Event Updates & Newsletter". The button only shows while the event is upcoming or live.',
+    }),
+    defineField({
       name: 'brandColor',
       title: 'Brand Color (Hex Code)',
       type: 'string',
@@ -551,6 +558,42 @@ export default defineType({
       initialValue: 'scheduled',
       validation: (rule) => rule.required(),
     }),
+    defineField({
+      name: 'timeZone',
+      title: 'Event Time Zone',
+      type: 'string',
+      fieldset: 'lifecycle',
+      description: 'IANA zone the event days are counted in, e.g. America/New_York. Blank means Los Angeles. The event turns Concluded at midnight after its end date here.',
+    }),
+    defineField({
+      name: 'rescheduledFrom',
+      title: 'Rescheduled From',
+      type: 'string',
+      fieldset: 'lifecycle',
+      description: 'The ORIGINAL start date (YYYY-MM-DD) of an event that moved. Search engines see it as rescheduled.',
+    }),
+    defineField({
+      name: 'isDateTbd',
+      title: 'Dates To Be Announced',
+      type: 'boolean',
+      fieldset: 'lifecycle',
+      description: 'Listed after dated events and never shown as live.',
+      initialValue: false,
+    }),
+    defineField({
+      name: 'coverageMode',
+      title: 'Our Coverage',
+      type: 'string',
+      fieldset: 'lifecycle',
+      description: 'How the HQ covered this event. Shown on the page only when set.',
+      options: {
+        list: [
+          { title: 'On the ground', value: 'in-person' },
+          { title: 'Remote coverage', value: 'remote' },
+          { title: 'On the ground and remote', value: 'hybrid' },
+        ],
+      },
+    }),
 
     // ── Content matching ────────────────────────────────────────────────
     defineField({
@@ -605,6 +648,14 @@ export default defineType({
       of: [{ type: 'url' }],
       initialValue: [],
     }),
+    // ── CMS-002 parity: fields the Local CMS and the store already carry ──
+    // Declared so the Studio shows what the site reads (production audit,
+    // 2026-12-16). Edited in the Local CMS; descriptions say what each does.
+    defineField({ name: 'body', title: 'Body (HTML)', type: 'text', fieldset: 'details', description: 'Rich description rendered in the About section. HTML from the Local CMS editor.' }),
+    defineField({ name: 'relatedBrandSlug', title: 'Franchise / Brand Hub', type: 'string', fieldset: 'details', description: 'Slug of the featuredBrand hub this event belongs to.' }),
+    defineField({ name: 'forceSpotlightHero', title: 'Lead the /events hero', type: 'boolean', fieldset: 'lifecycle', description: 'Puts this upcoming event in the /events hero ahead of the soonest one.', initialValue: false }),
+    defineField({ name: 'spotlightBadge', title: 'Spotlight Badge', type: 'string', fieldset: 'lifecycle', description: 'Badge style on the homepage spotlight slide, e.g. countdown.' }),
+    defineField({ name: 'hidden', title: 'Hidden', type: 'boolean', fieldset: 'lifecycle', description: 'Kept out of listings. The page itself stays reachable.', initialValue: false }),
   ],
   preview: {
     select: {

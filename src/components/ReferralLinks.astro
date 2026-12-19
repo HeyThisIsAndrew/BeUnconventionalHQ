@@ -101,6 +101,7 @@ const groups = getReferralGroups();
                       {item.label}
                       {/* Only shown when the reader actually gets something —
                           see the `offer` note in referrals.js. */}
+                      {item.offer && <span class="sr-only">, </span>}
                       {item.offer && <span class="referral-offer">{item.offer}</span>}
                     </span>
                     <span class="referral-blurb">{item.blurb}</span>

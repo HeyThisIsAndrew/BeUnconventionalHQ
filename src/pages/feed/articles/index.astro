@@ -38,6 +38,6 @@ const description = META.feedArticles.description;
   page={page}
   isNavMode={true}
 >
-  <FeedSpotlightHero slot="hero" />
+  <FeedSpotlightHero slot="hero" item={allItems[0] ?? null} />
   <FeedGrid page={page} allItems={allItems} />
 </FeedLayout>

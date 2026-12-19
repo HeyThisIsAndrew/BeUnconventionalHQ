@@ -764,7 +764,10 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
       frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen');
       frame.allowFullscreen = true;
       frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
-      frame.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
+      /* youtube-nocookie, like every other player on the site (SECURITY-002):
+         this was the one frame still on www.youtube.com. startInPlace() and
+         stopInPlace() address the frame's OWN origin, so they follow. */
+      frame.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?${params.toString()}`;
       return frame;
     }
 

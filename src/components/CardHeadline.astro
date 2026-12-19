@@ -24,9 +24,12 @@ interface Props {
       the Intel spotlight does: the metadata on the art ('meta'), the
       headline under it ('title'). Default: both, in that order. */
   part?: 'both' | 'meta' | 'title';
+  /** The publish date, last on the metadata line (owner brief P2, 2026-12-17:
+      "the publish date on every card"). From cardDate(). */
+  date?: { label: string; datetime: string } | null;
 }
-const { slots, title, brandHref = null, class: className = '', overlay = false, part = 'both' } = Astro.props;
-const hasTags = Boolean(slots.brand || slots.type || slots.extra);
+const { slots, title, brandHref = null, class: className = '', overlay = false, part = 'both', date = null } = Astro.props;
+const hasTags = Boolean(slots.brand || slots.type || slots.extra || date);
 ---
 <div class:list={['content-card-title-wrapper', className]}>
   {part !== 'title' && hasTags && (
@@ -38,6 +41,8 @@ const hasTags = Boolean(slots.brand || slots.type || slots.extra);
       {slots.type && <span data-slot="type">{slots.type}</span>}
       {(slots.brand || slots.type) && slots.extra && <span class="tag-slot-sep" aria-hidden="true">{" | "}</span>}
       {slots.extra && <span data-slot="extra">{slots.extra}</span>}
+      {(slots.brand || slots.type || slots.extra) && date && <span class="tag-slot-sep" aria-hidden="true">{" | "}</span>}
+      {date && <time data-slot="date" datetime={date.datetime}>{date.label}</time>}
     </div>
   )}
   {part !== 'meta' && <h3 class:list={['content-card-title', { 'tile-title': overlay }]}>{title}</h3>}

@@ -10,7 +10,8 @@ import ReferralLinks from '../../components/ReferralLinks.astro';
 import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import SpanningCalendarModal from '../../components/SpanningCalendarModal.astro';
 import { getEventsLocal, urlFor } from '../../lib/local-content';
-import { toYMD } from '../../lib/events';
+import { site } from '../../data/site.js';
+import { partitionEvents } from '../../lib/events';
 import { getPublishedArticles, articleHref } from '../../lib/articles';
 
 /*
@@ -44,15 +45,10 @@ const latestCoverage = getPublishedArticles()
   .slice(0, 3);
 
 const allEvents = getEventsLocal();
-const today = toYMD();
-
-const upcomingEventsAll = allEvents
-  .filter((e: any) => {
-    if (!e.startDate) return false;
-    const end = (e.endDate || e.startDate).slice(0, 10);
-    return end >= today;
-  })
-  .sort((a: any, b: any) => a.startDate.localeCompare(b.startDate));
+/* EVENTS-003: one shared answer for "upcoming" and "past" (src/lib/events.ts),
+   which honours each event's own time zone and never lists a cancelled or
+   postponed event as upcoming. */
+const { upcoming: upcomingEventsAll, archive: archivedEventsAll } = partitionEvents(allEvents as any[]);
 
 const forcedHero = upcomingEventsAll.find((e: any) => e.forceSpotlightHero === true);
 const featuredEvent = forcedHero || upcomingEventsAll[0] || null;
@@ -60,14 +56,8 @@ const secondaryUpcoming = upcomingEventsAll.filter((e: any) => e._id !== feature
 
 /* The six most recent finished events. Capped here, with its own overflow
    route at /events/archive — unchanged by the pagination removal above. */
-const pastEvents = allEvents
-  .filter((e: any) => {
-    if (!e.startDate) return false;
-    const end = (e.endDate || e.startDate).slice(0, 10);
-    return end < today;
-  })
-  .sort((a: any, b: any) => b.startDate.localeCompare(a.startDate))
-  .slice(0, 6);
+/* Owner, 2026-12-17: hidden unless site.showPastEventArchive is on. */
+const pastEvents = site.showPastEventArchive ? archivedEventsAll.slice(0, 6) : [];
 
 /* Layout appends nothing to <title>, so a page that does not call pageTitle()
    ships brandless. See src/lib/event-seo.ts for the same rule on the detail
@@ -138,12 +128,10 @@ const eventsOgImage = featuredEvent?.heroImage ? urlFor(featuredEvent.heroImage)
                           feed's height, which would break position:sticky. Only
                           matters at lg, where sticky is active.
       */}
-      {secondaryUpcoming.length > 0 && (
-        <div class="intel-break-head w-full " style="margin-top: 3.5rem; margin-bottom: 2.5rem;">
-          <h2 id="more-upcoming-heading" class="intel-break-title">UPCOMING EVENTS</h2>
-        </div>
-      )}
-      <div class="events-page-grid grid grid-cols-1 md:grid-cols-12 md:gap-8 lg:items-start w-full" style={secondaryUpcoming.length === 0 ? "margin-top: 3.5rem;" : ""}>
+      {/* No visible "UPCOMING EVENTS" heading here (owner brief P6,
+          2026-12-17): it repeated the page's own H1 word for word. The list
+          is named for assistive tech by its section's aria-label. */}
+      <div class="events-page-grid grid grid-cols-1 md:grid-cols-12 md:gap-8 lg:items-start w-full" style="margin-top: 3.5rem;">
         {/*
           OVERFLOW GUARDRAIL (min-w-0): grid/flex children default to
           min-width:auto and refuse to shrink below their intrinsic content, so a
@@ -161,7 +149,7 @@ const eventsOgImage = featuredEvent?.heroImage ? urlFor(featuredEvent.heroImage)
             sibling now, so this page can never be part of one.
           */}
           {secondaryUpcoming.length > 0 && (
-            <section class="upcoming-section " id="upcoming-events" data-contents="Upcoming Events" aria-labelledby="more-upcoming-heading">
+            <section class="upcoming-section " id="upcoming-events" data-contents="Upcoming Events" aria-label="More upcoming events">
               <UpcomingEventsList events={secondaryUpcoming} />
             </section>
           )}
@@ -211,9 +199,11 @@ const eventsOgImage = featuredEvent?.heroImage ? urlFor(featuredEvent.heroImage)
           )}
 
           {latestCoverage.length > 0 && (
-            <section class="events-latest-coverage" id="events-coverage" data-contents="Latest Coverage" aria-labelledby="latest-coverage-heading">
+            <section class="events-latest-coverage" id="events-coverage" data-contents="Latest from Intel" aria-labelledby="latest-coverage-heading">
+              {/* EVENTS-005: these are the newest articles of any kind, not
+                  event coverage, so the heading says where they come from. */}
               <SectionHeading
-                title="Latest Coverage"
+                title="Latest from Intel"
                 id="latest-coverage-heading"
                 linkLabel="All Intel"
                 linkHref="/intel"
@@ -274,9 +264,9 @@ const eventsOgImage = featuredEvent?.heroImage ? urlFor(featuredEvent.heroImage)
               <div class="article-rail-related">
               <p class="article-rail-head">Coverage Inquiry</p>
               <p class="text-sm text-gray-400 leading-relaxed" style="margin-bottom: 1.5rem;">
-                BE Unconventional HQ provides premium editorial coverage for events, including live photography, video interviews, and written features.
+                BE Unconventional HQ covers live events with video reporting, event photography, filmmaker Q&amp;A coverage, and written features.
               </p>
-              <a href="mailto:press@beunconventionalhq.com?subject=Coverage%20Inquiry" class="press-desk-link">Contact Press Desk &rarr;</a>
+              <a href="mailto:press@beunconventionalhq.com?subject=Press%20%26%20Publicity%20Inquiry%20-%20Event%20Coverage" class="press-desk-link">Press &amp; Publicity Inquiries &rarr;</a>
             </div>
             
             {/* Affiliate / Support Cards */}

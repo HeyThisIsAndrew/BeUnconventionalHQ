@@ -171,5 +171,63 @@ test('no local-cms handler writes the raw request body', () => {
   );
 });
 
+// ─── CMS-001/002 (production audit 2026-12-16) ───────────────────────────
+{
+  const { validatePromotionPayload } = await import('../src/lib/local-cms-store.mjs');
+  const fs = await import('node:fs');
+  const read = (rel) => fs.readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');
+  const assert = (await import('node:assert/strict')).default;
+  let n = 0;
+  const t = (name, fn) => { fn(); n += 1; console.log(`  ok  ${name}`); };
+
+  t('promotion: the committed promotion.json passes its own validator', () => {
+    const r = validatePromotionPayload(read('src/data/promotion.json'));
+    assert.equal(r.ok, true, r.error);
+  });
+  t('promotion: bad bodies never reach the disk', () => {
+    for (const body of ['null', '[]', '"x"', '{', JSON.stringify({ items: { 'foo': {} } }),
+      JSON.stringify({ items: { 'article:1': { lifecycle: 'forever' } } }),
+      JSON.stringify({ items: { 'article:1': { promoteUntil: '12/01/2026' } } }),
+      JSON.stringify({ items: { 'article:1': { lifecycle: 'event-bound' } } }),
+      JSON.stringify({ skipLatest: ['228746986'] }),
+      JSON.stringify({ campaignPromoDays: 0 })]) {
+      assert.equal(validatePromotionPayload(body).ok, false, body);
+    }
+  });
+  t('promotion: the dev endpoint exists and validates before writing', () => {
+    const cfg = read('astro.config.mjs');
+    assert.match(cfg, /'\/api\/local-cms\/promotion'/);
+    assert.match(cfg, /validatePromotionPayload\(Buffer\.concat\(chunks\)/);
+  });
+  t('promotion: the CMS has the Promotion tab and saves through the endpoint', () => {
+    const app = read('src/components/admin/LocalCmsApp.tsx');
+    assert.match(app, /Promotion: 'Promotion & Lifecycle'/);
+    assert.match(app, /fetch\('\/api\/local-cms\/promotion', \{ method: 'POST'/);
+  });
+  t('schema parity: every field the store carries on event/featuredBrand/video is declared', () => {
+    const docs = JSON.parse(read('src/data/videos.json'));
+    for (const [type, file] of [['event', 'schema/event.ts'], ['featuredBrand', 'schema/featuredBrand.ts'], ['video', 'schema/video.ts']]) {
+      const names = new Set([...read(file).matchAll(/name:\s*['"]([A-Za-z0-9_]+)['"]/g)].map((m) => m[1]));
+      const used = new Set(docs.filter((d) => d._type === type).flatMap((d) => Object.keys(d)));
+      const missing = [...used].filter((k) => !k.startsWith('_') && !names.has(k));
+      assert.deepEqual(missing, [], `${file} lacks ${missing.join(', ')}`);
+    }
+  });
+  t('schema parity: the new lifecycle fields are in the schema AND the CMS', () => {
+    const app = read('src/components/admin/LocalCmsApp.tsx');
+    const ev = read('schema/event.ts');
+    for (const f of ['timeZone', 'isDateTbd', 'coverageMode', 'signUpLabel']) {
+      assert.match(ev, new RegExp(`name: '${f}'`), `schema/event.ts: ${f}`);
+      assert.match(app, new RegExp(`\\b${f}\\b`), `LocalCmsApp: ${f}`);
+    }
+  });
+  t('homepage-featured-settings says what production does (rotation, no series)', () => {
+    const s = JSON.parse(read('src/data/videos.json')).find((d) => d._id === 'homepage-featured-settings');
+    assert.equal(s.mode, 'mixed');
+    assert.equal(s.series, '');
+  });
+  console.log(`CMS-001/002: ${n} checks passed.`);
+}
+
 console.log(failed === 0 ? `\n✅ ${passed} passed, 0 failed.\n` : `\n❌ ${passed} passed, ${failed} failed.\n`);
 process.exit(failed === 0 ? 0 : 1);

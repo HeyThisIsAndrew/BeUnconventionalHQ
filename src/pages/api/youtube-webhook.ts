@@ -43,15 +43,16 @@ export const POST: APIRoute = async ({ request }) => {
     encoder.encode(websubSecret),
     { name: 'HMAC', hash: 'SHA-1' },
     false,
-    ['sign']
+    ['verify']
   );
-  
-  const signatureBuffer = await crypto.subtle.sign('HMAC', key, bodyBuffer);
-  const signatureArray = Array.from(new Uint8Array(signatureBuffer));
-  const signatureHex = signatureArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  const expectedSignature = `sha1=${signatureHex}`;
 
-  if (signature !== expectedSignature) {
+  /* SECURITY-008 (audit 2026-12-16): crypto.subtle.verify compares in
+     constant time; a string `!==` on the hex leaks how much of it matched. */
+  const match = /^sha1=([0-9a-f]{40})$/i.exec(signature);
+  const given = match ? new Uint8Array(match[1].match(/../g)!.map((h) => parseInt(h, 16))) : null;
+  const valid = given ? await crypto.subtle.verify('HMAC', key, given, bodyBuffer) : false;
+
+  if (!valid) {
     console.error('Signature mismatch');
     return new Response('Invalid signature', { status: 403 });
   }

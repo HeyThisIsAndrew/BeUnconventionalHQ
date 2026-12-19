@@ -56,7 +56,7 @@ const routeOf = (file) =>
   are print/sales sheets that do not use <Layout> (CLAUDE.md "Conventions"),
   or the dev-only CMS, which production replaces with a notice.
 */
-const STANDALONE = ['/media-kit/', '/collaborations/press-kit/', '/local-cms/'];
+const STANDALONE = ['/media-kit/', '/press/kit/', '/local-cms/'];
 const isStandalone = (route) => STANDALONE.some((p) => route.startsWith(p));
 
 /* ── helpers ──────────────────────────────────────────────────────────────── */

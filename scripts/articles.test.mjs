@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePostsResponse, planArticleSync } from './sync-articles.mjs';
 import {
+  extractSubstackGalleries,
   demoteHeadings,
   sanitizeArticleHtml,
   mapCategory,
@@ -22,9 +23,13 @@ import {
   mergeSnapshot,
   liftPullQuotes,
   extractInstagramEmbeds,
+  extractYouTubeEmbeds,
+  toSiteRelative,
+  localiseSiteLinks,
+  mapContentType,
 } from '../src/lib/articles-transform.ts';
 import { imageFingerprint, stripCoverImageFromBody } from '../src/lib/article-media.ts';
-import { parseImageDimensions, labelImageLinks } from '../src/lib/article-images-transform.ts';
+import { parseImageDimensions, labelImageLinks, altFromCaptions, missingAlt, appendImageCredit } from '../src/lib/article-images-transform.ts';
 import { getCardImageSources, isSubstackFetchUrl } from '../src/lib/card-images.ts';
 import {
   ALREADY_OPTIMISED,
@@ -52,6 +57,14 @@ function test(name, fn) {
 console.log('articles.test.mjs');
 
 // ── Heading demotion ────────────────────────────────────────────────────────
+
+test('A11Y-013: a YouTube embed keeps its own title, survives sanitizing, never a generic one', () => {
+  const titled = extractYouTubeEmbeds('<iframe src="https://www.youtube-nocookie.com/embed/abc123" title="Hexed &amp; More"></iframe>');
+  assert.equal(titled, '<youtube-embed video-id="abc123" video-title="Hexed &amp; More"></youtube-embed>');
+  assert.ok(sanitizeArticleHtml('<iframe src="https://www.youtube.com/embed/abc123" title="Hexed Review"></iframe>').includes('video-title="Hexed Review"'));
+  assert.equal(extractYouTubeEmbeds('<iframe src="https://www.youtube.com/embed/abc123" title="YouTube video player"></iframe>'),
+    '<youtube-embed video-id="abc123"></youtube-embed>');
+});
 
 test('in-body h1 is demoted so the article title stays the only h1', () => {
   assert.equal(demoteHeadings('<h1>Body</h1>'), '<h2>Body</h2>');
@@ -697,7 +710,7 @@ test('the body transform is applied to the html that is actually rendered', () =
     'body images must be localised from that body, not from article.bodyHtml',
   );
   assert.ok(
-    /const bodyWithLocalImages = [\s\S]{0,40}localiseBodyImages\(bodyWithoutOutro\)/.test(articlePage),
+    /const bodyWithLocalImages = [\s\S]{0,120}localiseBodyImages\(bodyWithoutOutro\)/.test(articlePage),
     'the localised, deduped, outro-free body must be what lands in bodyWithLocalImages',
   );
   assert.ok(
@@ -705,7 +718,7 @@ test('the body transform is applied to the html that is actually rendered', () =
     'localising straight from article.bodyHtml renders the cover image twice',
   );
   assert.ok(
-    /labelImageLinks\(localiseBodyImages\(bodyWithoutOutro\)\)/.test(articlePage),
+    /labelImageLinks\(\s*appendImageCredit\(altFromCaptions\(localiseBodyImages\(bodyWithoutOutro\)\)/.test(articlePage),
     'image links must be given an accessible name. Substack wraps body images in\n' +
       '      a click-to-enlarge anchor around an alt-less image, which leaves the link\n' +
       '      with no accessible name at all — Lighthouse `link-name`, WCAG 2.4.4/4.1.2.',
@@ -1047,6 +1060,31 @@ test('liftPullQuotes survives junk input', () => {
 
   The fixture is the real markup, verbatim from articles.json.
 */
+console.log('\ngallery alt');
+
+test('a Substack gallery keeps each image alt, else the gallery caption (owner brief P5)', () => {
+  const payload = JSON.stringify({ gallery: { caption: 'Resident Evil | Courtesy of Sony Pictures', images: [
+    { src: 'https://x/a_1920x1080.jpeg', alt: 'Raccoon City' }, { src: 'https://x/b_1920x1080.jpeg' } ] } }).replace(/"/g, '&quot;');
+  const out = extractSubstackGalleries(`<div class="image-gallery-embed" data-attrs="${payload}"></div>`);
+  assert.match(out, /a_1920x1080\.jpeg" width="1920" height="1080" alt="Raccoon City"/);
+  assert.match(out, /b_1920x1080\.jpeg" width="1920" height="1080" alt="Resident Evil \| Courtesy of Sony Pictures"/);
+  const bare = JSON.stringify({ gallery: { images: [{ src: 'https://x/c.jpeg' }] } }).replace(/"/g, '&quot;');
+  assert.doesNotMatch(extractSubstackGalleries(`<div class="image-gallery-embed" data-attrs="${bare}"></div>`), /alt=/, 'nothing invented');
+});
+
+console.log('\naltFromCaptions');
+
+test('an image with no alt takes its caption, an author alt is kept, nothing is invented', () => {
+  const fig = (img) => `<figure>${img}<figcaption>James Gunn | <em>Peter</em> "Safran"</figcaption></figure>`;
+  assert.match(altFromCaptions(fig('<img src="a" alt="">')), /alt="James Gunn \| Peter &quot;Safran&quot;"/);
+  assert.match(altFromCaptions(fig('<img src="a">')), /<img alt="James Gunn/);
+  assert.match(altFromCaptions(fig('<img src="a" alt="Own words">')), /alt="Own words"/);
+  assert.equal(altFromCaptions('<figure><img src="a" alt=""></figure>'), '<figure><img src="a" alt=""></figure>');
+  assert.deepEqual(missingAlt('<img src="x" alt=""><img src="y" alt="ok">'), ['x']);
+  assert.match(appendImageCredit('<figcaption>Cap</figcaption>', 'Sony Pictures'), /Cap <span class="article-image-credit">Image: Sony Pictures<\/span><\/figcaption>/);
+  assert.equal(appendImageCredit('<figcaption>Cap</figcaption>', ''), '<figcaption>Cap</figcaption>');
+});
+
 console.log('\nlabelImageLinks');
 
 const REAL_IMAGE_LINK =
@@ -1054,7 +1092,8 @@ const REAL_IMAGE_LINK =
 
 test('the real Substack image link becomes a named lightbox button, with no link left', () => {
   const out = labelImageLinks(REAL_IMAGE_LINK);
-  assert.match(out, /^<button type="button" class="article-image-zoom" data-lightbox-image aria-label="View image full screen">/);
+  /* Owner brief P5: the button names its image, here by its place. */
+  assert.match(out, /^<button type="button" class="article-image-zoom" data-lightbox-image aria-label="View image 1 full screen">/);
   assert.match(out, /<\/button>$/);
   /* No href at all: a same-tab link still opened Substack in a tab on
      Cmd/Ctrl-click, a middle click or the context menu (owner, 2026-10). */
@@ -1067,7 +1106,9 @@ test('a click-to-enlarge image that already has a name keeps its own name', () =
     '<a target="_blank" href="https://substackcdn.com/image/fetch/x"><img src="a.png" alt="Hal and John"></a>',
   );
   assert.match(out, /^<button [^>]*data-lightbox-image[^>]*>/);
-  assert.doesNotMatch(out, /aria-label=/, 'the alt already names it; a second name would override it');
+  /* Owner brief P5 (2026-12-17): the name says what the button does AND
+     which image, so the alt is carried into it rather than left alone. */
+  assert.match(out, /aria-label="View full screen: Hal and John"/);
 });
 
 test("Substack's Unsplash picker links are click-to-enlarge too", () => {
@@ -1154,4 +1195,29 @@ test('labelImageLinks survives junk input', () => {
   assert.equal(labelImageLinks(''), '');
   assert.equal(labelImageLinks(null), '');
   assert.equal(labelImageLinks(undefined), '');
+});
+
+test('CONTENT-009: a link to this site stays on this site, in this tab', () => {
+  assert.equal(toSiteRelative('https://beunconventionalhq.com/intel/x'), '/intel/x');
+  assert.equal(toSiteRelative('https://www.beunconventionalhq.com/'), '/');
+  assert.equal(toSiteRelative('https://beunconventionalhq.com'), '/');
+  assert.equal(toSiteRelative('https://beunconventionalhq.com?x=1'), '/?x=1');
+  // Look-alikes are someone else's site.
+  assert.equal(toSiteRelative('https://beunconventionalhq.com.evil.test/x'), 'https://beunconventionalhq.com.evil.test/x');
+  assert.equal(toSiteRelative('https://notbeunconventionalhq.com/x'), 'https://notbeunconventionalhq.com/x');
+  const fresh = sanitizeArticleHtml('<p><a href="https://beunconventionalhq.com/intel/x">x</a> <a href="https://example.test">y</a></p>');
+  assert.match(fresh, /<a href="\/intel\/x">x<\/a>/);
+  assert.match(fresh, /href="https:\/\/example\.test"[^>]*target="_blank"/);
+  const stored = '<a href="https://beunconventionalhq.com/featured/dc-comics" rel="noopener noreferrer" target="_blank">hub</a>';
+  assert.equal(localiseSiteLinks(stored), '<a href="/featured/dc-comics">hub</a>');
+  const snapshot = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'articles.json'), 'utf8'));
+  for (const a of snapshot) {
+    assert.ok(!/href="https?:\/\/(?:www\.)?beunconventionalhq\.com/.test(localiseSiteLinks(a.bodyHtml || '')), `${a.slug} still links the site absolutely`);
+  }
+});
+
+test('CONTENT-007: compound review tags make a Review', () => {
+  assert.equal(mapContentType(['Movie Review']), 'Review');
+  assert.equal(mapContentType(['TV Reviews']), 'Review');
+  assert.equal(mapContentType(['gamereview']), 'Review');
 });

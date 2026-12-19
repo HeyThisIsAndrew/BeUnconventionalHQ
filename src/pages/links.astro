@@ -31,7 +31,7 @@ const latestCoverage = await Promise.all(
 );
 
 const compactLinks = [
-  { label: 'Press & Publicity', href: '/collaborations', external: false },
+  { label: 'Press & Partnerships', href: '/press', external: false },
   { label: 'Amazon Storefront', href: site.socials.amazon, external: true },
   { label: 'About', href: '/about', external: false },
 ];
@@ -214,7 +214,7 @@ const compactLinks = [
           <SubscribeCTA variant="compact" />
         </div>
 
-        {/* 8. Compact links: Press & Publicity, Amazon Storefront, About */}
+        {/* 8. Compact links: Press & Partnerships, Amazon Storefront, About */}
         <nav class="links-utility-nav" aria-label="HQ Resources">
           {
             compactLinks.map((link) => (
@@ -242,7 +242,7 @@ const compactLinks = [
             aria-haspopup="dialog"
             aria-controls="qr-modal"
           >
-            Collaborations QR Code
+            Press &amp; Partnerships QR Code
           </button>
         </div>
       </div>
@@ -282,7 +282,7 @@ const compactLinks = [
         <h2 id="qr-modal-title" class="qr-title">Scan &amp; Share</h2>
         <div class="qr-image-wrapper">
           <img
-            src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=https://beunconventionalhq.com/collaborations"
+            src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=https://beunconventionalhq.com/press"
             alt="QR code linking to BE Unconventional HQ Collaborations"
             class="qr-code-img"
             width="220"
@@ -291,8 +291,8 @@ const compactLinks = [
             decoding="async"
           />
         </div>
-        <a href="/collaborations" class="qr-collabs-link">Press &amp; Collaborations &rarr;</a>
-        <p class="qr-subtext">Scan with your camera or tap above to visit collaborations.</p>
+        <a href="/press" class="qr-collabs-link">Press &amp; Partnerships &rarr;</a>
+        <p class="qr-subtext">Scan with your camera or tap above for press and partnerships.</p>
       </div>
     </div>
   </dialog>

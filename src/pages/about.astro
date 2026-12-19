@@ -39,10 +39,10 @@ const pillars = [
     longValue: true,
   },
   {
-    value: '2026',
+    value: foundedDisplay(),
     label: 'Founded',
     desc: 'Independent, no publisher',
-    backText: 'Founded in 2026 and run independently. No publisher, no network, and no editorial mandate from anyone else.',
+    backText: `Founded in ${foundedDisplay()} and run independently. No publisher, no network, and no editorial mandate from anyone else.`,
   },
   {
     value: 'WEEKLY',
@@ -96,6 +96,7 @@ const aboutSchema = {
   }
 };
 
+import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CREDENTIALED_AT } from '../data/hq-facts.js';
 ---
 
 
@@ -121,10 +122,10 @@ const aboutSchema = {
         <p class="about-title-sub">FILM | TV | GAMES | EVENTS</p>
         <div class="about-text">
           <p>
-            <strong>BE Unconventional HQ</strong> is an editorial publication for people who love the craft behind the stories. Our principle is simple: if we're talking cinema, then our content should look like cinema.
+            <strong>BE Unconventional HQ</strong> is an independent editorial publication for people who love the craft behind the stories. Our principle is simple: if we're talking cinema, then our content should look like cinema.
           </p>
           <p>
-            From breaking down the cinematography of a new film or show to exploring game design, covering live events, and diving into the filmmaking process, our goal is to slow down, appreciate the details, and have genuine conversations.
+            From breaking down the cinematography of a new film or show to exploring game design, reporting from screenings, premieres, and live conventions, and examining the business of entertainment, our goal is to slow down, appreciate the details, and have genuine conversations.
           </p>
           <p>
             No clickbait and no artificial outrage. Just unfiltered honesty and informed industry analysis.
@@ -197,13 +198,17 @@ const aboutSchema = {
           </div>
           <div class="founder-text">
             <p>
-              He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. That background informs the coverage: not access, but a working knowledge of how these products are built, tested, and shipped, and what that means for the people who play and watch them. He founded BE Unconventional HQ in 2026 and edits its film, television, and games coverage.
+              He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. He founded BE Unconventional HQ in {foundedDisplay()} and edits its film, television, and games coverage.
             </p>
+            {/* Owner brief P8: the founder's former employer, disclosed. */}
+            <p class="founder-disclosure">{SONY_DISCLOSURE}</p>
           </div>
           <div class="masthead-links">
             <a href="/author/andrew-baxter" class="masthead-link">Full Author Profile</a>
             <a href="/ethics#editorial-standards" class="masthead-link">Editorial Standards</a>
           </div>
+          {/* Owner brief P8: the press inbox, named on the page itself. */}
+          <p class="masthead-press">Press and editorial: <a href={`mailto:${PRESS_EMAIL}`}>{PRESS_EMAIL}</a></p>
         </div>
       </div>
     </section>
@@ -254,21 +259,50 @@ const aboutSchema = {
       </div>
     </section>
 
+    {/*
+      Owner brief P8: dated audience numbers and the events the HQ has been
+      credentialed at, both from src/data/hq-facts.js. Each renders only once
+      the owner has filled it in: no heading, no placeholder, no gap before.
+    */}
+    {(hasAudience() || CREDENTIALED_AT.length > 0) && (
+      <section class="about-facts" aria-label="Audience and credentials">
+        {hasAudience() && (
+          <div class="about-facts-block">
+            <h2 class="about-facts-head">Audience</h2>
+            <ul class="about-facts-list">
+              {AUDIENCE.figures.map((f) => (
+                <li><strong>{f.value}</strong> {f.label}{f.source && <span class="about-facts-source"> ({f.source})</span>}</li>
+              ))}
+            </ul>
+            <p class="about-facts-note">As of {AUDIENCE.asOf}.</p>
+          </div>
+        )}
+        {CREDENTIALED_AT.length > 0 && (
+          <div class="about-facts-block">
+            <h2 class="about-facts-head">Credentialed at</h2>
+            <ul class="about-facts-list">
+              {CREDENTIALED_AT.map((c) => <li>{c.name}{c.year && ` ${c.year}`}</li>)}
+            </ul>
+          </div>
+        )}
+      </section>
+    )}
+
     <SocialsSection />
 
-    {/* `stagger={false}` because "Editorial Inquiries" is a multi-word tail:
-        the lockup's default tuck would run it through the line above. */}
+    {/* `stagger={false}` keeps the long secondary on its own line, as it did
+        for "Editorial Inquiries" (PRESS-001: the hub's one name). */}
     <CtaPanel
       class="press-inquiries-section"
       id="press"
-      contents="Press & Editorial Inquiries"
-      kicker="Media"
+      contents="Press & Partnerships"
+      kicker="Work With Us"
       primary="Press and"
-      secondary="Editorial Inquiries"
+      secondary="Partnerships"
       description="Screeners, review copies, event credentials, and partnership requests all start in one place."
       stagger={false}
     >
-      <Button href="/collaborations">Visit Collaborations</Button>
+      <Button href="/press">Press &amp; Partnerships</Button>
     </CtaPanel>
   </main>
 
@@ -760,4 +794,42 @@ const aboutSchema = {
       width: 100%;
     }
   }
+
+  /* Owner brief P8: the disclosure under the founder's bio. A footnote, so
+     it reads smaller and quieter than the bio it qualifies. */
+  .founder-text .founder-disclosure {
+    font-family: var(--type-ui);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--color-white-muted);
+    border-left: 2px solid rgba(255, 255, 255, 0.18);
+    padding-left: 0.85rem;
+    margin: 0.5rem 0 1rem;
+  }
+
+  .masthead-press {
+    margin-top: 1rem;
+    font-family: var(--type-ui);
+    font-size: 0.95rem;
+    color: var(--color-white-muted);
+  }
+  .masthead-press a { color: var(--color-white); text-decoration: underline; text-underline-offset: 3px; }
+  .about-facts {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 2rem 1.5rem;
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+  .about-facts-head {
+    font-family: var(--type-editorial);
+    font-size: var(--fs-lg, 1.25rem);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.75rem;
+  }
+  .about-facts-list { list-style: none; padding: 0; margin: 0; font-family: var(--type-ui); color: var(--color-white-muted); line-height: 1.8; }
+  .about-facts-list strong { color: var(--color-white); }
+  .about-facts-note, .about-facts-source { font-family: var(--type-ui); font-size: 0.85rem; color: var(--color-white-muted); }
 </style>

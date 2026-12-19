@@ -80,12 +80,16 @@ function audit() {
       if (!(mf < tf)) problems.push(`${label}: meta ${mf}px is not smaller than the title ${tf}px`);
       if (getComputedStyle(title).display === 'inline') problems.push(`${label}: title is inline`);
       const parts = [...meta.querySelectorAll('.fyc-meta__part')].map((p) => p.textContent.replace(/\s+/g, ' ').trim());
-      if (parts.length < 1 || parts.length > 2) problems.push(`${label}: ${parts.length} meta parts`);
+      /* Owner brief P2 (2026-12-17): every row carries its date, so a video
+         reads TYPE | DATE | RUNTIME and an article TYPE | DATE. */
+      if (parts.length < 1 || parts.length > (isVideo ? 3 : 2)) problems.push(`${label}: ${parts.length} meta parts`);
       const visibleMeta = [...meta.querySelectorAll('.fyc-meta__part')]
         .map((p) => [...p.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains('sr-only'))).map((n) => n.textContent).join(''))
         .map((s) => s.replace(/\s+/g, ' ').trim());
       const tail = visibleMeta[1] ?? '';
       if (isVideo && tail && !/^\d{1,2}:\d{2}(:\d{2})?$|^[A-Z]{3} \d{1,2}, \d{4}$/.test(tail.replace(/^\|\s*/, ''))) problems.push(`${label}: video tail "${tail}"`);
+      const runtime = (visibleMeta[2] ?? '').replace(/^\|\s*/, '');
+      if (isVideo && runtime && !/^\d{1,2}:\d{2}(:\d{2})?$/.test(runtime)) problems.push(`${label}: video runtime "${runtime}"`);
       if (!isVideo && tail && !/^[A-Z]{3} \d{1,2}, \d{4}$/.test(tail.replace(/^\|\s*/, ''))) problems.push(`${label}: article tail "${tail}"`);
     }
     return { isVideo, label };

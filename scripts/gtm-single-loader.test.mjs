@@ -114,7 +114,7 @@ check('standalone documents load the same container through the same guard', () 
   assert.equal((standalone.match(/event: 'page_view'/g) ?? []).length, 1, 'exactly one page_view: a standalone document has no astro:page-load');
   assert.equal((standalone.match(/'gtm\.start'/g) ?? []).length, 1, 'exactly one start event');
   assert.ok(!/gtag\/js\?id=/.test(standalone), 'GTM only, no gtag.js');
-  for (const rel of ['src/pages/media-kit.astro', 'src/pages/collaborations/press-kit.astro']) {
+  for (const rel of ['src/pages/media-kit.astro', 'src/pages/press/kit.astro']) {
     const page = read(rel);
     assert.ok(!/import Layout\b/.test(page), `${rel} renders Layout now: drop GtmStandalone, Layout already loads GTM`);
     assert.equal((page.match(/<GtmStandalone \/>/g) ?? []).length, 1, `${rel}: one loader in <head>`);

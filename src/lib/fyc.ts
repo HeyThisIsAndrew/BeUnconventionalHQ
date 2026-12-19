@@ -61,6 +61,23 @@ export interface FycTitle {
   /** The owner's own film-level description (one short paragraph). The Film
    *  Collection shows it under the title; nothing is ever generated. */
   synopsis?: string;
+  /**
+   * How coverage is recognised as being about this title (the pipeline
+   * brief, 2026-12-16). `aliases` are matched EXACTLY against an item's own
+   * tags, compacted ("Michael movie", "Michael FYC screening"), never as a
+   * substring, so a one-word title like "Michael" never claims a piece just
+   * for mentioning the name. `match` is a regex source, for multi-word titles
+   * only, tested against the headline and tags.
+   */
+  aliases?: string[];
+  match?: string;
+  /**
+   * Every company with a verified distribution role, by company key, for
+   * the record. `studioKey` is the ONE the site displays (the owner's call
+   * where there are several); this list keeps the others factual without
+   * making them compete for the logo.
+   */
+  distributors?: string[];
 }
 
 export interface FycSeason {
@@ -109,6 +126,9 @@ export interface FycSeason {
   picks?: string[];
   /** "2026–2027 Season": the awards season, never a date range. */
   seasonLabel?: string;
+  /** "Oscars 2026–27": the season's name where the full title will not fit
+   *  (a /feed row, a card, a sentence). The hub page keeps `title`. */
+  shortTitle?: string;
   /** "The Road to the Oscars". */
   eyebrow?: string;
   /** The ceremony as a night ("Oscar Night"): the season timeline's last
@@ -256,6 +276,8 @@ export interface FycLineup {
   companies: FycCompany[];
   distributors: FycCompany[];
   otherGroup: FycOtherGroup;
+  /** The creator's FYC playlist ids (see fycPlaylistIds). */
+  playlists?: string[];
 }
 
 /**
@@ -264,12 +286,34 @@ export interface FycLineup {
  * the config's. One resolver, so the page, the badge and the newsletter can
  * never file the same piece under different lineups.
  */
-export function seasonLineup(config: Pick<FycConfig, 'companies' | 'distributors' | 'otherGroup'>, season?: Partial<Pick<FycSeason, 'companies' | 'distributors' | 'otherGroup'>> | null): FycLineup {
+export function seasonLineup(config: Pick<FycConfig, 'companies' | 'distributors' | 'otherGroup'> & { playlists?: FycPlaylist[] }, season?: Partial<Pick<FycSeason, 'companies' | 'distributors' | 'otherGroup'>> | null): FycLineup {
   return {
     companies: (season?.companies ?? config.companies ?? []) as FycCompany[],
     distributors: (season?.distributors ?? config.distributors ?? []) as FycCompany[],
     otherGroup: { label: FYC_OTHER_GROUP_LABEL, ...(config.otherGroup ?? {}), ...(season?.otherGroup ?? {}) },
+    playlists: fycPlaylistIds(config.playlists),
   };
+}
+
+/**
+ * The creator's FYC playlist(s) on YouTube (fyc.json `playlists`, by stable
+ * id, never by display name). Membership is synced onto each video as the
+ * FACTUAL `playlists` field (scripts/sync-youtube.mjs) and counts as the
+ * owner's deliberate selection, like a pick, for the season whose window
+ * holds the video's publish date. The playlist runs across seasons, so it
+ * never claims a video for a season it was not published in.
+ */
+export interface FycPlaylist { id: string; label?: string; verifiedOn?: string }
+export function fycPlaylistIds(list: FycPlaylist[] | undefined): string[] {
+  return (list ?? []).map((p) => String(p?.id ?? '').trim()).filter(Boolean);
+}
+
+/** True when `ymd` falls inside the season's own dates (inclusive). */
+export function ymdInSeason(ymd: string, season: Pick<FycSeason, 'startDate' | 'endDate'>): boolean {
+  const start = String(season.startDate ?? '');
+  const end = String(season.endDate ?? '');
+  if (!YMD.test(ymd) || !YMD.test(start) || !YMD.test(end)) return false;
+  return ymd >= start && ymd <= end;
 }
 
 export type SeasonState = 'tbd' | 'upcoming' | 'active' | 'ended';
@@ -291,6 +335,10 @@ export interface FycItem {
   brandName?: string;
   filmKey?: string;
   filmTitle?: string;
+  /** How filmKey was decided; 'headline' means no data claimed it (review). */
+  filmResolvedBy?: FilmResolution;
+  /** How `company` was decided; 'none' files it under Independent & Other. */
+  companyResolvedBy?: CompanyResolution;
   image?: string;
   bodyImages?: string[];
   deck?: string;
@@ -369,6 +417,34 @@ export function endedSeasons(seasons: FycSeason[], today: string = toYMD()): Fyc
   return (seasons ?? [])
     .filter((s) => seasonState(s, today) === 'ended')
     .sort((a, b) => String(b.endDate).localeCompare(String(a.endDate)));
+}
+
+export interface SeasonForEvent { title: string; awardName: string; href: string; state: 'active' | 'ended' }
+
+/**
+ * The season whose ceremony is `/events/<eventSlug>` (EVENTS-004, audit
+ * 2026-12-16): ANY dated season, active or ended, so the event keeps its link
+ * to the season it closed. It used to read activeSeason() alone and vanished
+ * the day after the ceremony. A season with no dates (Emmys 2027) or one that
+ * has not started yet is never linked.
+ */
+export function seasonForEvent(
+  seasons: FycSeason[],
+  eventSlug: string | null | undefined,
+  today: string = toYMD(),
+): SeasonForEvent | null {
+  if (!eventSlug) return null;
+  const hit = datedSeasons(seasons)
+    .filter((s) => s.eventHref === `/events/${eventSlug}`)
+    .map((s) => ({ s, state: seasonState(s, today) }))
+    .find(({ state }) => state === 'active' || state === 'ended');
+  if (!hit) return null;
+  return {
+    title: String((hit.s as any).title ?? ''),
+    awardName: String((hit.s as any).awardName ?? ''),
+    href: `/fyc/${hit.s.slug}`,
+    state: hit.state as 'active' | 'ended',
+  };
 }
 
 /** Seasons that get a page: every season with real dates. */
@@ -477,6 +553,9 @@ function cleanDisplayTags(tags: unknown[], fallback: string[] = []): string[] {
   return out.slice(0, 3);
 }
 
+/* LEGACY recognition, kept so coverage the season's `titles` data does not
+   list yet keeps its film. New titles go in fyc.json `titles` (with exact
+   aliases), which is checked first: a data edit, never a code change. */
 const KNOWN_FILMS: Array<{ key: string; title: string; match: RegExp }> = [
   { key: 'hexed', title: 'Hexed', match: /\bhexed\b/i },
   { key: 'dune-part-three', title: 'Dune: Part Three', match: /dune:\s*part\s*three|dune\s*part\s*three/i },
@@ -485,22 +564,61 @@ const KNOWN_FILMS: Array<{ key: string; title: string; match: RegExp }> = [
   { key: 'resident-evil', title: 'Resident Evil', match: /resident\s*evil/i },
 ];
 
+/** How a piece's film was decided, for diagnostics (scripts/fyc-classify.mjs). */
+export type FilmResolution = 'override' | 'title-data' | 'legacy-list' | 'headline';
+
+/**
+ * The season title a piece is about, from the season's `titles` data:
+ * an editor's `fycFilm` key first, then an exact alias tag, then a title's
+ * own `match` pattern. Null when nothing in the data claims it.
+ */
+export function titleFor(
+  headline: string,
+  tags: unknown[] = [],
+  titles: FycTitle[] = [],
+  overrideKey?: string,
+): FycTitle | null {
+  const list = (titles ?? []).filter((t) => t?.key && t?.title);
+  if (overrideKey) {
+    const hit = list.find((t) => t.key === overrideKey);
+    if (hit) return hit;
+  }
+  const own = new Set((tags ?? []).map(compactTag).filter(Boolean));
+  const byAlias = list.filter((t) => (t.aliases ?? []).some((a) => own.has(compactTag(a))));
+  if (byAlias.length === 1) return byAlias[0];
+  if (byAlias.length > 1) return null; // two titles claimed: a comparison, not one film
+  const hay = [headline, ...(tags ?? []).map(String)].join(' ');
+  const byPattern = list.filter((t) => {
+    if (!t.match) return false;
+    try { return new RegExp(t.match, 'i').test(hay); } catch { return false; }
+  });
+  return byPattern.length === 1 ? byPattern[0] : null;
+}
+
 export function inferFilmInfo(
   title: string,
   tags: unknown[] = [],
   overrideKey?: string,
   overrideTitle?: string,
-): { filmKey: string; filmTitle: string } {
+  titles: FycTitle[] = [],
+): { filmKey: string; filmTitle: string; filmResolvedBy?: FilmResolution } {
   if (overrideKey && overrideTitle) {
-    return { filmKey: overrideKey, filmTitle: overrideTitle };
+    return { filmKey: overrideKey, filmTitle: overrideTitle, filmResolvedBy: 'override' };
+  }
+  const fromData = titleFor(title, tags, titles, overrideKey);
+  if (fromData) {
+    return { filmKey: fromData.key, filmTitle: fromData.title, filmResolvedBy: overrideKey === fromData.key ? 'override' : 'title-data' };
   }
   const hay = [title, ...(tags ?? []).map(String)].join(' ');
   for (const f of KNOWN_FILMS) {
-    if (f.match.test(hay)) return { filmKey: f.key, filmTitle: f.title };
+    if (f.match.test(hay)) return { filmKey: f.key, filmTitle: f.title, filmResolvedBy: 'legacy-list' };
   }
+  /* Last resort, and flagged as such: the headline's first clause. A piece
+     landing here should get an alias in fyc.json `titles` or an editor's
+     `fycFilm`; scripts/fyc-classify.mjs lists every one. */
   const head = title.split(/[|:]/)[0].split(/,\s+/)[0].trim() || title.trim();
   const slug = head.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'feature';
-  return { filmKey: slug, filmTitle: head };
+  return { filmKey: slug, filmTitle: head, filmResolvedBy: 'headline' };
 }
 
 function isBehindItem(typeLabel: string, title: string, tags: unknown[] = []): boolean {
@@ -517,11 +635,42 @@ function isBehindItem(typeLabel: string, title: string, tags: unknown[] = []): b
 export function companyFor(tags: unknown[], hubs: unknown[], companies: FycCompany[]): FycCompany | null {
   const own = new Set((tags ?? []).map(compactTag).filter(Boolean));
   const hubSet = new Set((hubs ?? []).filter((h): h is string => typeof h === 'string'));
+  const byHub = (c: FycCompany) => (c.hubs ?? []).some((h) => hubSet.has(h));
   const hits = (companies ?? []).filter((c) =>
     (c.tags ?? []).some((t) => own.has(compactTag(t))) ||
-    (c.hubs ?? []).some((h) => hubSet.has(h)) ||
+    byHub(c) ||
     (c.subsidiaries ?? []).some((s) => (s.tags ?? []).some((t) => own.has(compactTag(t)))));
-  return hits.length === 1 ? hits[0] : null;
+  if (hits.length === 1) return hits[0];
+  /* Several named, exactly one of them is the item's own hub association
+     (the brief's precedence step 3, "a reliable existing studio or hub
+     association"). Michael names Universal and Lionsgate and is filed under
+     the Universal hub. A genuine comparison (Dune vs. Doomsday) carries no
+     single hub, so it stays neutral. */
+  const hubbed = hits.filter(byHub);
+  return hubbed.length === 1 ? hubbed[0] : null;
+}
+
+/**
+ * THE attribution precedence for an FYC piece (the pipeline brief,
+ * 2026-12-16), one place for the hub, the badge and the newsletter:
+ *   1. the editor's explicit outlet (`fycOutlet`);
+ *   2. the season title's verified primary studio (`titles[].studioKey`);
+ *   3. companyFor(): one company named, or one hub among several;
+ *   4. null, which files the piece under Independent & Other and lists it
+ *      for review (scripts/fyc-classify.mjs).
+ */
+export type CompanyResolution = 'override' | 'title-data' | 'metadata' | 'none';
+export function resolveFycCompany(
+  input: { explicitOutlet?: string; title?: FycTitle | null; tags: unknown[]; hubs?: unknown[] },
+  companies: FycCompany[],
+): { company: FycCompany | null; companyResolvedBy: CompanyResolution } {
+  const byKey = new Map((companies ?? []).map((c) => [c.key, c]));
+  const explicit = input.explicitOutlet ? byKey.get(input.explicitOutlet) : undefined;
+  if (explicit) return { company: explicit, companyResolvedBy: 'override' };
+  const fromTitle = input.title?.studioKey ? byKey.get(input.title.studioKey) : undefined;
+  if (fromTitle) return { company: fromTitle, companyResolvedBy: 'title-data' };
+  const meta = companyFor(input.tags, input.hubs ?? [], companies);
+  return meta ? { company: meta, companyResolvedBy: 'metadata' } : { company: null, companyResolvedBy: 'none' };
 }
 
 /**
@@ -570,6 +719,8 @@ export interface CoverageInput {
   companies: FycCompany[];
   /** fyc.json `distributors`: studios outside the brands row. */
   distributors?: FycCompany[];
+  /** fyc.json `playlists` ids: membership is the owner's selection. */
+  playlists?: string[];
   /** Controls whether `isMock` tagged CMS items can be surfaced. Defaults to `isMockEnabled()`. */
   allowMock?: boolean;
 }
@@ -644,10 +795,10 @@ function attribution(tags: unknown[], company: FycCompany | null, distributors: 
 export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): FycItem[] {
   const allowMock = input.allowMock ?? isMockEnabled();
   const picks = new Set((season.picks ?? []).map((p) => String(p).trim()).filter(Boolean));
-  const companyByKey = new Map<string, FycCompany>((input.companies ?? []).map((c) => [c.key, c]));
   const items: FycItem[] = [];
   const seen = new Set<string>();
   const seasonTags = seasonTagSet(season);
+  const playlistIds = new Set((input.playlists ?? []).map(String));
   const hasSeasonTag = (tags: unknown[]) => (tags ?? []).some((t) => seasonTags.has(compactTag(t)));
 
   for (const a of input.articles ?? []) {
@@ -657,7 +808,13 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const tags = [...(a?.tags ?? [])];
     const explicitSeason = compactTag(a?.fycSeason || a?.editorial?.fycSeason || '');
     const seasonMatch = Boolean(explicitSeason) && (explicitSeason === compactTag(season.slug) || explicitSeason === compactTag(season.tag));
-    if (!seasonMatch && !hasSeasonTag(tags) && !ids.some((id) => picks.has(id))) continue;
+    const pickedHere = ids.some((id) => picks.has(id));
+    /* Precedence (2026-12-17): the owner's pick for THIS season, then an
+       explicit season, then tags. An item an editor assigned to another
+       season never joins this one through a tag or the playlist, so an
+       Oscars piece cannot reappear under a later Emmys season. */
+    if (explicitSeason && !seasonMatch && !pickedHere) continue;
+    if (!seasonMatch && !hasSeasonTag(tags) && !pickedHere) continue;
     if (!a?.title || !a?.link) continue;
     const id = `article:${a.slug || a.guid}`;
     if (seen.has(id)) continue;
@@ -670,10 +827,13 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const type = explicitFormat || String(getDisplayTagSlots(a).type || '').trim();
     const ymd = isoToYmd(a.isoDate);
     const explicitOutlet = String(a?.fycOutlet || a?.editorial?.fycOutlet || '').trim();
-    const company = (explicitOutlet ? companyByKey.get(explicitOutlet) : null) ?? companyFor(tags, [], input.companies);
+    const filmOverride = String(a?.fycFilm || a?.editorial?.fycFilm || '').trim() || undefined;
+    const seasonTitle = titleFor(a.title, tags, season.titles, filmOverride);
+    const { company, companyResolvedBy } = resolveFycCompany({ explicitOutlet, title: seasonTitle, tags }, input.companies);
     const { brandLogo, brandName } = attribution(tags, company, input.distributors);
     const typeLabel = type ? type.toUpperCase() : 'ARTICLE';
-    const film = inferFilmInfo(a.title, tags);
+    const film = inferFilmInfo(a.title, tags, undefined, undefined, season.titles);
+    if (filmOverride && seasonTitle) Object.assign(film, { filmKey: seasonTitle.key, filmTitle: seasonTitle.title, filmResolvedBy: 'override' });
     const bodyImages = extractArticleImages(a.bodyHtml);
     const paragraphs = extractArticleParagraphs(a.bodyHtml, 2);
     const deck = cleanDeck(a.excerpt || a.description || paragraphs[0] || a.preview?.[0] || '');
@@ -691,6 +851,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
       ...(brandLogo ? { brandLogo } : {}),
       ...(brandName ? { brandName } : {}),
       ...film,
+      companyResolvedBy,
       image: typeof a.image === 'string' ? a.image : undefined,
       ...(bodyImages.length ? { bodyImages } : {}),
       deck,
@@ -715,7 +876,17 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const explicitSeason = compactTag(v?.fycSeason || v?.editorial?.fycSeason || '');
     const seasonMatch = Boolean(explicitSeason) && (explicitSeason === compactTag(season.slug) || explicitSeason === compactTag(season.tag));
     const picked = Boolean(yt) && (picks.has(yt) || picks.has(`youtube-${yt}`));
-    if (!picked && !seasonMatch && (short || !hasSeasonTag(tags))) continue;
+    /* In the creator's FYC playlist AND published inside this season: the
+       same deliberate selection as a pick, Shorts included. Outside every
+       season window it claims nothing (scripts/fyc-classify.mjs lists it). */
+    const listed = (v?.playlists ?? []).some((id: string) => playlistIds.has(String(id)))
+      && ymdInSeason(isoToYmd(v.publishedAt), season);
+    /* Same precedence as articles: a pick, then an explicit season (which
+       excludes every other season), then playlist membership in-window and
+       tags. Membership marks eligibility only; it never names a studio,
+       film or format (those come from the editorial fields or the tags). */
+    if (explicitSeason && !seasonMatch && !picked) continue;
+    if (!picked && !listed && !seasonMatch && (short || !hasSeasonTag(tags))) continue;
     if (!v?.title || !v?.link) continue;
     const id = `video:${yt || v.link}`;
     if (seen.has(id)) continue;
@@ -723,7 +894,9 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const coverage = String(v?.fycFormat || v?.editorial?.fycFormat || v.coverageType || '').trim().toUpperCase();
     const ymd = isoToYmd(v.publishedAt);
     const explicitOutlet = String(v?.fycOutlet || v?.editorial?.fycOutlet || '').trim();
-    const company = (explicitOutlet ? companyByKey.get(explicitOutlet) : null) ?? companyFor(tags, v.hubs ?? [], input.companies);
+    const filmOverride = String(v?.fycFilm || v?.editorial?.fycFilm || '').trim() || undefined;
+    const seasonTitle = titleFor(v.title, tags, season.titles, filmOverride);
+    const { company, companyResolvedBy } = resolveFycCompany({ explicitOutlet, title: seasonTitle, tags, hubs: v.hubs ?? [] }, input.companies);
     const { brandLogo, brandName } = attribution(tags, company, input.distributors);
     /* A video with no FYC format of its own takes the category the site's
        cards already give it (getDisplayTagSlots, e.g. REACTION), never a bare
@@ -732,7 +905,8 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
     const siteType = short ? '' : String(getDisplayTagSlots(v).type || '').trim().toUpperCase();
     const explicitFormat = String(v?.fycFormat || v?.editorial?.fycFormat || '').trim().toUpperCase();
     const typeLabel = short ? coverage || 'SHORT' : explicitFormat || siteType || 'VIDEO';
-    const film = inferFilmInfo(v.title, tags);
+    const film = inferFilmInfo(v.title, tags, undefined, undefined, season.titles);
+    if (filmOverride && seasonTitle) Object.assign(film, { filmKey: seasonTitle.key, filmTitle: seasonTitle.title, filmResolvedBy: 'override' });
     const durSec = typeof v.durationSeconds === 'number' ? v.durationSeconds : undefined;
     const durLabel = formatDuration(durSec);
     items.push({
@@ -750,6 +924,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
       ...(brandLogo ? { brandLogo } : {}),
       ...(brandName ? { brandName } : {}),
       ...film,
+      companyResolvedBy,
       image: typeof v.thumbnailUrl === 'string' ? v.thumbnailUrl : typeof v.thumbnail === 'string' ? v.thumbnail : undefined,
       deck: cleanDeck(editorialPreview(v)),
       ...(durSec ? { durationSeconds: durSec } : {}),
@@ -1259,8 +1434,8 @@ export function fycStudioMark(item: Pick<FycItem, 'brandLogo' | 'brandName' | 'c
 /**
  * The metadata line (FYC-024), in the order the site's Intel and "The HQ Is
  * Watching" cards read: STUDIO | TYPE | DATE for an article, STUDIO | TYPE |
- * DURATION for a video ("DISNEY | REVIEW | DEC 1, 2026",
- * "SONY PICTURES | VIDEO REVIEW | 07:50"). The studio slot is the LOGO when the
+ * DATE | DURATION for a video ("DISNEY | REVIEW | DEC 1, 2026",
+ * "SONY PICTURES | VIDEO REVIEW | AUG 4, 2026 | 07:50"). The studio slot is the LOGO when the
  * item has one (rendered before the text by FycMeta.astro), and its NAME only
  * when it has none, so the studio is never said twice. A video with no known
  * duration falls back to its date. No byline: site previews carry none.
@@ -1308,12 +1483,16 @@ export function fycFilmMeta(d: Pick<FycFilmDossier, 'brandLogo' | 'brandName' | 
 export function fycCoverageMeta(item: FycItem): FycMeta {
   const parts = [fycTypeLabel(item)];
   const sr = [''];
+  /* Owner brief P2 (2026-12-17): every card shows its publish date, so a
+     video carries its date AND its runtime ("REACTION | DEC 2, 2026 | 02:47"),
+     where it used to carry the runtime in place of the date. */
+  if (item.ymd) {
+    parts.push(formatShortYmd(item.ymd).toUpperCase());
+    sr.push('Published ');
+  }
   if (item.kind === 'video' && item.durationLabel) {
     parts.push(item.durationLabel);
     sr.push('Runtime ');
-  } else if (item.ymd) {
-    parts.push(formatShortYmd(item.ymd).toUpperCase());
-    sr.push('Published ');
   }
   return { parts, mark: null, sr };
 }
@@ -1330,8 +1509,9 @@ export function fycMeta(
   }
   parts.push(fycTypeLabel(item));
   const date = item.ymd ? formatShortYmd(item.ymd) : item.dateLabel;
-  const tail = item.kind === 'video' && opts.withDuration !== false && item.durationLabel ? item.durationLabel : date;
-  if (tail) parts.push(tail);
+  /* The date always (owner brief P2), then a video's runtime. */
+  if (date) parts.push(date);
+  if (item.kind === 'video' && opts.withDuration !== false && item.durationLabel) parts.push(item.durationLabel);
   for (const e of opts.extra ?? []) if (e) parts.push(e);
   return { parts: parts.map((p) => p.toUpperCase()), mark };
 }
@@ -1449,8 +1629,29 @@ export interface FycBadgeInfo {
   studioKey: string;
   /** The hub's name for the studio (A24, WALT DISNEY STUDIOS), or ''. */
   studioLabel: string;
+  /**
+   * True when the studio was DECIDED for this piece (an editor's fycOutlet or
+   * the season title's verified primary studio), not inferred from tags.
+   * A decided studio beats the house rule for a piece whose tags name two
+   * distributors of the same film (Michael: Lionsgate and Universal); an
+   * inferred one never does, so a real comparison stays neutral.
+   */
+  studioDecided?: boolean;
   filmKey: string;
   filmTitle: string;
+}
+
+/**
+ * Whether the FYC studio replaces a card's brand slot. The ONE rule for
+ * every surface (cards, feed hero, homepage hero, rails): never over an
+ * editor's forced brand; over the house rule only when decided.
+ */
+export function fycStudioWins(
+  fyc: Pick<FycBadgeInfo, 'studioLabel' | 'studioDecided'> | null | undefined,
+  slots: { house?: boolean; forced?: boolean },
+): boolean {
+  if (!fyc?.studioLabel || slots.forced) return false;
+  return !slots.house || Boolean(fyc.studioDecided);
 }
 
 export interface FycBadgeIndex {
@@ -1482,6 +1683,7 @@ export function buildFycBadgeIndex(hubHref: string, items: FycItem[], films: Fyc
     const info = {
       studioKey: fycStudioKey(it),
       studioLabel: it.brandName || it.company?.label || '',
+      ...(it.companyResolvedBy === 'override' || it.companyResolvedBy === 'title-data' ? { studioDecided: true } : {}),
       filmKey: d?.filmKey || it.filmKey || '',
       filmTitle: d?.filmTitle || it.filmTitle || '',
     };
@@ -1514,13 +1716,11 @@ export function fycBadgeFor(index: FycBadgeIndex | null | undefined, item: any):
     const hit = index.byKey.get(key);
     if (hit) return badgeHrefs(index.hubHref, hit);
   }
-  const tags = [
-    ...(Array.isArray(item.tags) ? item.tags : []),
-    ...(Array.isArray(item.youtubeTags) ? item.youtubeTags : []),
-  ];
-  for (const tag of tags) {
-    const hit = index.byTitle.get(compactTitle(tag));
-    if (hit) return badgeHrefs(index.hubHref, hit);
-  }
+  /* FYC-001 (production audit 2026-12-16): ONLY the hub's own membership
+     (byKey). A tag naming a film title used to badge pieces the hub does not
+     list (a Hexed Short badged as Dune: Part Three / Warner Bros., seven
+     unpicked Shorts, a trailer counted 10 vs the hub's 9). The badge must
+     mean "this is on the hub", so a title match no longer counts. byTitle is
+     still built for callers that need a film by name. */
   return null;
 }

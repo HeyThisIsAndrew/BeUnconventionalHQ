@@ -44,7 +44,16 @@ const { events } = Astro.props;
       <button class="close-btn" aria-label="Close Calendar">&times;</button>
     </div>
     {/*
-      MUST stay client:load, and this is load-bearing rather than a default.
+      client:visible since 2026-12-17 (owner brief P12). It was client:load,
+      which made every event page download React (66 KB) before first paint
+      for a calendar nobody had opened: /events/pax-west-2027 scored 88 on
+      mobile against a 90 floor. A closed <dialog> is not visible, so the
+      island waits; showModal() makes it visible and it hydrates then.
+      Measured by scripts/e2e-calendar-modal.test.mjs with images stalled so
+      the page never reaches `load`: a real grid (31 day cells) the moment it
+      opens. NEVER client:idle, for the reason below. The history:
+
+      It was client:load, and that was load-bearing rather than a default.
 
       The real calendar exists ONLY after hydration: DesktopCalendar renders
       the `dc-skeleton` placeholder until an effect flips `isMounted`, so that
@@ -58,9 +67,9 @@ const { events } = Astro.props;
       handlers, IntersectionObservers, GTM/Partytown — so hydration can be
       starved indefinitely and the modal opens to an empty shell with just the
       close bar. That is not hypothetical: it shipped to production in 1694a5c
-      and was reverted in hotfix 8314698. client:visible is not an alternative
-      either — this lives inside a closed <dialog>, so it is never "visible"
-      and would never hydrate at all.
+      and was reverted in hotfix 8314698. (This note once said client:visible
+      would never hydrate inside a closed <dialog>. It does, on open: the
+      cold-path e2e above proves it.)
 
       (Note for anyone chasing React #310 here: the #310 this component
       actually suffered was a hooks-order violation — a useMemo sitting below
@@ -69,7 +78,7 @@ const { events } = Astro.props;
       independent of the directive used here. Switching to client:idle or
       client:only does not address it and reintroduces the bug above.)
     */}
-    <DesktopCalendar client:load events={events} />
+    <DesktopCalendar client:visible events={events} />
   </div>
 </dialog>
 

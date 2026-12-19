@@ -13,7 +13,14 @@
   # Disable powerful browser features the site does not use.
   Permissions-Policy: geolocation=(), camera=(), microphone=()
   # Force HTTPS for one year (site is HTTPS-only on Cloudflare Pages).
-  Strict-Transport-Security: max-age=31536000
+  # includeSubDomains (SECURITY-003): every subdomain with a certificate on
+  # record (www, link = the SMTP2GO click tracker) already serves HTTPS and
+  # redirects HTTP. No `preload`: that is a list that is slow to leave.
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  # Owner brief P12 (2026-12-17): keep other origins out of this window's
+  # browsing context group. "allow-popups", not plain same-origin, so a window
+  # the page itself opens (a share dialog, the Studio's sign-in) still works.
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
 
   # ─── AGENT DISCOVERY (#192) ──────────────────────────────────────────────
   #
@@ -56,30 +63,20 @@
   # img-src is already `'self' data: https:`, which covers every pixel beacon
   # (Meta's /tr, Clarity's collector) without naming hosts.
   #
-  # ─── WHY 'unsafe-eval' IS HERE ───────────────────────────────────────────
-  # Partytown requires it, and without it the tag proxying silently fails.
+  # ─── NO EVAL IN script-src (SECURITY-003, audit 2026-12-17) ────────────
+  # It was here for Partytown, which rehydrated its resolveUrl with
+  # `new Function` inside a same-origin worker. Partytown is gone: GTM loads
+  # once, on the main thread, from Layout.astro. Measured on production
+  # before removing it, with eval and Function wrapped on every document:
+  # the home page, /fyc/oscars-2026 and /events made ZERO eval-like calls in
+  # our documents with GTM, GA4, Meta, TikTok and Clarity all loaded. The
+  # only calls came from inside YouTube's own frame, which this policy does
+  # not govern. Meta's fbevents.js has one `new Function("return this")`,
+  # reached only when globalThis is missing. If a vendor ever needs eval,
+  # the console says so; add it back with that evidence, not before.
   #
-  # The @astrojs/partytown integration serialises the `resolveUrl` function
-  # from astro.config.mjs to a STRING (functions cannot survive JSON), and
-  # Partytown rehydrates it inside its worker — this is by design, and the
-  # rehydration is a literal eval. From dist/client/~partytown/partytown-sw.js:
-  #
-  #   T("resolveUrl,resolveSendBeaconRequestParameters,get,set,apply")
-  #     .map((e)=>{ r[e] && (r[e] = new Function("return " + r[e])()) })
-  #
-  # The Partytown sandbox is served from our own origin
-  # (/~partytown/partytown-sandbox-sw.html), so it inherits this policy and its
-  # worker inherits it in turn. With no 'unsafe-eval', that `new Function` is
-  # blocked, `resolveUrl` never becomes callable, and Partytown falls back to
-  # loading each vendor script DIRECTLY cross-origin from the worker — where
-  # the vendors send no CORS headers. That is precisely the production error
-  # observed on TikTok: "Access to fetch at analytics.tiktok.com ... blocked by
-  # CORS policy", reported by /~partytown/partytown-sandbox-sw.html.
-  #
-  # The cost is real but bounded: 'unsafe-inline' is already present above (GTM
-  # and the inline island scripts require it), so script-src was not acting as
-  # a strict XSS barrier before this. If the pixels are ever moved off
-  # Partytown onto the main thread, REMOVE this — it exists only for Partytown.
+  # upgrade-insecure-requests: any stray http:// subresource (an old article
+  # image) is fetched over https rather than blocked as mixed content.
   #
   # THE GOOGLE PREFERRED SOURCE BUTTON NEEDS NOTHING HERE. PR #225 added
   # news.google.com and accounts.google.com to script-src, frame-src AND
@@ -98,7 +95,7 @@
   # visitors). Nothing loads them until the AdSense script is added; the site
   # is connected by site.adsensePublisherId (src/data/site.js).
   # scripts/adsense-readiness.test.mjs pins them.
-  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; img-src 'self' data: https:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://connect.facebook.net https://*.facebook.net https://analytics.tiktok.com https://*.tiktok.com https://*.tiktokcdn.com https://*.tiktokw.us https://www.clarity.ms https://*.clarity.ms https://www.youtube.com https://s.ytimg.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://adservice.google.com https://fundingchoicesmessages.google.com https://*.doubleclick.net; frame-src 'self' https://www.instagram.com https://*.instagram.com https://www.youtube.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://challenges.cloudflare.com https://www.facebook.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://*.doubleclick.net https://*.adtrafficquality.google https://www.google.com https://fundingchoicesmessages.google.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://connect.facebook.net https://*.facebook.com https://analytics.tiktok.com https://*.tiktok.com https://*.tiktokw.us https://www.clarity.ms https://*.clarity.ms https://c.clarity.ms https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://*.doubleclick.net https://adservice.google.com https://fundingchoicesmessages.google.com
+  Content-Security-Policy: upgrade-insecure-requests; default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; img-src 'self' data: https:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://challenges.cloudflare.com https://static.cloudflareinsights.com https://connect.facebook.net https://*.facebook.net https://analytics.tiktok.com https://*.tiktok.com https://*.tiktokcdn.com https://*.tiktokw.us https://www.clarity.ms https://*.clarity.ms https://www.youtube.com https://s.ytimg.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://adservice.google.com https://fundingchoicesmessages.google.com https://*.doubleclick.net; frame-src 'self' https://www.instagram.com https://*.instagram.com https://www.youtube.com https://www.youtube-nocookie.com https://www.googletagmanager.com https://challenges.cloudflare.com https://www.facebook.com https://*.googlesyndication.com https://googleads.g.doubleclick.net https://*.doubleclick.net https://*.adtrafficquality.google https://www.google.com https://fundingchoicesmessages.google.com; connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://static.cloudflareinsights.com https://cloudflareinsights.com https://connect.facebook.net https://*.facebook.com https://analytics.tiktok.com https://*.tiktok.com https://*.tiktokw.us https://www.clarity.ms https://*.clarity.ms https://c.clarity.ms https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.adtrafficquality.google https://*.doubleclick.net https://adservice.google.com https://fundingchoicesmessages.google.com
 
 # The embedded Sanity Studio (/admin, injected by @sanity/astro's
 # studioBasePath) is an internal tool: tell crawlers to keep it out of search
@@ -123,10 +120,11 @@
   X-Robots-Tag: noindex
 
 # Public feed endpoint consumed cross-origin by external portfolio and hub sites.
+# X-Robots-Tag comes from /api/* above; repeating it here sent it twice
+# (SECURITY-005, audit 2026-12-16).
 /api/latest-posts.json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
-  X-Robots-Tag: noindex
 
 # RFC 9727 requires this media type, and the file has no extension for
 # Cloudflare to infer one from, so it would otherwise be served as
@@ -136,8 +134,10 @@
 
 # Same problem, different files: these have no extension either, and a skill
 # served as octet-stream is a skill nothing will read.
-/.well-known/agent-skills/*
-  Access-Control-Allow-Origin: *
+# No Access-Control-Allow-Origin here: /.well-known/* below already sends it,
+# and Cloudflare joins matching rules, so it went out as "*, *", which a
+# browser rejects outright (SECURITY-005). These files need no rule of their
+# own until one needs a Content-Type.
 /auth.md
   Content-Type: text/markdown; charset=utf-8
 
@@ -158,8 +158,6 @@
 # 30 days rather than a year precisely because the paths are NOT hashed: a
 # replaced banner has to reach people in reasonable time. stale-while-revalidate
 # serves the cached copy instantly and refreshes it in the background.
-/banner.webp
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /profile.jpg
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /og-image.png
@@ -167,6 +165,22 @@
 /favicon.svg
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 /favicon.ico
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+# FYC-004 (audit 2026-12-16): studio logos and FYC art are unhashed too, and
+# every /fyc visit re-fetched them. Same 30-day rule as above.
+# PERF-008: widened to every logo (one rule; Cloudflare JOINS overlapping
+# rules, so /logos/* beside /logos/fyc/* would send Cache-Control twice),
+# plus the self-hosted fonts, the Instagram rail and article images, none of
+# which had a cache policy. (The /banner.webp rule went with the file.)
+/logos/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/fonts/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/instagram/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/article-images/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/assets/fyc/*
   Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
 
 # Force an actual download instead of Safari's inline PDF viewer. iOS
@@ -177,8 +191,8 @@
 # server-level signal browsers honor far more reliably than the client-
 # side attribute, on Safari included.
 /downloads/be-unconventional-hq-media-kit.pdf
-  Content-Disposition: attachment; filename="Be-Unconventional-HQ-Media-Kit.pdf"
+  Content-Disposition: attachment; filename="BE-Unconventional-HQ-Media-Kit.pdf"
 /downloads/be-unconventional-hq-press-kit.pdf
-  Content-Disposition: attachment; filename="Be-Unconventional-HQ-Press-Kit.pdf"
+  Content-Disposition: attachment; filename="BE-Unconventional-HQ-Press-Kit.pdf"
 /downloads/be-unconventional-hq-logo-pack.zip
-  Content-Disposition: attachment; filename="Be-Unconventional-HQ-Logo-Pack.zip"
+  Content-Disposition: attachment; filename="BE-Unconventional-HQ-Logo-Pack.zip"

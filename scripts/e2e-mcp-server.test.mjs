@@ -97,9 +97,10 @@ async function run() {
          keeps this from being an assertion that cannot fail.
          scripts/agent-tools.test.mjs pins the filter against fixed dates. */
       const p = payloadOf(events.body.result);
-      const titles = p.events.map((e) => e.title);
-      assert.ok(!titles.includes('San Diego Comic Con'));
-      assert.ok(!titles.includes('D23'));
+      /* By URL, not title: SDCC 2026 and 2027 share a name since EVENTS-006. */
+      const urls = p.events.map((e) => String(e.url));
+      assert.ok(!urls.some((u) => u.endsWith('/events/sdcc-2026')));
+      assert.ok(!urls.some((u) => u.endsWith('/events/d23-2026')));
     });
 
     const live = await rpc({

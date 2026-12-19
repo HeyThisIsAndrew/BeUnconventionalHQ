@@ -112,12 +112,17 @@ export const SECTIONS = {
     primary: 'Past Event',
     secondary: 'Archive',
   },
+  videoArchive: {
+    kicker: 'Videos',
+    primary: 'Video',
+    secondary: 'Archive',
+  },
   featured: {
     kicker: 'Spotlight',
     primary: 'Featured',
     secondary: 'Hubs',
   },
-  collaborations: {
+  press: {
     kicker: 'Work With Us',
     primary: 'Press &',
     secondary: 'Partners',
@@ -127,7 +132,7 @@ export const SECTIONS = {
   aboutPress: {
     kicker: 'Media',
     primary: 'Press and',
-    secondary: 'Collaborations',
+    secondary: 'Partnerships',
   },
   notFound: {
     kicker: 'Off The Map',
@@ -235,8 +240,8 @@ export const META = {
     title: 'Page Not Found',
     description: `That page went off-script. Head back to ${site.name}.`,
   },
-  collaborations: {
-    title: 'Collaborations',
+  press: {
+    title: 'Press & Partners', // matches the page's H1 (owner brief P10)
     description: `Work with ${site.name}: the press kit, media kit, brand assets and contact details for brands, studios, publicists and event organizers.`,
   },
 };

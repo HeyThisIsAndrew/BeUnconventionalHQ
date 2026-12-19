@@ -17,30 +17,66 @@ import { SOCIAL_ICONS } from '../../data/icons.js';
 import { Image, getImage, Font } from 'astro:assets';
 import logoImage from '../../assets/logo.webp';
 const optimizedBg = await getImage({ src: logoImage, format: 'webp', width: 400 });
+// The founder's photo is the /about headshot (owner, 2026-12-16), the square
+// crop of the current portrait. It replaced /profile.jpg, an older photo.
+// 1.4in at print resolution is ~270px; 400 covers it at 2x on screen too.
+import andrewHeadshot from '../../assets/andrew-headshot.webp';
+const headshot = await getImage({ src: andrewHeadshot, format: 'webp', width: 400, quality: 82 });
 
-// The three COVERAGE cards carry the same hand-drawn pillar artwork the
-// homepage uses, as a low-opacity watermark behind the text. Pulled from
-// data/categories.js rather than re-importing the PNGs directly so the two
-// surfaces can't drift: swap the homepage's film/tv/games art and this
-// sheet follows. Still fully static - categories.js is a local module of
-// static asset imports, no fetch of any kind.
-import { categories } from '../../data/categories.js';
+// The three COVERAGE cards lead with the category's Direction 1B-2 mark
+// (LABEL | EMBLEM), from the one mapping the homepage hero uses
+// (src/data/category-marks.ts, brief 2026-12-16). It replaced the chalk
+// pillar watermark, now archived. The mark carries the word, so the card
+// keeps it only as the image's alt text.
+import { CATEGORY_MARKS } from '../../data/category-marks';
+import { audienceStats } from '../../lib/audience-stats.ts';
+
+/* P11 (owner brief, 2026-12-17): audience figures from the same module as
+   /media-kit, each with its source and date. Nothing typed in by hand. */
+const audience = audienceStats();
+const NA = 'N/A';
+const compactN = (n: number) => (n > 0 ? new Intl.NumberFormat('en-US', { notation: 'compact', compactDisplay: 'short', maximumFractionDigits: 1 }).format(n) : NA);
+const audienceDate = (() => {
+  const d = audience.followersAsOf ? new Date(audience.followersAsOf) : null;
+  return d && !Number.isNaN(d.getTime())
+    ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(d)
+    : 'date unknown';
+})();
+const audienceRow = [
+  { value: compactN(audience.youtubeViews), label: 'YouTube views, lifetime' },
+  { value: compactN(audience.youtubeSubscribers), label: 'YouTube subscribers' },
+  { value: compactN(audience.instagramFollowers), label: 'Instagram followers' },
+  { value: compactN(audience.tiktokFollowers), label: 'TikTok followers' },
+];
 import GtmStandalone from '../../components/analytics/GtmStandalone.astro';
 import TypographyLabBoot from '../../components/TypographyLabBoot.astro';
 import '../../styles/typo-e.css';
-const categoryBySlug = Object.fromEntries(categories.map((cat) => [cat.slug, cat]));
-const [filmArt, tvArt, gamesArt] = await Promise.all(
-  ['film', 'tv', 'games'].map((slug) =>
-    getImage({ src: categoryBySlug[slug].image, format: 'webp', width: 400 })
-  )
-);
+import { breadcrumbSchema, jsonLd } from '../../lib/seo-meta.ts';
+/* SEO-001: what this document is, and where it sits. Facts only: the name,
+   the URL and the publisher, never a metric. */
+const kitUrl = new URL('/press/kit', Astro.site).href;
+const kitSchema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    name: 'BE Unconventional HQ Press Kit',
+    url: kitUrl,
+    isPartOf: { '@type': 'WebSite', name: 'BE Unconventional HQ', url: new URL('/', Astro.site).href },
+    publisher: { '@type': 'Organization', name: 'BE Unconventional HQ', url: new URL('/', Astro.site).href, logo: { '@type': 'ImageObject', url: new URL('/apple-touch-icon.png', Astro.site).href } },
+  },
+  breadcrumbSchema([
+    { name: 'Home', path: '/' },
+    { name: 'Press', path: '/press' },
+    { name: 'Press Kit', path: '/press/kit' },
+  ], String(Astro.site)),
+].filter(Boolean);
 ---
 <!DOCTYPE html>
 <html lang="en" data-typo="e">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BE Unconventional HQ - Digital Press Kit</title>
+    <title>Press Kit | BE Unconventional HQ</title>
     <meta name="description" content="The BE Unconventional HQ press kit: who we are, what we cover across film, TV, games and events, our editorial standards and press contact details.">
     <!-- Canonical to ITSELF (2026-12-14). It pointed at /media-kit from
          2026-12, but the two are different documents (this one: coverage,
@@ -48,19 +84,37 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
          audience reach and partnership services). A canonical across
          non-duplicates is a hint Google discards, and it kept the press kit
          out of search entirely. Indexable, self-canonical, in the sitemap. -->
-    <link rel="canonical" href={new URL('/collaborations/press-kit', Astro.site).href}>
+    <link rel="canonical" href={new URL('/press/kit', Astro.site).href}>
     <!-- GTM: this document has no <Layout>, so it loads the container itself. -->
     <GtmStandalone />
     <!-- The same share card as /media-kit (owner, 2026-12): it had none. -->
     <meta property="og:title" content="BE Unconventional HQ - Digital Press Kit">
     <meta property="og:description" content="The BE Unconventional HQ press kit: who we are, what we cover across film, TV, games and events, our editorial standards and press contact details.">
     <meta property="og:type" content="website">
-    <meta property="og:url" content={new URL('/collaborations/press-kit', Astro.site).href}>
+    <meta property="og:url" content={new URL('/press/kit', Astro.site).href}>
     <meta property="og:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>
     <meta name="twitter:card" content="summary_large_image">
+    {/* SEO-001 (2026-12-17): this document has no Layout, so it carries the
+        social, robots and structured data tags Layout gives every other page.
+        Descriptions are the page's own, read back from the meta above. */}
+    <meta name="twitter:site" content="@beunconhq">
+    <meta name="twitter:title" content="BE Unconventional HQ - Digital Press Kit">
+    <meta name="twitter:description" content="The BE Unconventional HQ press kit: who we are, what we cover across film, TV, games and events, our editorial standards and press contact details.">
+    <meta name="twitter:image" content={new URL('/og/andrew-baxter.jpg', Astro.site).href}>
+    <meta name="robots" content="max-image-preview:large">
+    <link rel="alternate" type="application/rss+xml" title="BE Unconventional HQ" href={new URL('/rss.xml', Astro.site).href}>
+    <script type="application/ld+json" is:inline set:html={jsonLd(kitSchema)} />
     <Font cssVariable="--font-display" preload={true} />
     <Font cssVariable="--font-body" preload={false} />
     <style is:global>
+        /* A11Y-009: these documents do not load the site stylesheet, so its
+           keyboard focus ring is repeated here. Keyboard only, never print. */
+        @media screen {
+            a:focus-visible, button:focus-visible {
+                outline: 2px solid #ef4444;
+                outline-offset: 3px;
+            }
+        }
         /* CSS reset and print setup */
         * {
             box-sizing: border-box;
@@ -288,6 +342,18 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
             font-weight: 700;
         }
 
+        /* PRESS-001/002: the document says what it is, in the kicker's own
+           line so the one-sheet gains no height. */
+        .kit-label { color: #fff; }
+        .kit-policy-link {
+            margin-top: 0.06in;
+            font-family: var(--font-body);
+            font-size: 0.08in;
+            line-height: 1.35;
+            color: var(--text-muted);
+        }
+        .kit-policy-link a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+
         .hero-subtitle {
             color: rgba(255, 255, 255, 0.9);
             font-size: 0.75rem;
@@ -325,7 +391,7 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
             height: 1.4in; /* Fixed height to match text box */
             background-size: cover;
             background-position: center top;
-            background-image: url('/profile.jpg');
+            background-image: var(--headshot);
             flex-shrink: 0;
             position: relative;
         }
@@ -382,8 +448,75 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
 
         .metrics-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 0.2in;
+            grid-template-columns: repeat(4, 1fr); /* P11: Film, TV, Games, Events */
+            gap: 0.15in;
+        }
+
+        .mk-bottom {
+            display: grid;
+            grid-template-columns: 1.15in minmax(0, 1fr);
+            align-items: center;
+            gap: 0.25in;
+        }
+        .mk-bottom-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 0.18in;
+        }
+        @media screen and (max-width: 820px) {
+            .mk-bottom {
+                grid-template-columns: 1fr;
+                justify-items: center;
+            }
+            .mk-bottom-copy {
+                width: 100%;
+            }
+            .mk-bottom .social-logos-row {
+                flex-wrap: wrap;
+                gap: 0.6rem 1rem !important;
+            }
+        }
+
+        .kit-audience {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.1in;
+            margin-top: 0.15in;
+            text-align: center;
+        }
+        .kit-audience-item {
+            border: 1px solid rgba(255,255,255,0.05);
+            padding: 0.07in;
+            background: rgba(255,255,255,0.02);
+        }
+        .kit-audience-value {
+            font-family: var(--font-display);
+            font-size: 0.15in;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #fff;
+        }
+        .kit-audience-label {
+            font-family: var(--font-body);
+            font-size: 0.075in;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 0.02in;
+        }
+        .kit-audience-source {
+            margin: 0.06in 0 0;
+            font-size: 0.08in;
+            line-height: 1.35;
+            color: var(--text-muted);
+        }
+        .kit-audience-source a {
+            color: inherit;
+            text-decoration: underline;
+        }
+        @media screen and (max-width: 820px) {
+            .kit-audience {
+                grid-template-columns: repeat(2, 1fr);
+            }
         }
 
         .metric-card {
@@ -406,25 +539,6 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
             z-index: 2; /* stays above the watermark below */
         }
 
-        /* Pillar artwork watermark, set per card via --cardArt. The source
-           PNGs are a near-black torn-paper shape with white chalk linework
-           on transparency, so on this surface only the linework reads - it
-           sits behind the value/label as texture, never as an image. Scaled
-           past the card's height on purpose and clipped by the card's own
-           overflow:hidden, which is what keeps it feeling like a watermark
-           rather than a centered icon. */
-        .metric-card::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background-image: var(--cardArt);
-            background-repeat: no-repeat;
-            background-position: center;
-            background-size: auto 190%;
-            opacity: 0.18;
-            z-index: 0;
-            pointer-events: none;
-        }
 
         /* 0.26in here where the media kit uses 0.35in. The media kit's card
            values are short formatted numbers (319.8K, US); this sheet's are
@@ -442,6 +556,15 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
            can be: 'TV/STREAMING' would have forced every card down to 0.144in,
            barely above the 0.13in label, so streaming lives in card two's
            label instead of its headline. */
+        /* The 1B-2 mark in place of the typed word: as tall as the word's
+           cap box plus the lockup's hairline, never wider than the card. */
+        .metric-mark {
+            display: block;
+            height: 0.42in;
+            width: auto;
+            max-width: 100%;
+            margin: 0 auto;
+        }
         .metric-value {
             font-family: var(--font-display);
             font-size: 0.26in;
@@ -762,10 +885,11 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
                 right: 0;
                 transform: none;
                 display: grid;
-                grid-template-columns: 1fr 1fr;
+                /* One row of four, as on /media-kit (owner brief P11). */
+                grid-template-columns: repeat(4, minmax(0, 1fr));
                 width: 100%;
-                gap: 0.4rem;
-                padding: 0.6rem 0.75rem;
+                gap: 0.3rem;
+                padding: 0.45rem 0.5rem;
                 padding-bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px));
                 background: rgba(10, 10, 10, 0.95);
                 border-top: 1px solid var(--accent-red);
@@ -777,16 +901,22 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
                four stacked rows made the bar 184px, 28% of a 667px screen. */
             .fab-container .action-fab {
                 width: auto;
-                padding: 0.6rem 0.5rem;
-                font-size: 0.78rem;
+                padding: 0.45rem 0.2rem;
+                font-size: 0.62rem;
+                letter-spacing: 0.04em;
+                line-height: 1.2;
                 border-radius: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
             }
 
             /* The bar is fixed over the bottom of the screen, so the sheet
                needs that much room after it or its last rows (the contact
                line, the socials, the logo) can never be scrolled clear. */
             body {
-                padding-bottom: 7rem;
+                padding-bottom: 4.5rem;
             }
         }
 
@@ -832,27 +962,29 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
 </head>
 <body class="mk-body" style={`--bgUrl: url('${optimizedBg.src}')`}>
     <GtmStandalone noscript />
-    <div class="page">
+    {/* A11Y-009: the document's main landmark and its action bar. Roles on
+        the existing boxes, so the print layout is untouched. */}
+    <div class="page" role="main" id="main-content">
         <div class="container">
         
         <!-- 1. Header Section -->
         <div class="header" style="justify-content: center; border-bottom: none; padding-bottom: 0;">
             <div class="header-text">
-                <p class="hero-kicker">Where nerd culture gets cinematic</p>
+                <p class="hero-kicker"><span class="kit-label">Press Kit</span> &nbsp;|&nbsp; Where nerd culture gets cinematic</p>
                 <h1 class="hero-title-stack">
                     <span class="word-be">BE</span>
                     <span class="word-unconventional">Unconventional</span>
                     <span class="word-hq">HQ</span>
                 </h1>
-                <p class="hero-subtitle">Stories craft and culture through a different lens</p>
+                <p class="hero-subtitle">Stories, craft, and culture through a different lens</p>
             </div>
         </div>
 
         <!-- 2. Elevator Pitch with Headshot -->
         <div class="pitch-container">
-            <div class="headshot-placeholder"></div>
+            <div class="headshot-placeholder" role="img" aria-label="Andrew Baxter, Founder &amp; Editor" style={`--headshot: url('${headshot.src}')`}></div>
             <div class="pitch">
-                BE Unconventional HQ is an independent outlet covering film, television, games, and creator culture through a cinematic editorial lens. Coverage spans reviews and criticism, industry and business analysis, and on-location premiere and convention reporting. Editorial decisions are made independently, and all provided materials are disclosed.
+                BE Unconventional HQ is an independent outlet covering film, television, games, and creator culture through a cinematic editorial lens. Coverage spans reviews and criticism, awards-season analysis, industry and business analysis, and on-location screening, premiere, and convention reporting. Editorial decisions are made independently, and all provided materials are disclosed.
             </div>
         </div>
 
@@ -861,38 +993,40 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
             <h2 class="section-title">COVERAGE</h2>
             <div class="metrics-grid">
 
-                <div class="metric-card" style={`--cardArt: url('${filmArt.src}')`}>
-                    <div class="metric-value">FILM</div>
+                <div class="metric-card">
+                    <div class="metric-value metric-value--mark"><img class="metric-mark" src={CATEGORY_MARKS.film.src} alt={CATEGORY_MARKS.film.label} width="218" height="56" /></div>
                     <div class="metric-label">Reviews &amp; Criticism</div>
                 </div>
 
-                <div class="metric-card" style={`--cardArt: url('${tvArt.src}')`}>
-                    <div class="metric-value">TV</div>
+                <div class="metric-card">
+                    <div class="metric-value metric-value--mark"><img class="metric-mark" src={CATEGORY_MARKS.tv.src} alt={CATEGORY_MARKS.tv.label} width="218" height="56" /></div>
                     <div class="metric-label">Streaming &amp; Seasons</div>
                 </div>
 
-                <div class="metric-card" style={`--cardArt: url('${gamesArt.src}')`}>
-                    <div class="metric-value">GAMES</div>
+                <div class="metric-card">
+                    <div class="metric-value metric-value--mark"><img class="metric-mark" src={CATEGORY_MARKS.games.src} alt={CATEGORY_MARKS.games.label} width="218" height="56" /></div>
                     <div class="metric-label">Coverage &amp; Analysis</div>
                 </div>
 
+                {/* P11: events are a fourth coverage line (the HQ's event
+                    hubs and on-location coverage). */}
+                <div class="metric-card">
+                    <div class="metric-value metric-value--mark"><img class="metric-mark" src={CATEGORY_MARKS.events.src} alt={CATEGORY_MARKS.events.label} width="218" height="56" /></div>
+                    <div class="metric-label">On-Location &amp; Hubs</div>
+                </div>
+
             </div>
 
-            <!-- Mini Platform Breakdown -->
-            <div class="mini-platform-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.1in; margin-top: 0.15in; text-align: center;">
-                <div style="border: 1px solid rgba(255,255,255,0.05); padding: 0.1in; background: rgba(255,255,255,0.02);">
-                    <div style="font-family: var(--font-display); font-size: 0.15in; font-weight: 800; letter-spacing: -0.02em; color: #fff;">YOUTUBE</div>
-                    <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">LONG-FORM &amp; SHORTS</div>
-                </div>
-                <div style="border: 1px solid rgba(255,255,255,0.05); padding: 0.1in; background: rgba(255,255,255,0.02);">
-                    <div style="font-family: var(--font-display); font-size: 0.15in; font-weight: 800; letter-spacing: -0.02em; color: #fff;">SUBSTACK</div>
-                    <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">WRITTEN CRITICISM</div>
-                </div>
-                <div style="border: 1px solid rgba(255,255,255,0.05); padding: 0.1in; background: rgba(255,255,255,0.02);">
-                    <div style="font-family: var(--font-display); font-size: 0.15in; font-weight: 800; letter-spacing: -0.02em; color: #fff;">SOCIAL</div>
-                    <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">IG / TIKTOK / THREADS</div>
-                </div>
+            <!-- P11: audience, from the shared stats module (same as /media-kit). -->
+            <div class="kit-audience" aria-label="Audience">
+                {audienceRow.map((a) => (
+                    <div class="kit-audience-item">
+                        <div class="kit-audience-value">{a.value}</div>
+                        <div class="kit-audience-label">{a.label}</div>
+                    </div>
+                ))}
             </div>
+            <p class="kit-audience-source">Source: YouTube, Instagram and TikTok counts, retrieved {audienceDate}. Full figures in the <a href="/media-kit">media kit</a>.</p>
         </div>
 
         <!-- 4 & 5. Coverage Areas & Editorial Standards -->
@@ -939,6 +1073,7 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
                     <li>Corrections issued on the record</li>
                     <li>Direct contact for press and publicists</li>
                 </ul>
+                <p class="kit-policy-link">Full policy: <a href="https://beunconventionalhq.com/ethics">beunconventionalhq.com/ethics</a></p>
             </div>
 
         </div>
@@ -949,7 +1084,6 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
             <div class="gear-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.1in; font-family: var(--font-body); font-size: 0.085in; color: var(--text-muted); line-height: 1.3;">
                 <div class="gear-col">
                     <strong style="color: #fff; font-size: 0.095in; letter-spacing: 0.05em;">CAMERAS</strong><br/>
-                    Sony Alpha Cameras<br/>
                     Sony a7IV<br/>
                     Sony a7CR
                 </div>
@@ -972,48 +1106,49 @@ const [filmArt, tvArt, gamesArt] = await Promise.all(
             </div>
         </div>
 
-        <!-- Bottom Content Wrapper (Pushes to bottom of page) -->
-        <div style="margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 0.25in; margin-bottom: 0.1in;">
-
-            <!-- 6. Bottom Footer (Email, Web, Social) -->
-            <div class="footer">
-                <div class="footer-item" style="align-items: center;">
-                    <span style="color: var(--accent-red); letter-spacing: 0.1em; font-size: 0.09in; font-weight: 800;">EMAIL:</span>
-                    <a href="mailto:press@beunconventionalhq.com">PRESS@BEUNCONVENTIONALHQ.COM</a>
-                </div>
-                <div class="footer-item" style="align-items: center;">
-                    <span style="color: var(--accent-red); letter-spacing: 0.1em; font-size: 0.09in; font-weight: 800;">WEB:</span>
-                    <a href="https://beunconventionalhq.com/">BEUNCONVENTIONALHQ.COM</a>
-                </div>
-                <div class="footer-item" style="align-items: center;">
-                    <span style="color: var(--accent-red); letter-spacing: 0.1em; font-size: 0.09in; font-weight: 800;">SOCIAL:</span>
-                    <a href="https://youtube.com/@beunconventionalhq" target="_blank" rel="noopener noreferrer">@BEUNCONVENTIONALHQ</a>
-                </div>
+        <!-- Bottom Content Wrapper (Pushes to bottom of page). The logo sits
+             BESIDE the contact line and the socials, as on /media-kit (owner
+             brief P11): stacked under them it ran the sheet past its edge. -->
+        <div class="mk-bottom" style="margin-top: auto; width: 100%; margin-bottom: 0;">
+            <div class="mk-bottom-logo">
+                <Image src={logoImage} alt="BE Unconventional HQ Logo" width={240} height={240} style="width: 1.15in; height: 1.15in; opacity: 0.8;" />
             </div>
+            <div class="mk-bottom-copy">
+                <!-- 6. Bottom Footer (Email, Web, Social) -->
+                <div class="footer">
+                    <div class="footer-item" style="align-items: center;">
+                        <span style="color: var(--accent-red); letter-spacing: 0.1em; font-size: 0.09in; font-weight: 800;">EMAIL:</span>
+                        <a href="mailto:press@beunconventionalhq.com">PRESS@BEUNCONVENTIONALHQ.COM</a>
+                    </div>
+                    <div class="footer-item" style="align-items: center;">
+                        <span style="color: var(--accent-red); letter-spacing: 0.1em; font-size: 0.09in; font-weight: 800;">WEB:</span>
+                        <a href="https://beunconventionalhq.com/">BEUNCONVENTIONALHQ.COM</a>
+                    </div>
+                    <div class="footer-item" style="align-items: center;">
+                        <span style="color: var(--accent-red); letter-spacing: 0.1em; font-size: 0.09in; font-weight: 800;">SOCIAL:</span>
+                        <a href="https://youtube.com/@beunconventionalhq" target="_blank" rel="noopener noreferrer">@BEUNCONVENTIONALHQ</a>
+                    </div>
+                </div>
 
-            <!-- Social Media Logos Row: the official accounts, from the ONE list
-                 in src/data/site.js (this row had its own six-icon copy). -->
-            <div class="social-logos-row" style="display: flex; justify-content: center; align-items: center; gap: 0.2in;">
-                {OFFICIAL_SOCIALS.map((social) => (
-                    <a href={social.href} target="_blank" rel="noopener noreferrer" aria-label={social.label} class="social-icon-link" set:html={SOCIAL_ICONS[social.icon]} />
-                ))}
-            </div>
-
-            <!-- Bottom Logo (Centered between social icons and page padding) -->
-            <div style="display: flex; justify-content: center;">
-                <Image src={logoImage} alt="BE Unconventional HQ Logo" style="height: 0.45in; width: auto; opacity: 0.8;" />
+                <!-- Social Media Logos Row: the official accounts, from the ONE list
+                     in src/data/site.js (this row had its own six-icon copy). -->
+                <div class="social-logos-row" style="display: flex; justify-content: center; align-items: center; gap: 0.2in;">
+                    {OFFICIAL_SOCIALS.map((social) => (
+                        <a href={social.href} target="_blank" rel="noopener noreferrer" aria-label={social.label} class="social-icon-link" set:html={SOCIAL_ICONS[social.icon]} />
+                    ))}
+                </div>
             </div>
         </div>
     </div>
     </div>
     
     <!-- Floating Actions Container -->
-    <div class="fab-container">
+    <div class="fab-container" role="navigation" aria-label="Document actions">
         <a href="/downloads/be-unconventional-hq-press-kit.pdf" class="action-fab" download="BE-Unconventional-HQ-Press-Kit.pdf">
             <span class="icon" style="font-size: 1.2em;">&darr;</span> Download PDF
         </a>
         <a href="/media-kit" class="action-fab">Media Kit</a>
-        <a href="/collaborations" class="action-fab">Collaborations</a>
+        <a href="/press" class="action-fab">Press</a>
         <a href="/" class="action-fab">Return to Site</a>
     </div>
 </body>

@@ -54,7 +54,10 @@ const LINK_SUBJECT = prefsEmail('').subject;
 
 <Layout title={title} description={description} noindex>
   <main class="container-page">
-    <div class="prefs-page" id="prefs" data-sitekey={PUBLIC_TURNSTILE_SITE_KEY ?? ''}>
+    {/* data-clarity-mask (SECURITY-002): this page writes the reader's own
+        address back into its fields and status lines, so the whole block is
+        masked from session replay, not just the inputs. */}
+    <div class="prefs-page" id="prefs" data-sitekey={PUBLIC_TURNSTILE_SITE_KEY ?? ''} data-clarity-mask="true">
       <div class="section-header prefs-lockup">
         <PageTitle {...SECTIONS.subscribe} as="h1" />
       </div>
@@ -83,10 +86,10 @@ const LINK_SUBJECT = prefsEmail('').subject;
           <div class="accordion-body" id="prefs-panel">
             <div class="prefs-panel">
               <p class="prefs-note">There is no login, so we email you a link that proves the address is yours before anything changes.</p>
-              <form class="newsletter-form prefs-request" id="prefs-request" novalidate>
+              <form class="newsletter-form prefs-request" id="prefs-request" novalidate data-clarity-mask="true">
                 <div class="newsletter-row">
                   <label class="sr-only" for="prefs-email">Email address</label>
-                  <input class="newsletter-input" id="prefs-email" name="email" type="email" inputmode="email" autocomplete="email" required placeholder="you@example.com" aria-describedby="prefs-status" />
+                  <input class="newsletter-input" id="prefs-email" name="email" type="email" inputmode="email" autocomplete="email" required placeholder="you@example.com" aria-describedby="prefs-status" data-clarity-mask="true" />
                   <button class="cta-button-primary newsletter-submit" type="submit">Email me a link</button>
                 </div>
                 <div class="prefs-turnstile" id="prefs-turnstile"></div>
@@ -349,7 +352,13 @@ const LINK_SUBJECT = prefsEmail('').subject;
     request.addEventListener('submit', async (event) => {
       event.preventDefault();
       const email = emailInput.value.trim();
-      if (!email || !emailInput.checkValidity()) return sayRequest('Please enter a valid email address.', true);
+      if (!email || !emailInput.checkValidity()) {
+        /* A11Y-014: name the field as the problem and put the reader in it. */
+        emailInput.setAttribute('aria-invalid', 'true');
+        emailInput.focus();
+        return sayRequest('Please enter a valid email address.', true);
+      }
+      emailInput.removeAttribute('aria-invalid');
       sayRequest('Sending...');
       let human: string | undefined;
       try {

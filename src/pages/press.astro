@@ -6,8 +6,8 @@ import { SECTIONS, META, pageTitle } from '../data/content.js';
 import Layout from '../layouts/Layout.astro';
 import PageTitle from '../components/PageTitle.astro';
 
-const title = pageTitle(META.collaborations.title);
-const description = META.collaborations.description;
+const title = pageTitle(META.press.title);
+const description = META.press.description;
 ---
 
 <Layout title={title} description={description} image={headshotOg}>
@@ -19,7 +19,7 @@ const description = META.collaborations.description;
             at 320px "Partnerships" rendered 317px wide and pushed the page
             8px past the viewport. The longest secondary anywhere else on the
             site is "Not Found" at 248px, which clears it. */}
-        <PageTitle as="h1" {...SECTIONS.collaborations} />
+        <PageTitle as="h1" {...SECTIONS.press} />
       </header>
 
       <section class="press-kit-grid">
@@ -31,7 +31,7 @@ const description = META.collaborations.description;
               Editorial focus, coverage areas, and standards. For publicists,
               studios, and credentialing bodies.
             </p>
-            <a href="/collaborations/press-kit" class="press-kit-btn" target="_blank" rel="noopener">
+            <a href="/press/kit" class="press-kit-btn" target="_blank" rel="noopener">
               View Press Kit
             </a>
           </div>
@@ -42,14 +42,14 @@ const description = META.collaborations.description;
           class="press-kit-card animate-on-scroll download-card"
           data-delay="200"
         >
-          <h2 class="press-kit-sub">MEDIA KIT</h2>
+          <h2 class="press-kit-sub">Media Kit</h2>
           <div class="press-kit-content">
             <p class="hero-subtitle-style">
               Audience demographics, reach, production services, and gear.
               For brands and agencies.
             </p>
             <a href="/media-kit" class="press-kit-btn" target="_blank" rel="noopener">
-              View The Numbers
+              View Media Kit
             </a>
           </div>
         </div>
@@ -59,8 +59,8 @@ const description = META.collaborations.description;
           <h2 class="press-kit-sub">Media Assets</h2>
           <div class="press-kit-content">
             <p class="hero-subtitle-style">
-              Logo pack (wordmark, vector mark, and icon) for sponsor decks
-              and press walls.
+              Starter logo pack: wordmark (WebP), vector mark (SVG), and icon.
+              For print-ready files, ask the press desk.
             </p>
             <a href="/downloads/be-unconventional-hq-logo-pack.zip" class="press-kit-btn" download>
               Download Logo Pack
@@ -72,8 +72,12 @@ const description = META.collaborations.description;
         <div class="press-kit-card animate-on-scroll" data-delay="400">
           <h2 class="press-kit-sub">Contact Information</h2>
           <div class="press-kit-content">
+            {/* PRESS-001: two doors, one inbox. The subject line tells the
+                desk which conversation it is before the email is opened. */}
             <p class="hero-subtitle-style">
-                Press and editorial &nbsp;|&nbsp; Partnerships
+              <a class="press-kit-inquiry" href="mailto:press@beunconventionalhq.com?subject=Press%20%26%20Publicity%20Inquiry">Press &amp; Publicity Inquiries</a>
+              &nbsp;|&nbsp;
+              <a class="press-kit-inquiry" href="mailto:press@beunconventionalhq.com?subject=Partnership%20Inquiry">Partnership Inquiries</a>
             </p>
             <a
               href="mailto:press@beunconventionalhq.com"
@@ -161,6 +165,18 @@ const description = META.collaborations.description;
   .press-kit-note {
     font-size: 0.85rem;
     font-style: italic;
+  }
+
+  /* PRESS-001: the two inquiry doors read as the label line they replaced,
+     underlined so they are visibly links. */
+  .press-kit-inquiry {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.35);
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .press-kit-inquiry:hover { color: var(--color-white); text-decoration-color: var(--color-accent); }
   }
 
   .press-kit-email {

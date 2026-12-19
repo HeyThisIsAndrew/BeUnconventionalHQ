@@ -92,6 +92,19 @@ for (const { file, heroClass } of HERO_PAGES) {
   });
 }
 
+console.log('\nA stage that shows its mark preloads the mark (P12, 2026-12-17)');
+for (const { file } of HERO_PAGES) {
+  const src = code(read(file));
+  const name = file.split('/').slice(-2).join('/');
+  check(`${name}: mark mode moves the preload and the high priority to the mark`, () => {
+    const layout = src.match(/<Layout[\s\S]*?>/)[0];
+    assert.match(src, /const preloadMark = !!stageMarkUrl;/);
+    assert.match(layout, /preloadImage=\{preloadMark \? stageMarkUrl :/, 'the preload must be the mark in mark mode');
+    assert.match(src, /class="hub-stage-mark-img" fetchpriority="high"/, 'the mark must carry fetchpriority=high');
+    assert.match(src, /fetchpriority=\{preloadMark \? undefined : 'high'\}/, 'the backdrop must give up high priority in mark mode');
+  });
+}
+
 console.log('\nThe homepage preload');
 
 /*

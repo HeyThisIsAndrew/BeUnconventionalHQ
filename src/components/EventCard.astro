@@ -1,7 +1,7 @@
 ---
 import brandMarkImg from '../assets/logo-mark.webp';
 import { getImage } from 'astro:assets';
-import { parseEventDate, formatEventDateRange, getEventTypeLabel } from '../lib/events';
+import { parseEventDate, formatEventDateRange, getEventTypeLabel, getEventStatus, EVENT_STATUS_LABELS } from '../lib/events';
 import { parseVideoId } from '../lib/platforms/youtube';
 import { buildImageSet } from '../lib/local-content';
 
@@ -42,7 +42,15 @@ const trailerId = parseVideoId(event.trailerUrl);
   falls back to 'Event' for an unset type. So a card with no type on it renders
   exactly the string it used to.
 */
-const typeLabel = getEventTypeLabel(event);
+/* A title that already ends in its kind ("Avengers: Doomsday Premiere")
+   does not get the kind again above it (owner brief P6, 2026-12-17). */
+const rawTypeLabel = getEventTypeLabel(event);
+const typeLabel = rawTypeLabel && String(event?.title ?? '').trim().toLowerCase().endsWith(rawTypeLabel.toLowerCase()) ? '' : rawTypeLabel;
+
+/* EVENTS-002: the event's state, said in one word. "Upcoming" is left
+   unsaid: the list a card sits in already says it. */
+const status = getEventStatus(event);
+const statusLabel = status === 'upcoming' ? '' : EVENT_STATUS_LABELS[status];
 
 /* Upcoming events are announced by WHEN. Past ones, which is every other
    caller, are filed by year. */
@@ -64,7 +72,7 @@ const imageSrcset = logo?.srcset ?? hero?.srcset ?? undefined;
   style={`--index: ${index};`}
 >
   <div class="past-event-media">
-    <img
+    <img width="1600" height="900"
       src={imageSrc}
       srcset={imageSrcset}
       sizes="120px"
@@ -106,10 +114,15 @@ const imageSrcset = logo?.srcset ?? hero?.srcset ?? undefined;
       on a dangling separator.
     */}
     <div class="past-event-meta">
-      <span>{typeLabel}</span>
+      {typeLabel && <span>{typeLabel}</span>}
       <span class="past-event-meta-date">
-        <span aria-hidden="true">&bull;</span> {metaDate}
+        {typeLabel && <span aria-hidden="true">&bull;</span>} {metaDate}
       </span>
+      {statusLabel && (
+        <span class="past-event-meta-date past-event-meta-status" data-event-status={status}>
+          <span aria-hidden="true">&bull;</span> {statusLabel}
+        </span>
+      )}
     </div>
 
     <h3 class="past-event-title">{event.title}</h3>
@@ -133,6 +146,9 @@ const imageSrcset = logo?.srcset ?? hero?.srcset ?? undefined;
 </a>
 
 <style>
+  .past-event-meta-status[data-event-status='live'] {
+    color: var(--color-accent-text, #ef4444);
+  }
   .past-event-card {
     display: flex;
     flex-direction: row;

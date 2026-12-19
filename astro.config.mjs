@@ -9,24 +9,22 @@ import { cacheCloudflare } from '@astrojs/cloudflare/cache';
 import react from '@astrojs/react';
 import googlePreferredSource from '@puralex/astro-google-preferred-source';
 import { createClient } from '@sanity/client';
-import { validateStorePayload, serializeStore } from './src/lib/local-cms-store.mjs';
+import { validateStorePayload, serializeStore, validatePromotionPayload } from './src/lib/local-cms-store.mjs';
 import { minifyInlineScripts } from './src/lib/minify-inline-scripts.mjs';
 import fycConfig from './src/data/fyc.json' with { type: 'json' };
-import { fycRedirectTarget, endedSeasons } from './src/lib/fyc.ts';
-import { previewBuildEnv } from './src/lib/preview-origin.mjs';
+import { endedSeasons } from './src/lib/fyc.ts';
+import { previewBuildEnv, labsEnabled, LAB_ROUTES } from './src/lib/preview-origin.mjs';
 
 /*
   FYC season hub (scripts/fyc.md). Decided at BUILD time from
-  src/data/fyc.json: /fyc forwards to the running season, or to the archive
-  outside one. Production rebuilds every day at 07:05 UTC (deploy.yml),
-  minutes after midnight in Los Angeles, so a season switches on and off
-  within minutes of its dates. The archive stays out of the sitemap (and is
+  src/data/fyc.json. /fyc itself is decided per request (src/pages/fyc/index.ts);
+  production also rebuilds every day just after midnight in Los Angeles
+  (deploy.yml, both DST offsets). The archive stays out of the sitemap (and is
   noindex) until a season has ended and it has something to list.
 */
 // JSON imports widen string unions (a milestone's `kind`) to string; the data
 // is checked by scripts/fyc.test.mjs and scripts/awards-schedule.test.mjs.
 const FYC_SEASONS = /** @type {import('./src/lib/fyc.ts').FycSeason[]} */ (/** @type {unknown} */ (fycConfig.seasons));
-const FYC_TARGET = fycRedirectTarget(FYC_SEASONS);
 const FYC_ARCHIVE_EMPTY = endedSeasons(FYC_SEASONS).length === 0;
 
 /**
@@ -60,6 +58,91 @@ function minifyInlineScriptsIntegration() {
           if (result.html !== html) fs.writeFileSync(file, result.html);
         }
         logger.info(`inline scripts ${before} -> ${after} bytes${failed ? `, ${failed} left as written (did not parse)` : ''}`);
+      },
+    },
+  };
+}
+
+/**
+ * Every STATIC redirect (no `*`, no `:placeholder`) goes above the first
+ * dynamic one. Astro appends its `redirects` entries after public/_redirects,
+ * i.e. after the generic trailing-slash rule, and on Cloudflare's edge a
+ * static rule after a dynamic one loses to it: `/videos/`, `/privacy-policy/`,
+ * `/contact/`, `/feed/2/` and the rest each took TWO hops in production
+ * (measured 2026-12-17), `/videos/` -> `/videos` -> `/feed/videos`. Order among
+ * the static rules and among the dynamic rules is kept; hoisted rules move
+ * without their comments (the source keeps them).
+ * @param {string} file
+ * @param {{ info: (m: string) => void }} logger
+ */
+function hoistStaticRedirects(file, logger) {
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  /** @type {(l: string) => string} */
+  const from = (l) => { const f = l.trim().split(/\s+/)[0]; return f && !f.startsWith('#') ? f : ''; };
+  const firstDynamic = lines.findIndex((l) => /[*:]/.test(from(l)));
+  if (firstDynamic < 0) return;
+  /** @type {string[]} */
+  const late = [];
+  const kept = lines.filter((l, i) => {
+    if (i > firstDynamic && from(l) && !/[*:]/.test(from(l))) { late.push(l.trim()); return false; }
+    return true;
+  });
+  if (!late.length) return;
+  kept.splice(firstDynamic, 0, '# Static rules generated from astro.config.mjs `redirects`, hoisted above the dynamic rules.', ...late, '');
+  fs.writeFileSync(file, kept.join('\n'));
+  logger.info(`${late.length} static redirects moved above the first dynamic rule`);
+}
+
+/**
+ * SEO-002: `/events/<slug>/coverage` is built only for an event with more
+ * coverage than its page shows. Its address for every OTHER event answers one
+ * 301 to the event. That cannot live in src/middleware.ts: Astro serves the
+ * prerendered 404 page without running middleware, so a middleware rule for
+ * an unmatched path never runs (it was tried, and the preview answered 404,
+ * 2026-12-17). A dynamic `_redirects` rule cannot do it either, because
+ * Cloudflare applies redirects BEFORE assets and it would shadow the overflow
+ * pages that do exist. So after the build, one static rule per built event
+ * page that has no overflow page, both slash forms, written ABOVE the generic
+ * trailing-slash rule, and above every other dynamic rule, so the slash form
+ * is one hop too. `scripts/redirects-unique.dist.test.mjs` checks the result.
+ * @returns {import('astro').AstroIntegration}
+ */
+function eventCoverageRedirectsIntegration() {
+  return {
+    name: 'event-coverage-redirects',
+    hooks: {
+      'astro:build:done': async ({ dir, logger }) => {
+        const root = dir instanceof URL ? dir.pathname : String(dir);
+        const file = path.join(root, '_redirects');
+        if (!fs.existsSync(file)) return;
+        const store = JSON.parse(fs.readFileSync(path.resolve('src/data/videos.json'), 'utf8'));
+        const docs = Array.isArray(store) ? store : store.documents ?? store.docs ?? Object.values(store).flat();
+        /** @type {string[]} */
+        const slugs = [...new Set(docs.filter((/** @type {any} */ d) => d && d._type === 'event').map((/** @type {any} */ d) => d.slug?.current).filter(Boolean))].sort();
+        const rules = [];
+        for (const slug of slugs) {
+          const page = path.join(root, 'events', slug, 'index.html');
+          const overflow = path.join(root, 'events', slug, 'coverage');
+          if (!fs.existsSync(page) || fs.existsSync(overflow)) continue;
+          rules.push(`/events/${slug}/coverage   /events/${slug}   301`, `/events/${slug}/coverage/  /events/${slug}   301`);
+        }
+        if (!rules.length) return hoistStaticRedirects(file, logger);
+        const lines = fs.readFileSync(file, 'utf8').split('\n');
+        // Above the FIRST dynamic rule (one with `*` or a `:placeholder`), not
+        // merely above the generic slash rule: on Cloudflare's edge a static
+        // rule placed after a dynamic one lost to `/*/` (measured on the
+        // preview, 2026-12-17: every `/events/<slug>/coverage/` took two
+        // hops), though the local engine honoured plain file order.
+        const firstDynamic = lines.findIndex((l) => {
+          const from = l.trim().split(/\s+/)[0];
+          return from && !from.startsWith('#') && /[*:]/.test(from);
+        });
+        const block = ['# SEO-002: coverage addresses of events with no overflow page (generated after the build).', ...rules, ''];
+        if (firstDynamic >= 0) lines.splice(firstDynamic, 0, ...block);
+        else lines.push(...block);
+        fs.writeFileSync(file, lines.join('\n'));
+        logger.info(`${rules.length / 2} event coverage addresses forward to their event`);
+        hoistStaticRedirects(file, logger);
       },
     },
   };
@@ -242,6 +325,51 @@ try {
   // Graceful degradation: sitemap just ships without event lastmods
 }
 
+/* SEO-005 (2026-12-17): the hubs, their index pages and the FYC season had no
+   <lastmod>. Each date here is a fact in the data, never the build time:
+   a hub's own `_updatedAt`; an index page's newest hub; a season's newest
+   story carrying its exact tag or assigned to it. A page with no such date
+   (the static About, Ethics, Privacy, Press) still ships without one. */
+try {
+  const store = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'src/data/videos.json'), 'utf-8'));
+  /** @type {(stamp: string | undefined) => string} */
+  const iso = (stamp) => {
+    const d = stamp ? new Date(stamp) : null;
+    return d && !Number.isNaN(d.getTime()) ? d.toISOString() : '';
+  };
+  /** @type {(list: string[]) => string} */
+  const newest = (list) => list.filter(Boolean).sort().pop() || '';
+  const hubDates = [];
+  const eventDates = [];
+  for (const doc of store) {
+    const slug = doc?.slug?.current;
+    if (!slug) continue;
+    const stamp = iso(doc._updatedAt || doc._createdAt);
+    if (doc._type === 'featuredBrand' && stamp) { ARTICLE_LASTMOD.set(`/featured/${slug}`, stamp); hubDates.push(stamp); }
+    if (doc._type === 'event' && stamp) eventDates.push(stamp);
+  }
+  if (hubDates.length) ARTICLE_LASTMOD.set('/featured', newest(hubDates));
+  if (eventDates.length) {
+    ARTICLE_LASTMOD.set('/events', newest(eventDates));
+    ARTICLE_LASTMOD.set('/events/archive', newest(eventDates));
+  }
+  const fyc = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'src/data/fyc.json'), 'utf-8'));
+  const articles = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'src/data/articles.json'), 'utf-8'));
+  for (const season of fyc.seasons ?? []) {
+    const tag = String(season.tag ?? '').toLowerCase();
+    /** @type {(doc: any, tags: unknown[] | undefined) => boolean} */
+    const inSeason = (doc, tags) => doc?.fycSeason === season.slug || Boolean(tag && (tags ?? []).some((t) => String(t).toLowerCase() === tag));
+    const dates = [
+      ...store.filter((/** @type {any} */ d) => inSeason(d, d.youtubeTags)).map((/** @type {any} */ d) => iso(d.publishedAt)),
+      ...articles.filter((/** @type {any} */ a) => !a?.editorial?.hidden && inSeason(a, a.tags)).map((/** @type {any} */ a) => iso(a.lastUpdated || a.isoDate)),
+    ];
+    const date = newest(dates);
+    if (date) ARTICLE_LASTMOD.set(`/fyc/${season.slug}`, date);
+  }
+} catch {
+  // Same degradation as above: no date is better than an invented one.
+}
+
 
 /**
  * Article-section categories that currently have NOTHING in them.
@@ -416,6 +544,42 @@ function localCmsMiddleware() {
         next();
       });
 
+      // CMS-001: the Promotion tab. promotion.json is an object (not a store
+      // array), so it has its own validator; same atomic write and format.
+      server.middlewares.use('/api/local-cms/promotion', /** @param {import('http').IncomingMessage} req @param {import('http').ServerResponse} res @param {Function} next */ (req, res, next) => {
+        const filePath = path.resolve(process.cwd(), 'src/data/promotion.json');
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method === 'GET') {
+          res.end(fs.readFileSync(filePath, 'utf-8'));
+          return;
+        }
+        if (req.method === 'POST') {
+          /** @type {Buffer[]} */
+          const chunks = [];
+          let size = 0;
+          req.on('data', /** @param {Buffer} chunk */ (chunk) => {
+            size += chunk.length;
+            if (size > 1024 * 1024) { res.statusCode = 413; res.end(JSON.stringify({ success: false, error: 'Payload Too Large' })); req.destroy(); return; }
+            chunks.push(chunk);
+          });
+          req.on('end', () => {
+            if (res.writableEnded) return;
+            const check = validatePromotionPayload(Buffer.concat(chunks).toString('utf-8'));
+            if (!check.ok) {
+              res.statusCode = check.status;
+              res.end(JSON.stringify({ success: false, error: check.error }));
+              return;
+            }
+            const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+            fs.writeFileSync(tmpPath, `${JSON.stringify(check.parsed, null, 2)}\n`, 'utf-8');
+            fs.renameSync(tmpPath, filePath);
+            res.end(JSON.stringify({ success: true }));
+          });
+          return;
+        }
+        next();
+      });
+
       server.middlewares.use('/api/local-cms/upload', /** @param {import('http').IncomingMessage} req @param {import('http').ServerResponse} res @param {Function} next */ (req, res, next) => {
         if (req.method === 'POST') {
           /** @type {Buffer[]} */
@@ -499,6 +663,9 @@ if (fycAllowMock && !process.env.PUBLIC_FYC_ALLOW_MOCK) {
    alias): stamp the commit and the builder, and give share cards the
    preview's own address. src/lib/preview-origin.mjs explains the race. */
 Object.assign(process.env, previewBuildEnv(process.env));
+/* SECURITY-009: decided here, before Vite reads the environment, so
+   TypographyLabBoot sees the same answer as the route injection below. */
+process.env.PUBLIC_ENABLE_LABS = labsEnabled(process.env, process.argv.includes('dev') ? 'dev' : 'build') ? 'true' : 'false';
 
 export default defineConfig({
   cache: { provider: cacheCloudflare() },
@@ -551,10 +718,12 @@ export default defineConfig({
     '/articles': '/feed/articles',
     '/videos': '/feed/videos',
     '/events-new': '/events',
-    // The collaborations hub lived at /press-kit until it grew a second
-    // one-sheet and stopped being just a press kit. Anything already shared
-    // with a publicist or brand points at the old path.
-    '/press-kit': '/collaborations',
+    // /press-kit, /collaborations and /collaborations/press-kit (the press
+    // rename, 2026-12-16) are NOT here: they live in public/_redirects, both
+    // slash forms, above the generic trailing-slash rule. Listed here, Astro
+    // appends both forms BELOW that rule, so the slash form took two hops,
+    // and listing them in both places is a duplicate rule Cloudflare refuses
+    // to deploy (preview upload, 2026-12-17: "Duplicate rule for path").
 
     /*
       ─── THE CATEGORY ROUTE MOVE, FINISHED ──────────────────────────────────
@@ -652,13 +821,13 @@ export default defineConfig({
       /ethics is NOT here: it is a real page now (src/pages/ethics.astro),
       not a forward into the press kit.
     */
-    '/contact': '/collaborations',
+    '/contact': '/press',
     '/privacy-policy': '/privacy',
     '/author/andrew': '/author/andrew-baxter',
     '/masthead': '/about#masthead',
 
-    // The FYC hub's front door: the running season, else the archive.
-    '/fyc': FYC_TARGET,
+    // '/fyc' is NOT here any more: it is an on-demand 302 decided per request
+    // (src/pages/fyc/index.ts, CMS-003), so a season switches on its own date.
   },
   // ClientRouter already swaps pages without a full reload; prefetching the
   // destination on hover/touch-start is what makes that swap feel instant
@@ -822,6 +991,8 @@ export default defineConfig({
       // THE HQ DISPATCH topics (src/lib/newsletter-prefs.ts, scripts/hq-dispatch.md).
       // All optional: unset, signup stays KV-only and /newsletter says it is unavailable.
       NEWSLETTER_LINK_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
+      // Signs the hq_verified Turnstile cookie (SECURITY-001, src/lib/human-cookie.ts).
+      TURNSTILE_COOKIE_SECRET: envField.string({ context: 'server', access: 'secret', optional: true }),
       KIT_API_KEY: envField.string({ context: 'server', access: 'secret', optional: true }),
       KIT_SYNC_SIGNUPS: envField.string({ context: 'server', access: 'secret', optional: true }),
       KIT_FORM_ID: envField.string({ context: 'server', access: 'secret', optional: true }),
@@ -869,6 +1040,7 @@ export default defineConfig({
     react(),
     googlePreferredSource({ injectScript: false }),
     minifyInlineScriptsIntegration(),
+    eventCoverageRedirectsIntegration(),
     {
       name: 'dev-only-routes',
       hooks: {
@@ -879,6 +1051,10 @@ export default defineConfig({
               entrypoint: 'src/dev-routes/local-cms.astro'
             });
           }
+          /* SECURITY-009: the typography and player labs are dev and
+             branch-preview only. A production build has no such pages, so
+             the URLs 404, and TypographyLabBoot renders nothing. */
+          if (labsEnabled(process.env, command)) for (const route of LAB_ROUTES) injectRoute(route);
         }
       }
     },
@@ -893,7 +1069,7 @@ export default defineConfig({
       // a CMS interface must never be advertised to search engines.
       // /local-cms is the dev-only Local CMS admin route — same reasoning.
       // /media-kit IS in the sitemap: indexable and self-canonical since
-      // 2026-12 (owner's call). So is /collaborations/press-kit since
+      // 2026-12 (owner's call). So is /press/kit since
       // 2026-12-14: it is a different document and canonicalises to itself.
       // '/press-kit' is the legacy redirect stub, never a destination.
       filter: (page) => {
@@ -906,6 +1082,9 @@ export default defineConfig({
           '/admin',
           '/local-cms',
           '/press-kit',
+          // Renamed to /press and /press/kit (2026-12-16): redirect stubs now.
+          '/collaborations',
+          '/collaborations/press-kit',
           '/articles',
           '/videos',
           '/events-new',
@@ -977,7 +1156,10 @@ export default defineConfig({
         if (url.pathname !== '/' && url.pathname.endsWith('/')) {
           url.pathname = url.pathname.slice(0, -1);
         }
-        const lastmod = ARTICLE_LASTMOD.get(url.pathname);
+        /* A paginated page (/intel/2, /category/film/3) changes when its
+           section does, so it takes the section's date. */
+        const lastmod = ARTICLE_LASTMOD.get(url.pathname)
+          ?? ARTICLE_LASTMOD.get(url.pathname.replace(/\/\d+$/, ''));
         return lastmod ? { ...item, url: url.toString(), lastmod } : { ...item, url: url.toString() };
       },
     }),

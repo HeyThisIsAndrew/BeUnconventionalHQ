@@ -287,7 +287,7 @@ test('the RSS feed is discoverable from every page', () => {
   301s, to the top of /about, with nothing anywhere saying so.
 */
 const GUESSED_PATHS = {
-  '/contact': '/collaborations',
+  '/contact': '/press',
   '/privacy-policy': '/privacy',
   '/author/andrew': '/author/andrew-baxter',
   '/masthead': '/about#masthead',
@@ -306,7 +306,7 @@ test('every guessed path forwards to its page', () => {
 test('a redirect into a fragment lands on an id that exists', () => {
   const pageFor = {
     '/about': 'src/pages/about.astro',
-    '/collaborations': 'src/pages/collaborations.astro',
+    '/press': 'src/pages/press.astro',
   };
   const targets = Object.values(GUESSED_PATHS).filter((to) => to.includes('#'));
   for (const to of targets) {
@@ -317,16 +317,22 @@ test('a redirect into a fragment lands on an id that exists', () => {
 });
 
 test('the footer links the press and contact page once, not twice', () => {
-  // A separate Contact link went to the same page as Press / Media and
+  // A separate Contact link went to the same page as the press link and
   // orphaned a seventh item on a third row. The owner's call: one link.
+  // Its label is "Press" (owner, 2026-12-17): "Press & Partnerships" overflowed
+  // the phone footer. The /press page itself keeps the full name.
   const footer = fs.readFileSync(path.join(repoRoot, 'src/components/Footer.astro'), 'utf-8');
-  assert.match(footer, /<a href="\/collaborations">Press \/ Media<\/a>/);
-  assert.equal((footer.match(/href="\/collaborations[#"]/g) ?? []).length, 1,
-    'the footer links /collaborations more than once');
+  assert.match(footer, /<a href="\/press">Press<\/a>/);
+  assert.equal((footer.match(/href="\/press[#"]/g) ?? []).length, 1,
+    'the footer links /press more than once');
+  // No footer word may overhang its column (it ran "Press & Partnerships" off
+  // a 320px screen): the column gap scales with the viewport, capped at 2rem.
+  const css = fs.readFileSync(path.join(repoRoot, 'src/styles/modules/footer.css'), 'utf-8');
+  assert.match(css, /gap: 1rem min\(2rem, 4vw\);/);
 });
 
 test('/ethics is a real policy page, not a forward into the press kit', () => {
-  // It used to 301 to /collaborations/press-kit#editorial-standards, a print
+  // It used to 301 to /press/kit#editorial-standards, a print
   // document's corner. The owner's call (2026-10-31): a page like /privacy.
   const redirectBlock = config.slice(config.indexOf('redirects: {'), config.indexOf('prefetch:'));
   assert.ok(!/^\s*'\/ethics':/m.test(redirectBlock), '/ethics is a redirect again; a redirect would shadow the page');
@@ -335,7 +341,7 @@ test('/ethics is a real policy page, not a forward into the press kit', () => {
   assert.ok(!excluded.includes("'/ethics'"), '/ethics is a real page and belongs in the sitemap');
 });
 
-test('/media-kit and /collaborations/press-kit are each indexable and self-canonical', () => {
+test('/media-kit and /press/kit are each indexable and self-canonical', () => {
   // Owner's call (2026-12): both were noindex print documents and Search
   // Console listed them under "Excluded by noindex". 2026-12-14: the press
   // kit's canonical pointed at /media-kit, but they are DIFFERENT documents
@@ -343,9 +349,9 @@ test('/media-kit and /collaborations/press-kit are each indexable and self-canon
   // services), and a canonical across non-duplicates is discarded. Each
   // now names itself, says no noindex, and is in the sitemap.
   const mediaKit = fs.readFileSync(path.join(repoRoot, 'src/pages/media-kit.astro'), 'utf8');
-  const pressKit = fs.readFileSync(path.join(repoRoot, 'src/pages/collaborations/press-kit.astro'), 'utf8');
+  const pressKit = fs.readFileSync(path.join(repoRoot, 'src/pages/press/kit.astro'), 'utf8');
   const excluded = config.slice(config.indexOf('const excludedPaths = ['), config.indexOf('...EMPTY_ARTICLE_TOPIC_PATHS'));
-  for (const [name, src, route] of [['media-kit', mediaKit, '/media-kit'], ['press-kit', pressKit, '/collaborations/press-kit']]) {
+  for (const [name, src, route] of [['media-kit', mediaKit, '/media-kit'], ['press-kit', pressKit, '/press/kit']]) {
     assert.ok(!/name="robots"[^>]*noindex/.test(src), `${name} carries noindex again`);
     const canon = [...src.matchAll(/<link rel="canonical" href=\{new URL\('([^']+)', Astro\.site\)\.href\}>/g)].map((m) => m[1]);
     assert.deepEqual(canon, [route], `${name} must carry exactly one canonical, to itself`);
@@ -356,7 +362,7 @@ test('/media-kit and /collaborations/press-kit are each indexable and self-canon
   assert.ok(excluded.includes("'/press-kit'"), 'the legacy /press-kit redirect stub stays out of the sitemap');
 });
 
-test('every trailing slash is one 301, and /press-media forwards to /collaborations', () => {
+test('every trailing slash is one 301, and /press-media forwards to /press', () => {
   // Workers assets' drop-trailing-slash answered 307 (temporary) for every
   // page but /events/. One splat rule, last of the hand-written ones, makes
   // each a single permanent hop; rules above it (specific ones) still win.
@@ -371,7 +377,7 @@ test('every trailing slash is one 301, and /press-media forwards to /collaborati
   assert.ok(actionRule < lines.length - 1, 'the action rule must sit ABOVE the trailing-slash 301 so it wins');
   assert.equal(lines.filter(([from]) => from === '/*/').length, 1);
   for (const from of ['/press-media', '/press-media/']) {
-    assert.ok(lines.some(([f, to, code]) => f === from && to === '/collaborations' && code === '301'), `${from} -> /collaborations 301`);
+    assert.ok(lines.some(([f, to, code]) => f === from && to === '/press' && code === '301'), `${from} -> /press 301`);
   }
   assert.ok(!lines.some(([from]) => from.startsWith('/nlsh')), '/nlsh is the tag gateway: never redirect it');
 });
@@ -386,6 +392,21 @@ test('/events/ is ONE permanent redirect to /events, never a loop', () => {
   assert.ok(!rules.some(([from]) => from === '/events'), '/events itself must not redirect');
   const redirectBlock = config.slice(config.indexOf('redirects: {'), config.indexOf('prefetch:'));
   assert.ok(!/^\s*'\/events\/?':/m.test(redirectBlock), 'an astro.config redirect for /events emits both slash forms: /events -> /events would loop');
+});
+
+test('renamed press pages are ONE 301 with or without the trailing slash', () => {
+  const rules = fs.readFileSync(path.join(repoRoot, 'public/_redirects'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => l.split(/\s+/));
+  const at = (from) => rules.findIndex((r) => r[0] === from);
+  const generic = at('/*/');
+  for (const [from, to] of [['/collaborations', '/press'], ['/collaborations/', '/press'], ['/collaborations/press-kit', '/press/kit'], ['/collaborations/press-kit/', '/press/kit'], ['/press-kit', '/press/kit'], ['/press-kit/', '/press/kit']]) {
+    const i = at(from);
+    assert.ok(i >= 0, `${from} has no direct rule`);
+    assert.deepEqual(rules[i].slice(1), [to, '301'], from);
+    assert.ok(i < generic, `${from} must sit above the generic trailing-slash rule`);
+  }
+  // Never ALSO in astro.config.mjs: Astro would emit the same paths again and
+  // Cloudflare rejects a _redirects file with a duplicate path.
+  assert.doesNotMatch(config, /^\s*'\/(collaborations|press-kit)[^']*':/m);
 });
 
 if (failures > 0) {

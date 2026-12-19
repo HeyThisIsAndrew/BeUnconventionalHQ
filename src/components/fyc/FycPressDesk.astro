@@ -3,12 +3,12 @@
  * Press & Publicity (FYC-055): a quiet band near the foot of /fyc for
  * publicists and studios. It reuses the site's existing contact architecture
  * and nothing else: the one real press inbox (press@beunconventionalhq.com,
- * the same address /ethics, /collaborations, /events and the article rail
+ * the same address /ethics, /press, /events and the article rail
  * use), framed as an unmistakable email link, and ONE button to the press kit
  * (FYC-065: it replaced three links to the media kit, collaborations and the
  * ethics policy, which all still exist). The button is the site's shared
- * <Button /> (`.cta-button-primary`), pointed where /collaborations' own
- * "View Press Kit" points: /collaborations/press-kit, the standalone one-sheet,
+ * <Button /> (`.cta-button-primary`), pointed where /press' own
+ * "View Press Kit" points: /press/kit, the standalone one-sheet,
  * in a new tab as it opens there. It claims no
  * credential, partnership, invitation, audience figure or access: the copy is
  * the owner's sentence and the links are to the site's own pages.
@@ -23,26 +23,26 @@ const { subject = 'FYC Awards Season' } = Astro.props;
 const INBOX = 'press@beunconventionalhq.com';
 const mailto = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}`;
 ---
-<section class="fyc-press" id="press" data-contents="Press & Publicity" aria-labelledby="fyc-press-title">
+<section class="fyc-press" id="press" data-contents="Press & Publicity Inquiries" aria-labelledby="fyc-press-title">
   <div class="container-page fyc-press__inner">
     <div class="fyc-press__copy">
-      <h2 class="fyc-press__title" id="fyc-press-title">Press &amp; Publicity</h2>
+      <h2 class="fyc-press__title" id="fyc-press-title">Press &amp; Publicity Inquiries</h2>
       <p class="fyc-press__text">
         For screening invitations, filmmaker interviews, press materials and awards-season coverage opportunities, contact BE Unconventional HQ.
       </p>
     </div>
     <div class="fyc-press__actions">
-      <a class="fyc-press__mail" href={mailto} aria-label={`Email the press desk at ${INBOX}`}>
+      <a class="fyc-press__mail" href={mailto} aria-label={`Email press and publicity inquiries to ${INBOX}`}>
         <svg class="fyc-press__mail-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
           <rect x="3" y="5" width="18" height="14" fill="none" stroke="currentColor" stroke-width="1.8" />
           <path d="M3.5 6l8.5 7 8.5-7" fill="none" stroke="currentColor" stroke-width="1.8" />
         </svg>
         <span class="fyc-press__mail-text">
-          <span class="fyc-press__mail-label">Email the Press Desk</span>
+          <span class="fyc-press__mail-label">Email Press &amp; Publicity</span>
           <span class="fyc-press__mail-address">{INBOX}</span>
         </span>
       </a>
-      <Button href="/collaborations/press-kit" class="fyc-press__kit" target="_blank" rel="noopener">View Press Kit</Button>
+      <Button href="/press/kit" class="fyc-press__kit" target="_blank" rel="noopener">View Press Kit</Button>
     </div>
   </div>
 </section>

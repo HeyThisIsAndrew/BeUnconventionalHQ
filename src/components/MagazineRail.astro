@@ -38,7 +38,9 @@ import type { ArticleRecord } from '../lib/articles';
 import HubBadges from './HubBadges.astro';
 import { getItemHubLinks, hubBadgesAttr } from '../lib/hub-badges';
 import { fycStudioLogo } from '../lib/fyc-badge';
+import { fycStudioWins } from '../lib/fyc.ts';
 import { fycLogoScale } from '../lib/fyc-logo';
+import { inlineSmallLogo } from '../lib/inline-small-logo';
 
 /* "December 13, 2026" -> "DEC 13, 2026": the short form a small tile's
    metadata uses. A string edit, never a Date (hard rule 1). */
@@ -88,11 +90,12 @@ const houseMarkSrc = (await getImage({ src: houseMark, height: 64, format: 'webp
       const slots = { ...getDisplayTagSlots(article) };
       /* An FYC title takes the hub's studio name (The Invite is A24). */
       const house = !!slots.house;
-      if (fyc?.studioLabel && !house && !slots.forced) slots.brand = fyc.studioLabel.toUpperCase();
+      const studioWins = !!fyc && fycStudioWins(fyc, { house, forced: slots.forced });
+      if (studioWins) slots.brand = fyc!.studioLabel.toUpperCase();
       const finalTags = [slots.brand, slots.type, slots.extra].filter(Boolean);
       const tagsString = finalTags.length > 0 ? finalTags.join(' | ') + ' | ' : '';
       const isFyc = !!fyc;
-      const logo = house ? { src: houseMarkSrc, mono: false } : fyc ? fycStudioLogo(fyc.studioKey) : null;
+      const logo = studioWins && house ? fycStudioLogo(fyc!.studioKey) : house ? { src: houseMarkSrc, mono: false } : fyc ? fycStudioLogo(fyc.studioKey) : null;
       const shortParts = [slots.type, shortDate(article.date)].filter(Boolean);
       const fullParts = [...finalTags, article.date].filter(Boolean);
       /* The tile is ALWAYS the link (`.intel-rail-item` is an <a>, with or
@@ -145,7 +148,7 @@ const houseMarkSrc = (await getImage({ src: houseMark, height: 64, format: 'webp
               {(logo || slots.brand) && (
                 <span class="rail-meta-part">
                   {logo
-                    ? <img class:list={['rail-meta-logo', { 'is-mono': logo.mono }]} src={logo.src} alt="" style={`--logo-scale:${fycLogoScale(logo.src)}`} loading="lazy" decoding="async" />
+                    ? <img class:list={['rail-meta-logo', { 'is-mono': logo.mono }]} src={inlineSmallLogo(logo.src)} alt="" style={`--logo-scale:${fycLogoScale(logo.src)}`} loading="lazy" decoding="async" />
                     : slots.brand}{'\u00a0|'}
                 </span>
               )}

@@ -27,6 +27,13 @@ const { items = [], profileUrl = 'https://instagram.com/' } = Astro.props;
 
 {items.length > 0 && (
   <infinite-marquee data-profile-url={profileUrl}>
+    {/* A11Y-002 (WCAG 2.2.2): anything that moves on its own for more than
+        five seconds needs a way to stop it. The script wires this button and
+        starts the rail paused for prefers-reduced-motion. */}
+    <button type="button" class="ig-marquee-toggle" aria-pressed="false" aria-label="Pause the Instagram rail">
+      <svg class="ig-marquee-toggle-pause" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+      <svg class="ig-marquee-toggle-play" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M7 5l12 7-12 7z"/></svg>
+    </button>
     <div class="ig-carousel-wrapper" style="mask-image: linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%); -webkit-mask-image: linear-gradient(to right, transparent 0, black 24px, black calc(100% - 24px), transparent 100%);">
       <div class="ig-carousel-track">
         {/*
@@ -183,6 +190,10 @@ const { items = [], profileUrl = 'https://instagram.com/' } = Astro.props;
 
       if (isMobileTouch) {
         track.classList.add('is-mobile-native');
+        /* A swipe row never moves on its own, so the A11Y-002 pause has
+           nothing to stop here: it did nothing and sat over the row's foot
+           (owner, 2026-12-16). Hidden, so it leaves the tab order too. */
+        this.querySelector('.ig-marquee-toggle')?.setAttribute('hidden', '');
         groups.forEach((group, index) => {
           if (index > 0) group.remove(); 
         });
@@ -414,6 +425,33 @@ const { items = [], profileUrl = 'https://instagram.com/' } = Astro.props;
       */
       let lastAppliedScroll = 0;
       let isPaused = false;
+      /* A11Y-002: the reader's own pause (the button, or reduced motion),
+         separate from the hover/touch pause the rail manages itself. Focus
+         inside the rail also holds it still, so a tabbed-to tile does not
+         slide out from under the keyboard. */
+      const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let userPaused = reduceMotion;
+      let focusPaused = false;
+      const toggle = this.querySelector<HTMLButtonElement>('.ig-marquee-toggle');
+      const syncToggle = () => {
+        if (!toggle) return;
+        toggle.setAttribute('aria-pressed', String(userPaused));
+        toggle.setAttribute('aria-label', userPaused ? 'Play the Instagram rail' : 'Pause the Instagram rail');
+        toggle.classList.toggle('is-paused', userPaused);
+      };
+      syncToggle();
+      toggle?.addEventListener('click', () => {
+        userPaused = !userPaused;
+        lastTimestamp = performance.now();
+        syncToggle();
+      });
+      track.addEventListener('focusin', () => { focusPaused = true; });
+      track.addEventListener('focusout', (e) => {
+        if (!track.contains(e.relatedTarget as Node | null)) {
+          focusPaused = false;
+          lastTimestamp = performance.now();
+        }
+      });
 
       const centreOnMiddleGroup = () => {
         exactScrollLeft = groupWidth * Math.floor(groups.length / 2);
@@ -471,7 +509,7 @@ const { items = [], profileUrl = 'https://instagram.com/' } = Astro.props;
         const delta = Math.min((now - lastTimestamp) / 1000, 0.1);
         lastTimestamp = now;
 
-        if (!isPaused && !this._isTouching && !this._isDragging) {
+        if (!isPaused && !userPaused && !focusPaused && !this._isTouching && !this._isDragging) {
           const currentScroll = track.scrollLeft;
 
           // Detect native scroll (trackpad, keyboard) by divergence from the
@@ -632,7 +670,51 @@ const { items = [], profileUrl = 'https://instagram.com/' } = Astro.props;
   infinite-marquee {
     display: block;
     width: 100%;
+    position: relative;
   }
+  /* A11Y-002: 44x44, bottom right of the rail, quiet until wanted. */
+  .ig-marquee-toggle {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    z-index: 3;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    cursor: pointer;
+    /* Owner, 2026-12-18: unseen until wanted. It appears while the pointer
+       is over the rail or keyboard focus is inside it (Tab reaches it, so
+       it still meets WCAG 2.2.2), and stays up once the reader has paused,
+       so the play control is there to find. Opacity, never display or
+       visibility: the button must stay focusable while it is invisible. */
+    opacity: 0;
+    transition: opacity 0.2s ease, border-color 0.2s ease;
+  }
+  infinite-marquee:hover .ig-marquee-toggle,
+  infinite-marquee:focus-within .ig-marquee-toggle,
+  .ig-marquee-toggle.is-paused {
+    opacity: 1;
+  }
+  /* Phones and touch screens get a native swipe row that does not move on
+     its own (see isMobileTouch in the script), so there is nothing to pause.
+     The same two conditions, in CSS, so the button never paints first. */
+  .ig-marquee-toggle[hidden] { display: none; }
+  @media (hover: none) and (pointer: coarse), (max-width: 768px) {
+    .ig-marquee-toggle { display: none; }
+  }
+  .ig-marquee-toggle-play { display: none; }
+  .ig-marquee-toggle.is-paused .ig-marquee-toggle-play { display: block; }
+  .ig-marquee-toggle.is-paused .ig-marquee-toggle-pause { display: none; }
+  @media (hover: hover) {
+    .ig-marquee-toggle:hover { border-color: var(--color-accent-text, #ef4444); }
+  }
+  .ig-marquee-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   /* 
     The wrapper fits standard layout, avoiding full-width bleed unless on small mobile.
     It contains the scrolling track.

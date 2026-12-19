@@ -1,4 +1,6 @@
 ---
+import { fycStudioWins } from '../lib/fyc.ts';
+import { fycStudioLogo } from '../lib/fyc-badge';
 import { getDisplayTagSlots } from '../lib/tags';
 import { editorialPreview } from '../lib/editorial-text';
 
@@ -19,6 +21,7 @@ import HubBadges from './HubBadges.astro';
 import CardHeadline from './CardHeadline.astro';
 import { getItemHubLinks, hubBadgesAttr } from '../lib/hub-badges';
 import { getImage } from 'astro:assets';
+import { cardDate } from '../lib/article-dates.ts';
 
 export interface Props {
   item: any;
@@ -128,10 +131,12 @@ const hubLinks = await getItemHubLinks(item);
 const hubBadges = hubLinks.badges;
 const fycInfo = hubLinks.fyc;
 const tagSlots = { ...getDisplayTagSlots(item) };
+/* Owner brief P2: every card carries its publish date on the metadata line. */
+const publishDate = cardDate(item);
 /* A piece whose tags name several companies is the house's (owner,
    2026-12-15; tags.ts `house`): no brand tag, no FYC studio, no studio link. */
 const isHouse = !!tagSlots.house;
-if (fycInfo?.studioLabel && !isHouse && !tagSlots.forced) tagSlots.brand = fycInfo.studioLabel.toUpperCase();
+if (fycInfo && fycStudioWins(fycInfo, { house: isHouse, forced: tagSlots.forced })) tagSlots.brand = fycInfo.studioLabel.toUpperCase();
 /* Context branding: inside a hub, the hub's brand (see the prop). */
 if (brandContext) tagSlots.brand = brandContext;
 
@@ -381,6 +386,14 @@ const heroLogoOverride = (item as any).customHeroLogo
   ? urlFor((item as any).customHeroLogo).height(320).auto('format').url()
   : null;
 const heroLabelOverride = (item as any).customHeroBrandLabel || null;
+/* The FYC studio's mark for the /feed hero swap, decided exactly as the
+   hero's own server render decides it (src/lib/hero-mark.ts). Without it a
+   card swap or /feed?play=<id> fell through to the house mark on an FYC title
+   whose studio hub has no logo of its own (Michael / Universal, 2026-12-17).
+   Not inside a hub, where the hub's brand is the context. */
+const fycHeroDecided = !brandContext && !!fycInfo?.studioDecided
+  && fycStudioWins(fycInfo, { house: isHouse, forced: tagSlots.forced });
+const fycHeroLogo = fycHeroDecided ? fycStudioLogo(fycInfo!.studioKey)?.src || null : null;
 
 const baseProps = {
   class: `reveal video-card-home content-card w-full variant-${variant}${isCinematic ? ' content-card--cinematic' : ''}${isCondensed ? ' content-card--condensed' : ''}`,
@@ -398,6 +411,8 @@ const baseProps = {
   'data-brand': brandData,
   'data-hero-logo': heroLogoOverride || undefined,
   'data-hero-brand-label': heroLabelOverride || undefined,
+  'data-fyc-logo': fycHeroLogo || undefined,
+  'data-fyc-label': fycHeroLogo ? fycInfo!.studioLabel : undefined,
   /*
     The card's own display slots, carried so the Feed hero can show them when a
     card is promoted into it. Recomputing them in the swap handler would mean a
@@ -515,7 +530,13 @@ const watermark = await getImage({
 */
 const SCHEMA_DESCRIPTION_MAX = 300;
 let videoSchemaJson: Record<string, unknown> | null = null;
-if (isVideo && item.youtubeId) {
+/* SEO-003: one VideoObject per video PER PAGE. The homepage described the
+   same video twice when two shelves carried it. Astro.locals lives for one
+   page render, so the set never leaks across pages. Dropping listing-page
+   VideoObjects altogether is the owner's call, not made here. */
+const videoSchemaSeen: Set<string> = ((Astro.locals as any).__videoSchemaSeen ??= new Set<string>());
+if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
+  videoSchemaSeen.add(item.youtubeId);
   /*
     Falls back to the title because `description` is REQUIRED on a VideoObject:
     nine of the shorts in videos.json carry no description at all, and an empty
@@ -554,7 +575,8 @@ if (isVideo && item.youtubeId) {
     "thumbnailUrl": [item.thumbnailUrl || item.thumbnail || cardImage],
     "uploadDate": uploadDate,
     "contentUrl": `https://www.youtube.com/watch?v=${item.youtubeId}`,
-    "embedUrl": `https://www.youtube.com/embed/${item.youtubeId}`,
+    // The embed the site actually serves (nocookie), per SEO-003.
+    "embedUrl": `https://www.youtube-nocookie.com/embed/${item.youtubeId}`,
     // schema.org types familyFriendly as Boolean, not the string "yes".
     "familyFriendly": true
   };
@@ -621,7 +643,7 @@ if (isVideo && item.youtubeId) {
       <span class="content-card-format tile-format" aria-hidden="true">{isVideo ? 'VIDEO' : 'ARTICLE'}</span>
     )}
     {cardImage ? (
-      <img
+      <img width="1600" height="900"
         class="content-card-img"
         src={cardImage}
         srcset={cardImageSrcset || undefined}
@@ -667,7 +689,7 @@ if (isVideo && item.youtubeId) {
          (`.tile-overlay` / `.tile-meta`, as `.intel-feature-overlay`); the
          headline, description and CTA beneath. Before the play mark in the
          DOM so the mark paints over it. */
-      <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} class="tile-overlay content-card-spotlight-head" part="meta" />
+      <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} date={publishDate} class="tile-overlay content-card-spotlight-head" part="meta" />
     )}
 
     {isVideo && (isHeroPlayer ? (
@@ -729,7 +751,7 @@ if (isVideo && item.youtubeId) {
       video and the watermark moved to the top right, which is what the
       collision was.
     */}
-    {!isSpotlight && <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} />}
+    {!isSpotlight && <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} date={publishDate} />}
     {isSpotlight && <CardHeadline slots={tagSlots} title={item.title} class="content-card-spotlight-title" part="title" />}
 
     {isSpotlight && (

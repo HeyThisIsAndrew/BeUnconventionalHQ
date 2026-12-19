@@ -1,0 +1,59 @@
+---
+/**
+ * /feed/videos/page/1, /2 ... : every video, newest first, twelve to a page,
+ * each card dated (owner brief P9, 2026-12-17).
+ *
+ * /feed/videos is a browse surface of rails, and since the brief each piece
+ * sits in ONE rail there, so an older video may not appear on it at all.
+ * This archive is where every video always has a place and a URL, the way
+ * the paginated /intel archive is for articles. It is in the sitemap, linked
+ * from /feed/videos, and every page canonicalises to itself.
+ */
+import { SECTIONS, pageTitle } from '../../../../data/content.js';
+import Layout from '../../../../layouts/Layout.astro';
+import PageTitle from '../../../../components/PageTitle.astro';
+import CardGrid from '../../../../components/CardGrid.astro';
+import ContentCard from '../../../../components/ContentCard.astro';
+import Pagination from '../../../../components/Pagination.astro';
+import { getVideoItems, feedSortTime } from '../../../../lib/feed-items';
+import { ogImageFromItems } from '../../../../lib/seo-meta.ts';
+import type { GetStaticPathsOptions, Page } from 'astro';
+
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
+  const videos = [...(await getVideoItems())].sort((a: any, b: any) => feedSortTime(b) - feedSortTime(a));
+  return paginate(videos, { pageSize: 12 });
+}
+
+const { page } = Astro.props as { page: Page<any> };
+const title = pageTitle('Video Archive', page.currentPage);
+const description =
+  page.currentPage === 1
+    ? 'Every BE Unconventional HQ video, newest first: film and TV reviews, interviews, premieres and convention coverage, each with the date it was published.'
+    : `Every BE Unconventional HQ video, newest first, page ${page.currentPage} of ${page.lastPage}: reviews, interviews, premieres and convention coverage, each dated.`;
+---
+
+<Layout title={title} description={description} image={ogImageFromItems(page.data)}>
+  <main class="video-archive flex-1 flex flex-col w-full">
+    <div class="container-page">
+      <header class="section-header" style="text-align: center; margin-bottom: 2.5rem;">
+        <PageTitle as="h1" {...SECTIONS.videoArchive} />
+      </header>
+      <section aria-labelledby="video-archive-heading" data-rows-target>
+        <h2 id="video-archive-heading" class="sr-only">Videos, newest first</h2>
+        <CardGrid columns={4}>
+          {page.data.map((item: any, index: number) => (
+            <ContentCard item={item} index={index} />
+          ))}
+        </CardGrid>
+      </section>
+      <Pagination page={page} />
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .video-archive {
+    padding-top: 120px;
+    padding-bottom: 4rem;
+  }
+</style>

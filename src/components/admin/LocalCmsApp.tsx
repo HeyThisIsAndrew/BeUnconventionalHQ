@@ -42,6 +42,13 @@ type Doc = {
     isMock?: boolean;
     /** The enforced brand tag (tags.ts reads it as an article's badge1). */
     brand?: string;
+    /** Owner brief 2026-12-17 (P3/P4/P5/P8/P10). */
+    score?: { value: number; best: number };
+    verdict?: string;
+    disclosure?: { kinds: string[]; host?: string };
+    imageCredit?: string;
+    correction?: { date: string; note: string };
+    seoTitle?: string;
   };
 
   // video / short / live
@@ -98,6 +105,11 @@ type Doc = {
   officialWebsite?: string;
   relatedBrandSlug?: string;
   signUpLink?: string;
+  signUpLabel?: string;
+  timeZone?: string;
+  isDateTbd?: boolean;
+  rescheduledFrom?: string;
+  coverageMode?: string;
   trailerUrl?: string;
   logo?: any;
   heroImage?: any;
@@ -201,7 +213,7 @@ const getImageUrl = (image: any) => {
   return null;
 };
 
-const FILTERS = ['All', 'Videos', 'Shorts', 'Live', 'Events', 'Featured', 'FycSeasons', 'FycOutlets', 'Topics', 'Articles', 'Outro', 'HomeFeatured'] as const;
+const FILTERS = ['All', 'Videos', 'Shorts', 'Live', 'Events', 'Featured', 'FycSeasons', 'FycOutlets', 'Topics', 'Articles', 'Outro', 'HomeFeatured', 'Promotion'] as const;
 type Filter = (typeof FILTERS)[number] | 'GlobalStatus';
 
 const FILTER_LABELS: Record<Filter, string> = {
@@ -217,6 +229,7 @@ const FILTER_LABELS: Record<Filter, string> = {
   Articles: 'Articles',
   Outro: 'Article Outro',
   HomeFeatured: 'Homepage Featured',
+  Promotion: 'Promotion & Lifecycle',
   GlobalStatus: 'Global Status',
 };
 
@@ -230,7 +243,7 @@ const FILTER_GROUPS: { label: string; filters: Filter[] }[] = [
   /* The standard closing section under every article. One document, not a
      list — it is site furniture, so there is nothing to create or delete. */
   { label: 'Site Copy', filters: ['Outro'] },
-  { label: 'Site Settings', filters: ['HomeFeatured'] },
+  { label: 'Site Settings', filters: ['HomeFeatured', 'Promotion'] },
 ];
 
 function slugify(value: string): string {
@@ -1129,6 +1142,7 @@ export default function LocalCmsApp() {
       startDate: _ignoredStart,
       endDate: _ignoredEnd,
       signUpLink: _ignoredSignUp,
+      signUpLabel: _ignoredSignUpLabel,
       editionLabel: _ignoredEdition,
       isRecurringTemplate: _ignoredTemplate,
       forceSpotlightHero: _ignoredHero,
@@ -1147,6 +1161,7 @@ export default function LocalCmsApp() {
       startDate: '',
       endDate: '',
       signUpLink: '',
+      signUpLabel: '',
       editionLabel: '',
       isRecurringTemplate: false,
       /* Point the copy at its series: at the template it came from, or at the
@@ -1378,7 +1393,8 @@ export default function LocalCmsApp() {
         </div>
       </div>
 
-      <div className={`${!activeFilter && !selectedId ? 'hidden' : 'flex'} flex-col lg:flex-row gap-3 items-start w-full lg:flex-1 min-w-0`}>
+      {activeFilter === 'Promotion' && <PromotionPanel docs={docs} />}
+      <div className={`${(!activeFilter && !selectedId) || activeFilter === 'Promotion' ? 'hidden' : 'flex'} flex-col lg:flex-row gap-3 items-start w-full lg:flex-1 min-w-0`}>
         {/* Document list pane */}
         <div className={`${!activeFilter ? 'hidden' : (selectedId ? 'hidden lg:flex' : 'flex')} w-full lg:w-80 flex-shrink-0 bg-[#111214] rounded-lg border border-white/10 flex-col lg:h-[75vh] max-h-[50vh] lg:max-h-none overflow-hidden relative`}>
           <div className="border-b border-white/10 bg-[#151515] z-10 relative flex items-center gap-3 p-3">
@@ -2425,6 +2441,43 @@ function EventForm({
             dates cannot tell us.
           </p>
         </Field>
+        {/* EVENTS-003: whose midnight ends the event. Blank = Los Angeles. */}
+        <Field label="Event Time Zone">
+          <select value={doc.timeZone || ''} onChange={(e) => update('timeZone', e.target.value)} className={inputClass}>
+            <option value="">Los Angeles (default)</option>
+            <option value="America/Denver">Denver (Mountain)</option>
+            <option value="America/Phoenix">Phoenix</option>
+            <option value="America/Chicago">Chicago (Central)</option>
+            <option value="America/New_York">New York (Eastern)</option>
+            <option value="Europe/London">London</option>
+            <option value="Europe/Berlin">Berlin / Cologne</option>
+            <option value="Asia/Tokyo">Tokyo</option>
+            <option value="Australia/Melbourne">Melbourne</option>
+            {doc.timeZone && ![ '', 'America/Denver', 'America/Phoenix', 'America/Chicago', 'America/New_York', 'Europe/London', 'Europe/Berlin', 'Asia/Tokyo', 'Australia/Melbourne' ].includes(doc.timeZone) && (
+              <option value={doc.timeZone}>{doc.timeZone}</option>
+            )}
+          </select>
+          <p className="text-xs text-gray-600 mt-1.5">The event turns Concluded at midnight after its end date in this zone.</p>
+        </Field>
+        <Field label="Rescheduled From">
+          <input type="date" value={doc.rescheduledFrom || ''} onChange={(e) => update('rescheduledFrom', e.target.value)} className={inputClass} />
+          <p className="text-xs text-gray-600 mt-1.5">Only for an event that moved: its ORIGINAL start date. Set the new dates above and leave Status on Scheduled.</p>
+        </Field>
+        <Field label="Dates To Be Announced">
+          <label className="flex items-center gap-2 text-sm text-gray-300">
+            <input type="checkbox" checked={Boolean(doc.isDateTbd)} onChange={(e) => update('isDateTbd', e.target.checked)} />
+            Dates are not announced yet (listed after dated events, never shown as live)
+          </label>
+        </Field>
+        {/* EVENTS-002: shown on the page only when filled in. Never guessed. */}
+        <Field label="Our Coverage">
+          <select value={doc.coverageMode || ''} onChange={(e) => update('coverageMode', e.target.value)} className={inputClass}>
+            <option value="">Not stated (nothing shown)</option>
+            <option value="in-person">On the ground</option>
+            <option value="remote">Remote coverage</option>
+            <option value="hybrid">On the ground and remote</option>
+          </select>
+        </Field>
         <Field label="Franchise / Brand Hub">
           <select value={doc.relatedBrandSlug || ''} onChange={(e) => update('relatedBrandSlug', e.target.value)} className={inputClass}>
             <option value="">None</option>
@@ -2526,6 +2579,9 @@ function EventForm({
         </Field>
         <Field label="Sign-up Link">
           <input type="text" value={doc.signUpLink || ''} onChange={(e) => update('signUpLink', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Sign-up Button Label">
+          <input type="text" value={doc.signUpLabel || ''} onChange={(e) => update('signUpLabel', e.target.value)} className={inputClass} placeholder="Tickets / RSVP" />
         </Field>
         <Field label="Brand Color (Hex)">
           <input type="text" value={doc.brandColor?.hex || ''} onChange={(e) => update('brandColor', { hex: e.target.value })} className={inputClass} placeholder="#FF0000" />
@@ -3050,6 +3106,42 @@ function ArticleForm({
 
       <BrandTagField id={`brand-${doc._id}`} item={doc} value={doc.editorial?.brand || ''} onChange={(v) => updateEditorial('brand', v.trim() ? v : '')} />
 
+      {/* Owner brief 2026-12-17: the trust fields. Each prints nothing on the
+          site until it is filled in; none is ever inferred. */}
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-5 mb-5">
+        <Field label="Review score (e.g. 8)">
+          <input type="number" min={0} step={0.5} value={doc.editorial?.score?.value ?? ''} onChange={(e) => updateEditorial('score', e.target.value === '' ? '' : { value: Number(e.target.value), best: doc.editorial?.score?.best ?? 10 })} className={inputClass} placeholder="No score: the piece reads ANALYSIS, not REVIEW" />
+        </Field>
+        <Field label="Score out of">
+          <input type="number" min={1} value={doc.editorial?.score?.best ?? 10} onChange={(e) => doc.editorial?.score && updateEditorial('score', { value: doc.editorial.score.value, best: Number(e.target.value) || 10 })} className={inputClass} />
+        </Field>
+      </div>
+      <div className="mb-5">
+        <Field label="Verdict (one or two sentences, shown with the score)">
+          <textarea value={doc.editorial?.verdict || ''} onChange={(e) => updateEditorial('verdict', e.target.value)} rows={2} className={inputClass} />
+        </Field>
+      </div>
+      <div className="grid grid-cols-1 @lg:grid-cols-2 gap-5 mb-5">
+        <Field label="Disclosure (comma separated: screening, premiere, press, travel, gifted, sponsored)">
+          <input type="text" value={(doc.editorial?.disclosure?.kinds || []).join(', ')} onChange={(e) => { const kinds = e.target.value.split(',').map((k) => k.trim()).filter(Boolean); updateEditorial('disclosure', kinds.length ? { kinds, host: doc.editorial?.disclosure?.host || '' } : ''); }} className={inputClass} />
+        </Field>
+        <Field label="Disclosure host (e.g. Sony Pictures)">
+          <input type="text" value={doc.editorial?.disclosure?.host || ''} onChange={(e) => doc.editorial?.disclosure && updateEditorial('disclosure', { kinds: doc.editorial.disclosure.kinds, host: e.target.value })} className={inputClass} />
+        </Field>
+        <Field label="Image credit (shown as Image: ...)">
+          <input type="text" value={doc.editorial?.imageCredit || ''} onChange={(e) => updateEditorial('imageCredit', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Search title (optional, used as written)">
+          <input type="text" value={doc.editorial?.seoTitle || ''} onChange={(e) => updateEditorial('seoTitle', e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Correction date (YYYY-MM-DD)">
+          <input type="text" value={doc.editorial?.correction?.date || ''} onChange={(e) => updateEditorial('correction', { date: e.target.value, note: doc.editorial?.correction?.note || '' })} className={inputClass} />
+        </Field>
+        <Field label="Correction note">
+          <input type="text" value={doc.editorial?.correction?.note || ''} onChange={(e) => updateEditorial('correction', e.target.value === '' && !doc.editorial?.correction?.date ? '' : { date: doc.editorial?.correction?.date || '', note: e.target.value })} className={inputClass} />
+        </Field>
+      </div>
+
       <div className="mb-5">
         <Field label="Override Excerpt (Standfirst)">
           <textarea value={doc.editorial?.excerpt || ''} onChange={(e) => updateEditorial('excerpt', e.target.value)} rows={3} className={inputClass} placeholder="A hand-written standfirst..." />
@@ -3187,6 +3279,146 @@ function FycOutletForm({
         <Field label="Monochrome White Logo SVG Path">
           <input type="text" value={typeof doc.logo === 'string' ? doc.logo : ''} onChange={(e) => update('logo', e.target.value)} className={inputClass} placeholder="/logos/fyc/..." />
         </Field>
+      </div>
+    </div>
+  );
+}
+
+/*
+  ─── PROMOTION & LIFECYCLE (CMS-001, production audit 2026-12-16) ──────────
+
+  Edits src/data/promotion.json: which series are sunset, the stories kept out
+  of the hero's LATEST tile, and per-story lifecycle (event-bound, campaign,
+  retired). Retiring here takes a story out of PROMOTIONAL slots only: its
+  page, hub, Feed rails, search and sitemap entries are untouched. It never
+  pins anything: featuring is the owner's call on the story itself.
+*/
+type PromoMeta = { lifecycle?: string; boundEventSlug?: string; promoteUntil?: string; pinUntil?: string; note?: string };
+type PromoConfig = {
+  _readme?: string[];
+  sunsetSeries?: string[];
+  feedFeaturedRow?: { enabled?: boolean };
+  homeFeatured?: { excludeHubs?: string[]; excludeFyc?: boolean; maxAgeDays?: number };
+  skipLatest?: string[];
+  items?: Record<string, PromoMeta>;
+  campaignPromoDays?: number;
+};
+
+function storyKeyOf(doc: any): string {
+  if (doc?.youtubeId) return `video:${doc.youtubeId}`;
+  if (doc?._type === 'article' || doc?.guid) return doc?.guid ? `article:${doc.guid}` : '';
+  return '';
+}
+
+function PromotionPanel({ docs }: { docs: Doc[] }) {
+  const [cfg, setCfg] = useState<PromoConfig | null>(null);
+  const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null);
+  const [newKey, setNewKey] = useState('');
+  useEffect(() => {
+    fetch('/api/local-cms/promotion').then((r) => r.json()).then(setCfg)
+      .catch(() => setNote({ text: 'Could not read promotion.json.', ok: false }));
+  }, []);
+
+  const stories = docs
+    .map((d: any) => ({ key: storyKeyOf(d), title: String(d.title ?? d.slug ?? '') }))
+    .filter((s) => s.key);
+  const titleOf = (key: string) => stories.find((s) => s.key === key)?.title ?? key;
+  const events = docs.filter((d: any) => d._type === 'event')
+    .map((d: any) => ({ slug: (typeof d.slug === 'string' ? d.slug : d.slug?.current) as string, title: String(d.title ?? '') }))
+    .filter((e) => e.slug);
+
+  if (!cfg) return <div className="p-6 text-sm text-gray-400">{note?.text ?? 'Loading promotion settings…'}</div>;
+
+  const set = (patch: Partial<PromoConfig>) => setCfg({ ...cfg, ...patch });
+  const setItem = (key: string, patch: Partial<PromoMeta>) => {
+    const items = { ...(cfg.items ?? {}) };
+    const next: PromoMeta = { ...(items[key] ?? {}), ...patch };
+    for (const k of Object.keys(next) as (keyof PromoMeta)[]) if (next[k] === '' || next[k] === undefined) delete next[k];
+    items[key] = next;
+    set({ items });
+  };
+  const removeItem = (key: string) => {
+    const items = { ...(cfg.items ?? {}) };
+    delete items[key];
+    set({ items });
+  };
+  const list = (v?: string[]) => (v ?? []).join(', ');
+  const parseList = (v: string) => v.split(',').map((s) => s.trim()).filter(Boolean);
+
+  const save = async () => {
+    const res = await fetch('/api/local-cms/promotion', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cfg) });
+    const out = await res.json().catch(() => ({}));
+    setNote(res.ok ? { text: 'Saved to promotion.json. Rebuild to see it on the site.', ok: true } : { text: out.error ?? `Save failed (${res.status}).`, ok: false });
+  };
+
+  const input = 'w-full rounded-md bg-black/40 px-3 py-2 text-sm text-white ring-1 ring-inset ring-white/10 focus:ring-red-500';
+  return (
+    <div className="flex w-full flex-col gap-6 rounded-lg border border-white/10 bg-[#111214] p-6 lg:h-[75vh] lg:flex-1 overflow-y-auto">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-black uppercase tracking-widest text-white">Promotion &amp; Lifecycle</h2>
+          <p className="mt-1 text-xs text-gray-500">Retiring takes a story out of the homepage hero, Featured, the Intel shelf and Field Dispatches. Its page, hub, Feed rails and search stay.</p>
+        </div>
+        <button type="button" onClick={save} className="shrink-0 rounded-md bg-red-600 px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-red-500">Save promotion.json</button>
+      </div>
+      {note && <p className={`text-sm ${note.ok ? 'text-green-400' : 'text-red-400'}`}>{note.text}</p>}
+
+      <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-widest text-gray-400">Sunset series (comma separated)
+        <input className={input} value={list(cfg.sunsetSeries)} onChange={(e) => set({ sunsetSeries: parseList(e.target.value) })} />
+      </label>
+      <label className="flex items-center gap-2 text-sm text-gray-300">
+        <input type="checkbox" checked={cfg.feedFeaturedRow?.enabled !== false} onChange={(e) => set({ feedFeaturedRow: { ...(cfg.feedFeaturedRow ?? {}), enabled: e.target.checked } })} />
+        Show the Feed's featured-series row
+      </label>
+      <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-widest text-gray-400">Featured rotation: hubs left out (slugs, comma separated)
+        <input className={input} value={list(cfg.homeFeatured?.excludeHubs)} onChange={(e) => set({ homeFeatured: { ...(cfg.homeFeatured ?? {}), excludeHubs: parseList(e.target.value) } })} />
+      </label>
+      <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-widest text-gray-400">Campaign promos with no end date retire after (days)
+        <input type="number" min={1} className={input} value={cfg.campaignPromoDays ?? 21} onChange={(e) => set({ campaignPromoDays: Math.max(1, Number(e.target.value) || 21) })} />
+      </label>
+
+      <div className="flex flex-col gap-2">
+        <div className="text-xs font-bold uppercase tracking-widest text-gray-400">Kept out of the hero's LATEST tile</div>
+        {(cfg.skipLatest ?? []).map((key) => (
+          <div key={key} className="flex items-center justify-between gap-3 rounded-md bg-white/[0.03] px-3 py-2 text-sm text-gray-200">
+            <span className="truncate">{titleOf(key)}</span>
+            <button type="button" className="text-xs text-gray-400 hover:text-white" onClick={() => set({ skipLatest: (cfg.skipLatest ?? []).filter((k) => k !== key) })}>Remove</button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="text-xs font-bold uppercase tracking-widest text-gray-400">Per-story lifecycle</div>
+        {Object.entries(cfg.items ?? {}).map(([key, meta]) => (
+          <div key={key} className="flex flex-col gap-2 rounded-md bg-white/[0.03] p-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="truncate text-sm font-bold text-white">{titleOf(key)}</span>
+              <button type="button" className="text-xs text-gray-400 hover:text-white" onClick={() => removeItem(key)}>Remove</button>
+            </div>
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+              <select className={input} value={meta.lifecycle ?? 'evergreen'} onChange={(e) => setItem(key, { lifecycle: e.target.value })}>
+                <option value="evergreen">Evergreen</option>
+                <option value="timely">Timely</option>
+                <option value="event-bound">Event-bound (retires when the event ends)</option>
+                <option value="campaign-promo">Campaign promo</option>
+                <option value="retired">Retired from promotion</option>
+              </select>
+              <select className={input} value={meta.boundEventSlug ?? ''} onChange={(e) => setItem(key, { boundEventSlug: e.target.value })}>
+                <option value="">No event</option>
+                {events.map((ev) => <option key={ev.slug} value={ev.slug}>{ev.title}</option>)}
+              </select>
+              <input type="date" className={input} value={meta.promoteUntil ?? ''} onChange={(e) => setItem(key, { promoteUntil: e.target.value })} title="Promote until (last day, Los Angeles)" />
+            </div>
+          </div>
+        ))}
+        <div className="flex gap-2">
+          <select className={input} value={newKey} onChange={(e) => setNewKey(e.target.value)}>
+            <option value="">Add a story…</option>
+            {stories.filter((s) => !(cfg.items ?? {})[s.key]).map((s) => <option key={s.key} value={s.key}>{s.title}</option>)}
+          </select>
+          <button type="button" disabled={!newKey} onClick={() => { setItem(newKey, { lifecycle: 'timely' }); setNewKey(''); }} className="shrink-0 rounded-md px-3 text-xs font-bold uppercase tracking-wider text-gray-300 ring-1 ring-inset ring-white/10 hover:text-white disabled:opacity-40">Add</button>
+          <button type="button" disabled={!newKey} onClick={() => { set({ skipLatest: [...new Set([...(cfg.skipLatest ?? []), newKey])] }); setNewKey(''); }} className="shrink-0 rounded-md px-3 text-xs font-bold uppercase tracking-wider text-gray-300 ring-1 ring-inset ring-white/10 hover:text-white disabled:opacity-40">Skip LATEST</button>
+        </div>
       </div>
     </div>
   );

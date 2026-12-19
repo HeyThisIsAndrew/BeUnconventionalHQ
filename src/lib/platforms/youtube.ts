@@ -413,6 +413,29 @@ export function createYouTubeClient(opts: YouTubeClientOptions) {
     },
 
     /**
+     * One page of any playlist's items, with who uploaded each video and its
+     * privacy (the FYC playlist, pipeline brief 2026-12-16). 1 unit per page.
+     * A playlist can hold other channels' videos and private or deleted
+     * entries; the caller decides what counts, using these fields.
+     */
+    async getPlaylistItems(
+      playlistId: string,
+      pageToken?: string
+    ): Promise<{ items: { id: string; ownerChannelId: string; privacyStatus: string }[]; nextPageToken?: string }> {
+      const params: Record<string, string> = { part: 'snippet,contentDetails,status', maxResults: '50', playlistId };
+      if (pageToken) params.pageToken = pageToken;
+      const data = await apiGet('playlistItems', params);
+      const items = (Array.isArray(data.items) ? data.items : [])
+        .map((it: any) => ({
+          id: it.contentDetails?.videoId ?? '',
+          ownerChannelId: it.snippet?.videoOwnerChannelId ?? '',
+          privacyStatus: it.status?.privacyStatus ?? '',
+        }))
+        .filter((v: any) => v.id);
+      return { items, nextPageToken: data.nextPageToken };
+    },
+
+    /**
      * Live-status check for #20's takeover billboard.
      *
      * ⚠️ QUOTA: search.list costs 100 units/call (vs 1 for the others). Free

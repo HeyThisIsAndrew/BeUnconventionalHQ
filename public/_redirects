@@ -14,15 +14,37 @@
 # /press-media: two production reviews reached this address and it answered
 # the site's 404. It never existed in this repository (no commit mentions it),
 # so it is most likely an old outside link to the press pages. It forwards to
-# /collaborations, the press and partnerships page, in one permanent hop.
-/press-media            /collaborations          301
-/press-media/           /collaborations          301
+# /press, the press and partnerships page, in one permanent hop.
+/press-media            /press          301
+/press-media/           /press          301
 
 # ASTRO ACTIONS keep their POST. Astro's action client always calls
 # /_actions/<name>/ WITH a slash (trailingSlash 'ignore' + directory format),
 # and the 301 below turned that POST into a GET of a page: the newsletter
 # form got the 404 page back instead of a subscription (e2e-turnstile-lazy,
 # 2026-12-15). A 308 repeats the same POST, body and all, without the slash.
+# RENAMED PRESS PAGES (2026-12-16): each old address reaches its page in ONE
+# permanent hop, with or without the slash. They live here and NOT in
+# astro.config.mjs `redirects`: Astro writes its rules below the generic
+# trailing-slash rule (two hops for the slash form, measured on the preview),
+# and the same path in both places is a duplicate Cloudflare refuses to
+# deploy. /press-kit was the hub's old address; it now means THE press kit.
+/collaborations             /press          301
+/collaborations/            /press          301
+/collaborations/press-kit   /press/kit      301
+/collaborations/press-kit/  /press/kit      301
+/press-kit                  /press/kit      301
+/press-kit/                 /press/kit      301
+# On Cloudflare's edge the dynamic rule below LOST to the generic slash rule:
+# production answered POST /_actions/subscribe/ with a 301 (measured
+# 2026-12-17), which a browser follows as a GET, so the newsletter form and
+# the preferences page failed in production while every local test passed
+# (the local engine honours file order). Static rules win on the edge, so
+# each action has its own. A NEW action needs a line here:
+# scripts/redirects-unique.dist.test.mjs fails until it has one.
+/_actions/subscribe/        /_actions/subscribe        308
+/_actions/newsletterLink/   /_actions/newsletterLink   308
+/_actions/newsletterPrefs/  /_actions/newsletterPrefs  308
 /_actions/:name/        /_actions/:name          308
 
 # EVERY OTHER TRAILING SLASH, in one permanent hop. Workers assets'

@@ -21,8 +21,16 @@
 #   - after each content-sync workflow finishes. Those push with GITHUB_TOKEN,
 #     and a GITHUB_TOKEN push does NOT trigger `on: push` workflows, so
 #     `workflow_run` is the only way their commits reach production from here;
-#   - daily at 07:05 UTC (the Shorts shelf rotates by build date; this replaces
-#     daily-rebuild.yml, which poked the retired Cloudflare PAGES project);
+#   - daily just after MIDNIGHT IN LOS ANGELES (CMS-003). Two crons, 07:05 and
+#     08:05 UTC, because Los Angeles is UTC-7 in summer and UTC-8 in winter;
+#     the "Is it just after midnight" step lets exactly one of them through
+#     (00:05 local) and the other exits. A single 07:05 UTC cron ran at 23:05
+#     the PREVIOUS day all winter, so expired events and promotions stayed up
+#     for a day. The page carries <meta name="build-date-la">, and any run
+#     rebuilds whenever that is not today in Los Angeles, even if main has not
+#     moved: event status, FYC seasons and shelf rotation are decided at build
+#     time, so "same commit" is not "same site". That also self-heals a missed
+#     midnight run at the next content sync.
 #   - by hand (Actions → Deploy production → Run workflow). `force: true`
 #     deploys even when production already matches.
 #
@@ -55,7 +63,8 @@ on:
     types: [completed]
     branches: [main]
   schedule:
-    - cron: '5 7 * * *'
+    - cron: '5 7 * * *'  # 00:05 PDT (summer)
+    - cron: '5 8 * * *'  # 00:05 PST (winter)
   workflow_dispatch:
     inputs:
       force:
@@ -101,24 +110,43 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # CMS-003: of the two daily crons, only the one landing in the 00:xx
+      # hour in Los Angeles runs. Every other trigger always passes.
+      - name: Is it just after midnight in Los Angeles?
+        id: clock
+        if: steps.token.outputs.ready == 'true'
+        run: |
+          HOUR=$(TZ=America/Los_Angeles date +%H)
+          echo "Los Angeles time: $(TZ=America/Los_Angeles date '+%F %H:%M %Z')"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$HOUR" != "00" ]; then
+            echo "::notice::This is the other DST cron (LA hour $HOUR). The one at 00:05 local does the rebuild."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # Always main's CURRENT head, whatever triggered the run: a sync may have
       # pushed again, and deploying the newest is the point.
       - uses: actions/checkout@v4
-        if: steps.token.outputs.ready == 'true'
+        if: steps.clock.outputs.ok == 'true'
         with:
           ref: main
 
       - name: Is production already on this commit?
         id: live
-        if: steps.token.outputs.ready == 'true'
+        if: steps.clock.outputs.ok == 'true'
         run: |
           SHA=$(git rev-parse HEAD)
+          TODAY_LA=$(TZ=America/Los_Angeles date +%F)
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          LIVE=$(curl -fsSL --max-time 20 "$WORKER_URL/?deploy-check=$(date +%s)" | grep -o 'name="build-sha" content="[0-9a-f]*"' | grep -o '[0-9a-f]\{40\}' || true)
-          echo "main:       $SHA"
-          echo "production: ${LIVE:-unknown}"
-          if [ "$LIVE" = "$SHA" ] && [ "${{ inputs.force }}" != "true" ]; then
-            echo "::notice::Production already serves $SHA. Nothing to deploy."
+          echo "today_la=$TODAY_LA" >> "$GITHUB_OUTPUT"
+          PAGE=$(curl -fsSL --max-time 20 "$WORKER_URL/?deploy-check=$(date +%s)" || true)
+          LIVE=$(printf '%s' "$PAGE" | grep -o 'name="build-sha" content="[0-9a-f]*"' | grep -o '[0-9a-f]\{40\}' || true)
+          LIVE_DATE_LA=$(printf '%s' "$PAGE" | grep -o 'name="build-date-la" content="[0-9-]*"' | grep -o '[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}' || true)
+          echo "main:       $SHA (today in LA: $TODAY_LA)"
+          echo "production: ${LIVE:-unknown} (built ${LIVE_DATE_LA:-unknown})"
+          if [ "$LIVE" = "$SHA" ] && [ "$LIVE_DATE_LA" = "$TODAY_LA" ] && [ "${{ inputs.force }}" != "true" ]; then
+            echo "::notice::Production already serves $SHA, built today. Nothing to deploy."
             echo "needed=false" >> "$GITHUB_OUTPUT"
           else
             echo "needed=true" >> "$GITHUB_OUTPUT"
@@ -151,11 +179,15 @@ jobs:
         if: steps.live.outputs.needed == 'true'
         env:
           SHA: ${{ steps.live.outputs.sha }}
+          TODAY_LA: ${{ steps.live.outputs.today_la }}
         run: |
           for attempt in $(seq 1 20); do
-            LIVE=$(curl -fsSL --max-time 20 "$WORKER_URL/?deploy-check=$(date +%s)-$attempt" | grep -o 'name="build-sha" content="[0-9a-f]*"' | grep -o '[0-9a-f]\{40\}' || true)
-            if [ "$LIVE" = "$SHA" ]; then
-              echo "The Worker serves $SHA (attempt $attempt)."
+            PAGE=$(curl -fsSL --max-time 20 "$WORKER_URL/?deploy-check=$(date +%s)-$attempt" || true)
+            LIVE=$(printf '%s' "$PAGE" | grep -o 'name="build-sha" content="[0-9a-f]*"' | grep -o '[0-9a-f]\{40\}' || true)
+            LIVE_DATE_LA=$(printf '%s' "$PAGE" | grep -o 'name="build-date-la" content="[0-9-]*"' | grep -o '[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}' || true)
+            # A build can straddle midnight, so the stamp may be today or later.
+            if [ "$LIVE" = "$SHA" ] && [ -n "$LIVE_DATE_LA" ] && [ ! "$LIVE_DATE_LA" \< "$TODAY_LA" ]; then
+              echo "The Worker serves $SHA, built $LIVE_DATE_LA (attempt $attempt)."
               # The domain is the same Worker. Report what it answers, but do not
               # fail on it: a 403 here is bot protection refusing a datacenter IP.
               CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$SITE/api/live-status.json" || true)

@@ -55,6 +55,21 @@
   color: var(--color-white-muted);
 }
 
+.article-eyebrow-break {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .article-eyebrow-break {
+    display: block;
+    flex-basis: 100%;
+    height: 0;
+  }
+  .article-eyebrow .dot {
+    display: none;
+  }
+}
+
 .article-eyebrow time {
   color: var(--color-white-muted);
 }
@@ -654,7 +669,8 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  /* A11Y-007: 28px targets, at least 24px apart (WCAG 2.5.8). */
+  gap: 0.4rem;
 }
 
 .article-toc-item.is-sub {
@@ -671,6 +687,9 @@
   text-decoration: none;
   border-left: 2px solid transparent;
   padding-left: 0.75rem;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
   transition:
     color 0.25s ease,
     border-color 0.25s ease;
@@ -778,6 +797,15 @@
 */
 .article-tag-category {
   color: var(--color-accent-text);
+}
+
+/* "Updated <date>" beside the publish date (owner brief P2): same type as
+   the date it follows, set apart by a thin rule rather than another dot. */
+.article-eyebrow .article-updated {
+  color: var(--color-white-muted);
+  padding-left: 0.6em;
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+  white-space: nowrap;
 }
 
 .article-score {
@@ -1031,3 +1059,60 @@
   outline: 2px solid #fff;
   outline-offset: 3px;
 }
+
+/* ── Trust furniture (owner brief P3/P4/P8, 2026-12-17) ─────────────────────
+   Site lines, not the author's copy: plain, small, never decorative. */
+.article-access-disclosure,
+.article-correction p,
+.article-body .article-link-disclosure {
+  font-family: var(--type-ui, var(--font-body));
+  font-size: var(--fs-meta, 0.8rem);
+  line-height: 1.5;
+  color: var(--color-white-muted);
+}
+
+.article-access-disclosure {
+  margin: 0 0 1.5rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.article-event-passed a {
+  color: var(--color-white);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.article-correction {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #0a0a0a;
+}
+.article-correction p { margin: 0; }
+.article-correction strong { color: var(--color-white); font-weight: 600; }
+
+.article-body .article-link-disclosure {
+  font-style: italic;
+}
+
+.article-verdict {
+  margin: 2.5rem 0;
+  padding: 1.25rem 1.35rem;
+  background: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid var(--color-accent);
+}
+.article-verdict__heading {
+  margin: 0 0 0.5rem;
+  font-family: var(--type-editorial, var(--font-display));
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-accent-text);
+}
+.article-verdict__score { margin: 0 0 0.5rem; color: var(--color-white); }
+.article-verdict__value { font-family: var(--font-story, var(--font-display)); font-size: 2.5rem; font-weight: 700; line-height: 1; }
+.article-verdict__best { font-size: 1rem; color: var(--color-white-muted); }
+.article-verdict__text { margin: 0 0 0.75rem; color: var(--color-white); line-height: 1.55; }
+.article-verdict__scale { font-size: var(--fs-meta, 0.8rem); color: var(--color-accent-text); }

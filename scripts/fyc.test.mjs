@@ -36,12 +36,14 @@ const OSCARS = CONFIG.seasons.find((s) => s.slug === 'oscars-2026');
 const EMMYS = CONFIG.seasons.find((s) => s.slug === 'emmys-2027');
 const COMPANIES = CONFIG.companies;
 
-test('the current season: FYC Oscars 2026 for the 2026–2027 season, the route keeps its slug, dates come from the schedule', () => {
+test('the current season: the 99th Academy Awards, 2026–27 season, the route keeps its slug, dates come from the schedule', () => {
   assert.equal(OSCARS.slug, 'oscars-2026', 'the route /fyc/oscars-2026 is never renamed without the owner');
   assert.equal(OSCARS.tag, 'FYC Oscars 2026', 'the coverage tag is the owner\'s contract with Substack and YouTube');
-  assert.equal(OSCARS.title, 'FYC Oscars 2026');
-  assert.equal(OSCARS.credentialBadge, 'OSCARS 2026');
-  assert.equal(OSCARS.seasonLabel, '2026–2027 Season');
+  /* Owner brief P7 (2026-12-17): the hub is named for the ceremony and its
+     season, and the hero no longer reads "OSCARS 2026 2026–2027 SEASON". */
+  assert.equal(OSCARS.title, '99th Academy Awards (2026–27 season)');
+  assert.equal(OSCARS.credentialBadge, 'Oscars');
+  assert.equal(OSCARS.seasonLabel, '2026–27 Season');
   assert.equal(OSCARS.eyebrow, 'The Road to the Oscars');
   assert.equal(OSCARS.award, '99th Academy Awards');
   assert.equal(OSCARS.eventHref, '/events/oscars-2027');
@@ -76,7 +78,7 @@ test('the current season: FYC Oscars 2026 for the 2026–2027 season, the route 
   assert.equal(OSCARS.categories.length, 24, 'the 99th has 24 competitive categories');
   assert.ok(!OSCARS.categories.some((c) => /stunt/i.test(c.id + c.officialName)), 'Stunt Design starts at the 100th');
   const info = seasonInfo(OSCARS, Date.parse('2026-12-10T20:00:00Z'));
-  assert.equal(info.credentialYear, 'OSCARS 2026');
+  assert.equal(info.credentialYear, 'OSCARS');
   assert.equal(info.heroSubline, 'FOR YOUR CONSIDERATION · 99TH ACADEMY AWARDS');
   assert.equal(info.nominationsWhen, 'January 21, 2027');
   assert.equal(info.ceremonyWhen, 'March 14, 2027');
@@ -148,7 +150,8 @@ test('dates format without being parsed as a Date (hard rule 1)', () => {
 
 const article = (over = {}) => ({
   slug: 'a-review', guid: 'g1', title: 'A Review', link: '/intel/a-review', isExternal: false,
-  isoDate: '2026-12-10T18:00:00.000Z', contentType: 'Review', tags: ['FYC Oscars 2026', 'A24'], ...over,
+  /* A scored review: owner brief P3 (2026-12-17) labels an unscored one ANALYSIS. */
+  isoDate: '2026-12-10T18:00:00.000Z', contentType: 'Review', score: { value: 8, best: 10 }, tags: ['FYC Oscars 2026', 'A24'], ...over,
 });
 const video = (over = {}) => ({
   youtubeId: 'abc123', title: 'A Video', link: 'https://www.youtube.com/watch?v=abc123',
@@ -238,19 +241,22 @@ test('live coverage: the season tag, its aliases and the owner\'s picks resolve 
   assert.deepEqual(OSCARS.tagAliases, ['FYC 2026', 'Oscars 99']);
   const items = collectSeasonCoverage(OSCARS, { ...liveInputs(), allowMock: true });
   // 9 since 2026-12-13: the owner's "Dune: Part Three vs. Avengers: Doomsday"
-  // carries the season tag.
-  assert.equal(items.length, 9);
+  // carries the season tag. 10 since 2026-12-17: the Michael FYC Q&A video.
+  assert.equal(items.length, 10);
   assert.ok(items.every((i) => !i.isMock && !i.isPlaceholder));
   assert.equal(items.filter((i) => i.kind === 'article').length, 5);
-  assert.equal(items.filter((i) => i.kind === 'video' && i.youtubeId).length, 4);
+  assert.equal(items.filter((i) => i.kind === 'video' && i.youtubeId).length, 5);
   const films = new Set(items.map((i) => i.filmKey));
-  assert.deepEqual([...films].sort(), ['coyote-vs-acme', 'dune-part-three', 'hexed', 'the-invite']);
+  assert.deepEqual([...films].sort(), ['coyote-vs-acme', 'dune-part-three', 'hexed', 'michael', 'the-invite']);
   for (const gone of ['resident-evil', 'the-last-house']) assert.ok(!films.has(gone), `${gone} is not under consideration`);
   assert.ok(existsSync(join(ROOT, 'public/logos/fyc/ketchup-entertainment.png')));
   assert.ok(items.every((i) => !i.brandLogo || existsSync(join(ROOT, 'public', i.brandLogo))), 'every logo is self-hosted');
   const counts = countByCompany(items, COMPANIES);
   assert.equal(counts.get('disney'), 3);
-  assert.equal(counts.get('warner-bros'), 3, 'the two Dune videos and the Dune vs. Doomsday analysis');
+  /* FYC-002 (audit 2026-12-16): Marvel Studios is a Disney subsidiary, so the
+     Dune vs. Doomsday analysis names TWO companies (Warner Bros. and Disney)
+     and is multi-studio: it no longer counts as Warner Bros. alone. */
+  assert.equal(counts.get('warner-bros'), 2, 'the two Dune videos');
   assert.equal(counts.get('a24'), 1);
   assert.equal(counts.get('netflix'), 0);
   /* Coyote vs. Acme files under its own studio, never a vague bucket. */
@@ -276,7 +282,7 @@ test('brands row: the 12 plus one Independent & Other tile, never a distributor 
   assert.equal(group.key, FYC_OTHER_GROUP_KEY);
   assert.equal(group.label, 'Independent & Other');
   assert.ok(group.group && !group.logo, 'the group tile is a wordmark, like a company with no logo');
-  assert.equal(group.count, 2, 'Coyote vs. Acme\'s two pieces sit under the group');
+  assert.equal(group.count, 3, 'Coyote vs. Acme\'s two pieces, plus the two-studio Dune vs. Doomsday analysis (FYC-002)');
   for (const d of CONFIG.distributors) assert.ok(!strip.some((c) => c.key === d.key), `${d.label} gets no tile of its own`);
   /* Every piece is reachable from exactly one tile, with the right count. */
   const byNav = new Map();
@@ -295,7 +301,7 @@ test('brands row: the 12 plus one Independent & Other tile, never a distributor 
   assert.equal(fycNavKey(ghostItem), FYC_OTHER_GROUP_KEY);
   const ghostStrip = fycStripStudios(withGhost, COMPANIES, CONFIG.otherGroup);
   assert.equal(ghostStrip.length, COMPANIES.length + 1, 'no tile is ever auto-created');
-  assert.equal(ghostStrip.at(-1).count, 3);
+  assert.equal(ghostStrip.at(-1).count, 4, 'the group plus the ghost (FYC-002 moved Dune vs. Doomsday into the group)');
   const named = { key: 'no-such-films', label: 'No Such Films', logo: null, tags: ['no such films'] };
   const withNamed = collectSeasonCoverage(OSCARS, { ...liveInputs(), articles: [...liveInputs().articles, ghostArticle], distributors: [...CONFIG.distributors, named], allowMock: false });
   assert.equal(withNamed.find((i) => i.id === 'article:ghost').brandName, 'No Such Films', 'a configured distributor names its piece');
@@ -322,7 +328,7 @@ test('subsidiaries: filed under the parent tile, attributed by their own name, n
   const disney = COMPANIES.find((c) => c.key === 'disney');
   const universal = COMPANIES.find((c) => c.key === 'universal');
   const sony = COMPANIES.find((c) => c.key === 'sony');
-  assert.deepEqual(disney.subsidiaries.map((s) => s.label), ['Pixar Animation Studios', '20th Century Studios', 'Searchlight Pictures']);
+  assert.deepEqual(disney.subsidiaries.map((s) => s.label), ['Pixar Animation Studios', '20th Century Studios', 'Searchlight Pictures', 'Marvel Studios']);
   assert.ok(disney.tags.includes('walt disney animation studios'), 'WDAS stays Disney itself, so Hexed reads as Disney');
   assert.deepEqual(universal.subsidiaries.map((s) => s.label), ['DreamWorks Animation', 'Illumination']);
   assert.deepEqual(sony.subsidiaries.map((s) => s.label), ['Sony Pictures Animation', 'Sony Pictures Classics']);
@@ -445,7 +451,7 @@ test('the edition on live data: Hexed covers, every title is in the Film Collect
     assert.ok(!ids.includes(edition.coverStory?.id), 'the Cover Story piece does not repeat in Inside Awards Season');
   }
   /* Every title, A to Z (a leading "The" ignored), each once. */
-  assert.deepEqual(edition.filmCollection.map((d) => d.filmTitle), ['Coyote vs. Acme', 'Dune: Part Three', 'Hexed', 'The Invite']);
+  assert.deepEqual(edition.filmCollection.map((d) => d.filmTitle), ['Coyote vs. Acme', 'Dune: Part Three', 'Hexed', 'The Invite', 'Michael']);
   assert.notEqual(edition.filmCollection[edition.filmLeadIndex].filmKey, 'hexed', 'the flagship is not the cover film');
   const hexed = edition.filmCollection.find((d) => d.filmKey === 'hexed');
   assert.equal(hexed?.items.length, 3);
@@ -462,7 +468,7 @@ test('the edition on live data: Hexed covers, every title is in the Film Collect
     assert.ok(m.parts.every((p) => !/piece|coverage|latest/i.test(p)), `${d.filmTitle}: no counts or prefixes in its line`);
   }
   assert.equal(edition.filmCollection.reduce((n, d) => n + d.items.length, 0), items.length, 'no piece lost or doubled');
-  assert.equal(edition.seasonArchive.length, 9);
+  assert.equal(edition.seasonArchive.length, 10);
 });
 
 test('the title list: dataset titles with no coverage still appear, a title is never doubled', () => {
@@ -551,7 +557,7 @@ test('FYC-018: with only the cover film to show, it still leads (no empty sectio
   assert.equal(edition.filmCollection[0]?.filmKey, 'solo');
 });
 
-test('FYC-024: the metadata line is STUDIO | TYPE | DATE (article) or DURATION (video), and the studio is a logo OR a name', () => {
+test('FYC-024: the metadata line is STUDIO | TYPE | DATE (article) or DATE | DURATION (video, owner brief P2), and the studio is a logo OR a name', () => {
   const disney = COMPANIES.find((c) => c.key === 'disney');
   const base = {
     id: 'x', title: 'X', href: '/x', external: false, kind: 'video', typeLabel: 'VIDEO REVIEW', ymd: '2026-12-07',
@@ -559,10 +565,10 @@ test('FYC-024: the metadata line is STUDIO | TYPE | DATE (article) or DURATION (
   };
   const withLogo = fycMeta(base);
   assert.equal(withLogo.mark?.src, disney.logo);
-  assert.deepEqual(withLogo.parts, ['REVIEW', '07:50'], 'the logo is the studio slot: the name is not repeated');
+  assert.deepEqual(withLogo.parts, ['REVIEW', 'DEC 7, 2026', '07:50'], 'the logo is the studio slot: the name is not repeated');
   const noLogo = fycMeta({ ...base, company: null, outletLabel: 'Sony Pictures' });
   assert.equal(noLogo.mark, null);
-  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'REVIEW', '07:50']);
+  assert.deepEqual(noLogo.parts, ['SONY PICTURES', 'REVIEW', 'DEC 7, 2026', '07:50']);
   const article = fycMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01', company: null, outletLabel: 'Disney', durationLabel: undefined });
   assert.deepEqual(article.parts, ['DISNEY', 'REVIEW', 'DEC 1, 2026']);
   const noDuration = fycMeta({ ...base, durationLabel: undefined });
@@ -868,7 +874,7 @@ test('FYC-062: a film\'s line is film-level copy the owner wrote, never a covera
   assert.ok(!/\.deck\b|paragraphs/.test(src), 'the Film Collection never reads a coverage excerpt');
 });
 
-test('Film Collection metadata: [LOGO] | DATE for a film, TYPE | RUNTIME or TYPE | DATE for a row, no counts', () => {
+test('Film Collection metadata: [LOGO] | DATE for a film, TYPE | DATE | RUNTIME or TYPE | DATE for a row, no counts', () => {
   const logo = { brandLogo: '/logos/fyc/disney.svg', brandName: 'Disney', company: null, outletLabel: 'HQ' };
   const m = fycFilmMeta({ ...logo, newestYmd: '2026-12-01' });
   assert.ok(m.mark, 'the studio logo is the first part');
@@ -880,8 +886,8 @@ test('Film Collection metadata: [LOGO] | DATE for a film, TYPE | RUNTIME or TYPE
   assert.deepEqual(undated.parts, [], 'no date leaves the logo alone, never an empty part');
 
   const base = { id: 'x', title: 'T', href: '/x', external: false, priority: 0, company: null, outletLabel: 'HQ', filmKey: 'f', filmTitle: 'F', dateLabel: '' };
-  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'VIDEO REVIEW', durationLabel: '05:59', ymd: '2026-12-01' }).parts, ['REVIEW', '05:59']);
-  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'Q&A', durationLabel: '24:54', ymd: '2026-12-01' }).parts, ['Q&A', '24:54']);
+  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'VIDEO REVIEW', durationLabel: '05:59', ymd: '2026-12-01' }).parts, ['REVIEW', 'DEC 1, 2026', '05:59']);
+  assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'Q&A', durationLabel: '24:54', ymd: '2026-12-01' }).parts, ['Q&A', 'DEC 1, 2026', '24:54']);
   assert.deepEqual(fycCoverageMeta({ ...base, kind: 'article', typeLabel: 'REVIEW', ymd: '2026-12-01' }).parts, ['REVIEW', 'DEC 1, 2026']);
   assert.deepEqual(fycCoverageMeta({ ...base, kind: 'article', typeLabel: 'NEWS', ymd: '2026-11-02' }).parts, ['NEWS', 'NOV 2, 2026']);
   assert.deepEqual(fycCoverageMeta({ ...base, kind: 'video', youtubeId: 'y', typeLabel: 'VIDEO', durationLabel: '', ymd: '2026-11-02' }).parts, ['VIDEO', 'NOV 2, 2026'], 'no runtime falls back to the date');
@@ -941,8 +947,8 @@ test('FYC-059/065/066: the category selector is the studio strip, press is one b
   assert.ok(!/\.fyc-strip-outer\s*\{/.test(page), 'the strip styles live once, in fyc-strip.css');
   assert.ok(/bestPrefix/.test(page), 'Major Categories tiles read "Best ..."');
   const press = readFileSync(join(ROOT, 'src/components/fyc/FycPressDesk.astro'), 'utf8');
-  assert.ok(/<Button href="\/collaborations\/press-kit"[^>]*>View Press Kit<\/Button>/.test(press), 'one shared button to the press kit');
-  assert.ok(existsSync(join(ROOT, 'src/pages/collaborations/press-kit.astro')), 'the press kit route exists');
+  assert.ok(/<Button href="\/press\/kit"[^>]*>View Press Kit<\/Button>/.test(press), 'one shared button to the press kit');
+  assert.ok(existsSync(join(ROOT, 'src/pages/press/kit.astro')), 'the press kit route exists');
   assert.ok(!/href="\/media-kit"|href="\/ethics"/.test(press), 'the three separate links are gone from the band');
   // The owner's 2026-12-11 redesign: ONE row (lockup | copy | button), never
   // the FYC-066 centred stack, over the EXISTING banner asset kept faint.
@@ -980,7 +986,7 @@ test('FYC badge: every piece the hub shows matches in every card shape, nothing 
   const badgedVideos = live.videos.filter(isFyc).map((v) => v.youtubeId).sort();
   assert.deepEqual(badgedArticles, items.filter((i) => i.kind === 'article').map((i) => i.id.slice('article:'.length)).sort());
   assert.deepEqual(badgedVideos, items.filter((i) => i.kind === 'video').map((i) => i.youtubeId).sort());
-  assert.equal(badgedArticles.length + badgedVideos.length, 9);
+  assert.equal(badgedArticles.length + badgedVideos.length, 10);
 
   // No keys (outside a season) means no badge, whatever the item.
   assert.equal(fycLib.isFycCoverage(null, { slug: 'hexed-how-walt-disney-animation-studios' }), false);
@@ -1195,7 +1201,8 @@ test('share card: the season\'s own 1200x630 card, from the preview\'s own addre
     }
   }
   const layout = readFileSync(join(ROOT, 'src/layouts/Layout.astro'), 'utf8');
-  assert.match(layout, /\{imageWidth && <meta property="og:image:width"/);
+  /* A page's own width wins; the default 1200x630 card states its size too (SEO-008). */
+  assert.match(layout, /\{\(imageWidth \|\| image === site\.image\) && <meta property="og:image:width" content=\{String\(imageWidth \|\| 1200\)\}/);
   assert.match(layout, /\{imageAlt && <meta property="og:image:alt"/);
   const page = readFileSync(join(ROOT, 'src/pages/fyc/[season].astro'), 'utf8');
   assert.match(page, /imageWidth=\{season\.ogImage \? season\.ogImageWidth : 1200\}/);
@@ -1218,11 +1225,13 @@ test('share card: the season\'s own 1200x630 card, from the preview\'s own addre
 test('film-year branding: mark, badge and title agree on 2026, the slug is unchanged', () => {
   assert.equal(OSCARS.slug, 'oscars-2026', 'the route is not migrated without the owner');
   assert.equal(OSCARS.heroMark, 'FYC/26');
-  assert.equal(OSCARS.title, 'FYC Oscars 2026');
-  assert.equal(OSCARS.credentialBadge, 'OSCARS 2026');
+  /* The NAME follows the owner's 2026-12-17 brief (the ceremony and its
+     season); the MARK keeps the film year, which is the 2026-12-14 call. */
+  assert.equal(OSCARS.title, '99th Academy Awards (2026–27 season)');
+  assert.equal(OSCARS.credentialBadge, 'Oscars');
   assert.equal(OSCARS.ogImage, '/assets/fyc/fyc-og-oscars-2026-1200x630.jpg', 'the share card shows FYC/26');
   assert.ok(OSCARS.ogImageAlt.startsWith('FYC/26,'), 'the share card alt names the mark it shows');
-  assert.equal(OSCARS.seasonLabel, '2026–2027 Season');
+  assert.equal(OSCARS.seasonLabel, '2026–27 Season');
   assert.equal(OSCARS.awardName, '99th Academy Awards');
   for (const s of CONFIG.seasons) {
     const year = (s.title.match(/(20\d\d)\s*$/) || [])[1];
@@ -1268,7 +1277,12 @@ test('discovery: an in-season FYC link in the navbar, an Awards Season rail on /
   const feed = readFileSync(join(ROOT, 'src/components/FeedGrid.astro'), 'utf8');
   assert.match(feed, /const fycSeason = await getFycBadgeSeason\(\);/);
   assert.match(feed, /if \(await isOnFycHub\(item\)\) fycItems\.push\(item\);/, 'rail membership is the badge test');
-  assert.match(feed, /rails\.splice\(at \+ 1, 0, \{ id: 'fyc', title: fycSeason\.title \|\| 'Awards Season', items: fycItems, href: fycSeason\.href \}\)/);
+  assert.match(feed, /rails\.splice\(at \+ 1, 0, \{ id: 'fyc', title: fycSeason\.shortTitle \|\| 'Awards Season', items: fycItems, href: fycSeason\.href \}\)/);
+  // 2026-12-17: the hub's full name ("99th Academy Awards (2026–27 season)")
+  // stacked five lines deep as the row heading on a phone. Rows, cards and
+  // sentences read the season's short name; only the hub page keeps the full one.
+  assert.ok(OSCARS.shortTitle && OSCARS.shortTitle.length <= 20, 'the season has a short name that fits a row heading');
+  assert.match(feed, /EXPLORE \{rail\.id === 'fyc' \? 'FYC' : rail\.title\.toUpperCase\(\)\}/, 'the row link stays short');
 });
 
 test('condensed tile: the content tile everywhere, format then FYC badge top left, words on the art', () => {

@@ -69,6 +69,18 @@ test('stories: picks first, then fresh coverage since the last issue, minus excl
   assert.ok(plan.html.startsWith('<HEAD>') && plan.html.endsWith('<FOOT>'));
 });
 
+test('a story in the main slots is not carried again: slots are absolute, season stories are paths', () => {
+  /* The real shapes: /dispatch.json's items carry https links, the FYC block
+     carries /intel/<slug>. Comparing the strings let Dune vs. Doomsday sit in
+     a main slot AND in the module of the same issue. */
+  const rel = (id) => ({ ...story(id, '2027-01-06'), link: `/intel/${id}` });
+  const plan = planFycModule(block({ stories: [rel('dune-vs-doomsday'), rel('other')] }), {
+    now: LA('2027-01-07'), since: LA('2027-01-03'),
+    usedLinks: ['https://beunconventionalhq.com/intel/dune-vs-doomsday/'],
+  });
+  assert.deepEqual(plan.stories.map((s) => s.id), ['other']);
+});
+
 test('a pick carried by the previous issue does not repeat', () => {
   const plan = planFycModule(block({ stories: [story('pinned', '2026-11-01', true)] }), { now: LA('2027-01-14'), since: LA('2027-01-07'), previousIds: ['pinned'] });
   assert.deepEqual(plan.stories, []);
@@ -129,4 +141,52 @@ test('the milestone is read as of the publish day, not the drafting day', () => 
   assert.match(plan.milestone, /99th Academy Awards/);
   const sameDay = planFycModule(block({ schedule: schedule(true) }), { now: LA('2027-01-20'), since: LA('2027-01-14') });
   assert.match(sameDay.milestone, /Nominations announced/);
+});
+
+test('one story, however its link is written: YouTube forms, /feed?play, tracking params', async () => {
+  const { storyKey } = await import('../src/lib/dispatch-fyc.ts');
+  const ID = 'vb4YjO1vWw8';
+  const forms = [
+    `https://www.youtube.com/watch?v=${ID}`, `https://youtube.com/watch?v=${ID}&t=42s&si=abc`, `https://m.youtube.com/watch?v=${ID}`,
+    `https://youtu.be/${ID}`, `https://youtu.be/${ID}?si=xyz`, `https://www.youtube.com/shorts/${ID}`,
+    `https://www.youtube-nocookie.com/embed/${ID}`, `https://beunconventionalhq.com/feed?play=${ID}`, `/feed?play=${ID}&utm_source=kit`,
+  ];
+  for (const f of forms) assert.equal(storyKey(f), `yt:${ID}`, f);
+  for (const f of ['https://beunconventionalhq.com/intel/the-invite?utm_source=kit&utm_medium=email', '/intel/the-invite/', '/Intel/The-Invite#top']) {
+    assert.equal(storyKey(f), 'path:/intel/the-invite', f);
+  }
+  assert.notEqual(storyKey('/intel/the-invite'), storyKey('/intel/the-invite-2'));
+
+  const vid = { ...story('michael', '2027-01-06'), id: `video:${ID}`, link: `https://www.youtube.com/watch?v=${ID}` };
+  const art = { ...story('invite', '2027-01-06'), link: '/intel/the-invite' };
+  const keep = { ...story('keep', '2027-01-06'), link: '/intel/keep' };
+  for (const used of [[`https://youtu.be/${ID}?si=1`, 'https://beunconventionalhq.com/intel/the-invite?utm_campaign=x'], [`/feed?play=${ID}`, '/intel/the-invite/']]) {
+    const plan = planFycModule(block({ stories: [vid, art, keep] }), { now: LA('2027-01-07'), since: LA('2027-01-03'), usedLinks: used });
+    assert.deepEqual(plan.stories.map((s) => s.id), ['keep'], used.join(' + '));
+  }
+});
+
+test('the window is inclusive at both ends; auto/on/off on fixtures (the real fyc.json is untouched)', () => {
+  const w = { activeFrom: '2027-01-04', activeTo: '2027-03-21' };
+  assert.equal(fycModuleActive({ mode: 'auto', ...w }, '2027-01-03').active, false);
+  assert.equal(fycModuleActive({ mode: 'auto', ...w }, '2027-01-04').active, true);
+  assert.equal(fycModuleActive({ mode: 'auto', ...w }, '2027-03-21').active, true);
+  assert.equal(fycModuleActive({ mode: 'auto', ...w }, '2027-03-22').active, false);
+  assert.equal(fycModuleActive({ mode: 'on', ...w }, '2026-06-01').active, true, 'on ignores the window');
+  assert.equal(fycModuleActive({ mode: 'off', ...w }, '2027-02-01').active, false, 'off beats the window');
+  /* Time zone: 11pm in Los Angeles on Jan 3 is already Jan 4 in UTC; the
+     issue's day is Los Angeles's, so the module is still off. */
+  const b = block({ ...w, mode: 'auto' });
+  assert.equal(planFycModule(b, { now: Date.parse('2027-01-04T07:00:00Z'), since: 0 }).active, false, '2027-01-03 23:00 PST');
+  assert.equal(planFycModule(b, { now: Date.parse('2027-01-04T08:00:00Z'), since: 0 }).active, true, '2027-01-04 00:00 PST');
+  assert.equal(planFycModule(b, { now: Date.parse('2027-03-22T06:59:00Z'), since: 0 }).active, true, '2027-03-21 23:59 PDT');
+  assert.equal(planFycModule(b, { now: Date.parse('2027-03-22T07:00:00Z'), since: 0 }).active, false, '2027-03-22 00:00 PDT');
+});
+
+test('the owner settings in fyc.json are the ones the owner chose', () => {
+  const nl = JSON.parse(fs.readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8')).seasons.find((s) => s.newsletter)?.newsletter;
+  assert.equal(nl.mode, 'auto');
+  assert.equal(nl.activeFrom, '2027-01-04');
+  assert.equal(nl.activeTo, '2027-03-21');
+  assert.equal(nl.maxStories, 3);
 });

@@ -20,6 +20,18 @@
   import { SOCIAL_ICONS } from '../data/icons.js';
 
   class YouTubeEmbed extends HTMLElement {
+    /* QA-003: the window listener and the start handshake outlive the tile
+       when a ClientRouter navigation removes it; both end here. */
+    private teardown?: AbortController;
+    private cancelStart?: () => void;
+
+    disconnectedCallback() {
+      this.teardown?.abort();
+      this.cancelStart?.();
+      this.teardown = undefined;
+      this.cancelStart = undefined;
+    }
+
     connectedCallback() {
       if (this.dataset.initialized) return;
       this.dataset.initialized = 'true';
@@ -29,7 +41,9 @@
 
       this.setAttribute('role', 'button');
       this.setAttribute('tabindex', '0');
-      this.setAttribute('aria-label', 'Play video');
+      /* A11Y-013: named after the video when the article's embed said which. */
+      const videoTitle = (this.getAttribute('video-title') || '').trim();
+      this.setAttribute('aria-label', videoTitle ? `Play video: ${videoTitle}` : 'Play video');
       this.setAttribute('data-play-hover', 'true');
 
       // The visual facade matching ContentCard media styles
@@ -38,7 +52,7 @@
           <img
             class="content-card-img"
             src="https://wsrv.nl/?url=i.ytimg.com/vi/${videoId}/maxresdefault.jpg&w=900&output=webp&q=85"
-            alt="YouTube Video"
+            alt=""
             loading="lazy"
             decoding="async"
           />
@@ -89,7 +103,7 @@
 
       const frame = document.createElement('iframe');
       frame.className = 'yt-embed-frame';
-      frame.title = 'YouTube video player';
+      frame.title = this.getAttribute('video-title')?.trim() || 'YouTube video player';
       frame.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen');
       frame.allowFullscreen = true;
       frame.src = getYouTubeEmbedUrl(videoId, true);
@@ -99,7 +113,9 @@
          over the artwork. Started by command, never by autoplay=1 (hard
          rule 11); where iOS refuses an unmuted start, YouTube's own play
          button is one more tap. */
-      playWhenReady(frame, { onReady: () => this.classList.add('is-ready') });
+      this.teardown?.abort();
+      this.teardown = new AbortController();
+      this.cancelStart = playWhenReady(frame, { onReady: () => this.classList.add('is-ready') });
       frame.focus();
 
       const note = footer.querySelector<HTMLElement>('.yt-embed-note');
@@ -113,7 +129,7 @@
           return;
         }
         if (payload && payload.event === 'onError' && note) note.hidden = false;
-      });
+      }, { signal: this.teardown.signal });
     }
   }
 

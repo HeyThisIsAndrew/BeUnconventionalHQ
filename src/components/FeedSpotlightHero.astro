@@ -1,5 +1,8 @@
 ---
+import { pickHeroMark } from '../lib/hero-mark.ts';
 import { getVideosUnified } from '../lib/videos-source';
+import { fycStudioWins } from '../lib/fyc.ts';
+import { fycStudioLogo } from '../lib/fyc-badge';
 import { parseVideoId } from '../lib/platforms/youtube';
 import { feedSortTime } from '../lib/feed-items';
 import { getDisplayTagSlots } from '../lib/tags';
@@ -19,9 +22,16 @@ interface Props {
    * render a static grid, so they opt into this lightweight player control.
    */
   interactive?: boolean;
+  /**
+   * CONTENT-004 (audit 2026-12-16): the page's own lead story. /feed/articles
+   * and a category feed pass their newest item, so an articles page no longer
+   * leads with a video from another section. Omitted, the hero is the newest
+   * video, as on /feed.
+   */
+  item?: Record<string, any> | null;
 }
 
-const { interactive = false } = Astro.props;
+const { interactive = false, item = null } = Astro.props;
 
 const videos = await getVideosUnified();
 
@@ -56,11 +66,12 @@ const videos = await getVideosUnified();
 
   Same rule, one definition, imported from feed-items.
 */
-const latestVideo: Record<string, any> =
-  [...videos].sort((a: any, b: any) => feedSortTime(b) - feedSortTime(a))[0] || {};
+const latestVideo: Record<string, any> = item
+  ?? ([...videos].sort((a: any, b: any) => feedSortTime(b) - feedSortTime(a))[0] || {});
 const trailerId = parseVideoId(latestVideo.url || latestVideo.link || latestVideo.videoId || '');
 
-const isVideo = true;
+/* A lead the page passed may be an article: it then reads, never plays. */
+const isVideo = Boolean(latestVideo.type === 'video' || latestVideo.youtubeId || trailerId);
 const heroKind = isVideo ? 'VIDEO' : 'ARTICLE';
 
 /*
@@ -105,7 +116,7 @@ const heroLinks = await getItemHubLinks(latestVideo);
    2026-12-15; tags.ts `house`): the HQ crown is the hero mark and no
    brand chip is printed. */
 const heroIsHouse = !!heroSlots.house;
-if (heroLinks.fyc?.studioLabel && !heroIsHouse && !heroSlots.forced) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
+if (heroLinks.fyc && fycStudioWins(heroLinks.fyc, { house: heroIsHouse, forced: heroSlots.forced })) heroSlots.brand = heroLinks.fyc.studioLabel.toUpperCase();
 
 /*
   The hub this item belongs to — a featuredBrand OR an event.
@@ -160,8 +171,25 @@ const fallbackLogoSrc = (await getImage({ src: logoImage, height: 360, format: '
    2x the tallest this mark is shown). `.url()` alone asked for the original:
    Ketchup's is a 3364x1091 PNG, fetched at high priority beside the LCP. */
 const overrideLogo = latestVideo.customHeroLogo ? urlFor(latestVideo.customHeroLogo).height(320).auto('format').url() : null;
+/* An FYC piece whose studio the hub DECIDED (an editor's fycOutlet or the
+   season title's primary studio) shows that studio's mark, with the same
+   name as its alt text and the brand chip (pipeline brief, 2026-12-16:
+   Michael is Universal Pictures, not the HQ crown). A studio with no logo
+   file keeps falling through, never to another company's mark. */
+const fycDecided = heroLinks.fyc?.studioDecided && fycStudioWins(heroLinks.fyc, { house: heroIsHouse, forced: heroSlots.forced });
+const fycLogo = fycDecided ? fycStudioLogo(heroLinks.fyc!.studioKey)?.src || null : null;
 const taxonomyLogo = heroIsHouse ? null : entity?.logo || null;
-const brandLogo = overrideLogo || taxonomyLogo || fallbackLogoSrc;
+/* One cascade with the client swap (src/lib/hero-mark.ts). */
+const heroMark = pickHeroMark({
+  overrideSrc: overrideLogo,
+  overrideLabel: latestVideo.customHeroBrandLabel || null,
+  fycSrc: fycLogo,
+  fycLabel: heroLinks.fyc?.studioLabel ?? null,
+  hubSrc: taxonomyLogo,
+  hubLabel: entity?.title || '',
+  house: heroIsHouse,
+});
+const brandLogo = heroMark.src || fallbackLogoSrc;
 
 /*
   ─── THE LABEL NAMES WHICHEVER MARK ACTUALLY WON ───────────────────────────
@@ -175,13 +203,7 @@ const brandLogo = overrideLogo || taxonomyLogo || fallbackLogoSrc;
   So the label follows the logo. If the override resolved to a real image, its
   label applies; if it fell through to the crown, the crown's own name does.
 */
-const overrideLabel = latestVideo.customHeroBrandLabel || null;
-const taxonomyLabel = entity?.title || '';
-const brandLabel = overrideLogo
-  ? overrideLabel || taxonomyLabel || 'BE Unconventional HQ'
-  : taxonomyLogo
-    ? taxonomyLabel || 'BE Unconventional HQ'
-    : 'BE Unconventional HQ';
+const brandLabel = heroMark.label;
 
 const brandHero = entity?.hero || '';
 const itemBgRaw = latestVideo.thumbnail || latestVideo.image || '';
@@ -277,7 +299,7 @@ const heroBadges = heroLinks.badges;
 >
   <div class="event-hero-bg-wrapper">
     {heroBg ? (
-      <img
+      <img width="1600" height="900"
         id="hero-bg"
         src={heroBg}
         srcset={heroBgSrcset || undefined}
@@ -340,6 +362,9 @@ const heroBadges = heroLinks.badges;
               changes with every card clicked, and it made /feed, its two
               sub-feeds and every category page ship two h1s. */}
           <h2 id="hero-title" class="hero-title leading-tight">{heroTitle}</h2>
+          {/* A11Y-008: a card swap changes the hero without a page load; this
+              says so. Focus stays on the card the reader chose. */}
+          <p id="spotlight-status" class="sr-only" aria-live="polite"></p>
           <p id="hero-description" class="hero-tagline">{heroDescription}</p>
           {/*
             ─── THE ACTION ROW ─────────────────────────────────────────────────
@@ -496,7 +521,7 @@ const heroBadges = heroLinks.badges;
                alt takes them out of the accessibility tree; omitting the
                attribute entirely leaves them in it with no name, which is what
                Lighthouse's image-alt audit was reporting. */}
-           <img
+           <img width="1600" height="900"
               id="hero-image"
               src={itemBg || undefined}
               srcset={itemBgSrcset || undefined}
@@ -507,7 +532,7 @@ const heroBadges = heroLinks.badges;
               fetchpriority="high"
               decoding="sync"
            />
-           <img
+           <img width="1600" height="900"
               id="hero-image-front"
               src={itemBg || undefined}
               srcset={itemBgSrcset || undefined}
@@ -572,7 +597,7 @@ const heroBadges = heroLinks.badges;
           pointer events while a pane is up.
         */}
         <div class="hub-stage-item active" id="hero-stage-item" style="z-index: 6;">
-          {itemBg && <img id="hero-stage-item-still" src={itemBg} srcset={itemBgSrcset || undefined} sizes="(max-width: 1023px) 100vw, 50vw" alt="" class="hub-stage-item-still" loading="eager" fetchpriority="high" decoding="sync" />}
+          {itemBg && <img width="1600" height="900" id="hero-stage-item-still" src={itemBg} srcset={itemBgSrcset || undefined} sizes="(max-width: 1023px) 100vw, 50vw" alt="" class="hub-stage-item-still" loading="eager" fetchpriority="high" decoding="sync" />}
           <span class="hub-stage-item-scrim"></span>
           <div class="hub-stage-item-copy">
             <span class="hub-stage-item-kind" id="hero-stage-item-kind">{heroKind}</span>
@@ -1900,10 +1925,14 @@ const heroBadges = heroLinks.badges;
   .hub-stage-item-scrim {
     position: absolute;
     inset: 0;
+    /* Owner brief P9 (2026-12-17): the caption and Play sit on the lower
+       third, which is where the channel's thumbnails burn in their own title
+       and a red "FYC Q&A" badge. At 0.86 both read through the copy; held
+       near-opaque to 24% they do not. The top of the art is unchanged. */
     background: linear-gradient(to top,
-      rgba(5,5,5,0.94) 0%, rgba(5,5,5,0.86) 14%, rgba(5,5,5,0.66) 30%,
-      rgba(5,5,5,0.40) 46%, rgba(5,5,5,0.18) 62%, rgba(5,5,5,0.05) 78%,
-      transparent 92%);
+      rgba(5,5,5,0.97) 0%, rgba(5,5,5,0.95) 14%, rgba(5,5,5,0.90) 24%,
+      rgba(5,5,5,0.62) 38%, rgba(5,5,5,0.30) 52%, rgba(5,5,5,0.10) 68%,
+      transparent 86%);
   }
   /* The copy spans the pane so its type tag can sit in the TOP LEFT corner
      while the headline and action stay at the foot (owner, 2026-12-12: the
@@ -2521,6 +2550,7 @@ const heroBadges = heroLinks.badges;
   import { getYouTubeEmbedUrl } from '../lib/youtube-url';
   import { playWhenReady } from '../lib/youtube-start';
   import { readHubBadges, renderHubButtons } from '../lib/hub-badge-client';
+  import { pickHeroMark } from '../lib/hero-mark';
   /*
     ─── THE HERO OWNS ITS OWN SWAP ───────────────────────────────────────────
 
@@ -2632,7 +2662,18 @@ const heroBadges = heroLinks.badges;
       const heroLabelOverride = card.getAttribute('data-hero-brand-label') || '';
       /* The house's piece (tags.ts `house`) takes the crown, never a hub's mark. */
       const cardIsHouse = card.getAttribute('data-tag-house') === '1';
-      const brandLogo = heroLogoOverride || (cardIsHouse ? '' : parsedBrand.logo) || '';
+      /* The server's cascade, from the same function (src/lib/hero-mark.ts):
+         override, the FYC studio the card says won, the hub, the house. */
+      const heroMark = pickHeroMark({
+        overrideSrc: heroLogoOverride,
+        overrideLabel: heroLabelOverride,
+        fycSrc: card.getAttribute('data-fyc-logo'),
+        fycLabel: card.getAttribute('data-fyc-label'),
+        hubSrc: parsedBrand.logo,
+        hubLabel: parsedBrand.title,
+        house: cardIsHouse,
+      });
+      const brandLogo = heroMark.src;
       const brandHero = parsedBrand.hero || '';
       /*
         `data-href` FIRST. A feed card is a <div role="button"> — ContentCard
@@ -2652,6 +2693,8 @@ const heroBadges = heroLinks.badges;
       const performDOMUpdate = () => {
         // Update Text Content
         heroTitle.textContent = title;
+        const spotlightStatus = document.getElementById('spotlight-status');
+        if (spotlightStatus) spotlightStatus.textContent = title ? `Now in the spotlight: ${title}` : '';
 
       /*
         THE EYEBROW TAKES THE CARD'S OWN TAGS.
@@ -2739,10 +2782,7 @@ const heroBadges = heroLinks.badges;
            previous item happened to have. */
         /* The label follows whichever mark won, or a screen reader is told the
            wrong company -- the same rule the server-rendered cascade uses. */
-        heroBrandLogo.alt =
-          (heroLogoOverride && (heroLabelOverride || parsedBrand.title)) ||
-          (brandLogo && parsedBrand.title) ||
-          'BE Unconventional HQ';
+        heroBrandLogo.alt = heroMark.label;
         heroBrandLogo.classList.remove('hidden');
       }
 

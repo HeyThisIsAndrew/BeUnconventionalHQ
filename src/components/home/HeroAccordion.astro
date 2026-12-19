@@ -2,10 +2,11 @@
 /**
  * Homepage hero: the five-panel editorial accordion.
  *
- * FILM, TV, GAMES, EVENTS, LATEST — one expanded, the rest compressed to a
- * strip: blurred art, a vertical label, and the category's chalk tile
- * illustration at the foot (Andrew's call, from the reference mockup; the
- * art is not cropped for a strip, so it is blurred rather than shown).
+ * LATEST, FILM, TV, GAMES, EVENTS: one expanded, the rest compressed to a
+ * strip: blurred art, and the category's 1B-2 mark (LABEL | EMBLEM) at the
+ * foot (brief, 2026-12-16; the art is not cropped for a strip, so it is
+ * blurred rather than shown). The mark carries the word, so the strip's
+ * typed label is visually hidden and kept as the trigger's accessible name.
  *
  * ─── RENDERED OPEN ON THE SERVER ──────────────────────────────────────────
  * Panel 0's `is-open` and `aria-expanded="true"` are in the HTML. The script
@@ -14,7 +15,8 @@
  * the page would paint blank without JS and late with it.
  *
  * ─── ONE MARKUP, RESTYLED ─────────────────────────────────────────────────
- * Desktop is a row of flex panels; below 768px the same elements stack into a
+ * Desktop is a row of flex panels; through 1024px (UX-002) the same elements
+ * stack into a
  * vertical accordion (hard rule 7: no per-breakpoint duplicate markup).
  *
  * ─── ROTATION ─────────────────────────────────────────────────────────────
@@ -22,13 +24,11 @@
  * running, so a pause resumes with the time that was left. Paused by hover,
  * focus inside, and a touch in progress; the toggle pauses it outright; the
  * first manual panel choice stops it for good (the toggle can restart it).
- * Off by default below 768px, and never with prefers-reduced-motion.
+ * Off by default while stacked (through 1024px), and never with
+ * prefers-reduced-motion.
  */
-import { getImage } from 'astro:assets';
 import ChalkIcon from './ChalkIcon.astro';
 import HeroAccordionPanel from './HeroAccordionPanel.astro';
-import { categories } from '../../data/categories.js';
-import logoMark from '../../assets/logo-mark.webp';
 import type { HeroPanel } from '../../lib/homepage-feed';
 
 interface Props {
@@ -38,36 +38,12 @@ interface Props {
 const { panels } = Astro.props;
 
 /*
-  Each strip's mark is the SAME chalk illustration as its "What We Cover"
-  tile (src/data/categories.js), so the hero and the tiles speak one visual
-  language. LATEST has no tile, so it carries the BE Unconventional mark.
-  Resized at build (see artFor): the tile PNGs are 420px and logo-mark.webp is 414 KB.
+  Each strip's mark is its Direction 1B-2 category mark (LABEL | EMBLEM),
+  from the ONE mapping in src/data/category-marks.ts (brief, 2026-12-16).
+  It replaced the chalk tile illustrations and, on LATEST, the BE wordmark,
+  both archived in archive/brand/legacy-category-marks/. The panel reads it
+  itself; nothing is resized at build, because the marks are vectors.
 */
-const tileArt = Object.fromEntries(categories.map((c) => [c.slug, c.image]));
-const artFor = async (key: string) => {
-  const src = key === 'latest' ? logoMark : tileArt[key];
-  if (!src) return null;
-  /* Built for a 2x screen. The strip shows a tile ~220px wide once its
-     crop and scale are counted, so 240 was soft on every Retina display;
-     420 is the tile PNGs' full size (asking for more only upsamples). The
-     BE mark is a 1981px source, so it gets a true 2x of its ~170px box.
-     Phones show the tile at ~76px (the mark ~96px), so the 240 rung serves
-     them; the full-size file was a third of the hero's own bytes there.
-     Quality 80, not 90: PageSpeed flagged the BE mark's 240 rung (14 KiB) as
-     compressible by 9.7 KiB, and these are chalk marks drawn under a strip's
-     label, not photographs. */
-  const want = key === 'latest' ? 480 : 420;
-  const width = Math.min(want, src.width);
-  const rungs = [...new Set([Math.min(240, width), width])];
-  const imgs = await Promise.all(rungs.map((w) => getImage({ src, width: w, format: 'webp', quality: 80 })));
-  return {
-    src: imgs[imgs.length - 1].src,
-    srcset: imgs.map((img, i) => `${img.src} ${rungs[i]}w`).join(', '),
-    width,
-    height: Math.round((width * src.height) / src.width),
-  };
-};
-const art = Object.fromEntries(await Promise.all(panels.map(async (p) => [p.key, await artFor(p.key)])));
 ---
 
 {panels.length > 0 && (
@@ -76,7 +52,7 @@ const art = Object.fromEntries(await Promise.all(panels.map(async (p) => [p.key,
 
     <div class="hero-acc-track">
       {panels.map((panel, index) => (
-        <HeroAccordionPanel panel={panel} open={index === 0} art={art[panel.key]} />
+        <HeroAccordionPanel panel={panel} open={index === 0} />
       ))}
     </div>
 
@@ -91,7 +67,7 @@ const art = Object.fromEntries(await Promise.all(panels.map(async (p) => [p.key,
     */}
     {panels.map((panel, index) => (panel.liveEvents ?? []).map((live) => (
       <template data-acc-live={panel.key} data-start={live.start} data-end={live.end}>
-        <HeroAccordionPanel panel={{ ...panel, story: live.story, liveEvents: undefined }} open={index === 0} art={art[panel.key]} deferred />
+        <HeroAccordionPanel panel={{ ...panel, story: live.story, liveEvents: undefined }} open={index === 0} deferred />
       </template>
     )))}
 
@@ -110,9 +86,9 @@ const art = Object.fromEntries(await Promise.all(panels.map(async (p) => [p.key,
   import { createAutoAdvance } from '../../lib/auto-advance';
 
   const DURATION = 7000;
-  /* Phones in either orientation: rotation is off by default (the toggle
+  /* Stacked (phones, and tablets through 1024px): rotation is off by default (the toggle
      starts it). The landscape query matches home.css's stacked layout. */
-  const MOBILE = '(max-width: 767px), (orientation: landscape) and (max-height: 520px)';
+  const MOBILE = '(max-width: 1024px), (orientation: landscape) and (max-height: 520px)';
 
   let teardown: (() => void) | null = null;
 

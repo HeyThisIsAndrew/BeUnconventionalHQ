@@ -14,7 +14,7 @@
                        padding-inline: clamp() -> 20px @320, 46px @1440
      .container-page   feed / events / featured page bodies
                        padding: 0 2rem -> 32px at every width
-     .container-narrow /collaborations page body, max-width 1000px
+     .container-narrow /press page body, max-width 1000px
 
    The interior pages carried `class="container"` plus a scoped override that
    won on max-width and padding but inherited `width: 100%` from the global

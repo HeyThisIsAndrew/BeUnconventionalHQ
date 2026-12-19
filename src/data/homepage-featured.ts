@@ -19,13 +19,13 @@ import { resolveEntity, hexToRgbTriple } from '../lib/entity-resolver';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor } from '../lib/local-content';
 import { rowArt } from '../lib/row-art';
 import localContent from './videos.json';
-import promotionConfig from './promotion.json';
-import { isSunset, isSunsetSeries, pickHubRotation, type PromotionConfig } from '../lib/promotion';
+import { promotionContext } from './promotion-context';
+import { isActivePin, isPromotable, isSunsetSeries, pickHubRotation, type PromotionConfig } from '../lib/promotion';
 import { matchesHub } from '../lib/hub-match';
 import { isOnFycHub } from '../lib/fyc-badge';
 import { HOME_FEATURED_LIMIT, videosFirst } from '../lib/homepage-featured-selection';
 
-const promotion = promotionConfig as PromotionConfig;
+const promotion: PromotionConfig = promotionContext().cfg;
 const slugOf = (doc: any): string => (typeof doc?.slug === 'string' ? doc.slug : doc?.slug?.current ?? '');
 
 /**
@@ -43,9 +43,13 @@ async function hubRotation(all: any[]): Promise<HomeFeatured | null> {
   }
   const excludedHubs = cfg.excludeHubs ?? [];
   const isExcluded = (item: any) =>
-    fyc.has(item) || isSunset(item, promotion) || item?.isShort === true || item?.isLive === true
+    fyc.has(item) || !isPromotable(item, promotionContext()) || item?.isShort === true || item?.isLive === true
     || excludedHubs.some((slug) => matchesHub(item, slug));
-  const isPinned = (item: any) => item?.featured === true || (item?.type === 'article' && item?.editorial?.featured === true);
+  /* An owner's pin, while its pinUntil (if any) holds. Pins are the owner's
+     alone (hard rule 13): this reads them and never creates one. */
+  const isPinned = (item: any) =>
+    (item?.featured === true || (item?.type === 'article' && item?.editorial?.featured === true))
+    && isActivePin(item, promotionContext());
   const pinned = all.filter((i) => isPinned(i) && !isExcluded(i));
   const hubs = getFeaturedBrandsLocal()
     .map((doc: any) => ({ slug: slugOf(doc), title: String(doc?.title ?? '') }))
@@ -112,7 +116,9 @@ export async function getHomeFeatured(): Promise<HomeFeatured | null> {
   if (settings.mode !== 'series' || !settings.series || isSunsetSeries(settings.series, promotion)) {
     return hubRotation(all);
   }
-  const selection = pickHomeFeatured(all, settings);
+  /* A series featured by the CMS setting still only shows stories that may be
+     promoted today (an expired campaign or an ended event's preview drops out). */
+  const selection = pickHomeFeatured(all.filter((i) => isPromotable(i, promotionContext())), settings);
   if (!selection) return null;
   const { members, items } = selection;
   if (selection.kind === 'collection' && selection.title) {

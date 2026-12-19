@@ -41,7 +41,7 @@ const isActive = (href: string) =>
           2026-12-15). Written "Home" and uppercased in CSS so a screen
           reader says the word rather than spelling it. tabindex -1 until it
           is revealed; the script below hands focus back on scroll. */}
-      <a href="/" class="nav-identity-wrapper" id="nav-identity" tabindex="-1">
+      <a href="/" class="nav-identity-wrapper" id="nav-identity" tabindex="-1" aria-hidden="true">
         <span class="nav-home-word">Home</span>
       </a>
     </div>
@@ -98,6 +98,9 @@ const isActive = (href: string) =>
           <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M2 4h8M2 9h14M2 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="square"></path>
           </svg>
+          {/* Owner brief P10: beside the site menu's own three lines, this
+              icon read as a second menu. The word says which one it is. */}
+          <span class="nav-contents-label" aria-hidden="true">Contents</span>
         </button>
         {/*
           Single unified Search control for desktop and mobile. Styled by
@@ -196,8 +199,14 @@ const isActive = (href: string) =>
         /* `.scrolled` reveals HOME (nav-identity.css), exactly as it revealed
            the old wordmark past 100px. While hidden it leaves the tab order. */
         navbar.classList.toggle('scrolled', !!isVisible);
-        if (isVisible) identity.removeAttribute('tabindex');
-        else identity.setAttribute('tabindex', '-1');
+        /* A11Y-010: hidden from screen readers too while it is hidden. */
+        if (isVisible) {
+          identity.removeAttribute('tabindex');
+          identity.removeAttribute('aria-hidden');
+        } else {
+          identity.setAttribute('tabindex', '-1');
+          identity.setAttribute('aria-hidden', 'true');
+        }
 
         // Restore transitions after state is instantly applied
         if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
@@ -435,6 +444,20 @@ const isActive = (href: string) =>
         const navbar = document.getElementById('navbar');
         if (!navbar || !navbar.classList.contains('menu-open')) return;
         closeMobileMenu(true);
+      });
+
+      /* A11Y-011 (2026-12-17): the menu is a disclosure, not a modal (the
+         page stays scrollable under it), so focus is not trapped. But a Tab
+         past its last link used to land on page content the open menu
+         covers, out of sight. Focus leaving the navbar now closes the menu,
+         so the next stop is visible. relatedTarget is null when focus goes
+         to the browser chrome or a frame; the menu stays open for that. */
+      document.addEventListener('focusout', (e) => {
+        const navbar = document.getElementById('navbar');
+        if (!navbar || !navbar.classList.contains('menu-open')) return;
+        if (!navbar.contains(e.target)) return;
+        const next = e.relatedTarget;
+        if (next instanceof Node && !navbar.contains(next)) closeMobileMenu(false);
       });
 
       window['navbarMobileMenuSetup'] = true;

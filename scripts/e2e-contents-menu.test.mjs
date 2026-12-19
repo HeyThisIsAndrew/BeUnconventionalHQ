@@ -21,7 +21,7 @@
       one menu, and it lists the NEW page's sections, not the old one's.
 
   /links hides the whole site header by design (a link-in-bio page), and the
-  two print documents (/media-kit, /collaborations/press-kit) have no Layout,
+  two print documents (/media-kit, /press/kit) have no Layout,
   so none of the three carries the button.
 */
 import { launchTestBrowser } from './e2e-browser.mjs';
@@ -35,7 +35,7 @@ const VIEWPORTS = [
   { width: 390, height: 844, isMobile: true, hasTouch: true },
   { width: 844, height: 390, isMobile: true, hasTouch: true },
 ];
-const ROUTES = ['/', '/feed', '/intel', '/about', '/author/andrew-baxter', '/events', '/newsletter', '/collaborations'];
+const ROUTES = ['/', '/feed', '/intel', '/about', '/author/andrew-baxter', '/events', '/newsletter', '/press'];
 const HOME_ORDER = ['Top Stories', 'Intel', 'Featured', 'Inside the HQ', 'The HQ Is Watching'];
 
 /* The button must never be hidden again: that is what made the header move. */

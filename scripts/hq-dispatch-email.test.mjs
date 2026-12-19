@@ -193,9 +193,9 @@ test('every image has alt text', async () => {
 test('digest: FEATURED first, then LATEST, one box per story, six at most', async () => {
   const eight = [...FIXTURE_POSTS, ...FIXTURE_POSTS.slice(0, 3)];
   const html = await renderPosts(eight);
-  assert.equal(count(html, '>Featured</span>'), 1);
-  assert.equal(count(html, '>Latest from the</span>'), 1);
-  assert.ok(html.indexOf('>Featured<') < html.indexOf('>Latest from the<'));
+  assert.equal(count(html, '>Featured</h2>'), 1);
+  assert.equal(count(html, '>Latest from the <span'), 1);
+  assert.ok(html.indexOf('>Featured<') < html.indexOf('>Latest from the <span'));
   // One site-style box (dx-card) per story, capped at six.
   assert.equal(count(html, 'dx-card'), 6);
   assert.equal(count(html, `href="${FIXTURE_POSTS[0].url}"`) > 0, true);
@@ -255,7 +255,7 @@ test('fallbacks: no image, no categories, single mode, a quote in the title', as
   assert.equal(count(html, 'dx-card'), 2);
 
   const single = await renderPosts(FIXTURE_POSTS.slice(0, 1));
-  assert.equal(count(single, '>Featured</span>'), 1);
+  assert.equal(count(single, '>Featured</h2>'), 1);
   assert.equal(count(single, 'Latest from the'), 0);
 
   const quoted = await renderPosts([{ ...FIXTURE_POSTS[0], title: 'A "Quoted" Title' }]);

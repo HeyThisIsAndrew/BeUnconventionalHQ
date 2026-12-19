@@ -43,3 +43,28 @@ export function previewBuildEnv(env) {
   out.PUBLIC_BUILD_SOURCE = env.PUBLIC_BUILD_SOURCE || (env.WORKERS_CI ? 'workers-builds' : env.GITHUB_ACTIONS ? 'github-actions' : 'local');
   return out;
 }
+
+/**
+ * Whether this build serves the internal lab routes (/design-lab/typography,
+ * /lab/player-test*) and the `?typo=` boot script they depend on
+ * (SECURITY-009). Dev and branch previews do; production (main, or a local
+ * build with no branch) does not, so those URLs are 404 there and no
+ * production page ships the lab's head script. PUBLIC_ENABLE_LABS forces it
+ * either way ('true' / 'false').
+ */
+export function labsEnabled(env, command) {
+  if (env.PUBLIC_ENABLE_LABS === 'true') return true;
+  if (env.PUBLIC_ENABLE_LABS === 'false') return false;
+  if (command === 'dev') return true;
+  const branch = (env.WORKERS_CI_BRANCH || env.CF_PAGES_BRANCH || env.GITHUB_REF_NAME || '').trim();
+  return !!branch && branch !== 'main' && branch !== 'master';
+}
+
+/** The lab routes, served only where labsEnabled() is true. */
+export const LAB_ROUTES = [
+  { pattern: '/design-lab/typography', entrypoint: 'src/dev-routes/design-lab/typography.astro' },
+  { pattern: '/lab/player-test', entrypoint: 'src/dev-routes/lab/player-test.astro' },
+  { pattern: '/lab/player-test-nocover', entrypoint: 'src/dev-routes/lab/player-test-nocover.astro' },
+  { pattern: '/lab/player-test-standalone', entrypoint: 'src/dev-routes/lab/player-test-standalone.astro' },
+  { pattern: '/lab/player-test-standalone-nocover', entrypoint: 'src/dev-routes/lab/player-test-standalone-nocover.astro' },
+];

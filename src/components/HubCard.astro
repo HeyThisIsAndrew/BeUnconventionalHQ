@@ -144,7 +144,7 @@ const href = isAwards ? hrefOverride || '' : isEvent ? `/events/${slug}` : `/fea
         */}
         <span class="rail-hub-text">
           <span class="rail-hub-name">{brand.title}</span>
-          <span class="rail-hub-copy">{copyOverride || <>Explore all our coverage, videos, and intel for {brand.title}.</>}</span>
+          <span class="rail-hub-copy">{copyOverride || <>Explore all our coverage, videos, and intel for {brand.title}{String(brand.title ?? '').endsWith('.') ? '' : '.'}</>}</span>
         </span>
         <span class="rail-hub-cta">Explore Hub &rarr;</span>
       </span>

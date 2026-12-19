@@ -46,8 +46,12 @@ export const DISPATCH_IMAGE_PUBLIC_PATH = '/dispatch/images';
 
 /** The masthead (3:1), and the 16:9 art a story gets when it has none of its
  *  own. Both built by scripts/build-dispatch-art.mjs and committed. */
-export const DISPATCH_HEADER_IMAGE = '/dispatch/header-v2-1200x400.png';
-export const DISPATCH_FALLBACK_IMAGE = '/dispatch/fallback-1200x675.jpg';
+/* v3 / v2 since 2026-12-16 (the A1 crown and the site's section-header face).
+   NEW names, never overwritten: a sent email points at its own art forever. */
+export const DISPATCH_HEADER_IMAGE = '/dispatch/header-v3-1200x400.png';
+export const DISPATCH_FALLBACK_IMAGE = '/dispatch/fallback-v2-1200x675.jpg';
+/** The crown alone, for the email footer (email clients do not render SVG). */
+export const DISPATCH_CROWN_IMAGE = '/dispatch/crown-a1-160.png';
 
 /** Section names that say nothing, so the label shows the type alone. */
 const NON_SECTIONS = new Set(['', 'general']);

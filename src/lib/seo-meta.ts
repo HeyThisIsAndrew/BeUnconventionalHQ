@@ -33,18 +33,16 @@ function wordTrim(text: string, max: number): string {
 }
 
 /**
- * A title name that fits TITLE_MAX on its own (no brand suffix). Long
- * headlines are usually "Subject | Angle" or "Subject: Angle", and the
- * subject alone is a better search title than an angle cut mid-phrase, so a
- * separator is tried first; a word-boundary cut is the last resort.
+ * A title name that fits TITLE_MAX on its own (no brand suffix): the full
+ * name when it fits, else cut at a word boundary (owner brief P10,
+ * 2026-12-17). It used to keep only the text before a separator ("Subject:
+ * Angle" became "Subject"), which the owner read as titles cut mid-phrase. A
+ * title that needs better than a cut gets a hand-written SEO title instead
+ * (`editorial.seoTitle`, or seo-overrides.json).
  */
 export function fitTitleName(name: unknown, max = TITLE_MAX): string {
   const text = squash(name);
   if (text.length <= max) return text;
-  for (const sep of [' | ', ': ', ' – ', ' - ']) {
-    const at = text.lastIndexOf(sep, max);
-    if (at >= 12) return text.slice(0, at).trim();
-  }
   return wordTrim(text, max);
 }
 
@@ -135,4 +133,31 @@ export function ogImageFromItems(items: Array<{ image?: unknown; thumbnailUrl?: 
     if (/^https:\/\//.test(src)) return src;
   }
   return undefined;
+}
+
+/**
+ * A schema.org BreadcrumbList from a trail of { name, path } (SEO-004,
+ * 2026-12-17). Paths are resolved against the site origin, so every `item`
+ * is absolute, which is what Search Console expects. The last crumb is the
+ * page itself. Returns null for a trail of fewer than two crumbs: a list
+ * with only Home in it says nothing.
+ */
+export function breadcrumbSchema(trail: Array<{ name: unknown; path: string }>, origin: string): Record<string, unknown> | null {
+  const crumbs = (trail ?? []).filter((c) => c && String(c.name ?? '').trim() && typeof c.path === 'string');
+  if (crumbs.length < 2) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: String(crumb.name).trim(),
+      item: new URL(crumb.path, origin).toString(),
+    })),
+  };
+}
+
+/** A JSON-LD payload safe to drop into a <script> (no "</script>" breakout). */
+export function jsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
 }

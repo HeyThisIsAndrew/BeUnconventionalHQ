@@ -18,8 +18,7 @@ import { heroLiveEventCandidates } from '../lib/hero-live-event';
 import { localArticleImage } from '../lib/article-images';
 import { getCardImageSources } from '../lib/card-images';
 import { PUBLISH_TIME_ZONE } from '../lib/publish-timezone.js';
-import { withoutSunset, type PromotionConfig } from '../lib/promotion';
-import promotionConfig from './promotion.json';
+import { promotion, promotable } from './promotion-context';
 import {
   buildHomepageFeed,
   firstPartyHeroSrcset,
@@ -32,10 +31,11 @@ import {
   type RawArticle,
 } from '../lib/homepage-feed';
 
-/* A sunset series (src/data/promotion.json: Lanterns) is not promoted on the
-   homepage: not in a hero tile, the Intel shelf or the Watching rail. It is
-   still on its hub, in the Feed rails (last) and in search. */
-const promotion = promotionConfig as PromotionConfig;
+/* A story the promotion rules retire (src/lib/promotion.ts: a sunset series,
+   an event-bound piece whose event has ended, an expired campaign, anything
+   awaiting review) is not promoted on the homepage: not in a hero tile, the
+   Intel shelf or the Watching rail. It is still on its page, its hub, in the
+   Feed rails and in search. */
 
 const deps: MapDeps = {
   timeZone: PUBLISH_TIME_ZONE,
@@ -103,13 +103,11 @@ function liveEventTiles(): NonNullable<HeroPanel['liveEvents']> {
 
 /*
   One-off exceptions to "LATEST is always the newest story", the owner's call
-  per story. Blue Eye Samurai (2026-12-10) goes straight to the TV tile, which
-  had held an October video. Newer TV stories still replace it, so an entry
-  here is harmless once superseded and can be deleted.
+  per story, kept in src/data/promotion.json (skipLatest) and edited in the
+  Local CMS's Promotion tab (CMS-001). Newer stories in the same category
+  still replace them, so an entry is harmless once superseded.
 */
-const SKIP_LATEST: ReadonlySet<string> = new Set([
-  'article:228746986', // blue-eye-samurai-season-2-trailer
-]);
+const SKIP_LATEST: ReadonlySet<string> = new Set(promotion.skipLatest ?? []);
 
 const cache = new Map<string, Promise<HomepageFeed>>();
 
@@ -122,14 +120,14 @@ export function getHomepageFeed(reservedKeys: ReadonlySet<string> = new Set()): 
     let articles: HomeStory[] = [];
     let videos: HomeStory[] = [];
     try {
-      articles = withoutSunset(getAllArticles(), promotion)
+      articles = getAllArticles().filter(promotable)
         .map((a) => mapArticle(a as unknown as RawArticle, deps))
         .filter((s): s is HomeStory => s !== null);
     } catch (err) {
       console.error('[homepage-feed] articles unavailable:', err);
     }
     try {
-      videos = withoutSunset(await getVideosUnified(), promotion)
+      videos = (await getVideosUnified()).filter(promotable)
         .map((v) => mapVideo(v, deps))
         .filter((s): s is HomeStory => s !== null);
     } catch (err) {

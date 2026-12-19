@@ -56,8 +56,8 @@ const PINNED = [
   {
     file: 'src/components/SpanningCalendarModal.astro',
     island: 'DesktopCalendar',
-    required: 'client:load',
-    forbidden: ['client:idle', 'client:visible', 'client:only'],
+    required: 'client:visible',
+    forbidden: ['client:idle', 'client:load', 'client:only'],
     why: [
       'DesktopCalendar renders only a skeleton until it hydrates, so the',
       'directive decides whether the modal contains a calendar at all.',
@@ -65,8 +65,12 @@ const PINNED = [
       'reliably goes idle (kenburns loop, scroll handlers, IntersectionObservers,',
       'GTM/Partytown), so hydration can be starved and the modal opens to an',
       'empty shell — shipped in 1694a5c, reverted in hotfix 8314698.',
-      'client:visible never fires inside a closed <dialog>. client:only drops',
-      'the SSR skeleton and re-introduces the mismatch it was added to fix.',
+      'client:visible (since 2026-12-17) hydrates when showModal() makes the',
+      'island visible, load or no load: scripts/e2e-calendar-modal.test.mjs',
+      'proves it with images stalled. client:load put 66 KB of React before',
+      'first paint on every event page for a calendar nobody had opened',
+      '(/events/pax-west-2027: mobile 88 against a 90 floor). client:only',
+      'drops the SSR skeleton and re-introduces the mismatch it was added to fix.',
     ].join('\n      '),
   },
 ];

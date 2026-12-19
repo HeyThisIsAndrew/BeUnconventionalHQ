@@ -377,8 +377,8 @@ test('"Event Details" points at this page, not off it', () => {
     */
     assert.match(code, /href=\{event\.officialWebsite\}[\s\S]{0,200}press-desk-link/,
       `${rel}: the official website must still be linked from the details section`);
-    assert.match(code, /href=\{event\.signUpLink\}[\s\S]{0,200}Tickets \/ RSVP/,
-      `${rel}: and Tickets / RSVP must still be there too`);
+    assert.match(code, /href=\{event\.signUpLink\}[\s\S]{0,200}\{eventTicketLabel\(event\)\}/,
+      `${rel}: and the Tickets / RSVP button must still be there too (EVENTS-001 gates it by status)`);
   }
 });
 

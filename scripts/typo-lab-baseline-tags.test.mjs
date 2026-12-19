@@ -20,7 +20,7 @@ const failures = [];
 const SHELLS = [
   ['src/layouts/Layout.astro', '../styles/typo-e.css'],
   ['src/pages/media-kit.astro', '../styles/typo-e.css'],
-  ['src/pages/collaborations/press-kit.astro', '../../styles/typo-e.css'],
+  ['src/pages/press/kit.astro', '../../styles/typo-e.css'],
 ];
 for (const [file, importPath] of SHELLS) {
   const src = readFileSync(file, 'utf8');

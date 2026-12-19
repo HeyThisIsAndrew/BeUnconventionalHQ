@@ -715,13 +715,19 @@ const getBannerCopy = (item: ReferralItem) => ({
     would move the row and the banner above it. Adding a control is adding a
     selector here, not a second block to keep in step.
   */
+  @media (pointer: coarse) {
+    /* Doubled class: this sits above the base rule and must still win. */
+    .banner-pause-btn.banner-pause-btn,
+    .banner-nav-btn.banner-nav-btn { width: 44px; height: 44px; }
+  }
   .banner-pause-btn,
   .banner-nav-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    /* A11Y-007: never under 28px, 44px under a finger. */
+    width: max(1.5rem, 28px);
+    height: max(1.5rem, 28px);
     padding: 0;
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.18);

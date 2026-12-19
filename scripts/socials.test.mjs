@@ -39,7 +39,7 @@ const FULL_LIST_CONSUMERS = [
   'src/components/Footer.astro',
   'src/components/OfficialSocials.astro',
   'src/pages/media-kit.astro',
-  'src/pages/collaborations/press-kit.astro',
+  'src/pages/press/kit.astro',
 ];
 for (const rel of FULL_LIST_CONSUMERS) {
   const src = stripComments(read(rel));

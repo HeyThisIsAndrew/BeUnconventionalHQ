@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 110" width="260" height="110" fill="none">
+  <text x="164" y="62" text-anchor="end" fill="#FFFFFF" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="3.4">LATEST</text>
+  <rect x="178" y="34" width="2.4" height="38" fill="#CC0000"/>
+  <g id="emblem-latest" transform="translate(194,36) scale(1.08)">
+    <polygon points="9,4 21,4 16,28 4,28" fill="#CC0000"/>
+    <polygon points="23,10 28.5,10 25.5,28 20,28" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+  <line x1="22" y1="84" x2="210" y2="84" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.2"/>
+  <polygon points="216,81.8 238,80.4 235.5,85.8 213.5,87.2" fill="#CC0000"/>
+</svg>

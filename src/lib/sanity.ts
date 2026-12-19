@@ -2,9 +2,10 @@
   The standalone replacement for the `sanity:client` virtual module.
 
   `sanity:client` came from @sanity/astro, which is now a devDependency loaded
-  only outside production (see astro.config.mjs), so the two pages that still
-  read from Sanity at build time - UpcomingEventsList and /media-kit - need a
-  client that does not depend on that integration being mounted.
+  only outside production (see astro.config.mjs). The ONE build-time reader
+  left is /media-kit (its mediaKitStats document); events and every other
+  content type come from src/data/videos.json (CMS-002, 2026-12-16: this
+  note used to name UpcomingEventsList, which no longer reads Sanity).
 
   useCdn MIRRORS WHAT THE INTEGRATION USED TO DO, rather than being pinned on.
   The config it replaced carried the note "false in dev for fresh data, true in

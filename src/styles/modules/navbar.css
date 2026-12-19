@@ -276,6 +276,24 @@
   display: block;
 }
 
+/* The labelled Contents button (owner brief P10): icon and word, the
+   button grows to fit them and keeps its 44px height. */
+.nav-contents-btn {
+  width: auto;
+  min-width: 44px;
+  gap: 0.4rem;
+  padding: 0 0.5rem;
+}
+
+.nav-contents-label {
+  font-family: var(--type-ui, var(--font-body));
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
 /*
   An inline SVG with no width/height and no CSS size collapses to 0x0 and
   takes its button with it. Sized here so every copy reads one rule.

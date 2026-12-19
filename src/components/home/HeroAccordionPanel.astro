@@ -9,7 +9,8 @@
  * drift. Styles are global (styles/modules/home.css); behaviour is the
  * accordion's script.
  */
-import ChalkIcon from './ChalkIcon.astro';
+import { categoryMark, CATEGORY_MARK_WIDTH, CATEGORY_MARK_HEIGHT } from '../../data/category-marks';
+import { fycStudioWins } from '../../lib/fyc.ts';
 import { HERO_SIZES, HERO_CLOSED_SIZES, newUntil } from '../../lib/homepage-feed';
 import type { HeroPanel } from '../../lib/homepage-feed';
 import { SOCIAL_ICONS } from '../../data/icons.js';
@@ -18,14 +19,15 @@ import { getItemHubLinks } from '../../lib/hub-badges';
 interface Props {
   panel: HeroPanel;
   open: boolean;
-  /** The strip's chalk mark (HeroAccordion's artFor), or null for the icon. */
-  art: { src: string; srcset: string; width: number; height: number } | null;
   /** A copy inside a <template>: never eager, never high priority. The page
       allows ONE fetchpriority="high" image (the QA sweep's rule 1). */
   deferred?: boolean;
 }
 
-const { panel, open, art, deferred = false } = Astro.props;
+const { panel, open, deferred = false } = Astro.props;
+/* The category's 1B-2 mark (src/data/category-marks.ts). Decorative here:
+   the trigger's accessible name is the typed label beside it. */
+const mark = categoryMark(panel.key);
 const { story } = panel;
 const panelId = `hero-panel-${panel.key}`;
 const isVideo = story.type === 'video';
@@ -35,7 +37,7 @@ const { badges, fyc } = await getItemHubLinks({ videoId: story.videoId, link: st
 /* An FYC title is called by the hub's studio name on every surface (The
    Invite is A24 on the hub, so it is A24 here), and that name links to the
    hub filtered to the studio. */
-const brand = fyc?.studioLabel && !story.house && !story.forced ? fyc.studioLabel.toUpperCase() : story.brand;
+const brand = fyc && fycStudioWins(fyc, story) ? fyc.studioLabel.toUpperCase() : story.brand;
 ---
 
 <article
@@ -88,21 +90,16 @@ const brand = fyc?.studioLabel && !story.house && !story.forced ? fyc.studioLabe
       aria-controls={panelId}
       data-acc-trigger
     >
-      {art ? (
-        <span class:list={['acc-art', { 'acc-art--logo': panel.key === 'latest' }]} aria-hidden="true">
+      {mark && (
+        <span class="acc-art acc-art--mark" aria-hidden="true">
           <img
-            src={art.src}
-            srcset={art.srcset}
-            sizes={panel.key === 'latest' ? '(max-width: 767px) 100px, 170px' : '(max-width: 767px) 80px, 170px'}
+            src={mark.src}
             alt=""
-            width={art.width}
-            height={art.height}
-            loading="lazy"
+            width={CATEGORY_MARK_WIDTH}
+            height={Math.round(CATEGORY_MARK_HEIGHT)}
             decoding="async"
           />
         </span>
-      ) : (
-        <ChalkIcon name={panel.key} size={30} class="acc-icon" />
       )}
       <span class="acc-label">{panel.label}</span>
       {/* NEW for 24 hours after the story goes live, on any panel.

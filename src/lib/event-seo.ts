@@ -50,7 +50,12 @@ export const DESCRIPTION_MAX = 160;
  */
 export function buildEventDescription(event: any, siteName = 'BE Unconventional HQ'): string {
   const title = String(event?.title ?? '').trim() || 'this event';
-  const kind = getEventTypeLabel(event) ?? '';
+  /* A title that already names its kind ("Avengers: Doomsday Premiere")
+     does not repeat it: it read "...Premiere. Premiere in Los Angeles"
+     (owner brief P6, 2026-12-17). The place then joins the title's own
+     sentence: "coverage of Avengers: Doomsday Premiere in Los Angeles, CA". */
+  const rawKind = getEventTypeLabel(event) ?? '';
+  const kindInTitle = Boolean(rawKind) && title.toLowerCase().endsWith(rawKind.toLowerCase());
   const dates = formatEventDateRange(event?.startDate, event?.endDate);
 
   /*
@@ -81,9 +86,11 @@ export function buildEventDescription(event: any, siteName = 'BE Unconventional 
       Theatre, Los Angeles, CA. Mar 14, 2027.
   */
   const where = place ? `${at ? 'at' : 'in'} ${place}` : '';
-  const middle = kind && where ? `${kind} ${where}` : kind || (where ? where[0].toUpperCase() + where.slice(1) : '');
+  const kind = kindInTitle && where ? '' : rawKind;
+  const lead = kindInTitle && where ? `${siteName} coverage of ${title} ${where}` : `${siteName} coverage of ${title}`;
+  const middle = !kind && kindInTitle ? '' : kind && where ? `${kind} ${where}` : kind || (where ? where[0].toUpperCase() + where.slice(1) : '');
 
-  const sentences = [`${siteName} coverage of ${title}`, middle, dates].filter(Boolean);
+  const sentences = [lead, middle, dates].filter(Boolean);
   let out = `${sentences.join('. ')}.`;
 
   /*
@@ -159,14 +166,24 @@ export function buildEventEditionName(event: any): string {
   return !/^\d{4}$/.test(year) || /\b\d{4}\b/.test(title) || isPremiere ? title : `${title} ${year}`;
 }
 
-export function buildEventPageTitleName(event: any): string {
+export function buildEventPageTitleName(
+  event: any,
+  opts: { ended?: boolean; takenTitles?: Iterable<string> } = {},
+): string {
   const title = String(event?.title ?? '').trim();
   if (!title) return 'Event Guide';
   const name = buildEventEditionName(event);
-  /* "Event Guide" because the page IS one (dates, venue, tickets, coverage),
-     and because a bare "L.A. Comic Con 2026" collided with an article of
-     exactly that headline. */
-  return `${name} Event Guide`;
+  /*
+    An UPCOMING event's page is a guide (dates, venue, tickets), so it says
+    so. An ENDED one is not a guide to anything any more (owner brief P6,
+    2026-12-17): it is the event's name. Where that name is already an
+    article's headline ("L.A. Comic Con 2026" is both), it says "Event" so
+    the two pages never share a title.
+  */
+  if (!opts.ended) return `${name} Event Guide`;
+  const key = (t: string) => t.trim().toLowerCase();
+  const taken = new Set([...(opts.takenTitles ?? [])].map(key));
+  return taken.has(key(name)) ? `${name} Event` : name;
 }
 
 /** The COVERAGE page's title name: the event page's name plus "Coverage". */
@@ -218,6 +235,14 @@ export function buildEventSchema(
         ? 'https://schema.org/EventPostponed'
         : 'https://schema.org/EventScheduled';
 
+  /* A rescheduled event keeps its old start (EVENTS-003): schema.org's
+     EventRescheduled plus previousStartDate, when the editor recorded it. */
+  const previous = typeof event?.rescheduledFrom === 'string' ? event.rescheduledFrom.slice(0, 10) : '';
+  if (previous && /^\d{4}-\d{2}-\d{2}$/.test(previous) && status !== 'cancelled' && status !== 'postponed') {
+    schema.eventStatus = 'https://schema.org/EventRescheduled';
+    schema.previousStartDate = previous;
+  }
+
   const location = event?.location;
   if (typeof location === 'string' && location.trim() && !isPlaceholderValue(location)) {
     schema.location = { '@type': 'Place', name: location.trim(), address: location.trim() };
@@ -241,6 +266,10 @@ export function buildEventSchema(
     honestly beats inventing a venue: this is the one case where the node is
     still emitted, because name + date is genuinely useful on its own.
   */
+
+  /* SEO-010: a venue means the event happens in person. Only then: an
+     event with no place says nothing about how to attend it. */
+  if (schema.location) schema.eventAttendanceMode = 'https://schema.org/OfflineEventAttendanceMode';
 
   if (imageUrl) schema.image = [imageUrl];
   if (url) schema.url = url;

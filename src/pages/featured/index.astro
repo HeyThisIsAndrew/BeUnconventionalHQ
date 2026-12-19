@@ -3,6 +3,10 @@ import { pageTitle } from '../../data/content.js';
 import Layout from '../../layouts/Layout.astro';
 import { getFeaturedBrandsLocal, getHubBackdropOverride, urlFor, HUB_CATEGORY_LABELS } from '../../lib/local-content';
 import { parseVideoId } from '../../lib/platforms/youtube';
+import { collectHubCoverage } from '../../lib/hub-coverage';
+import { getArticleItems, getAllFeedItems } from '../../lib/feed-items';
+import { isOnFycHub } from '../../lib/fyc-badge';
+import { getVideosUnified } from '../../lib/videos-source';
 import FycMonogram from '../../components/fyc/FycMonogram.astro';
 import FycCredentialBadge from '../../components/fyc/FycCredentialBadge.astro';
 import fycConfig from '../../data/fyc.json';
@@ -30,7 +34,7 @@ const fycInfo = fycSeason ? seasonInfo(fycSeason) : null;
 const fycRow: Brand[] = fycSeason && fycInfo ? [{
   _id: `fyc-${fycSeason.slug}`,
   slug: { current: `fyc-${fycSeason.slug}` },
-  title: fycSeason.title,
+  title: fycSeason.shortTitle || fycSeason.title,
   hubCategory: 'fyc',
   heroImage: null,
   description: [fycInfo.seasonLabel, fycInfo.awardName].filter(Boolean).join(' · '),
@@ -91,12 +95,48 @@ const sortedCategories = Object.keys(groupedBrands).sort((a, b) => {
   return indexA - indexB;
 });
 
+/*
+  CONTENT-012 (audit 2026-12-16): a hub with coverage sits ahead of a hub
+  with none, in every row, so the first card a reader opens has something
+  behind it. The empty hubs stay (pages intact, promoted the moment coverage
+  lands); the sort is stable, so the editor's order holds inside each group.
+  Same matcher as the hub page itself, so the two cannot disagree.
+*/
+const coverageVideos = (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive);
+const coverageArticles = getArticleItems();
+const hasCoverage = new Map<string, boolean>();
+/* Owner brief P9 (2026-12-17): each hub card states how much coverage it
+   holds, counted by the same matcher its own page uses (collectHubCoverage),
+   and the season hub by the badge's own membership test (isOnFycHub). */
+const coverageCount = new Map<string, number>();
+let fycCount = 0;
+for (const item of await getAllFeedItems()) if (await isOnFycHub(item)) fycCount += 1;
+for (const brand of brands) {
+  const slug = brand.slug?.current;
+  if (!slug) continue;
+  if ((brand as any).fyc) { hasCoverage.set(slug, true); coverageCount.set(slug, fycCount); continue; }
+  const n = collectHubCoverage({ hub: brand, videos: coverageVideos, articles: coverageArticles }).items.length;
+  coverageCount.set(slug, n);
+  hasCoverage.set(slug, n > 0);
+}
+const countLabel = (slug: string | undefined) => {
+  const n = slug ? coverageCount.get(slug) ?? 0 : 0;
+  return n > 0 ? `${n} ${n === 1 ? 'story' : 'stories'}` : '';
+};
+for (const key of Object.keys(groupedBrands)) {
+  groupedBrands[key] = [...groupedBrands[key]].sort((a: Brand, b: Brand) =>
+    Number(hasCoverage.get(b.slug?.current || '') ?? true) - Number(hasCoverage.get(a.slug?.current || '') ?? true));
+}
+
 /* Gaming's rows run PlayStation, Nintendo, Xbox. Sorted HERE, before the
    preload below reads the first card, so the preload and the deck cannot
    name different images (it used to be sorted inside the render). */
 if (groupedBrands.gaming) {
   const gamingOrder = ['playstation', 'nintendo', 'xbox'];
   groupedBrands.gaming = [...groupedBrands.gaming].sort((a: Brand, b: Brand) => {
+    /* Coverage first (CONTENT-012), then the console order. */
+    const byCoverage = Number(hasCoverage.get(b.slug?.current || '') ?? true) - Number(hasCoverage.get(a.slug?.current || '') ?? true);
+    if (byCoverage) return byCoverage;
     const aIdx = gamingOrder.indexOf(a.slug?.current || '');
     const bIdx = gamingOrder.indexOf(b.slug?.current || '');
     if (aIdx === -1 && bIdx === -1) return 0;
@@ -619,7 +659,7 @@ ${activeFonts
                             */}
                             {brand.fyc?.heroSrc ? (
                               <>
-                                <img
+                                <img width="1600" height="900"
                                   src={brand.fyc.heroSrc}
                                   srcset={brand.fyc.heroSrcset || undefined}
                                   sizes="(max-width: 1024px) 100vw, 50vw"
@@ -632,7 +672,7 @@ ${activeFonts
                                 <span class="fyc-deck-scrim" aria-hidden="true"></span>
                               </>
                             ) : heroUrl ? (
-                              <img
+                              <img width="1600" height="900"
                                 src={heroUrl}
                                 srcset={deckArt!.srcset}
                                 sizes={deckArt!.sizes}
@@ -704,6 +744,7 @@ ${activeFonts
                                 )
                               )}
                               <span class="deck-card-desc">{metaCard.desc}</span>
+                              {countLabel(brand.slug?.current) && <span class="deck-card-count">{countLabel(brand.slug?.current)}</span>}
                             </span>
 
                             <span class="deck-card-enter" aria-hidden="true">
@@ -738,7 +779,7 @@ ${activeFonts
 
                                {brand.fyc?.heroSrc ? (
                               <>
-                                <img
+                                <img width="1600" height="900"
                                   src={brand.fyc.heroSrc}
                                   srcset={brand.fyc.heroSrcset || undefined}
                                   sizes="(max-width: 1024px) 100vw, 50vw"
@@ -751,7 +792,7 @@ ${activeFonts
                                 <span class="fyc-deck-scrim" aria-hidden="true"></span>
                               </>
                             ) : heroUrl ? (
-                                  <img src={heroUrl} alt="" loading="lazy" class="nav-thumb-img" />
+                                  <img width="1600" height="900" src={heroUrl} alt="" loading="lazy" class="nav-thumb-img" />
                                ) : (
                                   <span class="nav-thumb-fallback">{brand.title}</span>
                                )}
@@ -851,7 +892,10 @@ ${activeFonts
                                 .featured-directory-page clips.
                               */}
                               <div class="brand-stage" data-trailer={(trailerFile || trailerId) ?? undefined}>
-                                <div class="brand-stage-mark" aria-hidden="true">
+                                {/* A11Y-006: the FYC slate is information (award, nomination
+                                    and ceremony dates), not decoration, so it is not hidden
+                                    from assistive tech; a brand mark still is. */}
+                                <div class="brand-stage-mark" aria-hidden={brand.fyc ? undefined : 'true'}>
                                   {brand.fyc ? (
                                     <div class="fyc-stage-slate">
                                       <FycCredentialBadge
@@ -3264,6 +3308,11 @@ ${activeFonts
       opacity: 0.5;
       filter: blur(2px) drop-shadow(0 0 40px rgba(var(--brand-rgb, 204,0,0), 0.34));
     }
+    /* A11Y-006: the FYC slate carries dates; it stays sharp and legible. */
+    .brand-stage-mark:has(.fyc-stage-slate) {
+      opacity: 1;
+      filter: none;
+    }
   }
 
 
@@ -3497,6 +3546,17 @@ ${activeFonts
     The billing block. Small, tracked out and dim on purpose — on a poster
     this is the line nobody reads first, and that is exactly its job here.
   */
+  /* Owner brief P9: the hub's coverage count, under its line. */
+  .deck-card-count {
+    display: block;
+    margin-top: 0.35rem;
+    font-family: var(--type-ui);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+  }
   .deck-card-desc {
     font-size: 0.7rem;
     font-weight: 500;

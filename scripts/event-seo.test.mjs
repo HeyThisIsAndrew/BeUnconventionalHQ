@@ -201,10 +201,17 @@ test('the title carries the real brand, and says it once', () => {
   assert.equal(buildEventPageTitleName(premiere), 'AVENGERS: DOOMSDAY PREMIERE Event Guide');
   assert.equal(buildEventCoverageTitleName(premiere), 'AVENGERS: DOOMSDAY PREMIERE Coverage');
   assert.equal(buildEventPageTitleName({ title: 'SDCC 2027', startDate: '2027-07-21' }), 'SDCC 2027 Event Guide', 'no doubled year');
+  /* Owner brief P6 (2026-12-17): an ENDED event is not a guide. Its name,
+     unless an article already has that headline. */
+  assert.equal(buildEventPageTitleName(sdcc, { ended: true }), 'San Diego Comic Con 2026');
+  const lacc = { title: 'L.A. Comic Con', startDate: '2026-09-25' };
+  assert.equal(buildEventPageTitleName(lacc, { ended: true, takenTitles: ['L.A. Comic Con 2026'] }), 'L.A. Comic Con 2026 Event');
 
   for (const rel of ['EventAnnouncement.astro', 'EventFeatured.astro']) {
     const code = stripComments(readSrc('src', 'components', rel));
-    assert.match(code, /pageTitle\(buildEventPageTitleName\(event\)\)/,
+    assert.match(code, /buildEventPageTitleName\(event, \{\s*ended: getEventStatus\(event\) === 'completed'/,
+      `${rel} must say whether the event has ended`);
+    assert.match(code, /pageTitle\(eventTitleName\)/,
       `${rel} must build its title through the shared helper`);
     assert.ok(
       !/\|\s*Be Unconventional['"`\s]/.test(code),
@@ -310,6 +317,17 @@ test('both templates pass the image, the type and the schema', () => {
     assert.match(code, /replace\(\/<\/g, '\\\\u003c'\)/,
       `${rel} must escape "<" in the JSON-LD, or a string containing one closes the script early`);
   }
+});
+
+test('EVENTS-003: a rescheduled event is EventRescheduled with previousStartDate; cancelled wins', () => {
+  const base = { title: 'Test Con 2027', startDate: '2027-05-01', endDate: '2027-05-02', slug: { current: 'test-con-2027' } };
+  const moved = buildEventSchema({ ...base, rescheduledFrom: '2027-02-01' });
+  assert.equal(moved.eventStatus, 'https://schema.org/EventRescheduled');
+  assert.equal(moved.previousStartDate, '2027-02-01');
+  const cancelled = buildEventSchema({ ...base, rescheduledFrom: '2027-02-01', status: 'cancelled' });
+  assert.equal(cancelled.eventStatus, 'https://schema.org/EventCancelled');
+  assert.equal(cancelled.previousStartDate, undefined);
+  assert.equal(buildEventSchema(base).eventStatus, 'https://schema.org/EventScheduled');
 });
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${passed} passed, ${failed} failed.`);

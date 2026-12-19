@@ -123,6 +123,27 @@ async function runTests() {
     assert.ok(closedAfterEscape.closed, 'Escape should close mobile dropdown');
     assert.ok(closedAfterEscape.focusedToggle, 'Escape should return focus to .nav-toggle');
 
+    /* A11Y-011: Tab past the menu's last link must not land, unseen, on page
+       content under the open menu. Focus leaving the navbar closes it. */
+    await page.evaluate(el => el.click(), toggle);
+    await new Promise(r => setTimeout(r, 300));
+    await page.evaluate(() => {
+      const links = [...document.querySelectorAll('#navbar .nav-list a')].filter((a) => a.getClientRects().length);
+      links[links.length - 1]?.focus();
+    });
+    let tabs = 0;
+    while (tabs < 8 && await page.evaluate(() => document.getElementById('navbar')?.contains(document.activeElement))) {
+      await page.keyboard.press('Tab');
+      tabs += 1;
+    }
+    await new Promise(r => setTimeout(r, 200));
+    const afterTabOut = await page.evaluate(() => ({
+      closed: !document.getElementById('navbar')?.classList.contains('menu-open'),
+      outside: !document.getElementById('navbar')?.contains(document.activeElement),
+    }));
+    assert.ok(afterTabOut.outside, 'Tab should be able to leave the navbar');
+    assert.ok(afterTabOut.closed, 'focus leaving the navbar should close the mobile menu (A11Y-011)');
+
     // Verify Contents button docked in navbar on /feed (no left-edge side rail)
     const contentsBtn = await page.$('#nav-contents-btn');
     assert.ok(contentsBtn, '#nav-contents-btn should exist in DOM');

@@ -27,6 +27,8 @@ export interface UnifiedVideo {
   customHeroBrandLabel?: string;
   tags?: string[];
   youtubeTags?: string[];
+  /** Tracked YouTube playlists the video is in (FACTUAL; fyc.json `playlists`). */
+  playlists?: string[];
   date: string;
   isShort: boolean;
   isLive: boolean;
@@ -103,11 +105,14 @@ export function buildPublishedQuery(docType: string = 'video') {
   }`;
 }
 
-/** The four site categories; topics outside this set fall through. */
+/** The four site categories; topics outside this set fall through.
+    `events` was missing, so a video tagged to the Events topic fell through
+    to the keyword guess (CONTENT-003). */
 const SITE_CATEGORIES: Record<string, string> = {
   film: 'Film',
   tv: 'TV',
   gaming: 'Games',
+  events: 'Events',
 };
 
 export interface MapOptions {
@@ -152,6 +157,7 @@ export function mapSanityVideo(doc: any, { categorize }: MapOptions = {}): Unifi
     badge3: doc.badge3,
     tags: (doc.topics ?? []).map(String),
     youtubeTags: doc.youtubeTags ?? [],
+    ...(Array.isArray(doc.playlists) && doc.playlists.length ? { playlists: doc.playlists.map(String) } : {}),
     date,
     isShort,
     isLive,

@@ -103,11 +103,15 @@ const extraStudios = new Map<string, string>();
 for (const r of rows) {
   if (!outletKeys.has(r.company) && r.company !== FYC_NO_STUDIO_KEY && r.studio) extraStudios.set(r.company, r.studio);
 }
+/* Owner brief P7 (2026-12-17): only studios with coverage this season are
+   offered, and a piece with no studio is filed under "Independent & Other"
+   (its brands-row key already is), never a second "Other Studios" option
+   that meant the same thing. */
+const coveredKeys = new Set(rows.flatMap((r) => [r.company, r.nav]));
 const studioOptions = [
-  ...companies.map((c) => ({ value: c.key, label: fycDisplayLabel(c.label) })),
+  ...companies.filter((c) => coveredKeys.has(c.key)).map((c) => ({ value: c.key, label: fycDisplayLabel(c.label) })),
   ...(rows.some((r) => r.nav === FYC_OTHER_GROUP_KEY) ? [{ value: FYC_OTHER_GROUP_KEY, label: fycDisplayLabel(otherGroup.label) }] : []),
   ...[...extraStudios].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label })),
-  ...(rows.some((r) => r.company === FYC_NO_STUDIO_KEY) ? [{ value: FYC_NO_STUDIO_KEY, label: 'Other Studios' }] : []),
 ];
 const typeMap = new Map<string, string>();
 for (const r of rows) {

@@ -121,13 +121,19 @@ test('the gate has two bands at 90 and 80', () => {
   assert.match(check, /const FAIL_THRESHOLD = 0\.8;/);
 });
 
-test('only sub-80 sets the failing flag', () => {
+test('only sub-80 fails a hub; the article, event and /feed/videos fail under 90 (P12)', () => {
   assert.match(
     check,
-    /const failed = score !== null && score < FAIL_THRESHOLD;/,
-    'the failure test must compare against FAIL_THRESHOLD; using PASS_THRESHOLD makes the warn band fail the build',
+    /const failed = score === null \|\| score < failLineFor\(pagePath\);/,
+    'the failure test must go through failLineFor(); a bare PASS_THRESHOLD makes the hubs\' warn band fail the build',
   );
+  assert.match(check, /const failLineFor = \(pagePath\) => \(STRICT_PAGES\.has\(pagePath\) \? PASS_THRESHOLD : FAIL_THRESHOLD\);/);
+  assert.match(check, /const STRICT_PAGES = new Set\(\['\/feed\/videos', ARTICLE_PATH, EVENT_PATH\]/);
   assert.match(check, /const warned = score !== null && !failed && score < PASS_THRESHOLD;/);
+});
+
+test('a page Lighthouse could not measure fails the gate, never passes as N/A', () => {
+  assert.match(check, /const failed = score === null \|\|/);
 });
 
 test('the warn band does NOT fail the build', () => {

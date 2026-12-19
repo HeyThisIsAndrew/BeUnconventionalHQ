@@ -1,5 +1,6 @@
 ---
-import { fitDescription } from '../../lib/seo-meta.ts';
+import { fitDescription, breadcrumbSchema, jsonLd } from '../../lib/seo-meta.ts';
+import { site as siteForCrumbs } from '../../data/site.js';
 import Layout from '../../layouts/Layout.astro';
 import { getArticleItems } from '../../lib/feed-items';
 import { getVideosUnified } from '../../lib/videos-source';
@@ -8,7 +9,7 @@ import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import ContentCard from '../../components/ContentCard.astro';
 import EventCard from '../../components/EventCard.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
-import { toYMD } from '../../lib/events';
+import { partitionEvents } from '../../lib/events';
 import InstagramFeed from '../../components/InstagramFeed.astro';
 import { getHubTopicKeywords } from '../../lib/instagram-topic';
 import { parseVideoId } from '../../lib/platforms/youtube';
@@ -34,16 +35,11 @@ export async function getStaticPaths() {
 const { event } = Astro.props;
 
 // Find associated upcoming events
-const today = toYMD();
 const allLocalEvents = getEventsLocal();
-const associatedUpcomingEvents = allLocalEvents
-  .filter((e: any) => {
-    if (e.relatedBrandSlug !== event.slug.current) return false;
-    if (!e.startDate) return false;
-    const end = (e.endDate || e.startDate).slice(0, 10);
-    return end >= today;
-  })
-  .sort((a: any, b: any) => a.startDate.localeCompare(b.startDate));
+/* EVENTS-003: the shared upcoming bucket (src/lib/events.ts). */
+const associatedUpcomingEvents = partitionEvents(
+  (allLocalEvents as any[]).filter((e: any) => e.relatedBrandSlug === event.slug.current),
+).upcoming;
 
 
 // 1. Fetch Global Data
@@ -280,6 +276,16 @@ const stageArtAt = (w: number) =>
 const stageArtUrl = !stageMarkUrl && heroBackdrop ? stageArtAt(900) : null;
 const stageArtSrcset = stageArtUrl ? STAGE_WIDTHS.map((w) => `${stageArtAt(w)} ${w}w`).join(', ') : '';
 const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw';
+/*
+  WHICH IMAGE IS THE LCP (owner brief P12, 2026-12-17). On a stage that shows
+  the event's MARK, the mark is the largest thing painted: Lighthouse named
+  it on /events/pax-west-2027 (mobile 88, FCP 2.9s) while the page preloaded
+  the blurred backdrop at high priority and left the mark to queue behind it.
+  In art mode the backdrop plate IS the LCP (measured on the Doomsday premiere
+  and the Marvel hub), so it keeps the preload there. One high-priority image
+  per page, and the preload is that same request (QA sweep rule 1).
+*/
+const preloadMark = !!stageMarkUrl;
 
 import { getItemHubLinks } from '../../lib/hub-badges';
 import { buildEpisodeGuide } from '../../lib/episode-guide';
@@ -290,6 +296,12 @@ const episodeGuide = buildEpisodeGuide(event as any);
 const herePath = Astro.url.pathname.replace(/\/$/, '');
 const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubLinks(it))))
   .map((l) => l.badges.filter((b) => b.href.split('?')[0] !== herePath));
+/* SEO-004: Home > Featured > this hub. */
+const breadcrumbs = breadcrumbSchema([
+  { name: 'Home', path: '/' },
+  { name: 'Featured', path: '/featured' },
+  { name: event?.title, path: `/featured/${event?.slug?.current ?? ''}` },
+], siteForCrumbs.url);
 ---
 
 {/* Layout renders <title> verbatim and appends nothing, so this went out as
@@ -301,10 +313,11 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
     ['Videos, articles and event coverage, all in one hub.', 'Videos, articles and event coverage.', 'All in one hub.'],
   )}
   image={heroBackdrop ? urlFor(heroBackdrop.ref).width(1200).height(630).fit('crop').auto('format').url() : undefined}
-  preloadImage={heroBackdropMobileUrl || undefined}
-  preloadImageSrcset={heroBackdropSrcset || undefined}
-  preloadImageSizes={heroBackdrop ? heroBackdropSizes : undefined}
+  preloadImage={preloadMark ? stageMarkUrl : heroBackdropMobileUrl || undefined}
+  preloadImageSrcset={heroBackdropSrcset && !preloadMark ? heroBackdropSrcset : undefined}
+  preloadImageSizes={heroBackdrop && !preloadMark ? heroBackdropSizes : undefined}
 >
+  {breadcrumbs && <script slot="head" type="application/ld+json" is:inline set:html={jsonLd(breadcrumbs)} />}
   <main class="event-dashboard" data-story-font="off" style={`--brand-color: ${brandColor}; --brand-rgb: ${brandRgb};`}>
     
     {/* TODO: Refactor this hero section into a reusable component to share with
@@ -325,14 +338,14 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             getHubBackdrop(). Do not reintroduce that; a hub is somebody
             else's brand.
           */
-          <img
+          <img width="1600" height="900"
             src={heroBackdropMobileUrl}
             srcset={heroBackdropSrcset}
             sizes={heroBackdropSizes}
             alt=""
             class="event-hero-bg-animated hero-backdrop-plate"
             loading="eager"
-            fetchpriority="high"
+            fetchpriority={preloadMark ? undefined : 'high'}
           />
         ) : (
           <div class="event-hero-bg-animated" style={`background-image: ${fallbackGradient};`}></div>
@@ -348,7 +361,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             'hero-grid-container',
             'lg:!px-20',
             'xl:!px-24',
-            { 'has-stage': true, 'has-cta': !!event.signUpLink },
+            { 'has-stage': true },
           ]}
         >
           <div class="event-hero-content hero-copy ">
@@ -580,7 +593,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             >
               {stageMarkUrl ? (
                 /* HARD RULE 6: no filter on the <img>. The glow is on the wrapper. */
-                <img src={stageMarkUrl} alt="" class="hub-stage-mark-img" />
+                <img src={stageMarkUrl} alt="" class="hub-stage-mark-img" fetchpriority="high" />
               ) : stageArtUrl ? (
                 /*
                   TWO COPIES OF ONE FILE, same src and srcset, so the browser
@@ -591,7 +604,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                   an editor's upload, so its shape cannot be assumed.
                 */
                 <>
-                  <img
+                  <img width="1600" height="900"
                     src={stageArtUrl}
                     srcset={stageArtSrcset}
                     sizes={stageArtSizes}
@@ -601,7 +614,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                     loading="eager"
                     decoding="async"
                   />
-                  <img
+                  <img width="1600" height="900"
                     src={stageArtUrl}
                     srcset={stageArtSrcset}
                     sizes={stageArtSizes}
@@ -708,7 +721,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
               */
               return (
                 <div class="hub-stage-item" data-index={i} aria-hidden="true" inert>
-                  {still && <img src={heroItemArt[i].src || still} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? STAGE_PANE_SIZES : undefined} alt="" class="hub-stage-item-still" loading="lazy" />}
+                  {still && <img width="1600" height="900" src={heroItemArt[i].src || still} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? STAGE_PANE_SIZES : undefined} alt="" class="hub-stage-item-still" loading="lazy" />}
                   <span class="hub-stage-item-scrim"></span>
                   <div class="hub-stage-item-copy">
                     <span class="hub-stage-item-kind">{isVideo ? 'Video' : 'Article'}</span>
@@ -726,9 +739,9 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                         <button type="button" class="hub-stage-item-action" data-hub-play={vid}>
                           Play
                         </button>
-                      ) : (
-                        <a href={item.link || '#'} class="hub-stage-item-action">Read</a>
-                      )}
+                      ) : item.link ? (
+                        <a href={item.link} class="hub-stage-item-action">Read</a>
+                      ) : null}
                       {/* Hub buttons (the owner, 2026-12-13): the same size as Read /
                         Play, to its right, never a corner chip. Their own links. */}
                     {heroItemBadges[i].map((b) => (
@@ -757,12 +770,13 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
             positioned against a different box.
           */}
           <div class="hub-stage-item hub-stage-item--dynamic" data-index="dynamic" aria-hidden="true" inert>
-            <img alt="" class="hub-stage-item-still" loading="lazy" style="opacity: 0;" />
+            <img width="1600" height="900" alt="" class="hub-stage-item-still" loading="lazy" style="opacity: 0;" />
             <span class="hub-stage-item-scrim"></span>
             <div class="hub-stage-item-copy">
               <span class="hub-stage-item-kind">Article</span>
               <p class="hub-stage-item-title"></p>
-              <a href="#" class="hub-stage-item-action">Read</a>
+              {/* No href until the script fills this pane (owner brief P6: never a link to "#"). */}
+              <a class="hub-stage-item-action">Read</a>
             </div>
           </div>
           </div>
@@ -814,7 +828,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
                     aria-pressed="false"
                   >
                     {(item.image ?? item.thumbnail) ? (
-                      <img src={heroItemArt[i].src || (item.image ?? item.thumbnail)} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? RAIL_THUMB_SIZES : undefined} alt="" class="hub-rail-thumb" loading="lazy" />
+                      <img width="1600" height="900" src={heroItemArt[i].src || (item.image ?? item.thumbnail)} srcset={heroItemArt[i].srcset || undefined} sizes={heroItemArt[i].srcset ? RAIL_THUMB_SIZES : undefined} alt="" class="hub-rail-thumb" loading="lazy" />
                     ) : (
                       <span class="hub-rail-thumb hub-rail-thumb--empty"></span>
                     )}
@@ -827,15 +841,10 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
               </div>
             )}
 
-          {/* Placed after the trailer in the DOM so mobile stacks copy →
-              trailer → button; grid-areas restore the desktop layout. */}
-          {event.signUpLink && (
-            <div class="hero-info-cta">
-              <a href={event.signUpLink} target="_blank" rel="noopener noreferrer" class="hero-rsvp-btn">
-                Event Details
-              </a>
-            </div>
-          )}
+          {/* CONTENT-011 (audit 2026-12-16): an outbound "Event Details"
+              button lived here, keyed on `signUpLink`, a field no hub
+              carries. A hub is a brand, not an event; the event pages own
+              their Event Details button. Removed rather than left dead. */}
         </div>
       </div>
     </section>
@@ -901,7 +910,7 @@ const heroItemBadges = (await Promise.all(heroItems.map((it: any) => getItemHubL
 
       {unifiedContent.length > 0 ? (
         <section class="content-section" data-coverage="hub">
-          <h2 class="sr-only" id="hub-coverage" data-contents="Coverage">Event coverage</h2>
+          <h2 class="sr-only" id="hub-coverage" data-contents="Coverage">{`${event.title} coverage`}</h2>
 
           {showFilters && (
             <div class="filter-controls ">

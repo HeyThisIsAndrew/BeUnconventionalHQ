@@ -46,7 +46,8 @@ test('every field the YouTube sync carries forward is protected as editorial', (
   const here = dirname(fileURLToPath(import.meta.url));
   const sync = readFileSync(join(here, 'sync-youtube.mjs'), 'utf8');
   const driver = readFileSync(DRIVER, 'utf8');
-  const FACTUAL = new Set(['thumbnailVersion']);
+  /* Carried only when this run could not read it: YouTube's fact, not a human's. */
+  const FACTUAL = new Set(['thumbnailVersion', 'playlists']);
   const carried = [...new Set([...sync.matchAll(/existingDoc\?\.([A-Za-z0-9_]+)/g)].map((m) => m[1]))]
     .filter((f) => !FACTUAL.has(f));
   const list = driver.match(/const EDITORIAL = \[([\s\S]*?)\];/);

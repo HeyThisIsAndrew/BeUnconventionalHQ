@@ -10,6 +10,7 @@
 ---
 <script>
   import { lockScroll, unlockScroll } from '../lib/scroll-lock';
+  import { turnThenClose } from '../lib/close-x';
 
   class SubstackGallery extends HTMLElement {
     constructor() {
@@ -38,7 +39,9 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'substack-gallery-trigger';
-        button.setAttribute('aria-label', 'View image full screen');
+        /* Owner brief P5: the button names its image. */
+        const altText = (img.getAttribute('alt') || '').trim();
+        button.setAttribute('aria-label', altText ? `View full screen: ${altText}` : `View image ${index + 1} of ${images.length} full screen`);
         
         button.addEventListener('click', (e) => {
           e.preventDefault();
@@ -85,17 +88,14 @@
         // Use a 2px tolerance for maxScroll due to browser rounding
         const maxScroll = container.scrollWidth - container.clientWidth;
         
-        if (scrollLeft <= 5) {
-          leftArrow.classList.add('disabled');
-        } else {
-          leftArrow.classList.remove('disabled');
-        }
-        
-        if (scrollLeft >= maxScroll - 5) {
-          rightArrow.classList.add('disabled');
-        } else {
-          rightArrow.classList.remove('disabled');
-        }
+        /* A11Y-001: a real `disabled`, not only a class, so a hidden arrow
+           is never a dead tab stop. */
+        const atStart = scrollLeft <= 5;
+        const atEnd = scrollLeft >= maxScroll - 5;
+        leftArrow.classList.toggle('disabled', atStart);
+        leftArrow.disabled = atStart;
+        rightArrow.classList.toggle('disabled', atEnd);
+        rightArrow.disabled = atEnd;
       };
 
       container.addEventListener('scroll', () => {
@@ -129,11 +129,23 @@
     let existing = document.getElementById('substack-lightbox');
     if (existing) existing.remove();
     
+    /*
+      A11Y-001 (audit 2026-12-16): a real modal. It names itself, takes focus
+      (the container, never the X: hard rule 14), keeps Tab inside, makes the
+      page behind it inert, and hands focus back to whatever opened it.
+    */
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const appWrapper = document.getElementById('app-wrapper');
     const lightbox = document.createElement('div');
     lightbox.id = 'substack-lightbox';
     lightbox.className = 'substack-lightbox';
+    lightbox.setAttribute('role', 'dialog');
+    lightbox.setAttribute('aria-modal', 'true');
+    lightbox.setAttribute('aria-label', imageSources.length > 1 ? 'Image gallery' : 'Image viewer');
+    lightbox.tabIndex = -1;
     
     const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
     closeBtn.className = 'substack-lightbox-close';
     closeBtn.innerHTML = '&times;';
     closeBtn.setAttribute('aria-label', 'Close fullscreen');
@@ -166,11 +178,12 @@
     lightbox.appendChild(lbRightArrow);
 
     const updateLbArrows = () => {
-      if (currentIndex === 0) lbLeftArrow.classList.add('disabled');
-      else lbLeftArrow.classList.remove('disabled');
-      
-      if (currentIndex === imageSources.length - 1) lbRightArrow.classList.add('disabled');
-      else lbRightArrow.classList.remove('disabled');
+      const atStart = currentIndex === 0;
+      const atEnd = currentIndex === imageSources.length - 1;
+      lbLeftArrow.classList.toggle('disabled', atStart);
+      lbLeftArrow.disabled = atStart;
+      lbRightArrow.classList.toggle('disabled', atEnd);
+      lbRightArrow.disabled = atEnd;
     };
 
     const next = () => {
@@ -195,21 +208,40 @@
     lbRightArrow.addEventListener('click', (e) => { e.stopPropagation(); next(); });
     
     // Close on click outside image or escape key
+    let closed = false;
     const closeHandler = (e?: Event) => {
       if (e && e.target === img) return; // Don't close if clicking the image itself
+      if (closed) return;
+      closed = true;
       lightbox.classList.remove('active');
       setTimeout(() => lightbox.remove(), 300);
       document.removeEventListener('keydown', keyHandler);
+      appWrapper?.removeAttribute('inert');
       unlockScroll();
       onClose?.(currentIndex);
+      if (opener && opener.isConnected) opener.focus({ preventScroll: true });
     };
-    
+
     const keyHandler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeHandler();
       if (e.key === 'ArrowRight') next();
       if (e.key === 'ArrowLeft') prev();
+      if (e.key === 'Tab') {
+        const stops = [closeBtn, lbLeftArrow, lbRightArrow].filter((b) => !b.disabled);
+        if (!stops.length) { e.preventDefault(); return; }
+        const i = stops.indexOf(document.activeElement as HTMLButtonElement);
+        const nextStop = e.shiftKey
+          ? stops[i <= 0 ? stops.length - 1 : i - 1]
+          : stops[i === -1 || i === stops.length - 1 ? 0 : i + 1];
+        e.preventDefault();
+        nextStop.focus();
+      }
     };
-    
+
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      turnThenClose(closeBtn, () => closeHandler());
+    });
     lightbox.addEventListener('click', closeHandler);
     document.addEventListener('keydown', keyHandler);
 
@@ -240,7 +272,9 @@
     
     document.body.appendChild(lightbox);
     lockScroll();
-    
+    appWrapper?.setAttribute('inert', '');
+    lightbox.focus({ preventScroll: true });
+
     // Trigger animation
     requestAnimationFrame(() => {
       lightbox.classList.add('active');
@@ -476,11 +510,25 @@
     cursor: pointer;
     z-index: 310;
     padding: 0.5rem;
-    opacity: 0.7;
-    transition: opacity 0.2s;
+    /* Hard rule 14: the site's X. White at rest, red on a real hover, a
+       quarter turn and red when pressed (turnThenClose), a ring only for
+       keyboard focus. */
+    transition: color 0.2s, transform 0.3s ease;
   }
-  
-  .substack-lightbox-close:hover {
-    opacity: 1;
+  .substack-lightbox:focus { outline: none; }
+  @media (hover: hover) {
+    .substack-lightbox-close:hover { color: var(--color-accent-text, #ef4444); }
+  }
+  .substack-lightbox-close.is-turning {
+    color: var(--color-accent-text, #ef4444);
+    transform: rotate(90deg);
+  }
+  .substack-lightbox-close:focus { outline: none; }
+  .substack-lightbox-close:focus-visible {
+    outline: 1px solid rgba(255, 255, 255, 0.6);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .substack-lightbox-close { transition: none; }
   }
 </style>

@@ -136,16 +136,34 @@
     FEED's and the gaps between the words came out uneven. `minmax(0, 1fr)`
     makes the three columns truly equal, so every word's CENTRE sits on an
     even beat in both rows. The 0 minimum is the point: a plain `1fr` cannot
-    shrink below its longest word and goes uneven again on a tablet. A word
-    wider than its column overhangs it equally on both sides, inside the
-    column gap, which on a 320px phone is what keeps PRESS / MEDIA on screen.
+    shrink below its longest word and goes uneven again on a tablet. No word
+    may be wider than its column: see the gap below.
   */
   grid-template-columns: repeat(3, minmax(0, 1fr));
   justify-content: center;
   justify-items: center;
-  gap: 1rem 2rem;
+  /*
+    NO WORD OVERHANGS ITS COLUMN (owner, 2026-12-17). At a fixed 2rem column
+    gap a 320px phone leaves each third 72px wide, narrower than FEATURED
+    (76px), and "PRESS & PARTNERSHIPS" ran off the screen. The gap now
+    scales with the viewport and stops at the old 2rem, so on every phone
+    each column is wider than its longest word (320px: 84px tracks) while
+    the columns stay equal and every word's centre stays on an even beat.
+    Type, case, tracking and the two rows of three are unchanged.
+  */
+  gap: 1rem min(2rem, 4vw);
   padding: 0;
   max-width: 100%;
+}
+
+/* The dev-only tools list (never in a production build) has labels twice as
+   long as the public ones, so it wraps as a centred row instead of sharing
+   the public grid, where it overlapped itself at 320px. */
+.footer-links-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1rem;
 }
 
 /* Individual items must not break mid-word either — "FEATURED" wrapping to

@@ -9,8 +9,8 @@ import test from 'node:test';
 import { workTitleOf } from '../src/lib/work-title.ts';
 
 const BRANDS = ['Marvel Comics', 'DC Comics', 'Netflix', 'Disney', 'Warner Bros.', 'HBO Max', 'PlayStation', 'Xbox', 'A24'];
-const EVENTS = ['The Game Awards', 'L.A. Comic Con', 'San Diego Comic Con'];
-const NOT = { brands: [...BRANDS, 'BE Unconventional HQ', 'be unconventional'], events: [...EVENTS, 'AVENGERS: DOOMSDAY PREMIERE'] };
+const EVENTS = ['The Game Awards', 'L.A. Comic Con', 'San Diego Comic-Con'];
+const NOT = { brands: [...BRANDS, 'BE Unconventional HQ', 'be unconventional'], events: [...EVENTS, 'Avengers: Doomsday Premiere'] };
 
 test('the work the headline leads with', () => {
   assert.equal(workTitleOf('Coyote vs. Acme | Looking Back Was It Worth The Drama?',

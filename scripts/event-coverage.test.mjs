@@ -552,13 +552,24 @@ test('the overflow link appears only when something is behind it', () => {
   }
 });
 
-test('the overflow route exists, and is generated only where there is coverage', () => {
+test('the overflow route exists, and is generated only where there is overflow', () => {
   const rel = join('src', 'pages', 'events', '[slug]', 'coverage', '[...page].astro');
   assert.ok(existsSync(join(here, '..', rel)), `${rel} is missing; every "All coverage" link 404s`);
 
   const route = stripComments(readSrc(rel));
-  assert.match(route, /if \(items\.length === 0\) return \[\]/,
-    'an event with no coverage must not build an empty, indexable page');
+  /* SEO-002: the page must exist exactly when the event page links it. */
+  assert.match(route, /if \(items\.length <= COVERAGE_PAGE_LIMIT\) return \[\]/,
+    'an event whose page already shows all its coverage must not build an unlinked copy of it');
+  const event = stripComments(readSrc(join('src', 'components', 'EventFeatured.astro')));
+  assert.match(event, /coverageTotal > unifiedContent\.length && \(/, 'the link shows exactly when there is more than the page holds');
+  /* An unbuilt coverage URL is ONE 301 to its event, from static _redirects
+     rules written after the build (middleware never sees an unmatched path:
+     Astro serves the prerendered 404 without it). The built file is checked
+     by scripts/redirects-unique.dist.test.mjs. */
+  const config = readSrc('astro.config.mjs');
+  assert.match(config, /eventCoverageRedirectsIntegration\(\),/, 'the coverage redirect step is registered');
+  assert.doesNotMatch(readSrc(join('src', 'middleware.ts')), /EVENT_COVERAGE_PATH/, 'the dead middleware rule stays gone');
+  assert.match(route, /<span class="sr-only">\{buildEventEditionName\(event\)\} <\/span>Coverage<\/h1>/, 'the h1 names the event');
   assert.match(route, /pageSize: COVERAGE_FEED_PAGE_SIZE/,
     'the feed must page at the shared size');
   assert.match(route, /collectHubCoverage\(/,
@@ -795,6 +806,19 @@ test('a video the reader chose is never torn down by the trailer\'s timers', () 
     assert.ok(play.indexOf("'hub:stage-taken'") !== -1 && play.indexOf("'hub:stage-taken'") < play.indexOf('frame.src = embedUrl('),
       `${label}: the play path must stand the trailer down before loading the reader's video`);
   }
+});
+
+test('the /events Past Event Archive is hidden unless the owner turns it on', () => {
+  // Owner, 2026-12-17: default OFF. The section and every link to it go;
+  // the events, their URLs and /events/archive itself stay.
+  const site = readSrc('src', 'data', 'site.js');
+  assert.match(site, /showPastEventArchive:\s*false,/);
+  const page = readSrc('src', 'pages', 'events', 'index.astro');
+  assert.match(page, /const pastEvents = site\.showPastEventArchive \? archivedEventsAll\.slice\(0, 6\) : \[\];/);
+  const search = readSrc('src', 'lib', 'search-index.ts');
+  assert.match(search, /\.\.\.\(site\.showPastEventArchive \? \[\{\s*id: 'events-archive'/);
+  assert.ok(existsSync(join(here, '..', 'src', 'pages', 'events', 'archive', '[...page].astro')),
+    'the archive route must keep building: hiding is not deleting');
 });
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${passed} passed, ${failed} failed.`);

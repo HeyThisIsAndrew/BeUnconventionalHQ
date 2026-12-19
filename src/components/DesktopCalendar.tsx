@@ -256,8 +256,24 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
     setCurrentDate(new Date(year, month + 1, 1));
   };
 
+  /*
+    EVENTS-005 (audit 2026-12-16): Back used to stop at the current month, so
+    the calendar could never show an event that had already happened, though
+    the modal is given every event. It now stops at the earliest month any
+    event starts in (or this month, if every event is still ahead). Months
+    compare as "YYYY-MM" strings (hard rule 1: no Date from a date string).
+  */
   const realToday = new Date();
-  const isCurrentOrPastMonth = year < realToday.getFullYear() || (year === realToday.getFullYear() && month <= realToday.getMonth());
+  const ym = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, '0')}`;
+  const todayYM = ym(realToday.getFullYear(), realToday.getMonth());
+  const earliestYM = events.reduce((min, e) => {
+    const s = typeof e.startDate === 'string' ? e.startDate.slice(0, 7) : '';
+    return /^\d{4}-\d{2}$/.test(s) && s < min ? s : min;
+  }, todayYM);
+  const viewYM = ym(year, month);
+  const isAtEarliestEventMonth = viewYM <= earliestYM;
+  const isViewingThisMonth = viewYM === todayYM;
+  const handleToday = () => setCurrentDate(new Date(realToday.getFullYear(), realToday.getMonth(), 1));
 
 
 
@@ -275,7 +291,7 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
           </div>
           <div className="dc-event-list"></div>
         </aside>
-        <main className="dc-main">
+        <div className="dc-main">
           <div className="dc-calendar-grid-wrapper">
             <div className="dc-calendar-header-row">
               <span>Sun</span>
@@ -299,7 +315,7 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
               ))}
             </div>
           </div>
-        </main>
+        </div>
       </div>
     );
   }
@@ -310,22 +326,29 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
       <aside className="dc-sidebar">
         <div className="dc-sidebar-header">
           <div className="dc-sidebar-title">
-            <h2 className="dc-month">
-              {currentDate.toLocaleString('en-US', { month: 'short' })}
+            {/* A11Y-005: the month is announced when it changes. */}
+            <h2 className="dc-month" aria-live="polite">
+              <span className="sr-only">{currentDate.toLocaleString('en-US', { month: 'long', year: 'numeric' })}</span>
+              <span aria-hidden="true">{currentDate.toLocaleString('en-US', { month: 'short' })}</span>
             </h2>
-            <span className="dc-year">{currentDate.getFullYear()}</span>
+            <span className="dc-year" aria-hidden="true">{currentDate.getFullYear()}</span>
           </div>
           <div className="dc-nav-buttons">
             <button 
-              className={`dc-nav-btn ${isCurrentOrPastMonth ? 'disabled' : ''}`} 
-              onClick={handlePrevMonth} 
-              disabled={isCurrentOrPastMonth}
+              className={`dc-nav-btn ${isAtEarliestEventMonth ? 'disabled' : ''}`}
+              onClick={handlePrevMonth}
+              disabled={isAtEarliestEventMonth}
               aria-label="Previous Month"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M15 18l-6-6 6-6" />
               </svg>
             </button>
+            {!isViewingThisMonth && (
+              <button type="button" className="dc-nav-btn dc-nav-today" onClick={handleToday}>
+                Today
+              </button>
+            )}
             <button className="dc-nav-btn" onClick={handleNextMonth} aria-label="Next Month">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M9 18l6-6-6-6" />
@@ -384,7 +407,7 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
         </div>
       </aside>
 
-      <main className="dc-main">
+      <div className="dc-main">
         <div className="dc-calendar-grid-wrapper">
           <div className="dc-calendar-header-row">
             <span>Sun</span>
@@ -421,6 +444,11 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
                   key={segment.id}
                   href={`/events/${segment.slug}`}
                   data-event-id={segment.slug}
+                  /* A one-day bar is too narrow for most names and cuts them
+                     to "Avengers…" (owner brief P6, 2026-12-17). The whole
+                     name is its tooltip and its accessible name. */
+                  title={segment.title}
+                  aria-label={segment.title}
                   className={`dc-highlighter-bar ${segment.isStart ? 'is-start' : ''} ${
                     segment.isEnd ? 'is-end' : ''
                   } ${segment.isContinuation ? 'is-continuation' : ''} ${
@@ -446,7 +474,7 @@ const DesktopCalendar: React.FC<DesktopCalendarProps> = ({ events }) => {
             })}
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 };

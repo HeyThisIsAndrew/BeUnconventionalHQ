@@ -114,8 +114,40 @@ function newestArticlePath() {
   }
 }
 
-/** What the gate actually audits: every hub, plus the newest article. */
-const AUDIT_PAGES = [...PAGES, newestArticlePath()].filter(Boolean);
+/*
+  ─── AND ONE EVENT PAGE, AND /feed/videos (owner brief P12, 2026-12-17) ────
+
+  The event template (hero stage, trailer, coverage grid) and the video
+  index had no measurement at all. The event is chosen from the data like the
+  article: the event whose start date is latest, so it is the page most likely
+  to be promoted right now, and never a hardcoded slug that can rot.
+*/
+function latestEventPath() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/videos.json'), 'utf-8'));
+    const docs = Array.isArray(raw) ? raw : raw.documents ?? Object.values(raw);
+    const events = docs
+      .filter((d) => d && d._type === 'event' && typeof d.slug?.current === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d.startDate ?? ''))
+      .sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
+    return events.length ? `/events/${events[0].slug.current}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/*
+  These pages fail under 90, not 80 (owner brief P12: "one article, one
+  event page and /feed/videos at a 90 floor"). The hubs keep the owner's
+  earlier split (warn 80 to 90, fail under 80), because their scores drift
+  with content.
+*/
+const ARTICLE_PATH = newestArticlePath();
+const EVENT_PATH = latestEventPath();
+const STRICT_PAGES = new Set(['/feed/videos', ARTICLE_PATH, EVENT_PATH].filter(Boolean));
+const failLineFor = (pagePath) => (STRICT_PAGES.has(pagePath) ? PASS_THRESHOLD : FAIL_THRESHOLD);
+
+/** What the gate actually audits: every hub, the newest article, an event and /feed/videos. */
+const AUDIT_PAGES = [...PAGES, '/feed/videos', ARTICLE_PATH, EVENT_PATH].filter(Boolean);
 const SERVER_READY_TIMEOUT_MS = 30_000;
 /*
   Form factor. Lighthouse's default is MOBILE (a throttled mid-tier phone),
@@ -463,7 +495,10 @@ async function run() {
     for (const cat of CATEGORIES) {
       const score = scores[cat];
       const pct = score === null ? 'N/A' : `${Math.round(score * 100)}%`;
-      const failed = score !== null && score < FAIL_THRESHOLD;
+      /* A null score is a page Lighthouse could not measure (NO_FCP, a
+         crash, a 404): it FAILS. It printed "N/A" and passed until
+         2026-12-17, so a run that measured nothing reported every page green. */
+      const failed = score === null || score < failLineFor(pagePath);
       const warned = score !== null && !failed && score < PASS_THRESHOLD;
       if (failed) anyFailed = true;
       if (warned) anyWarned = true;
@@ -516,7 +551,7 @@ async function run() {
 
   if (anyFailed) {
     fail(
-      `One or more pages scored below the ${FAIL_THRESHOLD * 100}% failure threshold. ` +
+      `One or more pages scored below its failure line (${FAIL_THRESHOLD * 100}% for hubs, ${PASS_THRESHOLD * 100}% for ${[...STRICT_PAGES].join(', ')}). ` +
         `Scores between ${FAIL_THRESHOLD * 100}% and ${PASS_THRESHOLD * 100}% are warnings; this is below that.`,
     );
   } else if (anyWarned) {

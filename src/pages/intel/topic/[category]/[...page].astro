@@ -24,6 +24,8 @@ import { MESSAGES } from '../../../../data/content.js';
 import { CATEGORIES, tagMatchesCategory } from '../../../../data/constants.js';
 import { getArticleFeedItems } from '../../../../lib/articles';
 import { getVideoItems } from '../../../../lib/feed-items';
+import { sunsetLast, withoutSunset, type PromotionConfig } from '../../../../lib/promotion';
+import promotionConfig from '../../../../data/promotion.json';
 import type { GetStaticPathsOptions } from 'astro';
 
 /**
@@ -55,14 +57,21 @@ export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
       return itemTags.some((t: any) => tagMatchesCategory(slug, t));
     });
 
-    return paginate(inCategory.slice(MAGAZINE_SIZE), {
+    /* CONTENT-008: the spread follows promotion.json like /intel's does. A
+       sunset series never opens it while anything else in the category can,
+       and moves down into the archive grid, where it is still listed. A
+       category with nothing else keeps it rather than an empty spread. */
+    const spreadItems = sunsetLast(inCategory, promotionConfig as PromotionConfig).slice(0, MAGAZINE_SIZE);
+    const spread = new Set(spreadItems);
+
+    return paginate(inCategory.filter((a) => !spread.has(a)), {
       // `params` fills the [category] slot in this file's path.
       params: { category: category.toLowerCase() },
       // `props` passes extra data to the page below. The magazine articles are
       // computed here because getStaticPaths already has the filtered list.
       props: {
         categoryLabel: category,
-        magazine: inCategory.slice(0, MAGAZINE_SIZE),
+        magazine: spreadItems,
       },
       pageSize: 12,
     });
@@ -73,7 +82,15 @@ const { page, categoryLabel, magazine } = Astro.props;
 
 const isFirstPage = page.currentPage === 1;
 const magazineArticles = isFirstPage ? magazine : [];
-const videos = isFirstPage ? (await getVideoItems()).slice(0, 4) : [];
+/* CONTENT-008: this category's videos, never the whole channel (Games used
+   to show a Film vlog), and no sunset series. None at all hides the strip. */
+const categorySlug = String(categoryLabel).toLowerCase();
+const inCategoryVideo = (v: any) =>
+  String(v.category || '').toLowerCase() === categorySlug ||
+  (Array.isArray(v.tags) && v.tags.some((t: any) => tagMatchesCategory(categorySlug, t)));
+const videos = isFirstPage
+  ? withoutSunset((await getVideoItems()).filter(inCategoryVideo), promotionConfig as PromotionConfig).slice(0, 4)
+  : [];
 
 const pageSuffix = page.currentPage > 1 ? ` - Page ${page.currentPage}` : '';
 ---

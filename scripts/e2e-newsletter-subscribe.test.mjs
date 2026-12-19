@@ -29,6 +29,21 @@ import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
 import assert from 'node:assert/strict';
 
+/*
+  NO REAL EMAIL, EVER (owner rule, 2026-12-17). wrangler.jsonc has
+  KIT_SYNC_SIGNUPS "true", so a run that could see a KIT_API_KEY would create
+  a real Kit subscriber and Kit would send a real confirmation email. The
+  subscribe path never calls Resend. Refuse to run where a Kit key is
+  reachable; the KV record is all this test needs.
+*/
+import fs from 'node:fs';
+for (const file of ['.dev.vars', '.env', '.env.local', '.env.production']) {
+  if (process.env.KIT_API_KEY || (fs.existsSync(file) && /^\s*KIT_API_KEY\s*=/m.test(fs.readFileSync(file, 'utf8')))) {
+    console.error(`e2e-newsletter-subscribe: refusing to run, a KIT_API_KEY is reachable (${process.env.KIT_API_KEY ? 'env' : file}). It would subscribe a real address in Kit.`);
+    process.exit(1);
+  }
+}
+
 async function runTests() {
   console.log('Starting Astro preview server for Newsletter Subscribe E2E...');
   const { stop } = await startPreviewServer();
@@ -95,7 +110,9 @@ async function runTests() {
     */
     const [response] = await Promise.all([
       page.waitForResponse(
-        (res) => res.url().includes('_actions/') && res.request().method() === 'POST',
+        /* The FINAL answer, not the deliberate 308 hop from /_actions/<name>/
+           to /_actions/<name> (public/_redirects, #319), which keeps the POST. */
+        (res) => res.url().includes('_actions/') && res.request().method() === 'POST' && (res.status() < 300 || res.status() >= 400),
         { timeout: 30000 },
       ),
       page.click('.newsletter-submit'),
@@ -129,9 +146,25 @@ async function runTests() {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }, testEmail);
 
+    /* A real mouse click needs the button to hold still first. Scrolling it
+       into view brings the content-visibility sections above it into layout
+       (hard rule 3), which moves it about 15px AFTER puppeteer has measured
+       it, so the click landed on the subscribe band and nothing submitted. */
+    const submit2 = await page2.$('.newsletter-submit');
+    let last = null;
+    for (let i = 0; i < 20; i++) {
+      await submit2.scrollIntoView();
+      await new Promise((r) => setTimeout(r, 150));
+      const y = await submit2.evaluate((el) => Math.round(el.getBoundingClientRect().y));
+      if (y === last) break;
+      last = y;
+    }
+
     const [secondResponse] = await Promise.all([
       page2.waitForResponse(
-        (res) => res.url().includes('_actions/') && res.request().method() === 'POST',
+        /* The FINAL answer, not the deliberate 308 hop from /_actions/<name>/
+           to /_actions/<name> (public/_redirects, #319), which keeps the POST. */
+        (res) => res.url().includes('_actions/') && res.request().method() === 'POST' && (res.status() < 300 || res.status() >= 400),
         { timeout: 30000 },
       ),
       page2.click('.newsletter-submit'),

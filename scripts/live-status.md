@@ -94,8 +94,8 @@ Settings → Variables and Secrets), not the Pages project.
 | `YOUTUBE_API_KEY` | Google Cloud → YouTube Data API v3 key. Same key the sync script uses. Encrypt. |
 | `YOUTUBE_CHANNEL_ID` | Optional. Defaults to the HQ channel (`UCXqU6781pQgYXDExLvMw2Og`). |
 | `PUBLIC_TURNSTILE_SITE_KEY` | **Not a Worker variable. Set it in `wrangler.jsonc` `vars` and rebuild.** See the note below this table before touching it. |
-| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret key, read server-side by `api/contact.ts` and `api/subscribe.ts` to verify submissions. Encrypt. |
-| `RESEND_API_KEY` | Used by `api/contact.ts` / `api/subscribe.ts` to send mail. Encrypt. |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret key, read server-side by `src/actions/index.ts` to verify newsletter submissions. Encrypt. |
+| `RESEND_API_KEY` | Used by `src/actions/index.ts` to send the newsletter preference link. Encrypt. |
 | `WEBSUB_SECRET` | HMAC secret verifying `api/youtube-webhook.ts` push notifications. Encrypt. Must match the `hub.secret` used in `renew-websub.yml`. |
 | `GITHUB_DISPATCH_TOKEN` | Read by `api/youtube-webhook.ts` to trigger `sync-youtube.yml` on a push notification. Encrypt. |
 | `TWITCH_CLIENT_ID` / `TWITCH_CLIENT_SECRET` / `TWITCH_CHANNEL_LOGIN` | Only needed once the Twitch live provider (below) is activated. Encrypt the secret. |

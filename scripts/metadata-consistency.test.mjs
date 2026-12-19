@@ -28,6 +28,7 @@ const articlesRaw = JSON.parse(readFileSync(join(ROOT, 'src/data/articles.json')
 const articles = Array.isArray(articlesRaw) ? articlesRaw : articlesRaw.articles ?? Object.values(articlesRaw);
 const videos = docs.filter((d) => d && d._type === 'video' && d.title);
 
+import { fycStudioWins } from '../src/lib/fyc.ts';
 let passed = 0;
 let failed = 0;
 function test(name, fn) {
@@ -165,10 +166,18 @@ test('an editor can ENFORCE a brand on a video (badge1) or an article (editorial
   for (const f of ['src/components/ContentCard.astro', 'src/components/MagazineRail.astro', 'src/components/IntelMagazine.astro',
     'src/components/FeedSpotlightHero.astro', 'src/lib/hub-badges.ts', 'src/components/home/HeroAccordionPanel.astro']) {
     const src = readFileSync(join(ROOT, f), 'utf8');
-    const lines = src.split('\n').filter((l) => /studioLabel &&/.test(l) && /brand/.test(l));
+    /* Through the one shared rule (fycStudioWins, src/lib/fyc.ts), which
+       refuses a forced brand; asserted on the function below. */
+    const lines = src.split('\n').filter((l) => /[sS]tudioWins\b/.test(l) && /brand/.test(l));
     assert.ok(lines.length, `${f} applies an FYC studio`);
-    for (const l of lines) assert.match(l, /forced/, `${f}: ${l.trim()}`);
   }
+  const fyc = { studioLabel: 'UNIVERSAL PICTURES' };
+  assert.equal(fycStudioWins(fyc, { forced: true }), false, 'a forced brand always wins');
+  assert.equal(fycStudioWins({ ...fyc, studioDecided: true }, { forced: true }), false, 'even over a decided studio');
+  assert.equal(fycStudioWins(fyc, { house: true }), false, 'an inferred studio never beats the house rule');
+  assert.equal(fycStudioWins({ ...fyc, studioDecided: true }, { house: true }), true, 'a decided one does (Michael)');
+  assert.equal(fycStudioWins(fyc, {}), true);
+  assert.equal(fycStudioWins({ studioLabel: '' }, {}), false);
   /* The CMS offers the field on both editors. */
   const cms = readFileSync(join(ROOT, 'src/components/admin/LocalCmsApp.tsx'), 'utf8');
   assert.match(cms, /<BrandTagField[^>]*value=\{doc\.badge1/, 'video editor');

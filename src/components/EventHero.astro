@@ -39,7 +39,7 @@
  * component that owns a protected iframe, which is worth doing on its own.
  */
 import { urlFor, cappedWidths } from '../lib/local-content';
-import { formatEventDateRange, formatLocation, getEventTypeLabel } from '../lib/events';
+import { formatEventDateRange, formatLocation, getEventTypeLabel, getEventStatus } from '../lib/events';
 import logoImage from '../assets/logo-mark.webp';
 import { getImage } from 'astro:assets';
 
@@ -50,7 +50,11 @@ interface Props {
   ctaLabel?: string;
 }
 
-const { event, href, ctaLabel = 'Explore coverage' } = Astro.props;
+/* An event that has not happened has no coverage to explore yet (owner
+   brief P6, 2026-12-17): it says "Event details", the site's phrase for
+   the event page. Only an ended event's page is its coverage. */
+const { event, href, ctaLabel: ctaLabelProp } = Astro.props;
+const ctaLabel = ctaLabelProp ?? (getEventStatus(event) === 'completed' ? 'Explore coverage' : 'Event details');
 
 const slug = typeof event?.slug === 'string' ? event.slug : event?.slug?.current ?? '';
 const ctaHref = href ?? `/events/${slug}`;
@@ -107,7 +111,7 @@ const resolvedLogoSrc = markUrl || fallbackLogoSrc;
       slivers (issue #22). */}
   <div class="event-hero-bg-wrapper">
     {heroBackdrop ? (
-            <img
+            <img width="1600" height="900"
         src={heroBackdropMobileUrl}
         srcset={heroBackdropSrcset}
         sizes="100vw"

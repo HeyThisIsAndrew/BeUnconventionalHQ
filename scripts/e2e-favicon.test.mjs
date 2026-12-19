@@ -162,14 +162,20 @@ async function runTests() {
     const OWN_HOSTS = ['beunconventionalhq.com', 'www.beunconventionalhq.com'];
     const AUDIT_ROUTES = [
       '/', '/feed', '/intel', '/events', '/featured', '/about', '/links',
-      '/collaborations', '/collaborations/press-kit', '/media-kit', '/privacy',
+      '/press', '/press/kit', '/media-kit', '/privacy',
     ];
 
+    /* Own browser context (2026-12-17): eleven tabs opened and closed in the
+       main page's context left that page producing ZERO animation frames
+       (measured: rAF 0/s while it reported visible and focused), so the
+       ClientRouter click below never navigated and Back left the site to
+       about:blank. Separate context: the same page measured 61 frames/s. */
+    const auditContext = await browser.createBrowserContext();
     let audited = 0;
     const offenders = [];
 
     for (const route of AUDIT_ROUTES) {
-      const auditPage = await browser.newPage();
+      const auditPage = await auditContext.newPage();
       await auditPage.setViewport({ width: 1024, height: 1366 });
       let reachable = true;
       try {
@@ -223,6 +229,7 @@ async function runTests() {
       }
       await auditPage.close();
     }
+    await auditContext.close();
 
     assert.ok(
       audited > 50,
@@ -251,6 +258,9 @@ async function runTests() {
       else location.href = '/feed';
     });
     await new Promise((r) => setTimeout(r, 1200));
+    /* The navigation must have HAPPENED, or the check below compares a page
+       with itself and passes on nothing. */
+    assert.match(new URL(page.url()).pathname, /^\/feed/, `the click did not navigate (still on ${page.url()})`);
     const afterNav = serialise(await readIcons());
     assert.equal(
       afterNav,
@@ -262,6 +272,7 @@ async function runTests() {
 
     await page.goBack({ waitUntil: 'networkidle2' });
     await new Promise((r) => setTimeout(r, 800));
+    assert.equal(new URL(page.url()).pathname, '/', `Back went to ${page.url()}, not the homepage`);
     const afterBack = serialise(await readIcons());
     assert.equal(
       afterBack,

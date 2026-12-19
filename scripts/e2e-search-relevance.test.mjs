@@ -195,7 +195,7 @@ const MATRIX = [
   { q: 'Coyote vs Acme', rel: (e) => has(e, 'coyote') || (e.type === 'hub' && isFyc(e)), p5: 1, p10: 1 },
   { q: 'Film reviews', rel: (e) => e.kind === 'REVIEW' && e.category === 'film', p5: 1, p10: 1 },
   { q: 'TV reviews', rel: (e) => e.kind === 'REVIEW' && e.category === 'tv', p5: 1, p10: 1 },
-  { q: 'Press Kit', rel: (e) => e.url === '/collaborations/press-kit', p5: 1, p10: 1 },
+  { q: 'Press Kit', rel: (e) => e.url === '/press/kit', p5: 1, p10: 1 },
   { q: 'Media Kit', rel: (e) => e.url === '/media-kit', p5: 1, p10: 1 },
   { q: 'About', rel: (e) => e.url === '/about', p5: 1, p10: 1 },
   { q: 'Newsletter', rel: (e) => e.url === '/newsletter', p5: 1, p10: 1 },

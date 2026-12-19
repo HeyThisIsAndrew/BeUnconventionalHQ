@@ -81,6 +81,10 @@ function check(name, fn) {
 async function newInstrumentedPage(browser) {
   const page = await browser.newPage();
   const requests = [];
+  /* Cache off: with interception on, a second page's request for a file the
+     first page cached (the Prototype E fonts) can stall in Chromium and the
+     page never reaches networkidle. Every request goes to the server. */
+  await page.setCacheEnabled(false);
   await page.setRequestInterception(true);
 
   page.on('request', (req) => {
@@ -153,6 +157,28 @@ async function runTests() {
         'contact modal is inactive — mounting its widget costs a Turnstile session per page view',
       );
     });
+
+    // ─── 1b. Warm cache, no interception (section 13, 2026-12-17) ──────────
+    /* The instrumented pages run with the cache OFF (a Chromium stall under
+       interception, see newInstrumentedPage). That is a test-harness setting
+       only; this checks the real thing a returning reader gets: cache ON, no
+       interception, the same pages loaded twice. Still zero Turnstile
+       requests before any interaction. */
+    {
+      const warm = await browser.newPage();
+      const seen = [];
+      warm.on('request', (r) => { if (r.url().includes(TURNSTILE_HOST)) seen.push(r.url()); });
+      await warm.setViewport({ width: 390, height: 844 });
+      for (const path of ['/', '/feed', '/']) {
+        await warm.goto(`http://localhost:4321${path}`, { waitUntil: 'networkidle2' });
+      }
+      const cached = await warm.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.transferSize === 0 && e.decodedBodySize > 0).length);
+      check('warm cache, no interception: still no Turnstile request on load', () => {
+        assert.ok(cached > 0, 'the second visit should be served partly from cache, or this is not a warm-cache check');
+        assert.deepEqual(seen, [], `requests to ${TURNSTILE_HOST} on load:\n    ${seen.join('\n    ')}`);
+      });
+      await warm.close();
+    }
 
     // ─── 2. First interaction triggers the load ───────────────────────────
     /*
@@ -351,6 +377,16 @@ async function runTests() {
     async function runExecuteScenario(executeBody, act) {
       const page = await browser.newPage();
       await page.setViewport({ width: 390, height: 844 });
+      await page.setCacheEnabled(false); // see newInstrumentedPage()
+      /* The CSP carries `upgrade-insecure-requests` (SECURITY-003), and this
+         suite runs on http://localhost. Astro's action client posts to
+         /_actions/subscribe/ WITH the slash, the Worker answers a 308 to the
+         slash-free path, and the browser upgrades that redirect to
+         https://localhost, which has no TLS: "Network error" (CI, 2026-12-17).
+         Production and every preview are https, where the same POST follows
+         the 308 into the action (measured with curl on the preview). CSP is
+         not what these scenarios test, so they bypass it. */
+      await page.setBypassCSP(true);
       await page.setRequestInterception(true);
       page.on('request', (req) => {
         const url = req.url();

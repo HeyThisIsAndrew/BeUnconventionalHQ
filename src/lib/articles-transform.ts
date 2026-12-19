@@ -23,7 +23,7 @@ const ALLOWED_ATTRS: Record<string, string[]> = {
   a: ['href', 'title', 'rel', 'target'],
   img: ['src', 'alt', 'title', 'width', 'height'],
   'substack-gallery': [],
-  'youtube-embed': ['video-id'],
+  'youtube-embed': ['video-id', 'video-title'],
   'instagram-embed': ['instagram-id', 'thumbnail-url', 'title', 'author-name'],
 };
 
@@ -76,17 +76,26 @@ export function extractSubstackGalleries(html: string): string {
         
         // Extract URLs specifically from the images array to avoid the static collage
         const urls: string[] = [];
+        /* Owner brief P5 (2026-12-17): keep the words Substack has for each
+           image, its own alt, else the gallery's caption, so a gallery image
+           is not silently alt-less on the site. Nothing is made up: neither
+           present leaves alt empty and the image is on the owner's list. */
+        const alts: string[] = [];
+        const galleryCaption = typeof parsed?.gallery?.caption === 'string' ? parsed.gallery.caption.trim() : '';
         if (parsed?.gallery?.images && Array.isArray(parsed.gallery.images)) {
           for (const img of parsed.gallery.images) {
             if (img?.src && typeof img.src === 'string') {
               urls.push(img.src);
+              const own = typeof img.alt === 'string' ? img.alt.trim() : '';
+              alts.push(own || galleryCaption);
             }
           }
         }
         
         if (urls.length === 0) return match;
         
-        const imgTags = urls.map(url => {
+        const escapeAttr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const imgTags = urls.map((url, k) => {
           let width = '';
           let height = '';
           
@@ -97,7 +106,8 @@ export function extractSubstackGalleries(html: string): string {
             height = ` height="${dimMatch[2]}"`;
           }
           
-          return `<img src="${url}"${width}${height} loading="lazy" />`;
+          const alt = alts[k] ? ` alt="${escapeAttr(alts[k])}"` : '';
+          return `<img src="${url}"${width}${height}${alt} loading="lazy" />`;
         });
         
         return `<substack-gallery>${imgTags.join('')}</substack-gallery>`;
@@ -123,7 +133,14 @@ export function extractYouTubeEmbeds(html: string): string {
       // Find a YouTube src attribute
       const srcMatch = attrs.match(/src=["'](?:https?:)?\/\/(?:www\.)?(?:youtube\.com|youtube-nocookie\.com)\/embed\/([A-Za-z0-9_-]+)[^"']*["']/i);
       if (srcMatch) {
-        return `<youtube-embed video-id="${srcMatch[1]}"></youtube-embed>`;
+        /* A11Y-013: carry the embed's own title, so the tile and its player
+           name the video instead of "YouTube video player". */
+        const titleMatch = attrs.match(/\btitle=(?:"([^"]*)"|'([^']*)')/i);
+        const title = (titleMatch?.[1] ?? titleMatch?.[2] ?? '').trim();
+        const titleAttr = title && !/^youtube( video)?( player)?$/i.test(title)
+          ? ` video-title="${title.replace(/"/g, '&quot;').replace(/</g, '&lt;')}"`
+          : '';
+        return `<youtube-embed video-id="${srcMatch[1]}"${titleAttr}></youtube-embed>`;
       }
       return match;
     }
@@ -203,6 +220,31 @@ export function extractInstagramEmbeds(html: string): string {
   return out;
 }
 
+/**
+ * CONTENT-009 (audit 2026-12-16): Substack writes links to this site as
+ * absolute https://beunconventionalhq.com URLs, so the sanitizer treated them
+ * as external and opened every "related story" link in a new tab. A link to
+ * this site is made relative (same tab, same origin on a preview); anything
+ * else is returned unchanged.
+ */
+const SITE_HOST_RE = /^https?:\/\/(?:www\.)?beunconventionalhq\.com(?=[/?#]|$)/i;
+export function toSiteRelative(href: string): string {
+  if (!SITE_HOST_RE.test(href)) return href;
+  const rest = href.replace(SITE_HOST_RE, '');
+  return rest === '' ? '/' : rest.startsWith('/') ? rest : `/${rest}`;
+}
+
+/** The same fix over already-sanitized HTML, for bodies already in the store. */
+export function localiseSiteLinks(html: string): string {
+  return String(html ?? '').replace(/<a\b[^>]*>/gi, (tag) => {
+    const m = tag.match(/\shref="([^"]*)"/i);
+    if (!m || !SITE_HOST_RE.test(m[1])) return tag;
+    return tag
+      .replace(m[0], ` href="${toSiteRelative(m[1])}"`)
+      .replace(/\s(?:target="_blank"|rel="noopener noreferrer")/gi, '');
+  });
+}
+
 /** Sanitize imported HTML down to the semantic allowlist. */
 /*
   ─── PULL QUOTES SURVIVE SANITIZATION ───────────────────────────────────────
@@ -273,9 +315,11 @@ export function sanitizeArticleHtml(html: string): string {
     // Strip Substack's tracking/CDN query junk but keep the URL usable.
     allowedSchemes: ['http', 'https', 'mailto'],
     transformTags: {
-      // Force safe rel on every anchor that leaves the site.
+      // Force safe rel on every anchor that leaves the site. A link to this
+      // site is made relative first (CONTENT-009), so it stays in the tab.
       a: (tagName, attribs) => {
-        const href = attribs.href ?? '';
+        const href = toSiteRelative(attribs.href ?? '');
+        if (href !== (attribs.href ?? '')) attribs = { ...attribs, href };
         const isExternal = /^https?:\/\//i.test(href);
         return {
           tagName,
@@ -359,7 +403,9 @@ export const CONTENT_TYPES = ['Review', 'Analysis', 'Dispatch', 'Announcement', 
 export type ContentType = (typeof CONTENT_TYPES)[number];
 
 const CONTENT_TYPE_KEYWORDS: Record<string, string[]> = {
-  Review: ['review', 'reviewed', 'verdict', 'rating'],
+  /* CONTENT-007: the compound tags Substack posts actually carry ("Movie
+     Review" normalises to moviereview) count, or The Invite read as Analysis. */
+  Review: ['review', 'reviewed', 'verdict', 'rating', 'moviereview', 'moviereviews', 'filmreview', 'filmreviews', 'tvreview', 'tvreviews', 'gamereview', 'gamereviews', 'episodereview', 'seriesreview'],
   Commentary: ['commentary', 'comments', 'thoughts'],
   Reaction: ['reaction', 'reacts', 'first impression'],
   // "Dispatch" is on-the-ground reporting: conventions, premieres, set visits.

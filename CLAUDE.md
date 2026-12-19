@@ -316,7 +316,12 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
 - **Event pages cap coverage at six** (`COVERAGE_PAGE_LIMIT`) and overflow to
   `/events/<slug>/coverage`, paginated at 12 — the same display-cap-plus-
   overflow-route pattern "Past Event Archive" uses on `/events`. The overflow
-  route builds only for events that have coverage.
+  route builds only for events with MORE than six (SEO-002, 2026-12-17), the
+  same condition as the event page's "All coverage" link, so it is never an
+  unlinked copy of the event's own section. Its URL for any other event is
+  one 301 to the event: static `_redirects` rules written after the build
+  (`eventCoverageRedirectsIntegration` in astro.config.mjs). Never in
+  middleware: Astro serves the prerendered 404 without running it.
 - **The "Official <X> Hub" card is `HubCard.astro`**, used by the event
   template AND the article rail. Its heading comes from the hub's own
   `hubCategory` via `getHubKindHeading()` in `src/lib/hub-labels.ts`
@@ -584,7 +589,7 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   `/nlsh` is the gateway's path, excluded from the Worker in
   `public/_routes.json`: never redirect, route or 404 it. Pages push
   `{ event: 'page_view' }` on `astro:page-load`. Local dev loads no GTM.
-  The two print documents (`/media-kit`, `/collaborations/press-kit`) have
+  The two print documents (`/media-kit`, `/press/kit`) have
   no Layout and load the same container through `GtmStandalone.astro`.
   `scripts/gtm-single-loader.test.mjs` guards it.
   **GTM's YouTube trigger defines `window.onYouTubeIframeAPIReady` on every
@@ -843,7 +848,7 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   read its noindex), `/admin` (Sanity Studio, header-gated via
   `public/_headers`), `/local-cms` (Local CMS, dev-only — shows a static
   "Restricted Access" message in prod), `/media-kit` and
-  `/collaborations/press-kit` (standalone print/sales documents that do not
+  `/press/kit` (standalone print/sales documents that do not
   use `<Layout>`; since 2026-12, owner's call, `/media-kit` is INDEXABLE,
   self-canonical and in the sitemap; since 2026-12-14 the press kit is too.
   It canonicalised to `/media-kit` for two weeks, but the two are different
@@ -854,10 +859,22 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
 - **Every trailing slash is ONE 301**, from the last hand-written rule in
   `public/_redirects` (`/*/  /:splat  301`). Workers assets'
   drop-trailing-slash answers 307 otherwise. Rules above it win; `/` never
-  matches it. The one exception sits above it: `/_actions/:name/` is a
+  matches it. The one exception sits above it: `/_actions/<name>/` is a
   **308**, because Astro's action client always POSTs WITH the slash and a
   301 turns that POST into a GET of a page (the newsletter form broke).
-  `scripts/seo-routing.test.mjs`.
+  `scripts/seo-routing.test.mjs`. **On Cloudflare's edge, file order is
+  only honoured for STATIC rules above every dynamic one** (no `*`, no
+  `:placeholder`); the local engine honours plain order, so local tests
+  and CI e2e pass either way. Measured 2026-12-17: the dynamic
+  `/_actions/:name/` 308 lost to `/*/` and production answered the
+  newsletter's POST with a 301, and every Astro `redirects` entry (written
+  after the generic rule) took two hops. So each action has its own static
+  308 line (a new action needs one), and a build step
+  (`hoistStaticRedirects`, astro.config.mjs) moves every static rule above
+  the first dynamic one. `scripts/redirects-unique.dist.test.mjs` fails on
+  a duplicate path (Cloudflare refuses to deploy it), a static rule below a
+  dynamic one, or an action without its 308. Verify redirect changes on the
+  branch preview with curl, never only locally.
 - The muted-grey text palette is a deliberate design trade-off; don't "fix" it
   without the owner. It does NOT, however, fail WCAG the way this note used to
   claim: an automated pass over six routes found zero failures at rest.

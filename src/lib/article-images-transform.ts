@@ -304,6 +304,7 @@ const ALREADY_NAMED = /\s(?:aria-label|aria-labelledby)\s*=/i;
 export function labelImageLinks(html: unknown): string {
   const source = String(html ?? '');
   if (!source) return '';
+  let zoomIndex = 0;
 
   return source.replace(ANCHOR, (match: string, attrs: string, inner: string) => {
     if (!/<img\b/i.test(inner)) return match;
@@ -319,8 +320,13 @@ export function labelImageLinks(html: unknown): string {
 
     if (IMAGE_HREF.test(attrs)) {
       /* Only the image survives: the href is the thing being kept off the
-         page, and nothing else on Substack's anchor applies to a button. */
-      const label = named ? '' : ' aria-label="View image full screen"';
+         page, and nothing else on Substack's anchor applies to a button.
+         The button NAMES its image (owner brief P5, 2026-12-17): "View full
+         screen: <alt>", or the image's place in the article when it has no
+         alt, never the same bare phrase on every button. */
+      zoomIndex += 1;
+      const alt = (inner.match(/\balt\s*=\s*"([^"]+)"/i) ?? [])[1]?.trim();
+      const label = ` aria-label="${alt ? `View full screen: ${alt}` : `View image ${zoomIndex} full screen`}"`;
       return `<button type="button" class="article-image-zoom" ${LIGHTBOX_ATTR}${label}>${inner}</button>`;
     }
 
@@ -331,4 +337,50 @@ export function labelImageLinks(html: unknown): string {
 
     return `<a${attrs} aria-label="${label}">${inner}</a>`;
   });
+}
+
+
+/** Text of a fragment, tags removed, whitespace closed up. */
+function plainText(fragment: string): string {
+  return fragment.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Alt text from the image's own caption (owner brief P5, 2026-12-17: "from
+ * the Sanity or Substack alt or caption"). A figure whose image has no alt,
+ * or an empty one, and whose <figcaption> has words gets those words as its
+ * alt. An author's own alt is never replaced, and nothing is made up: an
+ * image with neither keeps alt="" and is listed by `missingAlt()`.
+ */
+export function altFromCaptions(html: unknown): string {
+  const source = String(html ?? '');
+  return source.replace(/<figure\b[\s\S]*?<\/figure>/gi, (figure) => {
+    const cap = figure.match(/<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i);
+    const words = cap ? plainText(cap[1]).replace(/"/g, '&quot;') : '';
+    if (!words) return figure;
+    return figure.replace(/<img\b[^>]*>/gi, (img) => {
+      if (/\balt\s*=\s*"[^"]*\S[^"]*"/i.test(img)) return img;
+      if (/\balt\s*=\s*""/i.test(img)) return img.replace(/\balt\s*=\s*""/i, `alt="${words}"`);
+      return img.replace(/<img\b/i, `<img alt="${words}"`);
+    });
+  });
+}
+
+/** The src of every body image still without alt text, for the owner's list. */
+export function missingAlt(html: unknown): string[] {
+  return [...String(html ?? '').matchAll(/<img\b[^>]*>/gi)]
+    .map((m) => m[0])
+    .filter((img) => !/\balt\s*=\s*"[^"]*\S[^"]*"/i.test(img))
+    .map((img) => (img.match(/\bsrc\s*=\s*"([^"]+)"/i) ?? [])[1] ?? '');
+}
+
+/**
+ * "Image: <credit>" after every caption (owner brief P5), from the article's
+ * editorial.imageCredit. Nothing when it is unset: a credit is a fact.
+ */
+export function appendImageCredit(html: unknown, credit: unknown): string {
+  const source = String(html ?? '');
+  const who = String(credit ?? '').trim().replace(/[<>"]/g, '');
+  if (!who) return source;
+  return source.replace(/<\/figcaption>/gi, ` <span class="article-image-credit">Image: ${who}</span></figcaption>`);
 }

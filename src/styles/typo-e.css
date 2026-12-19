@@ -1,7 +1,7 @@
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    PROTOTYPE E — RECOMMENDED HYBRID (A + E REFINEMENT)
    THE SITE'S DESIGN SINCE 2026-12-15 (owner: "that is our new design").
-   Bundled into every page (Layout, /media-kit, /collaborations/press-kit
+   Bundled into every page (Layout, /media-kit, /press/kit
    import it) and switched on by the server-rendered <html data-typo="e">,
    so it paints with the first frame and without JS. Every rule stays
    gated on that attribute: the design lab's `?typo=a` removes it to show

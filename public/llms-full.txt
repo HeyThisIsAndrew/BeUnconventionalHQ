@@ -12,10 +12,10 @@
 - URL: https://beunconventionalhq.com/about
 - Summary: Details about BE Unconventional HQ, an editorial publication where nerd culture gets cinematic. Covers film, TV, games, and events with a focus on the craft behind the stories.
 
-# Collaborations
+# Press & Partnerships
 
-- URL: https://beunconventionalhq.com/collaborations
-- Summary: Press kit, media kit, brand assets, and contact information for inquiries and collaborations with BE Unconventional HQ.
+- URL: https://beunconventionalhq.com/press
+- Summary: Press kit, media kit, brand assets, and contact information for press and partnership inquiries with BE Unconventional HQ.
 
 # Intel (Blog)
 

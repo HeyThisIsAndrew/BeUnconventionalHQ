@@ -18,8 +18,9 @@
  * there.
  */
 import fycConfig from '../data/fyc.json';
-import { activeSeason, buildFilmCollection, buildFycBadgeIndex, collectSeasonCoverage, fycBadgeFor, seasonLineup, type FycBadgeIndex, type FycBadgeInfo, type FycConfig, type FycSeason } from './fyc.ts';
+import { activeSeason, seasonForEvent, type SeasonForEvent, buildFilmCollection, buildFycBadgeIndex, collectSeasonCoverage, fycBadgeFor, seasonLineup, type FycBadgeIndex, type FycBadgeInfo, type FycConfig, type FycSeason } from './fyc.ts';
 import { getArticleFeedItems } from './articles.ts';
+import { toYMD } from './events.ts';
 import { getVideosUnified, getShortsUnified } from './videos-source';
 
 export interface FycBadgeSeason {
@@ -28,8 +29,12 @@ export interface FycBadgeSeason {
   keys: Set<string>;
   /** Film and studio per piece, for the deep links (src/lib/fyc.ts). */
   index: FycBadgeIndex;
-  /** The season's display name, e.g. "FYC Oscars 2026". */
+  /** The season's full name, e.g. "99th Academy Awards (2026–27 season)". */
   title: string;
+  /** The name for tight places (a feed row, a card, a sentence), e.g.
+   *  "Oscars 2026–27"; the full title only fits the hub page (2026-12-17:
+   *  it stacked five lines deep as a /feed row heading on a phone). */
+  shortTitle: string;
   /** The ceremony, e.g. "99th Academy Awards". */
   awardName: string;
   /** Last day (YYYY-MM-DD, Los Angeles) the season is promoted. */
@@ -59,6 +64,7 @@ async function load(): Promise<FycBadgeSeason | null> {
         keys: index.keys,
         index,
         title: String((season as any).title ?? ''),
+        shortTitle: String((season as any).shortTitle || (season as any).title || ''),
         awardName: String((season as any).awardName ?? ''),
         endDate: String(season.endDate ?? ''),
       }
@@ -91,15 +97,11 @@ export async function isOnFycHub(item: unknown): Promise<boolean> {
  * ("View Oscars") and the event links back (the linking brief, 2026-12-13).
  * Null outside the season, or for any other event.
  */
-export function fycSeasonForEvent(eventSlug: string | null | undefined): { title: string; awardName: string; href: string } | null {
-  if (!eventSlug) return null;
-  const season = activeSeason(fycConfig.seasons as FycSeason[]);
-  if (!season || season.eventHref !== `/events/${eventSlug}`) return null;
-  return {
-    title: String((season as any).title ?? ''),
-    awardName: String((season as any).awardName ?? ''),
-    href: `/fyc/${season.slug}`,
-  };
+export function fycSeasonForEvent(
+  eventSlug: string | null | undefined,
+  today: string = toYMD(),
+): SeasonForEvent | null {
+  return seasonForEvent(fycConfig.seasons as FycSeason[], eventSlug, today);
 }
 
 /**

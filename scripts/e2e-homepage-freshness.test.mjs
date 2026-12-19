@@ -3,12 +3,22 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
+import { isPromotable } from '../src/lib/promotion.ts';
+import { getEventStatus, toYMD } from '../src/lib/events.ts';
 
 const read = name => JSON.parse(fs.readFileSync(new URL(`../src/data/${name}.json`, import.meta.url), 'utf8'));
 const latestArticle = read('articles').filter(article => !article.editorial?.hidden)
   .sort((a, b) => Date.parse(b.isoDate) - Date.parse(a.isoDate))[0];
-const videos = read('videos').filter(video => (video.manualTypeOverride || video._type) === 'video'
-  && (!video.contentStatus || video.contentStatus === 'published'))
+/* The same promotion rules the homepage applies (src/lib/promotion.ts,
+   CONTENT-001/002): a video awaiting review, a sunset series or a retired
+   story stays on its page and in the Feed but is not promoted here. */
+const store = read('videos');
+const statuses = new Map(store.filter(d => d._type === 'event' && d.slug?.current)
+  .map(e => [e.slug.current, getEventStatus(e)]));
+const promotion = { cfg: read('promotion'), today: toYMD(), eventStatus: slug => statuses.get(slug) };
+const videos = store.filter(video => (video.manualTypeOverride || video._type) === 'video'
+  && (!video.contentStatus || video.contentStatus === 'published')
+  && isPromotable(video, promotion))
   .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
 assert.ok(latestArticle && videos.length, 'publication fixtures must not be empty');
 
@@ -27,7 +37,7 @@ try {
     assert.equal(rendered.article, latestArticle.editorial?.title ?? latestArticle.title,
       'Intel must lead with the newest article even if the hero or Featured also shows it');
     assert.deepEqual(rendered.videoIds, videos.slice(0, 10).map(video => video.youtubeId),
-      'Watching must show the latest ten videos without cross-section exclusions');
+      'Watching must show the latest ten promotable videos without cross-section exclusions');
     assert.equal(new Set(rendered.videoIds).size, rendered.videoIds.length);
     console.log(`PASS ${width}px: newest article leads Intel; latest videos lead Watching with no internal repeats.`);
     await page.close();

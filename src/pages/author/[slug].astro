@@ -7,6 +7,7 @@ import Layout from '../../layouts/Layout.astro';
 import { getArticleFeedItems } from '../../lib/articles';
 import { getVideoItems } from '../../lib/feed-items';
 import { DEFAULT_BYLINE } from '../../data/sections.js';
+import { pageTitle } from '../../data/content.js';
 import CardGrid from '../../components/CardGrid.astro';
 import ContentCard from '../../components/ContentCard.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
@@ -30,10 +31,13 @@ const latestArticles = getArticleFeedItems().slice(0, 4);
 /* The critic's portfolio (typography brief P2, review discoverability,
    2026-12-14): the film and TV REVIEWS, as Substack's tags classify them
    (contentType 'Review'), newest first. Real pieces only; the section is not
-   rendered at all if there are none. A review already in Latest Articles is
-   kept: this list answers "what has he reviewed", that one "what is new". */
+   rendered at all if there are none. A piece already in Latest Articles is
+   left out here (owner brief P8, 2026-12-17: each piece once per page; The
+   Invite was in both). */
+const latestKeys = new Set(latestArticles.map((a: any) => a.link));
 const reviews = getArticleFeedItems()
   .filter((a: any) => a.contentType === 'Review' && (a.category === 'Film' || a.category === 'TV'))
+  .filter((a: any) => !latestKeys.has(a.link))
   .slice(0, 8);
 const latestVideos = (await getVideoItems()).slice(0, 4);
 
@@ -56,7 +60,8 @@ const mobileSocialRows = [
 
 
 import { site } from '../../data/site.js';
-const title = `${author.name} | BE UNCONVENTIONAL HQ`;
+/* PRESS-005: the site's one title helper, like every other page. */
+const title = pageTitle(author.name);
 const description = fitDescription(author.bio, [`Reviews, analysis and convention coverage from ${author.name ?? 'the editor'} at BE Unconventional HQ.`, 'Read every story on BE Unconventional HQ.']);
 const headshotSchemaSrc = (await getImage({ src: andrewHeadshot, width: 400, format: 'webp', quality: 80 })).src;
 const authorUrl = new URL(`/author/${author.slug}`, site.url).toString();
@@ -76,6 +81,7 @@ const profileSchema = {
   }
 };
 
+import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CREDENTIALED_AT } from '../../data/hq-facts.js';
 ---
 
 
@@ -128,12 +134,16 @@ const profileSchema = {
           
           <div class="founder-text">
             <p>
-              He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. That background informs the coverage: not access, but a working knowledge of how these products are built, tested, and shipped, and what that means for the people who play and watch them. He founded BE Unconventional HQ in 2026 and edits its film, television, and games coverage.
+              He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. He founded BE Unconventional HQ in {foundedDisplay()} and edits its film, television, and games coverage.
             </p>
+            {/* Owner brief P8: the founder's former employer, disclosed. */}
+            <p class="founder-disclosure">{SONY_DISCLOSURE}</p>
           </div>
           <div class="masthead-links">
             <a href="/about#masthead" class="masthead-link">About the HQ</a>
             <a href="/ethics#editorial-standards" class="masthead-link">Editorial Standards</a>
+            <a href="/press/kit" class="masthead-link">Press Kit</a>
+            <a href="mailto:press@beunconventionalhq.com?subject=Press%20%26%20Publicity%20Inquiry" class="masthead-link">Press &amp; Publicity Inquiries</a>
           </div>
         </div>
       </div>
@@ -343,10 +353,11 @@ const profileSchema = {
   /* The pair is always the same size (owner, 2026-12-15): equal columns
      as wide as the longer label, stacked full width when a phone has no
      room for two. */
+  /* Four links now (PRESS-005), so they wrap instead of squeezing into one
+     row of equal columns. */
   .masthead-links {
-    display: inline-grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
     margin-top: 1.5rem;
   }
@@ -431,5 +442,17 @@ const profileSchema = {
       align-items: center;
       width: 100%;
     }
+  }
+
+  /* Owner brief P8: the disclosure under the founder's bio. A footnote, so
+     it reads smaller and quieter than the bio it qualifies. */
+  .founder-text .founder-disclosure {
+    font-family: var(--type-ui);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--color-white-muted);
+    border-left: 2px solid rgba(255, 255, 255, 0.18);
+    padding-left: 0.85rem;
+    margin: 0.5rem 0 1rem;
   }
 </style>

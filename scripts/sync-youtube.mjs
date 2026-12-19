@@ -130,7 +130,75 @@ export function mapVideoToSyncedFields(video, now = new Date()) {
   };
 }
 
-export function planVideoSync(video, match, existingDoc, now = new Date()) {
+/**
+ * Every video of the channel's OWN in a tracked playlist (the FYC playlist,
+ * pipeline brief 2026-12-16), or `{ ok: false }` when the fetch failed or was
+ * cut short. Third-party additions and private or deleted entries never
+ * count: a playlist is the creator's selection only for his own public
+ * uploads. A failed fetch must never read as "removed from the playlist", so
+ * the caller keeps the stored membership when ok is false.
+ */
+export async function collectPlaylistMembership(yt, playlistId, channelId, { maxPages = 200 } = {}) {
+  const ids = new Set();
+  let pageToken;
+  let pages = 0;
+  try {
+    do {
+      const page = await yt.getPlaylistItems(playlistId, pageToken);
+      /* A page with no items ARRAY is a malformed or truncated answer, not
+         an empty playlist: reading it as empty would drop every stored
+         membership. Fail the read, which keeps what was stored. */
+      if (!page || !Array.isArray(page.items)) return { ok: false, error: 'malformed playlist page (no items array)' };
+      const { items, nextPageToken } = page;
+      if (nextPageToken && nextPageToken === pageToken) return { ok: false, error: 'playlist page token did not advance' };
+      /* A page whose items carry NO privacy status at all is an answer
+         without the `status` part, not a playlist of private videos: fail
+         the read so the stored membership is kept. */
+      if (items.length && items.every((it) => !it?.privacyStatus)) {
+        return { ok: false, error: 'playlist page has no privacy status on any item' };
+      }
+      for (const it of items) {
+        if (!it?.id || it.ownerChannelId !== channelId) continue;
+        /* Only a KNOWN public video counts (owner brief, 2026-12-17): an
+           unknown or empty status must never admit unlisted or private
+           content. */
+        if (it.privacyStatus !== 'public') continue;
+        ids.add(it.id);
+      }
+      pageToken = nextPageToken;
+      pages += 1;
+      if (pages >= maxPages && pageToken) return { ok: false, error: `stopped after ${pages} pages` };
+    } while (pageToken);
+  } catch (err) {
+    return { ok: false, error: err?.message || String(err) };
+  }
+  return { ok: true, ids };
+}
+
+/**
+ * A video's tracked-playlist membership after this run: per playlist, this
+ * run's answer when its fetch succeeded, else what was stored. FACTUAL (it is
+ * YouTube's own fact), sorted so an unchanged membership never makes a diff.
+ */
+export function resolvePlaylistMembership(videoId, existingDoc, results) {
+  const before = new Set(Array.isArray(existingDoc?.playlists) ? existingDoc.playlists : []);
+  const after = new Set(before);
+  for (const [playlistId, result] of results ?? []) {
+    if (!result?.ok) continue;
+    if (result.ids.has(videoId)) after.add(playlistId);
+    else after.delete(playlistId);
+  }
+  return [...after].sort();
+}
+
+/** The tracked playlists, from fyc.json (brand config stays in data). */
+export function readTrackedPlaylists(fycConfig) {
+  return (Array.isArray(fycConfig?.playlists) ? fycConfig.playlists : [])
+    .map((p) => String(p?.id ?? '').trim())
+    .filter((id) => /^PL[\w-]{8,}$/.test(id));
+}
+
+export function planVideoSync(video, match, existingDoc, now = new Date(), playlistResults = null) {
   const _id = videoDocId(video.id);
 
   // 1. Calculate the standard synced factual fields
@@ -138,6 +206,10 @@ export function planVideoSync(video, match, existingDoc, now = new Date()) {
   /* FACTUAL, but kept when this run could not read it: a failed HEAD must
      never flip a thumbnail's URL (src/lib/thumbnail-version.ts). */
   syncedFields.thumbnailVersion = video.thumbnailVersion || existingDoc?.thumbnailVersion || '';
+  /* FACTUAL, and kept when this run could not read a playlist. Omitted when
+     empty, so the hundreds of videos in no tracked playlist carry nothing. */
+  const playlists = resolvePlaylistMembership(video.id, existingDoc, playlistResults);
+  if (playlists.length) syncedFields.playlists = playlists;
 
   // 2. Check for manual type override
   let docType = existingDoc?.manualTypeOverride || null;
@@ -279,11 +351,28 @@ async function run() {
   for (const v of videos) if (v?.id && thumbVersions.has(v.id)) v.thumbnailVersion = thumbVersions.get(v.id);
   console.log(`Read ${thumbVersions.size}/${videos.length} thumbnail versions.`);
 
+  /* The creator's FYC playlist (fyc.json `playlists`). Read every run, not
+     only on a WebSub ping: adding an old video to the playlist sends no
+     notification, so this scheduled run is what notices it. */
+  const playlistResults = new Map();
+  try {
+    const fycConfig = JSON.parse(fs.readFileSync(fileURLToPath(new URL('../src/data/fyc.json', import.meta.url)), 'utf8'));
+    for (const playlistId of readTrackedPlaylists(fycConfig)) {
+      const result = await collectPlaylistMembership(yt, playlistId, YOUTUBE_CHANNEL_ID);
+      playlistResults.set(playlistId, result);
+      console.log(result.ok
+        ? `Playlist ${playlistId}: ${result.ids.size} of the channel's own public video(s).`
+        : `[warn] Playlist ${playlistId} could not be read (${result.error}); stored memberships kept.`);
+    }
+  } catch (err) {
+    console.warn(`[warn] fyc.json playlists unreadable (${err?.message || err}); stored memberships kept.`);
+  }
+
   const now = new Date();
   const syncedDocs = videos.filter(v => v && v.id).map((v) => {
     const match = matchVideoTags(v.tags, dict);
     const existingDoc = existingDocsMap.get(videoDocId(v.id));
-    return planVideoSync(v, match, existingDoc, now);
+    return planVideoSync(v, match, existingDoc, now, playlistResults);
   });
 
   const syncedIds = new Set(syncedDocs.map(d => d._id));
