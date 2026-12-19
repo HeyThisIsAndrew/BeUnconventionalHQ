@@ -201,6 +201,17 @@ test('the editorial ordering override survives into the rails', () => {
   const plain = { title: 'p', date: '2026-11-01' };
   assert.ok(sortTime(weighted) > sortTime(plain), 'sortDate must win over the publish date');
   assert.equal(sortTime({ title: 'x' }), 0, 'an item with no date sorts last rather than first');
+  /* 2026-12-18: a video's `date` is its calendar day; its publishedAt carries
+     the hour. A 5:30pm video must sort above a 1:19pm article the same day. */
+  const video = { title: 'v', date: 'December 9, 2026', publishedAt: '2026-12-10T01:30:44Z' };
+  const article = { title: 'a', date: 'December 9, 2026', isoDate: '2026-12-09T21:19:33.795Z' };
+  assert.ok(sortTime(video) > sortTime(article), 'the precise publish time wins over the display day');
+});
+
+test('feed rails stay newest first: a sunset series is not sorted to the end (owner, 2026-12-18)', () => {
+  const grid = read('src', 'components', 'FeedGrid.astro');
+  assert.doesNotMatch(grid, /isSunset\(item, promotion\)/, 'sunset items are not demoted in the Feed rails');
+  assert.match(grid, /const demoted = shownInCollections;/);
 });
 
 test('the accordion is gone, because there are no sections left to collapse', () => {

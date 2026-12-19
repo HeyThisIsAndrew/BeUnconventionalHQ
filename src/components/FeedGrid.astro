@@ -8,7 +8,7 @@ import { LABELS, MESSAGES } from '../data/content.js';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor } from '../lib/local-content';
 import { resolveEntity, hexToRgbTriple } from '../lib/entity-resolver';
 import { matchesHub as sharedMatchesHub } from '../lib/hub-match';
-import { featuredCollections, isSunset, type PromotionConfig } from '../lib/promotion';
+import { featuredCollections, type PromotionConfig } from '../lib/promotion';
 import promotionConfig from '../data/promotion.json';
 import { getFycBadgeSeason, isOnFycHub } from '../lib/fyc-badge';
 const promotion = promotionConfig as PromotionConfig;
@@ -311,9 +311,12 @@ for (const collection of collections) {
   handed them rather than growing a second copy.
 */
 const shownInCollections = new Set(collections.flatMap((c) => c.items));
-/* A sunset series (promotion.json) stays in its rails but waits its turn:
-   the same "already shown" ordering, so it never leads a rail. */
-const demoted = new Set([...shownInCollections, ...safeAllItems.filter((item) => isSunset(item, promotion))]);
+/* Feed rails are newest first, sunset series included (owner, 2026-12-18).
+   Sorting a sunset series (promotion.json) to the END of every rail put three
+   October 2026 Lanterns reviews after 2024 pieces in TV, which read as a
+   broken row. Sunset still keeps a series out of the homepage hero tiles,
+   Featured and the Intel shelf; the Feed just files it by date. */
+const demoted = shownInCollections;
 
 const rails = buildRails(safeAllItems, {
   hubs: hubBrands,

@@ -688,6 +688,18 @@ const { items = [], profileUrl = 'https://instagram.com/' } = Astro.props;
     background: rgba(0, 0, 0, 0.6);
     color: #fff;
     cursor: pointer;
+    /* Owner, 2026-12-18: unseen until wanted. It appears while the pointer
+       is over the rail or keyboard focus is inside it (Tab reaches it, so
+       it still meets WCAG 2.2.2), and stays up once the reader has paused,
+       so the play control is there to find. Opacity, never display or
+       visibility: the button must stay focusable while it is invisible. */
+    opacity: 0;
+    transition: opacity 0.2s ease, border-color 0.2s ease;
+  }
+  infinite-marquee:hover .ig-marquee-toggle,
+  infinite-marquee:focus-within .ig-marquee-toggle,
+  .ig-marquee-toggle.is-paused {
+    opacity: 1;
   }
   /* Phones and touch screens get a native swipe row that does not move on
      its own (see isMobileTouch in the script), so there is nothing to pause.
