@@ -6,7 +6,6 @@ import { SECTIONS, META, pageTitle } from '../data/content.js';
 import Layout from '../layouts/Layout.astro';
 import PageTitle from '../components/PageTitle.astro';
 import { audienceStats } from '../lib/audience-stats.ts';
-import channelStats from '../data/cache/channel-stats.json';
 import articlesData from '../data/articles.json';
 
 const title = pageTitle(META.press.title);
@@ -34,8 +33,6 @@ const fmtDate = (iso: string) => {
 };
 
 const followersDate = fmtDate(audience.followersAsOf);
-const analyticsDate = fmtDate(audience.analyticsAsOf);
-const views30d = Number(channelStats?.analytics?.views30Days) || 0;
 const articleDates = (Array.isArray(articlesData) ? articlesData : [])
   .map((a) => (a && typeof a.isoDate === 'string' ? a.isoDate : ''))
   .filter(Boolean)
@@ -53,11 +50,6 @@ const headlineStats = [
     value: compactN(audience.youtubeViews),
     label: 'Lifetime YouTube Views',
     source: followersDate ? `Source: YouTube, synced ${followersDate}` : 'Source: YouTube',
-  },
-  views30d > 0 && {
-    value: compactN(views30d),
-    label: 'YouTube 30-Day Views',
-    source: analyticsDate ? `Source: YouTube Analytics, ${analyticsDate}` : 'Source: YouTube Analytics',
   },
   articleCount > 0 && {
     value: String(articleCount),
@@ -357,7 +349,7 @@ const coverageBeats = [
 
   .press-stats-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1rem;
   }
 
