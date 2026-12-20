@@ -35,7 +35,7 @@ const fmtDate = (iso: string) => {
 
 const followersDate = fmtDate(audience.followersAsOf);
 const analyticsDate = fmtDate(audience.analyticsAsOf);
-const views30d = Number(channelStats?.youtube?.views30d) || 0;
+const views30d = Number(channelStats?.analytics?.views30Days) || 0;
 const articleDates = (Array.isArray(articlesData) ? articlesData : [])
   .map((a) => (a && typeof a.isoDate === 'string' ? a.isoDate : ''))
   .filter(Boolean)
