@@ -147,11 +147,37 @@
   transition: color 0.2s ease;
 }
 
+.footer-press-email-desktop {
+  margin-top: 0.35rem;
+}
+
 .footer-col-link--email {
-  gap: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--color-surface);
+  border-radius: 0;
+  box-sizing: border-box;
   text-transform: none;
   letter-spacing: 0.02em;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  width: max-content;
+  max-width: none;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.footer-col-link--email:hover,
+.footer-col-link--email:focus-visible {
+  border-color: var(--color-accent);
+  background: rgba(204, 0, 0, 0.1);
+  color: #fff;
 }
 
 .footer-mail-icon {
@@ -236,7 +262,7 @@
   }
 
   .footer-columns {
-    gap: 1.5rem 4rem;
+    gap: 1.5rem 2rem;
   }
 }
 
@@ -373,6 +399,56 @@
 
   .footer-credit {
     text-align: center;
+  }
+}
+
+/* ── Phone landscape / Tablet (601px-1024px): keep FOLLOW + 9 icons in one row right-aligned beside logo+motto ── */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .footer-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    gap: 1rem;
+  }
+
+  .site-footer .footer-brand {
+    width: auto;
+    justify-content: flex-start;
+    flex: 0 1 auto;
+  }
+
+  .site-footer .mobile-footer-brand-wrapper {
+    width: auto;
+    justify-content: flex-start;
+  }
+
+  .footer-socials-col {
+    align-items: flex-start;
+    width: auto;
+    flex: 0 0 auto;
+  }
+
+  .footer-socials {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 0.3rem;
+  }
+
+  .footer-social-link {
+    width: clamp(30px, 4.2vw, 38px);
+    height: clamp(30px, 4.2vw, 38px);
+  }
+
+  .footer-social-link svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .footer-press-email-desktop .footer-col-link--email {
+    font-size: 0.78rem;
+    padding: 0 0.65rem;
   }
 }
 
