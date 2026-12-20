@@ -148,7 +148,7 @@ const houseMarkSrc = (await getImage({ src: houseMark, height: 64, format: 'webp
               {(logo || slots.brand) && (
                 <span class="rail-meta-part">
                   {logo
-                    ? <img class:list={['rail-meta-logo', { 'is-mono': logo.mono }]} src={inlineSmallLogo(logo.src)} alt="" style={`--logo-scale:${fycLogoScale(logo.src)}`} loading="lazy" decoding="async" />
+                    ? <img class:list={['rail-meta-logo', { 'is-mono': logo.mono }]} src={inlineSmallLogo(logo.src)} alt="" width="64" height="24" style={`--logo-scale:${fycLogoScale(logo.src)}`} loading="lazy" decoding="async" />
                     : slots.brand}{'\u00a0|'}
                 </span>
               )}

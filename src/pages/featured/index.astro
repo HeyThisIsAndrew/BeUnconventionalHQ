@@ -677,9 +677,9 @@ ${activeFonts
                                 srcset={deckArt!.srcset}
                                 sizes={deckArt!.sizes}
                                 alt=""
-                                loading={bIndex === 0 ? 'eager' : 'lazy'}
+                                loading={bIndex === 0 && isExpanded ? 'eager' : 'lazy'}
                                 fetchpriority={bIndex === 0 ? (isExpanded ? 'high' : 'low') : 'auto'}
-                                decoding={bIndex === 0 ? 'sync' : 'async'}
+                                decoding={bIndex === 0 && isExpanded ? 'sync' : 'async'}
                                 class="deck-card-image"
                               />
                             ) : brand.fyc ? (
@@ -735,8 +735,11 @@ ${activeFonts
                                     <img
                                       src={urlFor(brand.logo).height(120).auto('format').url()}
                                       alt=""
+                                      width="240"
+                                      height="120"
                                       class="deck-card-logo"
-                                      loading={bIndex === 0 ? 'eager' : 'lazy'}
+                                      loading={bIndex === 0 && isExpanded ? 'eager' : 'lazy'}
+                                      decoding="async"
                                     />
                                   </span>
                                 ) : (
@@ -912,7 +915,7 @@ ${activeFonts
                                   ) : markUrl ? (
                                     /* HARD RULE 6: no filter on the <img>. The
                                        glow is on the wrapper. */
-                                    <img src={markUrl} alt="" class="brand-stage-mark-img" loading="lazy" />
+                                    <img src={markUrl} alt="" width="540" height="540" class="brand-stage-mark-img" loading="lazy" decoding="async" />
                                   ) : (
                                     <span class="brand-stage-wordmark">{brand.title}</span>
                                   )}
