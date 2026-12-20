@@ -43,12 +43,24 @@ export async function getStaticPaths({ paginate }: any) {
   const pastEvents = partitionEvents(allEvents as any[]).archive;
   const coverageVideos = (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive);
   const coverageArticles = getArticleItems();
+  const isDirectEventCoverage = (event: any, item: any): boolean => {
+    const startDay = String(event?.startDate || '').slice(0, 10);
+    const rawDate = String(item?.isoDate || item?.publishedAt || item?.date || '').slice(0, 10);
+    if (startDay && rawDate && rawDate < startDay) return false;
+    const title = String(item?.title || '').toLowerCase();
+    if (/\b(trailer|merch|merchandise|tickets?|predictions?|rivalry|analysis)\b/i.test(title)) {
+      return false;
+    }
+    if (item?.isEvent === true) return true;
+    return /\b(premiere|screening|panel|q&a|red carpet|on[- ]location|recap|floor)\b/i.test(title);
+  };
+
   const coverageBySlug: Record<string, boolean> = {};
   for (const event of pastEvents) {
     const slug = event?.slug?.current;
     if (!slug) continue;
-    coverageBySlug[slug] =
-      collectHubCoverage({ hub: event, videos: coverageVideos, articles: coverageArticles }).items.length > 0;
+    const matched = collectHubCoverage({ hub: event, videos: coverageVideos, articles: coverageArticles }).items;
+    coverageBySlug[slug] = matched.some((item: any) => isDirectEventCoverage(event, item));
   }
 
   /* 12 matches the Feed and /intel, so paging feels the same site-wide. */
