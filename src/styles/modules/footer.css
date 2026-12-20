@@ -72,12 +72,15 @@
 
 .footer-socials {
   list-style: none;
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(5, 44px);
   gap: 0.45rem;
   padding: 0;
   margin: 0;
+}
+
+.footer-socials > li:nth-child(6) {
+  grid-column-start: 2;
 }
 
 .footer-social-link {
@@ -148,9 +151,14 @@
 }
 
 .footer-col-link--email {
+  gap: 0.45rem;
   text-transform: none;
   letter-spacing: 0.02em;
   overflow-wrap: anywhere;
+}
+
+.footer-mail-icon {
+  flex-shrink: 0;
 }
 
 .footer-press-email-mobile {
@@ -259,6 +267,10 @@
     gap: 0.4rem;
   }
 
+  .footer-socials > li:nth-child(6) {
+    grid-column-start: auto;
+  }
+
   .footer-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     justify-content: stretch;
@@ -270,8 +282,21 @@
     margin-bottom: 0.5rem;
   }
 
-  .footer-col--about {
+  .footer-col--explore {
     grid-column: 1 / -1;
+  }
+
+  .footer-col--explore .footer-col-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(3, auto);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+    row-gap: 0;
+  }
+
+  .footer-col--about {
+    grid-column: auto;
   }
 
   .footer-press-email-desktop {
@@ -281,13 +306,36 @@
   .footer-press-email-mobile {
     display: block;
     grid-column: 1 / -1;
-    padding-top: 0.25rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 0;
+    border-top: none;
   }
 
   .footer-press-email-mobile .footer-col-link--email {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: var(--color-surface);
+    border-radius: 0;
+    box-sizing: border-box;
     white-space: nowrap;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .footer-press-email-mobile .footer-col-link--email:hover,
+  .footer-press-email-mobile .footer-col-link--email:focus-visible {
+    border-color: var(--color-accent);
+    background: rgba(204, 0, 0, 0.1);
+    color: #fff;
   }
 
   .footer-col-list {
@@ -296,6 +344,7 @@
 
   .footer-col-link {
     min-height: 44px;
+    height: 44px;
     font-size: 0.78rem;
   }
 

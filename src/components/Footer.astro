@@ -78,7 +78,15 @@ const fycHref = fycNavSeason ? `/fyc/${fycNavSeason.slug}` : '/fyc';
           <li><a href="/press" class="footer-col-link">Press &amp; Partnerships</a></li>
           <li><a href="/about#masthead" class="footer-col-link">Masthead</a></li>
           <li><a href="/press/kit" class="footer-col-link">Press Kit</a></li>
-          <li class="footer-press-email-desktop"><a href={`mailto:${PRESS_EMAIL}`} class="footer-col-link footer-col-link--email">{PRESS_EMAIL}</a></li>
+          <li class="footer-press-email-desktop">
+            <a href={`mailto:${PRESS_EMAIL}`} class="footer-col-link footer-col-link--email">
+              <svg class="footer-mail-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="2" y="4" width="20" height="16" rx="0" />
+                <path d="m22 6-10 7L2 6" />
+              </svg>
+              <span>{PRESS_EMAIL}</span>
+            </a>
+          </li>
         </ul>
       </div>
 
@@ -92,7 +100,13 @@ const fycHref = fycNavSeason ? `/fyc/${fycNavSeason.slug}` : '/fyc';
       </div>
 
       <div class="footer-press-email-mobile">
-        <a href={`mailto:${PRESS_EMAIL}`} class="footer-col-link footer-col-link--email">{PRESS_EMAIL}</a>
+        <a href={`mailto:${PRESS_EMAIL}`} class="footer-col-link footer-col-link--email">
+          <svg class="footer-mail-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="2" y="4" width="20" height="16" rx="0" />
+            <path d="m22 6-10 7L2 6" />
+          </svg>
+          <span>{PRESS_EMAIL}</span>
+        </a>
       </div>
     </nav>
 
