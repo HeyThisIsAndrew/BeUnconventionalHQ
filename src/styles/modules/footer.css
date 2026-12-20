@@ -267,7 +267,19 @@
   }
 
   .footer-copy {
+    flex-direction: column;
     justify-content: center;
+    gap: 0.15rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .footer-legal-sep {
+    display: none;
+  }
+
+  .footer-privacy-link {
+    font-size: 0.75rem;
   }
 
   .footer-credit {
