@@ -13,8 +13,10 @@
 import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site.js';
 import { pageTitle } from '../data/content.js';
-import { foundedDisplay, SONY_DISCLOSURE, ETHICS_TEXT, POLICY_UPDATED } from '../data/hq-facts.js';
+import { foundedDisplay, SONY_DISCLOSURE, ETHICS_TEXT } from '../data/hq-facts.js';
 import { formatYmdLong } from '../lib/article-dates.ts';
+
+const ETHICS_UPDATED = '2026-12-20';
 
 /*
   The press kit's EDITORIAL STANDARDS, word for word
@@ -39,7 +41,7 @@ const description =
   <main class="policy-page container-page">
     <div class="policy-header animate-on-scroll">
       <h1 class="policy-title">ETHICS POLICY</h1>
-      <p class="policy-subtitle">Last updated <time datetime={POLICY_UPDATED}>{formatYmdLong(POLICY_UPDATED)}</time></p>
+      <p class="policy-subtitle">Last updated <time datetime={ETHICS_UPDATED}>{formatYmdLong(ETHICS_UPDATED)}</time></p>
     </div>
 
     <div class="policy-content animate-on-scroll" data-delay="100">
