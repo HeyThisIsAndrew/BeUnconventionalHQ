@@ -25,7 +25,7 @@ import { buildImageSet } from '../lib/local-content';
 
   Opt-in on purpose. The two archive grids pass nothing and are untouched.
 */
-const { event, index = 0, wide = false } = Astro.props;
+const { event, index = 0, wide = false, hasCoverage = false } = Astro.props;
 const brandMarkImgOptimized = await getImage({ src: brandMarkImg, format: 'webp' });
 const trailerId = parseVideoId(event.trailerUrl);
 
@@ -54,9 +54,10 @@ const statusLabel = status === 'upcoming' ? '' : EVENT_STATUS_LABELS[status];
 
 /* Upcoming events are announced by WHEN. Past ones, which is every other
    caller, are filed by year. */
-const metaDate = wide
-  ? formatEventDateRange(event.startDate, event.endDate)
-  : (parseEventDate(event.startDate)?.year ?? 'Recent');
+const metaDate =
+  formatEventDateRange(event.startDate, event.endDate) ||
+  parseEventDate(event.startDate)?.year ||
+  'Recent';
 
 const hero = buildImageSet(event.heroImage, { widths: [320, 480, 640, 800], aspect: 16 / 9 });
 const logo = buildImageSet(event.logo, { widths: [96, 160, 240] });
@@ -139,7 +140,7 @@ const imageSrcset = logo?.srcset ?? hero?.srcset ?? undefined;
       own button.
     */}
     <span class="watch-now-btn">
-      {wide ? 'Event Details' : 'View Coverage'} <span class="content-card-arrow" aria-hidden="true">&rarr;</span>
+      {!wide && hasCoverage ? 'View Coverage' : 'Event Details'} <span class="content-card-arrow" aria-hidden="true">&rarr;</span>
       <span class="btn-underline"></span>
     </span>
   </div>

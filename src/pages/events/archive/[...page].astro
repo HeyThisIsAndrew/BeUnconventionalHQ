@@ -26,6 +26,9 @@ import SubscribeCTA from '../../../components/SubscribeCTA.astro';
 import SpanningCalendarModal from '../../../components/SpanningCalendarModal.astro';
 import { getEventsLocal, urlFor } from '../../../lib/local-content';
 import { partitionEvents } from '../../../lib/events';
+import { collectHubCoverage } from '../../../lib/hub-coverage';
+import { getVideosUnified } from '../../../lib/videos-source';
+import { getArticleItems } from '../../../lib/feed-items';
 
 export async function getStaticPaths({ paginate }: any) {
   const allEvents = getEventsLocal();
@@ -38,9 +41,18 @@ export async function getStaticPaths({ paginate }: any) {
   */
   /* EVENTS-003: the shared archive bucket (src/lib/events.ts). */
   const pastEvents = partitionEvents(allEvents as any[]).archive;
+  const coverageVideos = (await getVideosUnified()).filter((v: any) => !v.isShort && !v.isLive);
+  const coverageArticles = getArticleItems();
+  const coverageBySlug: Record<string, boolean> = {};
+  for (const event of pastEvents) {
+    const slug = event?.slug?.current;
+    if (!slug) continue;
+    coverageBySlug[slug] =
+      collectHubCoverage({ hub: event, videos: coverageVideos, articles: coverageArticles }).items.length > 0;
+  }
 
   /* 12 matches the Feed and /intel, so paging feels the same site-wide. */
-  return paginate(pastEvents, { pageSize: 12, props: { allEvents } });
+  return paginate(pastEvents, { pageSize: 12, props: { allEvents, coverageBySlug } });
 }
 
 import type { Page } from 'astro';
@@ -48,9 +60,10 @@ import type { Page } from 'astro';
 export interface Props {
   page: Page<any>;
   allEvents: any[];
+  coverageBySlug: Record<string, boolean>;
 }
 
-const { page, allEvents } = Astro.props as Props;
+const { page, allEvents, coverageBySlug } = Astro.props as Props;
 
 const title = pageTitle('Past Event Archive', page.currentPage);
 /*
@@ -100,7 +113,11 @@ const archiveOgImage = archiveLead ? urlFor(archiveLead.heroImage).width(1200).h
           <h2 id="past-archive-heading" class="sr-only">Past events, newest first</h2>
           <div class="event-grid">
             {page.data.map((event: any, index: number) => (
-              <EventCard event={event} index={index} />
+              <EventCard
+                event={event}
+                index={index}
+                hasCoverage={Boolean(coverageBySlug[event?.slug?.current])}
+              />
             ))}
           </div>
         </section>
