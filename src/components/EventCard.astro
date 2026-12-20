@@ -237,6 +237,18 @@ const imageSrcset = logo?.srcset ?? hero?.srcset ?? undefined;
       height: 90px;
       padding: 0.5rem;
     }
+    .past-event-body {
+      padding: 0.85rem 1rem;
+    }
+    .past-event-meta {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      overflow-wrap: break-word;
+    }
+    .past-event-meta-date {
+      white-space: normal;
+      margin-left: 0.25rem;
+    }
     .past-event-title {
       font-size: 1.1rem;
     }
@@ -262,6 +274,7 @@ const imageSrcset = logo?.srcset ?? hero?.srcset ?? undefined;
     justify-content: center;
     padding: 1rem 1.5rem;
     flex: 1;
+    min-width: 0;
   }
 
   .past-event-text {
