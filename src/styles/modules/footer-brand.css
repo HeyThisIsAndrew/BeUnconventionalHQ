@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 1.1rem;
   height: 100%;
 }
@@ -13,7 +13,7 @@
 .footer-brand {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   height: 100%;
 }
 
@@ -48,10 +48,9 @@
   color: var(--color-accent-text);
 }
 
-/* Compact desktop (e.g. 1280px): keep horizontal composition comfortably inside the left 1fr column. */
 @media (max-width: 1360px) {
   .site-footer {
-    --footer-logo-size: 155px;
+    --footer-logo-size: 145px;
   }
 
   .mobile-footer-brand-wrapper {
@@ -63,48 +62,29 @@
   }
 }
 
-/* Narrow 3-column desktop/landscape widths (e.g. 1024px, 956x440): stack cleanly inside the narrow track. */
-@media (min-width: 769px) and (max-width: 1120px) {
-  .mobile-footer-brand-wrapper {
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.8rem;
-  }
-}
-
-/* Single-column tablet/mobile footer (matches footer.css @media (max-width: 768px)): keep horizontal inline. */
 @media (max-width: 768px) {
   .site-footer {
-    --footer-logo-size: 145px;
+    --footer-logo-size: 130px;
   }
 
   .footer-brand {
     width: 100%;
-    margin-bottom: 1rem;
+    justify-content: center;
   }
 
   .mobile-footer-brand-wrapper {
     width: 100%;
-    gap: 0.9rem;
-  }
-
-  .footer-logo {
-    margin: 0;
+    justify-content: center;
+    gap: 0.85rem;
   }
 }
 
-/* Mobile portrait (440px, 430px, 390px, 375px): size logo down so logo + divider + motto stay inline side-by-side. */
 @media (max-width: 520px) {
   .site-footer {
-    --footer-logo-size: clamp(102px, 27vw, 128px);
-    padding-inline: 1.25rem;
+    --footer-logo-size: clamp(98px, 26vw, 124px);
   }
 
   .mobile-footer-brand-wrapper {
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
     gap: 0.65rem;
   }
 
@@ -113,23 +93,21 @@
   }
 }
 
-/* Ultra-narrow portrait fallback (< 360px, e.g. 320px): stack cleanly to avoid motto clipping or horizontal overflow. */
 @media (max-width: 359px) {
   .site-footer {
-    --footer-logo-size: 120px;
+    --footer-logo-size: 112px;
   }
 
   .mobile-footer-brand-wrapper {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 0.85rem;
+    gap: 0.75rem;
   }
 }
 
-/* Phones held sideways (kept last so it wins on compact landscape height). */
 @media (orientation: landscape) and (max-height: 500px) {
   .site-footer {
-    --footer-logo-size: 125px;
+    --footer-logo-size: 120px;
   }
 }

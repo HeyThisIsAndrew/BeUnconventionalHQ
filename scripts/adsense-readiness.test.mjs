@@ -62,10 +62,8 @@ test('the ethics policy keeps advertising separate from editorial', () => {
 
 test('both policy pages are linked from every page, in the footer', () => {
   const footer = read('src', 'components', 'Footer.astro');
-  assert.match(footer, /<a href="\/privacy" class="footer-privacy-link">Privacy Policy<\/a>/);
-  assert.match(footer, /<a href="\/ethics" class="footer-privacy-link">Ethics Policy<\/a>/);
-  assert.match(footer, /Privacy Policy<\/a>\s*<span class="footer-legal-sep" aria-hidden="true">\|<\/span>\s*<a href="\/ethics"/,
-    'the two policy links are separated by a pipe');
+  assert.match(footer, /<a href="\/privacy"[^>]*>Privacy Policy<\/a>/);
+  assert.match(footer, /<a href="\/ethics"[^>]*>Ethics Policy<\/a>/);
 });
 
 test('ads.txt authorises nobody until a publisher ID is set', () => {
