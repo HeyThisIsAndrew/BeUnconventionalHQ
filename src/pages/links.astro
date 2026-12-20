@@ -13,6 +13,7 @@ import { getCardImageSources } from '../lib/card-images';
 import { getAllFeedItems } from '../lib/feed-items';
 import { activeSeason, seasonInfo, FYC_HOME_ART, type FycSeason } from '../lib/fyc.ts';
 import { getHubBadges } from '../lib/hub-badges';
+import { cardDate } from '../lib/article-dates.ts';
 import '../styles/links.css';
 
 const title = pageTitle(META.links.title);
@@ -27,6 +28,7 @@ const latestCoverage = await Promise.all(
     item,
     badges: await getHubBadges(item),
     sources: item.image ? getCardImageSources(item.image) : null,
+    publishDate: cardDate(item),
   }))
 );
 
@@ -155,7 +157,7 @@ const compactLinks = [
           <h2 id="links-coverage-heading" class="links-section-heading">Latest Coverage</h2>
           <div class="links-coverage-list">
             {
-              latestCoverage.map(({ item, badges, sources }) => {
+              latestCoverage.map(({ item, badges, sources, publishDate }) => {
                 const isVideo = item.type === 'video';
                 const opensNewTab = isVideo || Boolean(item.isExternal);
                 return (
@@ -191,6 +193,7 @@ const compactLinks = [
                         <div class="links-tile-meta">
                           <span class="links-tile-badge">{isVideo ? 'VIDEO' : 'ARTICLE'}</span>
                           {item.category && <span class="links-tile-cat">{item.category}</span>}
+                          {publishDate && <time class="links-tile-cat" datetime={publishDate.datetime}>{publishDate.label}</time>}
                         </div>
                         <h3 class="links-tile-title">{item.title}</h3>
                       </div>
