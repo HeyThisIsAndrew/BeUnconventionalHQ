@@ -1146,8 +1146,8 @@ const kitSchema = [
                     <ul class="data-list">
                         {CREDENTIALED_AT.map((entry) => (
                             <li>
-                                <span class="data-label">{entry.event}</span>
-                                <span class="data-value">{entry.date}</span>
+                                <span class="data-label">{entry.name}</span>
+                                <span class="data-value">{entry.year ?? ''}</span>
                             </li>
                         ))}
                     </ul>
