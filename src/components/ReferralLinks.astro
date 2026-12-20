@@ -97,11 +97,12 @@ const groups = getReferralGroups();
                   )}
 
                   <span class="referral-copy">
+                    {/* Offer badge only renders when the reader actually gets something —
+                        see the `offer` note in referrals.js. Keep the sr-only comma tight
+                        against the label so accessible text reads "Mint Mobile, $15…" with
+                        no stray space before the comma. */}
                     <span class="referral-label">
-                      {item.label}
-                      {/* Only shown when the reader actually gets something —
-                          see the `offer` note in referrals.js. */}
-                      {item.offer && <span class="sr-only">, </span>}
+                      {item.label}{item.offer && <span class="sr-only">, </span>}
                       {item.offer && <span class="referral-offer">{item.offer}</span>}
                     </span>
                     <span class="referral-blurb">{item.blurb}</span>
