@@ -4,8 +4,12 @@ import logoImage from '../assets/logo-mark.webp';
 import { site, OFFICIAL_SOCIALS } from '../data/site.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
 import { PRESS_EMAIL } from '../data/hq-facts.js';
+import fycConfig from '../data/fyc.json';
+import { activeSeason, type FycSeason } from '../lib/fyc.ts';
 
 const socialIcons = SOCIAL_ICONS;
+const fycNavSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+const fycHref = fycNavSeason ? `/fyc/${fycNavSeason.slug}` : '/fyc';
 ---
 
 <footer id="site-footer" class="site-footer" transition:name="footer" transition:animate="none">
@@ -55,19 +59,30 @@ const socialIcons = SOCIAL_ICONS;
       </div>
     </div>
 
-    {/* Middle band: two compact columns (PRESS and ABOUT THE HQ). No Explore column, no dev tools. */}
+    {/* Middle band: three even columns on desktop (EXPLORE, PRESS, ABOUT THE HQ). */}
     <nav class="footer-columns" aria-label="Footer Navigation">
-      <div class="footer-col">
+      <div class="footer-col footer-col--explore">
+        <p class="footer-col-label">Explore</p>
+        <ul class="footer-col-list">
+          <li><a href="/feed" class="footer-col-link">Feed</a></li>
+          <li><a href="/intel" class="footer-col-link">Intel</a></li>
+          <li><a href="/events" class="footer-col-link">Events</a></li>
+          <li><a href="/featured" class="footer-col-link">Featured</a></li>
+          <li><a href={fycHref} class="footer-col-link">FYC</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col--press">
         <p class="footer-col-label">Press</p>
         <ul class="footer-col-list">
           <li><a href="/press" class="footer-col-link">Press &amp; Partnerships</a></li>
           <li><a href="/about#masthead" class="footer-col-link">Masthead</a></li>
           <li><a href="/press/kit" class="footer-col-link">Press Kit</a></li>
-          <li><a href={`mailto:${PRESS_EMAIL}`} class="footer-col-link footer-col-link--email">{PRESS_EMAIL}</a></li>
+          <li class="footer-press-email-desktop"><a href={`mailto:${PRESS_EMAIL}`} class="footer-col-link footer-col-link--email">{PRESS_EMAIL}</a></li>
         </ul>
       </div>
 
-      <div class="footer-col">
+      <div class="footer-col footer-col--about">
         <p class="footer-col-label">About the HQ</p>
         <ul class="footer-col-list">
           <li><a href="/about" class="footer-col-link">About</a></li>
@@ -75,13 +90,17 @@ const socialIcons = SOCIAL_ICONS;
           <li><a href="/newsletter" class="footer-col-link">Newsletter</a></li>
         </ul>
       </div>
+
+      <div class="footer-press-email-mobile">
+        <a href={`mailto:${PRESS_EMAIL}`} class="footer-col-link footer-col-link--email">{PRESS_EMAIL}</a>
+      </div>
     </nav>
 
     {/* Bottom band: one thin line with copyright, privacy policy link, and tagline. */}
     <div class="footer-bottom">
       <p class="footer-copy">
-        <span>&copy; {new Date().getFullYear()} BE Unconventional HQ. All rights reserved.</span>
-        <span class="footer-legal-sep" aria-hidden="true">|</span>
+        <span>&copy; {new Date().getFullYear()} BE Unconventional HQ</span>
+        <span class="footer-legal-sep" aria-hidden="true">&middot;</span>
         <a href="/privacy" class="footer-privacy-link">Privacy Policy</a>
       </p>
       <p class="footer-credit">Where nerd culture gets cinematic</p>
