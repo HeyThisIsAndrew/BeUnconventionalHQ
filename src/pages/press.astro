@@ -5,9 +5,85 @@ const headshotOg = new URL('/og/andrew-baxter.jpg', Astro.site).href;
 import { SECTIONS, META, pageTitle } from '../data/content.js';
 import Layout from '../layouts/Layout.astro';
 import PageTitle from '../components/PageTitle.astro';
+import { audienceStats } from '../lib/audience-stats.ts';
+import channelStats from '../data/cache/channel-stats.json';
+import articlesData from '../data/articles.json';
 
 const title = pageTitle(META.press.title);
 const description = META.press.description;
+
+const audience = audienceStats();
+const compactN = (n: number) =>
+  n > 0
+    ? new Intl.NumberFormat('en-US', {
+        notation: 'compact',
+        compactDisplay: 'short',
+        maximumFractionDigits: 1,
+      }).format(n)
+    : '';
+const fmtDate = (iso: string) => {
+  const d = iso ? new Date(iso) : null;
+  return d && !Number.isNaN(d.getTime())
+    ? new Intl.DateTimeFormat('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(d)
+    : '';
+};
+
+const followersDate = fmtDate(audience.followersAsOf);
+const analyticsDate = fmtDate(audience.analyticsAsOf);
+const views30d = Number(channelStats?.youtube?.views30d) || 0;
+const articleDates = (Array.isArray(articlesData) ? articlesData : [])
+  .map((a) => (a && typeof a.isoDate === 'string' ? a.isoDate : ''))
+  .filter(Boolean)
+  .sort();
+const articleCount = Array.isArray(articlesData) ? articlesData.length : 0;
+const articleDateSpan =
+  articleDates.length >= 2
+    ? `${fmtDate(articleDates[0])} to ${fmtDate(articleDates[articleDates.length - 1])}`
+    : articleDates.length === 1
+      ? fmtDate(articleDates[0])
+      : '';
+
+const headlineStats = [
+  audience.youtubeViews > 0 && {
+    value: compactN(audience.youtubeViews),
+    label: 'Lifetime YouTube Views',
+    source: followersDate ? `Source: YouTube, synced ${followersDate}` : 'Source: YouTube',
+  },
+  views30d > 0 && {
+    value: compactN(views30d),
+    label: 'YouTube 30-Day Views',
+    source: analyticsDate ? `Source: YouTube Analytics, ${analyticsDate}` : 'Source: YouTube Analytics',
+  },
+  articleCount > 0 && {
+    value: String(articleCount),
+    label: 'Published Articles',
+    source: articleDateSpan ? `Source: Site archive, ${articleDateSpan}` : 'Source: Site archive',
+  },
+].filter(Boolean) as { value: string; label: string; source: string }[];
+
+const coverageBeats = [
+  {
+    name: 'Film',
+    summary: 'Reviews, criticism, and awards-season coverage.',
+  },
+  {
+    name: 'TV',
+    summary: 'Series reviews, streaming picks, and season recaps.',
+  },
+  {
+    name: 'Games',
+    summary: 'Coverage, impressions, and industry analysis.',
+  },
+  {
+    name: 'Events',
+    summary: 'On-location festival, screening, and convention reporting.',
+  },
+];
 ---
 
 <Layout title={title} description={description} image={headshotOg}>
@@ -21,6 +97,29 @@ const description = META.press.description;
             site is "Not Found" at 248px, which clears it. */}
         <PageTitle as="h1" {...SECTIONS.press} />
       </header>
+
+      <section class="press-overview animate-on-scroll" aria-label="Publication overview">
+        {headlineStats.length > 0 && (
+          <div class="press-stats-grid">
+            {headlineStats.map((stat) => (
+              <div class="press-stat-card">
+                <div class="press-stat-value">{stat.value}</div>
+                <div class="press-stat-label">{stat.label}</div>
+                <div class="press-stat-source">{stat.source}</div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div class="press-beats-grid" aria-label="Coverage beats">
+          {coverageBeats.map((beat) => (
+            <div class="press-beat-card">
+              <h2 class="press-beat-title">{beat.name}</h2>
+              <p class="press-beat-copy">{beat.summary}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section class="press-kit-grid">
         <!-- Section 1: Press Kit (editorial one-sheet, the primary action) -->
@@ -249,7 +348,109 @@ const description = META.press.description;
     color: var(--bg-color);
   }
 
+  .press-overview {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .press-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .press-stat-card {
+    background: var(--color-surface);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 2px solid var(--color-accent);
+    border-radius: 0;
+    padding: 1.25rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .press-stat-value {
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 800;
+    color: var(--color-white);
+    line-height: 1.1;
+  }
+
+  .press-stat-label {
+    font-family: var(--type-ui);
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--color-white);
+  }
+
+  .press-stat-source {
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--color-white-muted);
+  }
+
+  .press-beats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .press-beat-card {
+    background: var(--color-surface);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 2px solid rgba(204, 0, 0, 0.65);
+    border-radius: 0;
+    padding: 1.15rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .press-beat-title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--color-accent-text);
+    margin: 0;
+  }
+
+  .press-beat-copy {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--color-white-muted);
+    margin: 0;
+  }
+
   @media (max-width: 768px) {
+    .press-stats-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+
+    .press-beats-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    .press-beat-card {
+      padding: 1rem 0.85rem;
+    }
+
+    .press-beat-copy {
+      font-size: 0.8rem;
+    }
+
     .press-kit-card {
       padding: 2rem 1.5rem;
     }
