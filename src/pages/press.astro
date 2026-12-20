@@ -167,16 +167,20 @@ const description = META.press.description;
     font-style: italic;
   }
 
-  /* PRESS-001: the two inquiry doors read as the label line they replaced,
-     underlined so they are visibly links. */
+  /* PRESS-001: the two inquiry doors read clearly as links on the dark surface,
+     using the site's white link text with accessible red underline/hover. */
   .press-kit-inquiry {
-    color: inherit;
+    color: var(--color-white);
     text-decoration: underline;
-    text-decoration-color: rgba(255, 255, 255, 0.35);
-    text-underline-offset: 3px;
+    text-decoration-color: var(--color-accent-text);
+    text-underline-offset: 4px;
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
   }
   @media (hover: hover) {
-    .press-kit-inquiry:hover { color: var(--color-white); text-decoration-color: var(--color-accent); }
+    .press-kit-inquiry:hover {
+      color: var(--color-accent-text);
+      text-decoration-color: var(--color-accent-text);
+    }
   }
 
   .press-kit-email {
