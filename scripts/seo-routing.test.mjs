@@ -325,7 +325,7 @@ test('the footer links the press and contact page once, not twice', () => {
   assert.equal((footer.match(/href="\/press[#"]/g) ?? []).length, 1,
     'the footer links /press more than once');
   const css = fs.readFileSync(path.join(repoRoot, 'src/styles/modules/footer.css'), 'utf-8');
-  assert.match(css, /grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\);/);
+  assert.match(css, /grid-template-columns:\s*repeat\(3,\s*max-content\);/);
   assert.match(css, /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
 });
 
