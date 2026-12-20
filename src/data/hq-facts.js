@@ -71,7 +71,8 @@ export const ETHICS_TEXT = {
   /** What each score means, e.g. "10: a landmark. 5: ...". */
   reviewScale: '',
   /** Whether and how AI tools are used in writing, research, art or video. */
-  aiPolicy: '',
+  aiPolicy:
+    '[Placeholder: replace with your wording] Every review, commentary, and video script published by BE Unconventional HQ is written and edited by a human. We do not publish AI-generated reviews, fabricate quotes, or use generative AI to replace reporting or criticism. When we use software tools for workflow tasks such as transcription, formatting, or production assistance, editorial judgment and final copy remain 100% human-authored.',
   /** What happens to gifted products: kept, returned, given away. */
   giftedProducts: '',
 };
