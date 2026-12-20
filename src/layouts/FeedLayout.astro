@@ -83,6 +83,8 @@ interface Props {
    */
   hideHero?: boolean;
   hasSpotlightHero?: boolean;
+  /** Visible compact <h1> rendered below a spotlight hero (e.g. /feed/videos). */
+  spotlightHeading?: string;
   /**
    * Whether to render the filter row above the content.
    *
@@ -122,6 +124,7 @@ const {
   hideHero = false,
   headingVisible = true,
   hasSpotlightHero = false,
+  spotlightHeading = '',
   showFilters = true,
   heading = '',
   includeVideoModal = true,
@@ -132,10 +135,13 @@ const {
   <main class:list={['feed-page', { 'has-spotlight-hero': hasSpotlightHero }, 'flex-1', 'flex', 'flex-col', 'w-full', mainClass]}>
     <slot name="hero" />
     <div class="container-page flex-1 flex flex-col">
-      {!hideHero && (
+      {!hideHero && !(hasSpotlightHero && spotlightHeading) && (
         <header class={hasSpotlightHero ? "sr-only" : "section-header"} data-nav-anchor>
           <PageTitle as="h1" kicker={kicker} primary={titlePrimary} secondary={titleSecondary} />
         </header>
+      )}
+      {!hideHero && hasSpotlightHero && spotlightHeading && (
+        <h1 class="page-heading feed-spotlight-heading">{spotlightHeading}</h1>
       )}
       {/*
         A VISIBLE PAGE TITLE, COMPACT (typography brief P0, 2026-12-14). The
