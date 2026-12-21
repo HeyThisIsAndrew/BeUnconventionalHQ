@@ -7,16 +7,17 @@ import Layout from '../layouts/Layout.astro';
 import PageTitle from '../components/PageTitle.astro';
 import PressExamplesRow from '../components/PressExamplesRow.astro';
 import { LIFETIME_YOUTUBE_VIEWS, formatAudienceDate } from '../lib/audience-stats.ts';
-import articlesData from '../data/articles.json';
+import { getPublishedArticles } from '../lib/articles';
 
 const title = pageTitle(META.press.title);
 const description = META.press.description;
 
-const articleDates = (Array.isArray(articlesData) ? articlesData : [])
+const publishedArticles = getPublishedArticles();
+const articleDates = publishedArticles
   .map((a) => (a && typeof a.isoDate === 'string' ? a.isoDate : ''))
   .filter(Boolean)
   .sort();
-const articleCount = Array.isArray(articlesData) ? articlesData.length : 0;
+const articleCount = publishedArticles.length;
 const articleDateSpan =
   articleDates.length >= 2
     ? `${formatAudienceDate(articleDates[0])} to ${formatAudienceDate(articleDates[articleDates.length - 1])}`
@@ -113,7 +114,7 @@ const headlineStats = [
         </div>
 
         <!-- Section 4: Contact Information -->
-        <div class="press-kit-card">
+        <div class="press-kit-card" id="contact">
           <h2 class="press-kit-sub">Contact Information</h2>
           <div class="press-kit-content">
             {/* PRESS-001: two doors, one inbox. The subject line tells the
@@ -188,6 +189,7 @@ const headlineStats = [
     display: flex;
     flex-direction: column;
     justify-content: center;
+    scroll-margin-top: calc(var(--nav-h, 116px) + 24px);
   }
 
   .press-kit-sub {
