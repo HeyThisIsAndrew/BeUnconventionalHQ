@@ -12,13 +12,13 @@
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 .article-page {
-  padding-top: 120px;
+  padding-top: calc(var(--nav-h, 116px) + 24px);
   padding-bottom: 4rem;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
   .article-page {
-    padding-top: 80px;
+    padding-top: calc(var(--nav-h, 64px) + 20px);
   }
 }
 

@@ -37,11 +37,19 @@ test('hero overlays and top-padded pages clear the expanded desktop navbar via -
     'src/pages/featured/[slug].astro',
     'src/styles/modules/about.css',
     'src/styles/modules/events.css',
+    'src/pages/404.astro',
+    'src/styles/modules/article.css',
+    'src/pages/press.astro',
+    'src/pages/ethics.astro',
+    'src/pages/privacy.astro',
+    'src/pages/fyc/archive.astro',
+    'src/pages/feed/videos/page/[page].astro',
+    'src/pages/author/[slug].astro',
   ];
   for (const rel of files) {
     const content = read(rel).replace(/\/\*[\s\S]*?\*\//g, '');
-    assert.match(content, /padding-top:\s*calc\(var\(--nav-h/, `${rel} must clear expanded navbar via --nav-h`);
-    assert.doesNotMatch(content, /padding-top:\s*clamp\(6rem/, `${rel} must not use legacy clamp(6rem...) hero padding`);
+    assert.match(content, /padding(?:-top)?:\s*calc\(var\(--nav-h/, `${rel} must clear expanded navbar via --nav-h`);
+    assert.doesNotMatch(content, /padding-top:\s*(?:clamp\(6rem|120px)/, `${rel} must not use legacy hardcoded top padding`);
   }
 });
 
