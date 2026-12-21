@@ -24,7 +24,7 @@ const isActive = (href: string) =>
     }
   </style>
 
-  {/* Top row: hamburger far left, BE UNCONVENTIONAL wordmark centered, search (desktop) + SUBSCRIBE far right */}
+  {/* Top row: hamburger far left, BE UNCONVENTIONAL HQ wordmark centered, search (desktop) + SUBSCRIBE banner far right */}
   <div class="container nav-inner nav-top-row">
     <div class="nav-left-slot">
       <button
@@ -34,9 +34,12 @@ const isActive = (href: string) =>
         aria-controls="primary-nav-drawer"
         aria-expanded="false"
       >
-        <span class="line line-1"></span>
-        <span class="line line-2"></span>
-        <span class="line line-3"></span>
+        <span class="nav-toggle-bars" aria-hidden="true">
+          <span class="line line-1"></span>
+          <span class="line line-2"></span>
+          <span class="line line-3"></span>
+        </span>
+        <span class="nav-toggle-label" aria-hidden="true">Menu</span>
       </button>
     </div>
 
@@ -46,8 +49,8 @@ const isActive = (href: string) =>
           <CrownMark aria-hidden="true" focusable="false" />
         </span>
         <span class="nav-logo-text" aria-hidden="true">
-          <span class="nav-logo-be">BE</span>
-          <span class="nav-logo-un">UN</span><span class="nav-logo-rest">CONVENTIONAL</span>
+          <span class="nav-logo-name">BE UNCONVENTIONAL</span>
+          <span class="nav-logo-hq">HQ</span>
         </span>
       </a>
     </div>
@@ -59,7 +62,10 @@ const isActive = (href: string) =>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
       </button>
-      <a href="/newsletter" class="nav-subscribe-btn">Subscribe</a>
+      <a href="/newsletter" class="nav-subscribe-btn">
+        <span class="nav-subscribe-text">Subscribe</span>
+        <span class="nav-subscribe-kicker" aria-hidden="true">YouTube + Dispatch</span>
+      </a>
     </div>
   </div>
 
@@ -105,7 +111,7 @@ const isActive = (href: string) =>
     </div>
   </div>
 
-  {/* Opened menu drawer (phone + desktop hamburger): search box, page Contents (when present), then nav links */}
+  {/* Opened menu drawer (phone + desktop hamburger): search box, sections + page Contents, and Follow banner */}
   <nav class="nav-container" id="primary-nav-drawer" aria-label="Site Menu">
     <div class="nav-drawer-inner">
       <div class="nav-drawer-search">
@@ -152,6 +158,14 @@ const isActive = (href: string) =>
           </ul>
         </div>
       </div>
+
+      <a href="/newsletter" class="nav-drawer-banner">
+        <span class="nav-drawer-banner-copy">
+          <span class="nav-drawer-banner-eyebrow">Follow the HQ</span>
+          <span class="nav-drawer-banner-text">Subscribe on YouTube and get The HQ Dispatch</span>
+        </span>
+        <span class="nav-drawer-banner-cta" aria-hidden="true">Subscribe</span>
+      </a>
     </div>
   </nav>
 
