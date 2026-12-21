@@ -23,33 +23,104 @@ export interface VideoPageEntry {
   youtubeTags: string[];
 }
 
+/**
+ * Shared publication eligibility filter for videos.json records.
+ * Excludes mock items, hidden/draft entries, and non-public videos.
+ */
+export function isEligibleVideo(doc: any): boolean {
+  if (!doc || (doc._type !== 'video' && doc._type !== 'short')) return false;
+  if (!doc.youtubeId || !String(doc.title || '').trim()) return false;
+  if (doc.isMock || doc.hidden || doc.draft || doc.status === 'draft') return false;
+  if (doc.privacyStatus && doc.privacyStatus !== 'public') return false;
+  return true;
+}
+
 const rawEntries = videoPagesRaw as Record<string, unknown>;
-const allVideoDocs = (Array.isArray(videosSnapshot) ? videosSnapshot : []).filter(
-  (doc: any) => doc && (doc._type === 'video' || doc._type === 'short') && doc.youtubeId,
-);
+const allVideoDocs = (Array.isArray(videosSnapshot) ? videosSnapshot : []).filter(isEligibleVideo);
 
 function findVideoDoc(youtubeId: string): any | undefined {
   return allVideoDocs.find((doc: any) => doc.youtubeId === youtubeId);
+}
+
+export function validateVideoPages(
+  entries: Record<string, unknown> = rawEntries,
+  videos: any[] = allVideoDocs,
+  articles: ArticleRecord[] = getPublishedArticles(),
+): string[] {
+  const errors: string[] = [];
+  const seenSlugs = new Set<string>();
+  const videoById = new Map(videos.map((v) => [String(v.youtubeId), v]));
+  const articleSlugs = new Set(articles.map((a) => a.slug));
+
+  for (const [key, value] of Object.entries(entries)) {
+    if (key.startsWith('_')) continue;
+    if (!value || typeof value !== 'object') {
+      errors.push(`${key}: config entry must be an object`);
+      continue;
+    }
+    const cfg = value as Partial<VideoPageConfig>;
+    const slug = typeof cfg.slug === 'string' ? cfg.slug.trim() : '';
+    if (!slug) {
+      errors.push(`${key}: missing slug`);
+    } else if (seenSlugs.has(slug)) {
+      errors.push(`${key}: duplicate slug "${slug}"`);
+    } else {
+      seenSlugs.add(slug);
+    }
+
+    const summary = Array.isArray(cfg.summary)
+      ? cfg.summary.map((p) => String(p).trim()).filter(Boolean)
+      : [];
+    if (summary.length === 0) {
+      errors.push(`${key}: empty summary`);
+    }
+
+    const doc = videoById.get(key);
+    if (!doc) {
+      errors.push(`${key}: YouTube record not found or ineligible`);
+    } else {
+      const ts = Date.parse(String(doc.publishedAt || ''));
+      if (Number.isNaN(ts)) {
+        errors.push(`${key}: invalid publishedAt date`);
+      }
+      if (!String(doc.thumbnailUrl || '').trim()) {
+        errors.push(`${key}: missing thumbnailUrl`);
+      }
+    }
+
+    for (const rel of cfg.relatedArticles ?? []) {
+      if (!articleSlugs.has(rel)) {
+        errors.push(`${key}: related article "${rel}" not found`);
+      }
+    }
+  }
+
+  return errors;
 }
 
 export function getVideoPages(): VideoPageEntry[] {
   const articles = getPublishedArticles();
   const bySlug = new Map(articles.map((a) => [a.slug, a]));
   const pages: VideoPageEntry[] = [];
+  const seenSlugs = new Set<string>();
 
   for (const [key, value] of Object.entries(rawEntries)) {
     if (key.startsWith('_') || !value || typeof value !== 'object') continue;
     const cfg = value as Partial<VideoPageConfig>;
+    const slug = typeof cfg.slug === 'string' ? cfg.slug.trim() : '';
     const summary = Array.isArray(cfg.summary)
       ? cfg.summary.map((p) => String(p).trim()).filter(Boolean)
       : [];
-    if (!cfg.slug || summary.length === 0) continue;
+    if (!slug || seenSlugs.has(slug) || summary.length === 0) continue;
 
     const doc = findVideoDoc(key);
     if (!doc) continue;
+    if (Number.isNaN(Date.parse(String(doc.publishedAt || '')))) continue;
+
+    seenSlugs.add(slug);
 
     const explicitRelated = (cfg.relatedArticles ?? [])
-      .map((slug) => bySlug.get(slug))
+      .map((s) => bySlug.get(s))
       .filter((a): a is ArticleRecord => Boolean(a));
 
     const fallbackRelated =
@@ -64,7 +135,7 @@ export function getVideoPages(): VideoPageEntry[] {
 
     pages.push({
       youtubeId: key,
-      slug: String(cfg.slug).trim(),
+      slug,
       title: String(cfg.title || doc.title || '').trim(),
       originalTitle: String(doc.title || '').trim(),
       publishedAt: String(doc.publishedAt || ''),

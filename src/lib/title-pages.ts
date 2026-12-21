@@ -1,7 +1,7 @@
 import fycConfig from '../data/fyc.json';
 import videosSnapshot from '../data/videos.json';
 import { getPublishedArticles, articleHref } from './articles';
-import { getVideoPageMap } from './video-pages';
+import { getVideoPageMap, isEligibleVideo } from './video-pages';
 import { resolveEntity } from './entity-resolver';
 import { getFeaturedBrandsLocal, getEventsLocal } from './local-content';
 
@@ -37,7 +37,35 @@ export interface TitlePageEntry {
   pieces: TitlePiece[];
 }
 
+export interface TitleMatchCandidate {
+  id?: string;
+  slug?: string;
+  youtubeId?: string;
+  title?: string;
+  tags?: string[];
+  youtubeTags?: string[];
+  editorial?: { fycFilm?: string; titles?: string[]; excludeTitles?: string[] };
+}
+
 const MIN_PIECES = 3;
+
+/**
+ * Curated explicit exclusions keyed by title slug -> Set of stable item keys
+ * (`article:<slug>` or `video:<youtubeId>`). Prevents broad industry or
+ * multi-topic commentary from polluting single-title hubs.
+ */
+export const TITLE_EXCLUSIONS: Record<string, ReadonlySet<string>> = {
+  clayface: new Set(['article:the-suicide-squad-how-james-gunns']),
+  'grand-theft-auto-vi': new Set([
+    'article:the-game-awards-2026-tickets-on-sale',
+    'article:the-wrong-war-why-the-fight-for-physical',
+  ]),
+};
+
+/**
+ * Curated explicit inclusions keyed by title slug -> Set of stable item keys.
+ */
+export const TITLE_INCLUSIONS: Record<string, ReadonlySet<string>> = {};
 
 function buildCatalog(): TitleDefinition[] {
   const seen = new Set<string>();
@@ -69,8 +97,20 @@ function buildCatalog(): TitleDefinition[] {
     { slug: 'mortal-kombat-2', title: 'Mortal Kombat II', kind: 'film', match: /mortal\s*kombat\s*(2|ii)\b/i, aliases: ['mortal kombat 2', 'mortal kombat ii'] },
     { slug: 'resident-evil', title: 'Resident Evil', kind: 'film', match: /resident\s*evil/i, aliases: ['resident evil'] },
     { slug: 'superman', title: 'Superman', kind: 'film', match: /\bsuperman\b/i, aliases: ['superman'] },
-    { slug: 'deadpool-and-wolverine', title: 'Deadpool & Wolverine', kind: 'film', match: /\bdeadpool\b/i, aliases: ['deadpool', 'deadpool and wolverine', 'deadpool & wolverine'] },
-    { slug: 'grand-theft-auto-vi', title: 'Grand Theft Auto VI', kind: 'game', match: /\bgta\s*(6|vi)\b|grand\s*theft\s*auto\s*(6|vi)/i, aliases: ['gta vi', 'gta 6', 'grand theft auto vi'] },
+    {
+      slug: 'deadpool-and-wolverine',
+      title: 'Deadpool & Wolverine',
+      kind: 'film',
+      match: /deadpool\s*(?:&|and|\+)\s*wolverine/i,
+      aliases: ['deadpool and wolverine', 'deadpool & wolverine'],
+    },
+    {
+      slug: 'grand-theft-auto-vi',
+      title: 'Grand Theft Auto VI',
+      kind: 'game',
+      match: /\bgta\s*(6|vi)\b|grand\s*theft\s*auto\s*(6|vi)/i,
+      aliases: ['gta vi', 'gta 6', 'grand theft auto vi'],
+    },
   ];
 
   for (const def of extraTitles) {
@@ -82,30 +122,53 @@ function buildCatalog(): TitleDefinition[] {
   return defs;
 }
 
-const CATALOG = buildCatalog();
+export const TITLE_CATALOG = buildCatalog();
 
-function matchesDefinition(
-  def: TitleDefinition,
-  item: { title?: string; tags?: string[]; youtubeTags?: string[]; editorial?: { fycFilm?: string } },
-): boolean {
+function itemKey(item: TitleMatchCandidate): string | null {
+  if (item.id) return item.id;
+  if (item.slug) return `article:${item.slug}`;
+  if (item.youtubeId) return `video:${item.youtubeId}`;
+  return null;
+}
+
+/**
+ * Deterministic title matching precedence:
+ * 1. Explicit editorial exclusion or inclusion (curated override or item.editorial)
+ * 2. Verified existing FYC film assignment (item.editorial.fycFilm)
+ * 3. Exact normalized full title or specific approved alias in the headline
+ * 4. Curated article editorial `tags` only (NEVER raw `youtubeTags`), and never
+ *    when the headline itself names a different catalog title.
+ */
+export function matchesDefinition(def: TitleDefinition, item: TitleMatchCandidate): boolean {
+  const key = itemKey(item);
+
+  // 1. Explicit exclusion / inclusion
+  if (item.editorial?.excludeTitles?.includes(def.slug)) return false;
+  if (key && TITLE_EXCLUSIONS[def.slug]?.has(key)) return false;
+  if (item.editorial?.titles?.includes(def.slug)) return true;
+  if (key && TITLE_INCLUSIONS[def.slug]?.has(key)) return true;
+
+  // 2. Verified FYC film assignment
   if (item.editorial?.fycFilm && item.editorial.fycFilm === def.slug) return true;
+
+  // 3. Headline match against specific title pattern
   if (def.match && item.title && def.match.test(item.title)) return true;
 
-  // Editorial tags are deliberate; YouTube tags often carry broad cross-promo
-  // keywords. Never let a tag-only match pull an item whose own headline
-  // directly names a different title in the catalog.
+  // 4. Curated editorial tags ONLY (never raw YouTube tags)
+  const editorialTags = (item.tags ?? []).map((t) => String(t).toLowerCase().trim()).filter(Boolean);
+  if (editorialTags.length === 0) return false;
+
   const titleMatchesOther = Boolean(
     item.title &&
-      CATALOG.some((other) => other.slug !== def.slug && other.match && other.match.test(item.title!)),
+      TITLE_CATALOG.some((other) => other.slug !== def.slug && other.match && other.match.test(item.title!)),
   );
   if (titleMatchesOther) return false;
 
-  const allTags = [...(item.tags ?? []), ...(item.youtubeTags ?? [])].map((t) =>
-    String(t).toLowerCase().trim(),
-  );
-  if (def.aliases?.some((alias) => allTags.includes(alias.toLowerCase()))) return true;
-  if (def.match && allTags.some((t) => def.match!.test(t))) return true;
-  return false;
+  const normalizedAliases = new Set([
+    def.title.toLowerCase(),
+    ...(def.aliases ?? []).map((a) => a.toLowerCase()),
+  ]);
+  return editorialTags.some((tag) => normalizedAliases.has(tag));
 }
 
 let cachedPages: TitlePageEntry[] | null = null;
@@ -114,16 +177,14 @@ export function getTitlePages(): TitlePageEntry[] {
   if (cachedPages) return cachedPages;
 
   const articles = getPublishedArticles();
-  const videos = (Array.isArray(videosSnapshot) ? videosSnapshot : []).filter(
-    (d: any) => d && (d._type === 'video' || d._type === 'short') && d.youtubeId,
-  );
+  const videos = (Array.isArray(videosSnapshot) ? videosSnapshot : []).filter(isEligibleVideo);
   const videoPageMap = getVideoPageMap();
   const brands = getFeaturedBrandsLocal();
   const events = getEventsLocal();
 
   const pages: TitlePageEntry[] = [];
 
-  for (const def of CATALOG) {
+  for (const def of TITLE_CATALOG) {
     const pieces: TitlePiece[] = [];
     const seenIds = new Set<string>();
 
@@ -182,18 +243,15 @@ export function getTitlePages(): TitlePageEntry[] {
   return cachedPages;
 }
 
-export function findTitleForItem(item: {
-  title?: string;
-  tags?: string[];
-  youtubeTags?: string[];
-  editorial?: { fycFilm?: string };
-}): TitlePageEntry | null {
+export function findTitleForItem(item: TitleMatchCandidate): TitlePageEntry | null {
   const pages = getTitlePages();
-  const defsBySlug = new Map(CATALOG.map((d) => [d.slug, d]));
-  // Prefer a direct title match over a tag-only match.
+  const defsBySlug = new Map(TITLE_CATALOG.map((d) => [d.slug, d]));
+  // Prefer a direct headline match over a curated-tag match.
   for (const page of pages) {
     const def = defsBySlug.get(page.slug);
-    if (def?.match && item.title && def.match.test(item.title)) return page;
+    if (def?.match && item.title && def.match.test(item.title) && matchesDefinition(def, item)) {
+      return page;
+    }
   }
   for (const page of pages) {
     const def = defsBySlug.get(page.slug);

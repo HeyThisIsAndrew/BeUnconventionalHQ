@@ -85,3 +85,15 @@ test('news-sitemap.xml uses request-time 48h window, excludes future dates, and 
   assert.match(src, /t >= cutoff && t <= now/);
   assert.match(src, /Cache-Control/);
 });
+
+test('title-pages matching rejects raw YouTube tags, sponsored Deadpool videos, and excluded broad commentary', () => {
+  const titleLib = read('src/lib/title-pages.ts');
+  const videoLib = read('src/lib/video-pages.ts');
+  assert.match(titleLib, /deadpool\\s\*\(\?:&\|and\|\\\+\)\\s\*wolverine\/i/, 'Deadpool & Wolverine requires full title, never bare deadpool');
+  assert.doesNotMatch(titleLib, /\.\.\.\(item\.youtubeTags/, 'raw YouTube tags must never establish a title association');
+  assert.match(titleLib, /TITLE_EXCLUSIONS/, 'explicit editorial exclusion map exists');
+  assert.match(titleLib, /the-game-awards-2026-tickets-on-sale/, 'Game Awards ticket announcement excluded from GTA VI');
+  assert.match(titleLib, /the-suicide-squad-how-james-gunns/, 'broad Suicide Squad DCU commentary excluded from Clayface');
+  assert.match(videoLib, /export function isEligibleVideo/, 'shared video eligibility filter exported');
+  assert.match(videoLib, /export function validateVideoPages/, 'companion page config validator exported');
+});
