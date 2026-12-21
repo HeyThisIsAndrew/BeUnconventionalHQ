@@ -206,12 +206,17 @@ html[data-astro-transition] {
 
 ::view-transition-old(page-main),
 ::view-transition-new(page-main) {
-  /* When filtering, heights change drastically. Preventing the old/new snapshots
-     from stretching to match the transitioning group box stops the 'stretch' effect. */
+  /* Prevent snapshots from stretching and disable browser additive plus-lighter
+     blending so the outgoing page never ghosts over the incoming page. */
   height: 100%;
   width: 100%;
   object-fit: none;
   object-position: top center;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(page-main) {
+  background-color: var(--color-black, #0a0a0a);
 }
 
 ::view-transition-group(page-main) {
@@ -230,67 +235,67 @@ html[data-astro-transition] {
 
 @keyframes page-slide-out-left {
   from { transform: translateX(0); opacity: 1; }
-  to { transform: translateX(-15%); opacity: 0; }
+  to { transform: translateX(-4%); opacity: 0; }
 }
 @keyframes page-slide-in-right {
-  from { transform: translateX(15%); opacity: 0; }
+  from { transform: translateX(4%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 @keyframes page-slide-out-right {
   from { transform: translateX(0); opacity: 1; }
-  to { transform: translateX(15%); opacity: 0; }
+  to { transform: translateX(4%); opacity: 0; }
 }
 @keyframes page-slide-in-left {
-  from { transform: translateX(-15%); opacity: 0; }
+  from { transform: translateX(-4%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 @keyframes page-dive-out-down {
   from { transform: translateY(0); opacity: 1; }
-  to { transform: translateY(5%); opacity: 0; }
+  to { transform: translateY(2%); opacity: 0; }
 }
 @keyframes page-dive-in-down {
-  from { transform: translateY(-5%); opacity: 0; }
+  from { transform: translateY(-2%); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 @keyframes page-dive-out-up {
   from { transform: translateY(0); opacity: 1; }
-  to { transform: translateY(-5%); opacity: 0; }
+  to { transform: translateY(-2%); opacity: 0; }
 }
 @keyframes page-dive-in-up {
-  from { transform: translateY(5%); opacity: 0; }
+  from { transform: translateY(2%); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 
-/* SLIDE FORWARD (e.g. Feed -> Intel) */
+/* SLIDE FORWARD (e.g. Feed -> Intel): sequential exit then enter, zero overlap/ghosting */
 html[data-page-transition='slide-forward']::view-transition-old(page-main) {
-  animation: page-slide-out-left 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-slide-out-left 90ms ease-out both;
 }
 html[data-page-transition='slide-forward']::view-transition-new(page-main) {
-  animation: page-slide-in-right 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-slide-in-right 140ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* SLIDE BACKWARD (e.g. Intel -> Feed) */
+/* SLIDE BACKWARD (e.g. Intel -> Feed): sequential exit then enter, zero overlap/ghosting */
 html[data-page-transition='slide-backward']::view-transition-old(page-main) {
-  animation: page-slide-out-right 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-slide-out-right 90ms ease-out both;
 }
 html[data-page-transition='slide-backward']::view-transition-new(page-main) {
-  animation: page-slide-in-left 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-slide-in-left 140ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* DIVE DOWN (e.g. Landing on an anchor) */
 html[data-page-transition='dive-down']::view-transition-old(page-main) {
-  animation: page-dive-out-up 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-dive-out-up 90ms ease-out both;
 }
 html[data-page-transition='dive-down']::view-transition-new(page-main) {
-  animation: page-dive-in-up 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-dive-in-up 140ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* DIVE UP (e.g. Leaving an anchor) */
 html[data-page-transition='dive-up']::view-transition-old(page-main) {
-  animation: page-dive-out-down 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-dive-out-down 90ms ease-out both;
 }
 html[data-page-transition='dive-up']::view-transition-new(page-main) {
-  animation: page-dive-in-down 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-dive-in-down 140ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /*

@@ -771,11 +771,27 @@ const fallbackMark = await getImage({
           return from < to ? 'slide-forward' : 'slide-backward';
         }
 
+        var isTraverseNav = false;
+        var hasTargetHash = false;
+        var rowsPending = false;
+        var resetTopPending = false;
+
+        function forceInstantTop() {
+          var root = document.documentElement;
+          var prevBehavior = root.style.scrollBehavior;
+          root.style.scrollBehavior = 'auto';
+          void root.offsetHeight;
+          window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
+          root.style.scrollBehavior = prevBehavior;
+        }
+
         document.addEventListener('astro:before-preparation', function (event) {
           var direction;
+          isTraverseNav = event.navigationType === 'traverse';
+          hasTargetHash = Boolean(event.to && event.to.hash);
           /* Back and Forward mean what the button says, whatever the nav order
-             is — a reader pressing Back expects to go back. */
-          if (event.navigationType === 'traverse') {
+             is: a reader pressing Back expects to go back. */
+          if (isTraverseNav) {
             /* Back out of an anchor the way you went in: if either end of the
                traverse names a section, it is the same descent in reverse. */
             if (event.from.hash && !event.to.hash) direction = 'dive-up';
@@ -792,21 +808,6 @@ const fallbackMark = await getImage({
           document.documentElement.dataset.pageTransition = direction;
         });
 
-        /*
-          PAGING A LIST MUST NOT MOVE THE READER.
-
-          Astro resets scroll to the top on navigation. For a page-rows move
-          that is wrong twice over: the reader was looking at the list, and any
-          animated snapshot of it gets replayed at the top of the screen,
-          because a view transition positions its snapshots against the VIEWPORT
-          rather than the element's place in the document. That is what drew the
-          outgoing tiles over the hero.
-
-          So the position is captured before the swap and put back after it. The
-          list then updates under the reader's eyes, where it already was.
-        */
-        var rowsPending = false;
-
         document.addEventListener('astro:before-swap', function (event) {
           var direction = document.documentElement.dataset.pageTransition;
           if (direction) event.newDocument.documentElement.dataset.pageTransition = direction;
@@ -816,43 +817,35 @@ const fallbackMark = await getImage({
           if (document.documentElement.hasAttribute('data-screen-4k')) {
             event.newDocument.documentElement.setAttribute('data-screen-4k', '');
           }
-          /* A FLAG, NOT AN OFFSET. This captured window.scrollY and put it back
-             after the swap, which is what threw the reader to the bottom of a
-             shorter page. All the swap needs to know is that a pagination
-             happened; where to land is decided from the list itself below. */
           rowsPending = direction === 'page-rows';
+          resetTopPending = !isTraverseNav && !rowsPending && !hasTargetHash;
+          if (resetTopPending) {
+            forceInstantTop();
+          }
         });
 
         document.addEventListener('astro:after-swap', function () {
-          if (!rowsPending) return;
-          rowsPending = false;
-          /* Two frames: Astro's own scroll reset lands after the swap, so a
-             single rAF puts this back before it and is immediately undone. */
-          requestAnimationFrame(function () {
+          if (rowsPending) {
+            rowsPending = false;
+            resetTopPending = false;
             requestAnimationFrame(function () {
-              /*
-                ─── LAND ON THE LIST, DO NOT RESTORE AN OFFSET ───────────────
-
-                This put back the exact `scrollY` captured before the swap, on
-                the theory that the list should update under the reader's eyes
-                where it already was. That is true only while both pages are
-                the same height.
-
-                They are not. The last page of a paginated list is usually
-                shorter, so an offset that was mid-list on page 1 is past the
-                end of page 2, and the browser clamps it to the bottom of the
-                document. Reported as: press Next and get thrown to the footer.
-
-                Even when it fits, restoring the offset leaves the reader
-                looking at the BOTTOM of a list whose items all just changed.
-                The top of the container is the honest answer to "show me the
-                next page", and it is the same answer at every page height.
-              */
-              var target = document.querySelector('[data-rows-target]');
-              if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
-              else window.scrollTo({ top: 0, behavior: 'instant' });
+              requestAnimationFrame(function () {
+                var target = document.querySelector('[data-rows-target]');
+                if (target) target.scrollIntoView({ block: 'start', behavior: 'instant' });
+                else forceInstantTop();
+              });
             });
-          });
+            return;
+          }
+          if (resetTopPending) {
+            resetTopPending = false;
+            forceInstantTop();
+            requestAnimationFrame(function () {
+              if (!window.location.hash && window.scrollY > 0) {
+                forceInstantTop();
+              }
+            });
+          }
         });
 
         /* Cleared once the animation has run, so a later in-page change does
@@ -1467,6 +1460,7 @@ const fallbackMark = await getImage({
           el.setAttribute('data-state', 'active');
           el.style.opacity = '1';
           el.style.transform = 'none';
+          el.style.filter = 'none';
 
           // Restore transition for hover effects after rendering
           requestAnimationFrame(() => {
@@ -1832,10 +1826,8 @@ const fallbackMark = await getImage({
         modal?.close();
       });
 
-      // Step 2: Force scroll to top instantly BEFORE the DOM swaps
-      document.addEventListener('astro:before-swap', () => {
-        window.scrollTo({ left: 0, top: 0, behavior: 'instant' });
-      });
+      // Scroll top reset is handled in the main transition script above
+      // (preserving Back/Forward traversal, hash fragments, and pagination).
 
       /*
         GTM SPA pageview tracking does NOT live here — deliberately.
