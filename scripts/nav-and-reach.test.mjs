@@ -18,6 +18,8 @@ test('navbar.css fixes mobile drawer width, production transparency, masthead sc
   assert.match(css, /\.nav-logo-text\s*\{[^}]*font-size:\s*clamp\(20px,\s*1\.55vw,\s*24px\)/s, 'desktop wordmark is restrained to 20-24px');
   assert.match(css, /height:\s*clamp\(17\.5px,\s*4\.7vw,\s*20px\)/, 'mobile crown height is restrained to 17.5-20px');
   assert.match(css, /font-size:\s*clamp\(13\.5px,\s*3\.6vw,\s*15\.5px\)/, 'mobile wordmark is restrained to 13.5-15.5px');
+  assert.match(css, /\.nav-subscribe-text::after\s*\{[^}]*transform:\s*scaleX\(0\)/s, 'navbar subscribe has no underline at rest');
+  assert.match(css, /\.nav-subscribe-btn:active \.nav-subscribe-text::after[\s\S]*?transform:\s*scaleX\(1\)/, 'navbar subscribe draws red underline on tap/active');
 });
 
 test('desktop opened drawer displays HOME while permanent Row 2 omits it', () => {
@@ -43,17 +45,20 @@ test('hero overlays and top-padded pages clear the expanded desktop navbar via -
   }
 });
 
-test('/newsletter removes Follow the HQ intro banner and aligns YouTube + Dispatch cards with homepage CTA', () => {
+test('/newsletter removes Follow the HQ intro, restores original email section, and fixes YouTube typography', () => {
   const nl = read('src/pages/newsletter.astro');
   const nlCss = read('src/styles/modules/newsletter.css');
   assert.doesNotMatch(nl, /follow-header|Follow the HQ/);
   assert.equal((nl.match(/<h1\b/g) || []).length, 1, 'exactly one accessible H1 on /newsletter');
   assert.match(nl, /<h1 class="sr-only">/);
-  assert.match(nl, /kicker="YouTube"/);
-  assert.match(nl, /primary="Reviews, Interviews"/);
-  assert.match(nl, /secondary="& Coverage"/);
-  assert.match(nl, /\{\.\.\.SECTIONS\.subscribe\}/);
+  // Original email newsletter section restored (no card wrapper, no PageTitle, no SECTIONS.subscribe)
+  assert.doesNotMatch(nl, /follow-dispatch-card|SECTIONS\.subscribe|<PageTitle/);
+  assert.match(nl, /<p class="follow-section-label" id="follow-dispatch-heading">The HQ Dispatch<\/p>/);
   assert.match(nl, /<NewsletterForm layout="page" \/>/);
+  // YouTube box uses condensed editorial font with natural wrapping (never PageTitle/.word-unconventional nowrap)
+  assert.match(nl, /font-family:\s*var\(--type-cinematic/);
+  assert.match(nl, /\.follow-yt-line-primary\s*\{[^}]*white-space:\s*normal;/s);
+  assert.match(nl, /Watch every full review, filmmaker Q&amp;A, premiere reaction, and event dispatch on YouTube\./);
   assert.match(nl, /aria-label="Subscribe on YouTube"/);
   assert.match(nlCss, /\.newsletter-fineprint a\s*\{[^}]*white-space:\s*nowrap;/s, 'Privacy Policy link must not split across lines');
 });

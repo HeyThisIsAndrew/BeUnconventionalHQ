@@ -80,7 +80,11 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
         </svg>
       </button>
       <span class="nav-right-divider" aria-hidden="true"></span>
-      <a href="/newsletter" class="nav-subscribe-btn">
+      <a
+        href="/newsletter"
+        class:list={['nav-subscribe-btn', { active: isActive('newsletter') }]}
+        aria-current={isActive('newsletter') ? 'page' : undefined}
+      >
         <span class="nav-subscribe-text">Subscribe</span>
       </a>
     </div>
@@ -283,7 +287,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
 
     function updateActiveNavLinks() {
       const currentPath = window.location.pathname.replace(/\/$/, '');
-      const navLinks = document.querySelectorAll('#navbar .nav-list .nav-item a');
+      const navLinks = document.querySelectorAll('#navbar .nav-list .nav-item a, #navbar .nav-subscribe-btn');
 
       navLinks.forEach((link) => {
         const rawHref = link.getAttribute('href');

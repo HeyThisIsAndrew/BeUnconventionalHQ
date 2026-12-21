@@ -322,7 +322,7 @@ html.nav-drawer-open {
   flex-shrink: 0;
 }
 
-/* Clean editorial SUBSCRIBE link: white uppercase text + 2px #E60000 underline (no red brick) */
+/* Clean editorial SUBSCRIBE link: white uppercase text at rest (no underline); red text + drawn red underline on hover/tap/active */
 .nav-subscribe-btn {
   display: inline-flex;
   align-items: center;
@@ -349,6 +349,7 @@ html.nav-drawer-open {
   line-height: 1;
   text-transform: uppercase;
   color: #ffffff;
+  transition: color 160ms ease;
 }
 
 .nav-subscribe-text::after {
@@ -359,16 +360,25 @@ html.nav-drawer-open {
   bottom: -6px;
   height: 2px;
   background: #e60000;
-  transition: background-color 160ms ease;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 160ms ease;
+}
+
+.nav-subscribe-btn:hover .nav-subscribe-text,
+.nav-subscribe-btn:focus-visible .nav-subscribe-text,
+.nav-subscribe-btn:active .nav-subscribe-text,
+.nav-subscribe-btn.active .nav-subscribe-text,
+.nav-subscribe-btn[aria-current="page"] .nav-subscribe-text {
+  color: var(--color-accent-text, #ef4444);
 }
 
 .nav-subscribe-btn:hover .nav-subscribe-text::after,
-.nav-subscribe-btn:focus-visible .nav-subscribe-text::after {
-  background: #ffffff;
-}
-
-.nav-subscribe-btn:active .nav-subscribe-text::after {
-  background: #9b0000;
+.nav-subscribe-btn:focus-visible .nav-subscribe-text::after,
+.nav-subscribe-btn:active .nav-subscribe-text::after,
+.nav-subscribe-btn.active .nav-subscribe-text::after,
+.nav-subscribe-btn[aria-current="page"] .nav-subscribe-text::after {
+  transform: scaleX(1);
 }
 
 /* Row 2 (44px desktop section bar): retracts cleanly on scroll without affecting Row 1 */
