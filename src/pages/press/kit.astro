@@ -41,30 +41,54 @@ const fmtShortDate = (iso: string) => {
     : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' }).format(d);
 };
 
-type CoverageEntry = { iso: string; date: string; title: string; outlet: string; href: string; external?: boolean };
-const articleEntries: CoverageEntry[] = (Array.isArray(articlesData) ? articlesData : [])
-  .filter((a: any) => a && a.isoDate && a.title && a.slug)
-  .map((a: any) => ({
-    iso: String(a.isoDate),
-    date: fmtShortDate(String(a.isoDate)),
-    title: String(a.title),
-    outlet: 'BE Unconventional HQ',
-    href: `/intel/${a.slug}`,
-    external: false,
-  }));
-const videoEntries: CoverageEntry[] = (Array.isArray(videosData) ? videosData : [])
-  .filter((v: any) => v && v._type === 'video' && v.publishedAt && v.title && v.youtubeId)
-  .map((v: any) => ({
+type CoverageEntry = { iso: string; date: string; title: string; href: string; external?: boolean };
+const COVERAGE_RECORD_SPECS: { title: string; source: 'article' | 'video' }[] = [
+  { title: 'Jaafar Jackson on 3 Years Preparing for Michael & Shooting Bad on Day 1', source: 'video' },
+  { title: 'The State of DC Studios Under Skydance', source: 'article' },
+  { title: 'What Is FYC Season? My Dune: Part Three Early Screening Vlog', source: 'video' },
+  { title: "Disney's Hexed Early Reaction & Filmmaker Q&A | Inside Walt Disney Animation Studios", source: 'video' },
+  { title: "Early Screening Of Disney's Hexed At Walt Disney Studios", source: 'video' },
+  { title: 'Godzilla Minus Zero LA Premiere Reaction | More Heart Than Action?', source: 'video' },
+];
+const allArticles = Array.isArray(articlesData) ? articlesData : [];
+const allVideos = Array.isArray(videosData) ? videosData : [];
+const coverageRecord: CoverageEntry[] = COVERAGE_RECORD_SPECS.map((spec) => {
+  if (spec.source === 'article') {
+    const a = allArticles.find(
+      (item: any) =>
+        item &&
+        String(item.isoDate || '').startsWith('2026') &&
+        String(item.title || '').trim() === spec.title &&
+        item.slug,
+    );
+    if (!a) return null;
+    return {
+      iso: String(a.isoDate),
+      date: fmtShortDate(String(a.isoDate)),
+      title: String(a.title),
+      href: `/intel/${a.slug}`,
+      external: false,
+    };
+  }
+  const v = allVideos.find(
+    (item: any) =>
+      item &&
+      ['video', 'short', 'live'].includes(item._type) &&
+      String(item.publishedAt || '').startsWith('2026') &&
+      String(item.title || '').trim() === spec.title &&
+      item.youtubeId,
+  );
+  if (!v) return null;
+  return {
     iso: String(v.publishedAt),
     date: fmtShortDate(String(v.publishedAt)),
     title: String(v.title),
-    outlet: 'YouTube',
-    href: `https://www.youtube.com/watch?v=${v.youtubeId}`,
+    href: v._type === 'short' ? `https://www.youtube.com/shorts/${v.youtubeId}` : `https://www.youtube.com/watch?v=${v.youtubeId}`,
     external: true,
-  }));
-const coverageRecord: CoverageEntry[] = [...articleEntries, ...videoEntries]
-  .sort((a, b) => b.iso.localeCompare(a.iso))
-  .slice(0, 6);
+  };
+})
+  .filter((entry): entry is CoverageEntry => Boolean(entry))
+  .sort((a, b) => b.iso.localeCompare(a.iso));
 
 /* P11 (owner brief, 2026-12-17): audience figures from the same module as
    /media-kit, each with its source and date. Nothing typed in by hand. */
@@ -1192,7 +1216,7 @@ const kitSchema = [
                 <ul class="record-list">
                     {coverageRecord.map((item) => (
                         <li>
-                            <div class="record-meta">{item.date} &middot; {item.outlet}</div>
+                            <div class="record-meta">{item.date}</div>
                             <a
                                 href={item.href}
                                 class="record-link"
