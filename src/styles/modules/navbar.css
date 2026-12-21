@@ -225,44 +225,94 @@ html.nav-drawer-open {
   color: #e60000;
 }
 
-/* Restrained red/white 600ms CSS-only glitch (no cyan flash, zero layout shift) */
+/* Restrained red/white 650ms CSS-only glitch (no cyan flash, zero layout shift) */
 @keyframes navLogoGlitch {
   0% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) skewX(0deg);
     text-shadow: none;
+    opacity: 1;
   }
-  20% {
-    transform: translate3d(-2px, 0, 0);
-    text-shadow: 2px 0 rgba(230, 0, 0, 0.85), -1px 0 rgba(255, 255, 255, 0.45);
+  12% {
+    transform: translate3d(-3px, 0, 0) skewX(-6deg);
+    text-shadow: 3px 0 rgba(230, 0, 0, 0.95), -2px 0 rgba(255, 255, 255, 0.7);
+    opacity: 0.92;
   }
-  42% {
-    transform: translate3d(2px, 0, 0);
+  24% {
+    transform: translate3d(3px, 0, 0) skewX(4deg);
+    text-shadow: -3px 0 rgba(230, 0, 0, 0.95), 2px 0 rgba(255, 255, 255, 0.65);
+    opacity: 1;
+  }
+  36% {
+    transform: translate3d(-2px, 0, 0) skewX(-3deg);
+    text-shadow: 2px 0 rgba(230, 0, 0, 0.9), -1px 0 rgba(255, 255, 255, 0.55);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(0, 0, 0) skewX(0deg);
+    text-shadow: none;
+    opacity: 1;
+  }
+  64% {
+    transform: translate3d(2px, 0, 0) skewX(3deg);
     text-shadow: -2px 0 rgba(230, 0, 0, 0.85), 1px 0 rgba(255, 255, 255, 0.5);
+    opacity: 0.92;
   }
-  66% {
-    transform: translate3d(-1px, 0, 0);
+  78% {
+    transform: translate3d(-1px, 0, 0) skewX(0deg);
     text-shadow: 1px 0 rgba(204, 0, 0, 0.75);
+    opacity: 1;
   }
   100% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) skewX(0deg);
     text-shadow: none;
+    opacity: 1;
+  }
+}
+
+@keyframes navCrownGlitch {
+  0%, 50%, 100% {
+    transform: translate3d(0, -1px, 0);
+    filter: none;
+  }
+  12% {
+    transform: translate3d(-2px, -1px, 0);
+    filter: drop-shadow(2px 0 0 rgba(230, 0, 0, 0.9)) drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.6));
+  }
+  24% {
+    transform: translate3d(2px, -1px, 0);
+    filter: drop-shadow(-2px 0 0 rgba(230, 0, 0, 0.9)) drop-shadow(1px 0 0 rgba(255, 255, 255, 0.55));
+  }
+  64% {
+    transform: translate3d(1px, -1px, 0);
+    filter: drop-shadow(-2px 0 0 rgba(230, 0, 0, 0.8));
   }
 }
 
 .nav-logo-wordmark.is-glitch-load .nav-logo-text {
-  animation: navLogoGlitch 600ms steps(2, end) 1;
+  animation: navLogoGlitch 650ms steps(1, end) 1;
+}
+
+.nav-logo-wordmark.is-glitch-load .nav-logo-crown {
+  animation: navCrownGlitch 650ms steps(1, end) 1;
 }
 
 @media (hover: hover) and (min-width: 900px) {
   .nav-logo-wordmark:hover .nav-logo-text {
-    animation: navLogoGlitch 600ms steps(2, end) 1;
+    animation: navLogoGlitch 650ms steps(1, end) 1;
+  }
+
+  .nav-logo-wordmark:hover .nav-logo-crown {
+    animation: navCrownGlitch 650ms steps(1, end) 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nav-logo-wordmark .nav-logo-text,
+  .nav-logo-wordmark .nav-logo-crown,
   .nav-logo-wordmark.is-glitch-load .nav-logo-text,
-  .nav-logo-wordmark:hover .nav-logo-text {
+  .nav-logo-wordmark.is-glitch-load .nav-logo-crown,
+  .nav-logo-wordmark:hover .nav-logo-text,
+  .nav-logo-wordmark:hover .nav-logo-crown {
     animation: none !important;
   }
 }

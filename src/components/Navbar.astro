@@ -55,7 +55,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
     </div>
 
     <div class="nav-center-slot">
-      <a href="/" class="nav-logo nav-logo-wordmark is-glitch-load" aria-label="BE Unconventional HQ">
+      <a href="/" class="nav-logo nav-logo-wordmark" aria-label="BE Unconventional HQ">
         <span class="nav-logo-crown" aria-hidden="true">
           <CrownMark aria-hidden="true" focusable="false" />
         </span>
@@ -408,10 +408,42 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
         else if (typeof mq.addListener === 'function') mq.addListener(onDrawerBpChange);
       }
 
-      // Remove one-shot load glitch class after it finishes so hover can re-trigger cleanly
-      const logo = document.querySelector('#navbar .nav-logo');
-      if (logo) {
-        window.setTimeout(() => logo.classList.remove('is-glitch-load'), 700);
+      // Trigger the navbar glitch after first paint / font load so mobile sees it,
+      // and re-trigger on page navigation and logo tap (respecting reduced motion).
+      let glitchTimer = null;
+      function triggerLogoGlitch(delayMs) {
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const logo = document.querySelector('#navbar .nav-logo');
+        if (!logo) return;
+        if (glitchTimer) window.clearTimeout(glitchTimer);
+        const run = () => {
+          logo.classList.remove('is-glitch-load');
+          void logo.offsetWidth;
+          logo.classList.add('is-glitch-load');
+          glitchTimer = window.setTimeout(() => {
+            logo.classList.remove('is-glitch-load');
+          }, 720);
+        };
+        if (delayMs > 0) {
+          glitchTimer = window.setTimeout(() => requestAnimationFrame(run), delayMs);
+        } else {
+          requestAnimationFrame(run);
+        }
+      }
+
+      const scheduleInitialGlitch = () => {
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(() => triggerLogoGlitch(180), () => triggerLogoGlitch(220));
+        } else {
+          triggerLogoGlitch(220);
+        }
+      };
+      scheduleInitialGlitch();
+      document.addEventListener('astro:after-swap', () => triggerLogoGlitch(120));
+      const logoEl = document.querySelector('#navbar .nav-logo');
+      if (logoEl && !logoEl.dataset.glitchTapBound) {
+        logoEl.dataset.glitchTapBound = 'true';
+        logoEl.addEventListener('pointerdown', () => triggerLogoGlitch(0), { passive: true });
       }
 
       const navLists = document.querySelectorAll('#navbar .nav-list');
