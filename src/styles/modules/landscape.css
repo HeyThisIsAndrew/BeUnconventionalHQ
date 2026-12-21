@@ -9,68 +9,12 @@
 
 @media (orientation: landscape) and (max-height: 500px) {
   /*
-    Compress the fixed header so it doesn't eat the short viewport.
-
-    THIS HEIGHT IS LOAD-BEARING — do not raise it to buy tap clearance.
-    An attempt to move the toggle away from the contested top edge
-    (padding-top 0.4rem -> 1.15rem, padding-bottom 0.4rem -> 1rem, toggle
-    44px -> 56px) took the bar from ~55px to ~85px, and two other rules are
-    measured against that number: `.hero { padding-top: 5.5rem }` below, and
-    `.nav-container { padding-top: calc(env(safe-area-inset-top) + 4.25rem) }`.
-    Both were sized for a ~55px bar, so the taller bar pushed the hero content
-    under the header and the section heading beneath it into view. Reported
-    from a device as "the banner is now covering the nav bar".
-
-    The tap-target work lives entirely in a11y.css instead, where it changes
-    hit areas and not layout.
+    Keep the 64px mobile bar and full-width drawer rows defined in navbar.css,
+    tightening row height slightly so short landscape viewports scroll cleanly
+    beneath the fixed header.
   */
-  #navbar {
-    padding-top: max(0.4rem, env(safe-area-inset-top));
-    padding-bottom: 0.4rem;
-  }
-
-  .nav-logo img,
-  .nav-logo svg {
-    height: clamp(28px, 9vh, 40px);
-  }
-
-  .nav-identity-wrapper {
-    display: none !important;
-  }
-
-  /* Landscape dropdown menu: arrange links in a wrapped horizontal row below
-     the compact header so all links fit comfortably in short viewports. */
-  #navbar .nav-container .nav-list {
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.35rem 1.25rem;
-    padding: 0.6rem max(1.5rem, env(safe-area-inset-right))
-      max(0.75rem, env(safe-area-inset-bottom))
-      max(1.5rem, env(safe-area-inset-left));
-  }
-
-  #navbar .nav-container .nav-item {
-    border-bottom: none;
-  }
-
-  #navbar .nav-container .nav-item a {
+  #navbar .nav-list--drawer .nav-item a {
     min-height: 44px;
-    padding: 0.55rem 0.85rem;
-    font-size: 0.82rem;
-    letter-spacing: 0.18em;
-    border-left: none;
-    border-bottom: 2px solid transparent;
-  }
-
-  #navbar .nav-container .nav-item a.active,
-  #navbar .nav-container .nav-item a[aria-current="page"],
-  #navbar .nav-container .nav-item a:hover,
-  #navbar .nav-container .nav-item a:focus-visible,
-  #navbar .nav-container .nav-item a:active {
-    border-left-color: transparent;
-    border-bottom-color: var(--color-accent);
-    padding-left: 0.85rem;
   }
 
   .hero-title-stack {

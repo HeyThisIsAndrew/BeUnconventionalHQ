@@ -196,11 +196,21 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
     let scrollHandler = null;
     let currentVisibility = null;
 
-    function syncSubrowInert(isScrolled) {
+    function syncSubrowInert() {
+      const navbar = document.getElementById('navbar');
       const subrow = document.getElementById('nav-subrow');
-      if (!subrow) return;
-      if (isScrolled) subrow.setAttribute('inert', '');
+      if (!navbar || !subrow) return;
+      const hideSubrow = navbar.classList.contains('scrolled') || navbar.classList.contains('menu-open');
+      if (hideSubrow) subrow.setAttribute('inert', '');
       else subrow.removeAttribute('inert');
+    }
+
+    function setBackgroundInert(active) {
+      const isMobileDrawer = window.matchMedia('(max-width: 899px), (orientation: landscape) and (max-height: 500px)').matches;
+      document.querySelectorAll('main, footer').forEach((el) => {
+        if (active && isMobileDrawer) el.setAttribute('inert', '');
+        else el.removeAttribute('inert');
+      });
     }
 
     function initNavObserver() {
@@ -241,7 +251,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
         if (isScrolled === currentVisibility) return;
         currentVisibility = isScrolled;
         navbar.classList.toggle('scrolled', !!isScrolled);
-        syncSubrowInert(!!isScrolled);
+        syncSubrowInert();
         if (window['__hqSyncNavHeight']) window['__hqSyncNavHeight']();
 
         if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
@@ -312,6 +322,8 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
       if (!navbar || !navbar.classList.contains('menu-open')) return;
       navbar.classList.remove('menu-open');
       document.documentElement.classList.remove('nav-drawer-open');
+      setBackgroundInert(false);
+      syncSubrowInert();
       const toggle = navbar.querySelector('.nav-toggle');
       if (toggle) {
         toggle.setAttribute('aria-expanded', 'false');
@@ -328,17 +340,20 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
 
     function resetMenuState() {
       closeMobileMenu(false);
+      syncSubrowInert();
     }
 
     function purgeNavbarState() {
       const navbar = document.getElementById('navbar');
       if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
       if (window['__hqNavFrame2']) cancelAnimationFrame(window['__hqNavFrame2']);
+      setBackgroundInert(false);
 
       if (navbar) {
         navbar.style.transition = 'none';
         navbar.classList.remove('menu-open');
         document.documentElement.classList.remove('nav-drawer-open');
+        syncSubrowInert();
         const toggle = navbar.querySelector('.nav-toggle');
         if (toggle) {
           toggle.setAttribute('aria-expanded', 'false');
@@ -418,6 +433,8 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
             window.dispatchEvent(new CustomEvent('hq:close-categories'));
             navbar.classList.add('menu-open');
             document.documentElement.classList.add('nav-drawer-open');
+            syncSubrowInert();
+            setBackgroundInert(true);
             toggle.setAttribute('aria-expanded', 'true');
             toggle.setAttribute('aria-label', 'Close menu');
           }
@@ -456,19 +473,18 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
     var topRow = nav.querySelector('.nav-top-row');
     var subRow = nav.querySelector('.nav-subrow');
     var set = function () {
+      var navStyle = getComputedStyle(nav);
+      var borderB = parseFloat(navStyle.borderBottomWidth) || 0;
       var topH = topRow ? topRow.getBoundingClientRect().height : 0;
-      var subVisible =
-        subRow &&
-        getComputedStyle(subRow).display !== 'none' &&
-        !nav.classList.contains('scrolled');
+      var subShown = subRow && getComputedStyle(subRow).display !== 'none';
+      var subVisible = subShown && !nav.classList.contains('scrolled');
       var subH = subVisible ? subRow.getBoundingClientRect().height : 0;
-      var visibleH = topH + subH;
+      var visibleH = Math.round(topH + subH + borderB);
       if (visibleH > 0) {
         document.documentElement.style.setProperty('--nav-visible-h', visibleH + 'px');
       }
-      var fullH =
-        topH +
-        (subRow && getComputedStyle(subRow).display !== 'none' ? 44 : 0);
+      var expandedSubH = subShown ? (subH > 0 ? subH : 44) : 0;
+      var fullH = Math.round(topH + expandedSubH + borderB);
       if (fullH > 0) {
         document.documentElement.style.setProperty('--nav-h', fullH + 'px');
       }
@@ -481,6 +497,9 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
       var ro = new ResizeObserver(set);
       if (topRow) ro.observe(topRow);
     }
+    window.addEventListener('resize', set, { passive: true });
+    window.addEventListener('orientationchange', set, { passive: true });
     document.addEventListener('astro:after-swap', set);
+    document.addEventListener('astro:page-load', set);
   })();
 </script>
