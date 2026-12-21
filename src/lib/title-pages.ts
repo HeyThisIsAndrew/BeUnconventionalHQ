@@ -89,14 +89,22 @@ function matchesDefinition(
   item: { title?: string; tags?: string[]; youtubeTags?: string[]; editorial?: { fycFilm?: string } },
 ): boolean {
   if (item.editorial?.fycFilm && item.editorial.fycFilm === def.slug) return true;
+  if (def.match && item.title && def.match.test(item.title)) return true;
+
+  // Editorial tags are deliberate; YouTube tags often carry broad cross-promo
+  // keywords. Never let a tag-only match pull an item whose own headline
+  // directly names a different title in the catalog.
+  const titleMatchesOther = Boolean(
+    item.title &&
+      CATALOG.some((other) => other.slug !== def.slug && other.match && other.match.test(item.title!)),
+  );
+  if (titleMatchesOther) return false;
+
   const allTags = [...(item.tags ?? []), ...(item.youtubeTags ?? [])].map((t) =>
     String(t).toLowerCase().trim(),
   );
   if (def.aliases?.some((alias) => allTags.includes(alias.toLowerCase()))) return true;
-  if (def.match) {
-    if (item.title && def.match.test(item.title)) return true;
-    if (allTags.some((t) => def.match!.test(t))) return true;
-  }
+  if (def.match && allTags.some((t) => def.match!.test(t))) return true;
   return false;
 }
 
