@@ -1,10 +1,8 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site.js';
-import { SECTIONS, MESSAGES } from '../data/content.js';
+import { MESSAGES } from '../data/content.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
-import PageTitle from '../components/PageTitle.astro';
-import BrandText from '../components/BrandText.astro';
 import NewsletterForm from '../components/NewsletterForm.astro';
 import OfficialSocials from '../components/OfficialSocials.astro';
 import '../styles/modules/official-socials.css';
@@ -26,22 +24,18 @@ const LINK_SUBJECT = prefsEmail('').subject;
     <div class="prefs-page follow-page" id="prefs" data-sitekey={PUBLIC_TURNSTILE_SITE_KEY ?? ''} data-clarity-mask="true">
       <h1 class="sr-only">Subscribe to BE Unconventional HQ</h1>
 
-      {/* 1. YouTube feature card (primary destination, inherits homepage cta-band design language) */}
+      {/* 1. YouTube feature card (inherits homepage .cta-band surface + condensed editorial heading) */}
       <section class="follow-section follow-youtube" aria-labelledby="follow-youtube-heading">
-        <div class="cta-band follow-card follow-yt-card">
-          <div class="follow-card-header">
-            <PageTitle
-              kicker="YouTube"
-              primary="Reviews, Interviews"
-              secondary="& Coverage"
-              scale="secondary"
-              stagger={false}
-              as="h2"
-              id="follow-youtube-heading"
-            />
+        <div class="cta-band follow-yt-card">
+          <div class="follow-yt-header">
+            <p class="follow-yt-kicker">YouTube</p>
+            <h2 class="follow-yt-heading" id="follow-youtube-heading">
+              <span class="follow-yt-line-primary">Reviews, Interviews</span>
+              <span class="follow-yt-line-accent">&amp; Coverage</span>
+            </h2>
           </div>
           <p class="follow-yt-sub">
-            Watch our film and TV reviews, filmmaker interviews, premiere reactions and on-location event coverage on YouTube.
+            Watch every full review, filmmaker Q&amp;A, premiere reaction, and event dispatch on YouTube.
           </p>
           <a
             href={site.socials.youtubeSubscribe}
@@ -56,69 +50,60 @@ const LINK_SUBJECT = prefsEmail('').subject;
         </div>
       </section>
 
-      {/* 2. THE HQ DISPATCH (matches homepage SubscribeCTA branding, preserves page-variant form + prefs) */}
+      {/* 2. HQ Dispatch newsletter signup (restored original presentation from f557cd2d) */}
       <section class="follow-section follow-dispatch" aria-labelledby="follow-dispatch-heading">
-        <div class="cta-band follow-card follow-dispatch-card">
-          <div class="follow-card-header">
-            <PageTitle
-              {...SECTIONS.subscribe}
-              scale="secondary"
-              as="h2"
-              id="follow-dispatch-heading"
-            />
+        <p class="follow-section-label" id="follow-dispatch-heading">The HQ Dispatch</p>
+        <p class="prefs-lede">{MESSAGES.subscribeSubtitle}</p>
+
+        <NewsletterForm layout="page" />
+
+        <div class="prefs-unsub" id="prefs-unsub-block" hidden>
+          <button class="prefs-link-button" type="button" id="prefs-unsub">Unsubscribe from THE HQ DISPATCH</button>
+          <div class="prefs-confirm" id="prefs-confirm" hidden>
+            <p>Stop all THE HQ DISPATCH emails to this address?</p>
+            <button class="cta-button-primary" type="button" id="prefs-unsub-yes">Yes, unsubscribe me</button>
+            <button class="prefs-link-button" type="button" id="prefs-unsub-no">Keep my subscription</button>
           </div>
-          <p class="prefs-lede"><BrandText text={MESSAGES.subscribeSubtitle} /></p>
+        </div>
 
-          <NewsletterForm layout="page" />
-
-          <div class="prefs-unsub" id="prefs-unsub-block" hidden>
-            <button class="prefs-link-button" type="button" id="prefs-unsub">Unsubscribe from THE HQ DISPATCH</button>
-            <div class="prefs-confirm" id="prefs-confirm" hidden>
-              <p>Stop all THE HQ DISPATCH emails to this address?</p>
-              <button class="cta-button-primary" type="button" id="prefs-unsub-yes">Yes, unsubscribe me</button>
-              <button class="prefs-link-button" type="button" id="prefs-unsub-no">Keep my subscription</button>
-            </div>
-          </div>
-
-          <div class="nl-acc prefs-accordion">
-            <div class="accordion-section collapsed" id="prefs-existing" data-nl-accordion>
-              <h3 class="accordion-heading">
-                <button type="button" class="accordion-header" aria-expanded="false" aria-controls="prefs-panel">
-                  <span class="accordion-header-bg" aria-hidden="true"></span>
-                  <span class="accordion-title">Already subscribed? Change topics or unsubscribe</span>
-                  <span class="accordion-chevron" aria-hidden="true"></span>
-                </button>
-              </h3>
-              <div class="accordion-body" id="prefs-panel">
-                <div class="prefs-panel">
-                  <p class="prefs-note">There is no login, so we email you a link that proves the address is yours before anything changes.</p>
-                  <form class="newsletter-form prefs-request" id="prefs-request" novalidate data-clarity-mask="true">
-                    <div class="newsletter-row">
-                      <label class="sr-only" for="prefs-email">Email address</label>
-                      <input class="newsletter-input" id="prefs-email" name="email" type="email" inputmode="email" autocomplete="email" required placeholder="you@example.com" aria-describedby="prefs-status" data-clarity-mask="true" />
-                      <button class="cta-button-primary newsletter-submit" type="submit">Email me a link</button>
-                    </div>
-                    <div class="prefs-turnstile" id="prefs-turnstile"></div>
-                  </form>
-                  <p class="prefs-status" id="prefs-status" role="status" aria-live="polite"></p>
-                  <dl class="prefs-detail" aria-label="The email we send">
-                    <div class="prefs-detail-row"><dt>From:</dt><dd class="prefs-keep">{LINK_SENDER}</dd></div>
-                    <div class="prefs-detail-row"><dt>Subject:</dt><dd>{LINK_SUBJECT}</dd></div>
-                    <div class="prefs-detail-row"><dt>Link valid:</dt><dd class="prefs-keep">{LINK_TTL_HOURS} hours</dd></div>
-                  </dl>
-                  <ul class="prefs-facts">
-                    <li>If that address never subscribed, no email is sent.</li>
-                    <li>Link expired? Ask for a new one with the form above.</li>
-                    <li>The Unsubscribe link at the bottom of any issue also works.</li>
-                  </ul>
-                </div>
+        <div class="nl-acc prefs-accordion">
+          <div class="accordion-section collapsed" id="prefs-existing" data-nl-accordion>
+            <h2 class="accordion-heading">
+              <button type="button" class="accordion-header" aria-expanded="false" aria-controls="prefs-panel">
+                <span class="accordion-header-bg" aria-hidden="true"></span>
+                <span class="accordion-title">Already subscribed? Change topics or unsubscribe</span>
+                <span class="accordion-chevron" aria-hidden="true"></span>
+              </button>
+            </h2>
+            <div class="accordion-body" id="prefs-panel">
+              <div class="prefs-panel">
+                <p class="prefs-note">There is no login, so we email you a link that proves the address is yours before anything changes.</p>
+                <form class="newsletter-form prefs-request" id="prefs-request" novalidate data-clarity-mask="true">
+                  <div class="newsletter-row">
+                    <label class="sr-only" for="prefs-email">Email address</label>
+                    <input class="newsletter-input" id="prefs-email" name="email" type="email" inputmode="email" autocomplete="email" required placeholder="you@example.com" aria-describedby="prefs-status" data-clarity-mask="true" />
+                    <button class="cta-button-primary newsletter-submit" type="submit">Email me a link</button>
+                  </div>
+                  <div class="prefs-turnstile" id="prefs-turnstile"></div>
+                </form>
+                <p class="prefs-status" id="prefs-status" role="status" aria-live="polite"></p>
+                <dl class="prefs-detail" aria-label="The email we send">
+                  <div class="prefs-detail-row"><dt>From:</dt><dd class="prefs-keep">{LINK_SENDER}</dd></div>
+                  <div class="prefs-detail-row"><dt>Subject:</dt><dd>{LINK_SUBJECT}</dd></div>
+                  <div class="prefs-detail-row"><dt>Link valid:</dt><dd class="prefs-keep">{LINK_TTL_HOURS} hours</dd></div>
+                </dl>
+                <ul class="prefs-facts">
+                  <li>If that address never subscribed, no email is sent.</li>
+                  <li>Link expired? Ask for a new one with the form above.</li>
+                  <li>The Unsubscribe link at the bottom of any issue also works.</li>
+                </ul>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Eight additional official channels (secondary visual weight) */}
+      {/* 3. Grid of other official channels (shared OfficialSocials component) */}
       <section class="follow-section follow-channels" aria-labelledby="follow-channels-heading">
         <h2 class="follow-section-label" id="follow-channels-heading">More Channels</h2>
         <OfficialSocials youtube={false} layout="inline" listLabel="More official channels" />
@@ -130,27 +115,37 @@ const LINK_SUBJECT = prefsEmail('').subject;
 <style>
   .prefs-page {
     width: 100%;
-    max-width: 720px;
+    max-width: 56.25rem;
     margin: 0 auto;
-    padding: calc(var(--nav-h, 116px) + 24px) 0 48px;
+    padding: calc(var(--nav-h, 116px) + 24px) 0 3rem;
     text-align: left;
   }
 
   .follow-section {
-    margin-bottom: 32px;
+    margin-bottom: 2.75rem;
   }
 
   .follow-section:last-child {
     margin-bottom: 0;
   }
 
-  /* Shared subscription card presentation matching homepage SubscribeCTA .cta-band */
-  .follow-card {
+  .follow-section-label {
+    margin: 0 0 0.75rem;
+    font-family: var(--type-editorial, var(--font-display));
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  /* 1. YouTube card: reuses approved homepage .cta-band surface & border */
+  .follow-yt-card {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 20px;
-    padding: 32px;
+    gap: 1.25rem;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 0;
     background:
@@ -162,35 +157,63 @@ const LINK_SUBJECT = prefsEmail('').subject;
       #111111;
   }
 
-  .follow-card-header {
+  .follow-yt-header {
     width: 100%;
     text-align: center;
   }
 
-  .follow-card-header :global(.hero-title-stack) {
-    margin: 0 auto;
+  .follow-yt-kicker {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-display, 'Syne', sans-serif);
+    font-size: clamp(0.75rem, calc(0.375rem + 0.9vw), 1.1rem);
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: var(--color-accent-text, #ef4444);
   }
 
-  /* Keep YouTube heading lines balanced and never orphan the ampersand */
-  .follow-yt-card :global(.word-unconventional) {
-    text-wrap: balance;
+  .follow-yt-heading {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.12em;
+    max-width: 100%;
+    font-family: var(--type-cinematic, var(--font-story, 'Oswald'), 'Arial Narrow', sans-serif);
+    font-size: clamp(22px, 5.2vw, 42px);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.04;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: normal;
   }
 
-  .follow-yt-card :global(.page-title-secondary) {
+  .follow-yt-line-primary {
+    display: block;
+    max-width: 100%;
+    color: #ffffff;
+    white-space: normal;
+  }
+
+  .follow-yt-line-accent {
+    display: block;
+    max-width: 100%;
+    color: var(--color-accent-text, #ef4444);
     white-space: nowrap;
-    margin-top: 0.16em !important;
   }
 
   .follow-yt-sub {
     margin: 0;
-    font-family: var(--font-body, 'Inter', sans-serif);
+    max-width: 40rem;
     font-size: max(1rem, 15px);
-    line-height: 1.6;
-    color: rgba(245, 245, 245, 0.88);
+    line-height: 1.55;
+    color: rgba(245, 245, 245, 0.85);
     text-align: left;
   }
 
-  /* Outlined YouTube Subscribe button scoped to /newsletter (inherits newsletter CTA language) */
+  /* Outlined YouTube Subscribe button scoped to /newsletter */
   .follow-yt-cta {
     display: inline-flex;
     align-items: center;
@@ -244,21 +267,21 @@ const LINK_SUBJECT = prefsEmail('').subject;
     outline-offset: 2px;
   }
 
+  /* 2. HQ Dispatch (restored original styling from f557cd2d) */
+  .follow-dispatch {
+    padding-top: 0.25rem;
+  }
+
   .prefs-lede {
     margin: 0;
     font-size: max(1rem, 15px);
     line-height: 1.55;
-    color: rgba(245, 245, 245, 0.82);
-    text-align: left;
-  }
-
-  .follow-dispatch-card :global(.newsletter-form--page) {
-    margin-top: 0;
+    color: var(--color-white-muted);
   }
 
   .prefs-accordion {
-    margin-top: 8px;
-    scroll-margin-top: calc(var(--nav-visible-h, var(--nav-h, 116px)) + 16px);
+    margin-top: 2rem;
+    scroll-margin-top: calc(var(--nav-h, 84px) + 1rem);
   }
 
   .prefs-panel { padding: 0.25rem 1.25rem 1.5rem; }
@@ -266,7 +289,7 @@ const LINK_SUBJECT = prefsEmail('').subject;
     margin: 0 0 1rem;
     font-size: max(0.95rem, 14px);
     line-height: 1.55;
-    color: rgba(245, 245, 245, 0.8);
+    color: var(--color-white-muted);
   }
   .prefs-request { max-width: none; margin: 0; }
   .prefs-turnstile:not(:empty) { margin-top: 1rem; }
@@ -274,7 +297,7 @@ const LINK_SUBJECT = prefsEmail('').subject;
   .prefs-detail {
     margin: 1rem 0 0;
     padding: 0.9rem 1.1rem;
-    background: #0a0a0a;
+    background: var(--color-surface, #111111);
     border-left: 3px solid var(--color-accent);
     font-size: max(0.95rem, 14px);
     line-height: 1.5;
@@ -287,7 +310,7 @@ const LINK_SUBJECT = prefsEmail('').subject;
   .prefs-detail-row + .prefs-detail-row { margin-top: 0.3rem; }
   .prefs-detail dt {
     font-weight: 700;
-    color: rgba(245, 245, 245, 0.72);
+    color: var(--color-white-muted);
   }
   .prefs-detail dd {
     margin: 0;
@@ -301,17 +324,17 @@ const LINK_SUBJECT = prefsEmail('').subject;
     list-style: none;
     font-size: max(0.9rem, 13px);
     line-height: 1.55;
-    color: rgba(245, 245, 245, 0.76);
+    color: var(--color-white-muted);
   }
   .prefs-facts li + li { margin-top: 0.25rem; }
 
-  .prefs-unsub { margin-top: 0.25rem; }
+  .prefs-unsub { margin-top: 0.75rem; }
   .prefs-confirm {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 1rem;
-    margin-top: 1rem;
+    margin-top: 1.25rem;
   }
   .prefs-confirm p { width: 100%; margin: 0; color: var(--color-white); }
   .prefs-link-button {
@@ -335,29 +358,13 @@ const LINK_SUBJECT = prefsEmail('').subject;
   .prefs-status:empty { display: none; }
   .prefs-status.is-error { color: var(--color-accent-text); }
 
-  /* 3. Secondary channels header */
-  .follow-section-label {
-    margin: 0 0 12px;
-    font-family: var(--type-ui, var(--font-body, 'Inter', sans-serif));
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: rgba(245, 245, 245, 0.72);
-  }
-
   @media (max-width: 899px) {
     .prefs-page {
-      padding: calc(var(--nav-h, 64px) + 16px) 0 40px;
+      padding: calc(var(--nav-h, 64px) + 16px) 0 3rem;
     }
 
-    .follow-section {
-      margin-bottom: 24px;
-    }
-
-    .follow-card {
+    .follow-yt-card {
       padding: 24px 20px;
-      gap: 16px;
     }
   }
 
