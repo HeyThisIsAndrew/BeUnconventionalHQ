@@ -1,22 +1,22 @@
 {
-  "followers": 655,
-  "totalViews": 450192,
-  "itemCount": 286,
-  "fetchedAt": "2026-12-07T21:29:38.999Z",
+  "followers": 670,
+  "totalViews": 471169,
+  "itemCount": 310,
+  "fetchedAt": "2026-12-21T17:39:39.643Z",
   "analytics": {
-    "retentionPercent": 23.18,
-    "age18to34Percent": 56.00000000000001,
-    "malePercent": 85.90000000000002,
+    "retentionPercent": 23.02,
+    "age18to34Percent": 55.7,
+    "malePercent": 86.00000000000001,
     "femalePercent": 13.700000000000001,
     "topGeos": [
       "US",
       "IN",
       "GB"
     ],
-    "views30Days": 34916,
-    "tvViewershipPercent": 6.949818015074658,
-    "searchTrafficPercent": 11.658216607945919,
-    "unsubscribedPercent": 99.00890836699034,
+    "views30Days": 39161,
+    "tvViewershipPercent": 8.188255745583762,
+    "searchTrafficPercent": 7.210383770248862,
+    "unsubscribedPercent": 99.202820787981,
     "impressions": 0
   }
 }
