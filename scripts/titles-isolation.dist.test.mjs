@@ -189,4 +189,17 @@ check('TITLE-005: news-sitemap enforces canonical origin, dedupes, filters mocks
   assert.doesNotMatch(xml, /mock-1|preview\.example\.com|old-1|future-1|Duplicate Loc/);
 });
 
+// TITLE-010: dev-only local CMS titles endpoint never ships in dist/
+check('TITLE-010: dev-only /api/local-cms/titles absent from built dist/client and dist/server', () => {
+  const textExt = /\.(?:html|js|mjs|cjs|css|json|xml|txt|map)$/i;
+  const distFiles = [
+    ...(existsSync(DIST) ? walk(DIST) : []),
+    ...(existsSync(SERVER_DIST) ? walk(SERVER_DIST) : []),
+  ];
+  const offenders = distFiles
+    .filter((f) => textExt.test(f))
+    .filter((f) => readFileSync(f, 'utf8').includes('/api/local-cms/titles'));
+  assert.deepEqual(offenders, [], `dev-only endpoint leaked into dist/: ${offenders.join(', ')}`);
+});
+
 console.log(`\n✅ titles isolation (${titlesOn ? 'preview' : 'prod'}): ${passed} checks passed.`);

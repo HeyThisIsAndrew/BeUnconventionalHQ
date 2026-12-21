@@ -288,24 +288,10 @@ test('TITLE-010: duplicate title detection, missing field indicators, and bulk a
   assert.equal(validateTitleOverridesPayload(JSON.stringify(rejected)).ok, true);
 });
 
-test('TITLE-010: dev-only /api/local-cms/titles middleware is strictly inside configureServer and absent from prod dist/', () => {
+test('TITLE-010: dev-only /api/local-cms/titles middleware is strictly inside configureServer', () => {
   const astroConfig = fs.readFileSync('astro.config.mjs', 'utf8');
   assert.match(astroConfig, /configureServer\(server\)/);
   const cfgServerIdx = astroConfig.indexOf('configureServer(server)');
   const titlesRouteIdx = astroConfig.indexOf('/api/local-cms/titles');
   assert.ok(cfgServerIdx > 0 && titlesRouteIdx > cfgServerIdx, '/api/local-cms/titles must live inside configureServer');
-
-  // If production dist/ exists, confirm zero occurrences anywhere in dist/client or dist/server
-  const distDir = path.resolve('dist');
-  if (fs.existsSync(distDir)) {
-    const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-      const full = path.join(dir, entry.name);
-      return entry.isDirectory() ? walk(full) : [full];
-    });
-    const textExt = /\.(?:html|js|mjs|cjs|css|json|xml|txt|map)$/i;
-    const offenders = walk(distDir)
-      .filter((f) => textExt.test(f))
-      .filter((f) => fs.readFileSync(f, 'utf8').includes('/api/local-cms/titles'));
-    assert.deepEqual(offenders, [], `dev-only endpoint leaked into dist/: ${offenders.join(', ')}`);
-  }
 });
