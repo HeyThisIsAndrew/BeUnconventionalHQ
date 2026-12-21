@@ -28,6 +28,7 @@ export function buildNewsSitemapXml(
 ): string {
   const now = options.nowMs ?? Date.now();
   const siteUrl = options.siteUrl ?? 'https://beunconventionalhq.com';
+  const baseOrigin = new URL(siteUrl).origin;
   const cutoff = now - TWO_DAYS_MS;
 
   const recent = articles
@@ -37,16 +38,32 @@ export function buildNewsSitemapXml(
       const t = Date.parse(article.isoDate);
       return !Number.isNaN(t) && t >= cutoff && t <= now;
     })
-    .sort((a, b) => Date.parse(b.isoDate) - Date.parse(a.isoDate))
-    .slice(0, MAX_NEWS_URLS);
+    .sort((a, b) => Date.parse(b.isoDate) - Date.parse(a.isoDate));
 
-  const urls = recent
-    .map((article) => {
-      const path = article.href || `/intel/${article.slug}`;
-      const loc = new URL(path, siteUrl).toString();
-      const pubDate = new Date(article.isoDate).toISOString();
-      const title = escapeXml(article.title);
-      return [
+  const seenLocs = new Set<string>();
+  const urlBlocks: string[] = [];
+
+  for (const article of recent) {
+    if (urlBlocks.length >= MAX_NEWS_URLS) break;
+    const rawPath = article.href || `/intel/${article.slug}`;
+    let resolved: URL;
+    try {
+      resolved = new URL(rawPath, siteUrl);
+    } catch {
+      continue;
+    }
+    // Enforce canonical origin so external links or preview domains never leak.
+    if (resolved.origin !== baseOrigin) continue;
+    if (resolved.pathname !== '/' && resolved.pathname.endsWith('/')) {
+      resolved.pathname = resolved.pathname.slice(0, -1);
+    }
+    const loc = resolved.toString();
+    if (seenLocs.has(loc)) continue;
+    seenLocs.add(loc);
+    const pubDate = new Date(article.isoDate).toISOString();
+    const title = escapeXml(article.title);
+    urlBlocks.push(
+      [
         '  <url>',
         `    <loc>${escapeXml(loc)}</loc>`,
         '    <news:news>',
@@ -58,9 +75,11 @@ export function buildNewsSitemapXml(
         `      <news:title>${title}</news:title>`,
         '    </news:news>',
         '  </url>',
-      ].join('\n');
-    })
-    .join('\n');
+      ].join('\n'),
+    );
+  }
+
+  const urls = urlBlocks.join('\n');
 
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',

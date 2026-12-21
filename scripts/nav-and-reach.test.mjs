@@ -139,8 +139,8 @@ test('navbar drawer inertness, landscape cleanup, and Browse Titles discovery li
 });
 
 test('/titles directory, /titles/[slug] breadcrumbs and piece cues, and companion card/search wiring', async () => {
-  const titlesIndex = read('src/pages/titles/index.astro');
-  const titleDetail = read('src/pages/titles/[slug].astro');
+  const titlesIndex = read('src/dev-routes/titles/index.astro');
+  const titleDetail = read('src/dev-routes/titles/[slug].astro');
   const card = read('src/components/ContentCard.astro');
   const searchIndex = read('src/lib/search-index.ts');
 

@@ -3,6 +3,9 @@ import { site } from '../data/site.js';
 import fycConfig from '../data/fyc.json';
 import { activeSeason, type FycSeason } from '../lib/fyc.ts';
 import CrownMark from '../assets/brand/beu-crown-a1-color.svg';
+import { isTitlesEnabled } from '../lib/titles-flag';
+
+const showTitles = isTitlesEnabled();
 
 const currentPath = Astro.url.pathname;
 const fycNavSeason = activeSeason(fycConfig.seasons as FycSeason[]);
@@ -164,6 +167,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
               ))
             }
           </ul>
+          {showTitles && (
           <a
             href="/titles"
             class:list={['nav-drawer-utility-link', { active: isActive('titles') }]}
@@ -174,6 +178,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
               <path d="M5 3L9 7L5 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"></path>
             </svg>
           </a>
+          )}
         </div>
 
         <div class="nav-menu-contents" id="nav-menu-contents" hidden>

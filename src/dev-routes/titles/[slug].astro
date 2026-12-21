@@ -39,7 +39,7 @@ const breadcrumbSchema = {
 };
 ---
 
-<Layout title={pageTitle} description={description}>
+<Layout title={pageTitle} description={description} noindex={true}>
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
 
   <main class="title-page">

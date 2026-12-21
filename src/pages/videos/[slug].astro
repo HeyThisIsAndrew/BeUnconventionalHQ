@@ -8,6 +8,7 @@ import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
 import { getYouTubeEmbedUrl } from '../../lib/youtube-url';
 import { articleHref } from '../../lib/articles';
 import { findTitleForItem } from '../../lib/title-pages';
+import { isTitlesEnabled } from '../../lib/titles-flag';
 
 export async function getStaticPaths() {
   return getVideoPages().map((entry) => ({
@@ -29,10 +30,12 @@ const embedUrl = getYouTubeEmbedUrl(entry.youtubeId);
 const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(entry.youtubeId)}`;
 const description = entry.summary[0]?.slice(0, 158) || entry.title;
 const pageTitle = `${entry.title} | ${site.name}`;
-const matchedTitle = findTitleForItem({
-  title: `${entry.title} ${entry.originalTitle}`,
-  youtubeTags: entry.youtubeTags,
-});
+const matchedTitle = isTitlesEnabled()
+  ? findTitleForItem({
+      title: `${entry.title} ${entry.originalTitle}`,
+      youtubeTags: entry.youtubeTags,
+    })
+  : null;
 
 const videoObjectSchema = {
   '@context': 'https://schema.org',

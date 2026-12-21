@@ -13,7 +13,7 @@ import { validateStorePayload, serializeStore, validatePromotionPayload } from '
 import { minifyInlineScripts } from './src/lib/minify-inline-scripts.mjs';
 import fycConfig from './src/data/fyc.json' with { type: 'json' };
 import { endedSeasons } from './src/lib/fyc.ts';
-import { previewBuildEnv, labsEnabled, LAB_ROUTES } from './src/lib/preview-origin.mjs';
+import { previewBuildEnv, labsEnabled, LAB_ROUTES, titlesEnabled, TITLE_ROUTES } from './src/lib/preview-origin.mjs';
 
 /*
   FYC season hub (scripts/fyc.md). Decided at BUILD time from
@@ -665,7 +665,10 @@ if (fycAllowMock && !process.env.PUBLIC_FYC_ALLOW_MOCK) {
 Object.assign(process.env, previewBuildEnv(process.env));
 /* SECURITY-009: decided here, before Vite reads the environment, so
    TypographyLabBoot sees the same answer as the route injection below. */
-process.env.PUBLIC_ENABLE_LABS = labsEnabled(process.env, process.argv.includes('dev') ? 'dev' : 'build') ? 'true' : 'false';
+const isDevCommand = process.argv.includes('dev');
+const titlesAreEnabled = titlesEnabled(process.env, isDevCommand ? 'dev' : 'build');
+process.env.PUBLIC_ENABLE_LABS = labsEnabled(process.env, isDevCommand ? 'dev' : 'build') ? 'true' : 'false';
+process.env.PUBLIC_ENABLE_TITLES = titlesAreEnabled ? 'true' : 'false';
 
 export default defineConfig({
   cache: { provider: cacheCloudflare() },
@@ -1018,6 +1021,7 @@ export default defineConfig({
   vite: {
     define: {
       'import.meta.env.PUBLIC_FYC_ALLOW_MOCK': JSON.stringify(fycAllowMock ? 'true' : 'false'),
+      'import.meta.env.PUBLIC_ENABLE_TITLES': JSON.stringify(titlesAreEnabled ? 'true' : 'false'),
     },
     build: {
       minify: 'esbuild',
@@ -1055,6 +1059,8 @@ export default defineConfig({
              branch-preview only. A production build has no such pages, so
              the URLs 404, and TypographyLabBoot renders nothing. */
           if (labsEnabled(process.env, command)) for (const route of LAB_ROUTES) injectRoute(route);
+          /* Experimental Titles routes are dev and branch-preview only. */
+          if (titlesEnabled(process.env, command)) for (const route of TITLE_ROUTES) injectRoute(route);
         }
       }
     },
@@ -1075,6 +1081,8 @@ export default defineConfig({
       filter: (page) => {
         const url = new URL(page);
         const path = url.pathname.replace(/\/$/, '');
+        // Experimental Titles hubs are preview-only and never belong in the sitemap.
+        if (path === '/titles' || path.startsWith('/titles/')) return false;
         const excludedPaths = [
           '/links',
           // THE HQ DISPATCH preference page: reached from a signed email link.

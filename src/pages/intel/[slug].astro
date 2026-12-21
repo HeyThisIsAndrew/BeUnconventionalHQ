@@ -72,6 +72,7 @@ import { getCardImageSources, isSubstackFetchUrl } from '../../lib/card-images.t
 import { getEventsLocal, getFeaturedBrandsLocal } from '../../lib/local-content';
 import { findEventForArticle, findHubForItem } from '../../lib/hub-coverage';
 import { findTitleForItem } from '../../lib/title-pages';
+import { isTitlesEnabled } from '../../lib/titles-flag';
 import logoImage from '../../assets/logo.webp';
 import { getImage } from 'astro:assets';
 
@@ -275,7 +276,7 @@ const articleHub = findHubForItem(article, getFeaturedBrandsLocal());
   COVERAGE grid lists this article.
 */
 const articleEvent = findEventForArticle(article, getEventsLocal());
-const articleTitlePage = findTitleForItem(article);
+const articleTitlePage = isTitlesEnabled() ? findTitleForItem(article) : null;
 /* P10: written before its event ended, read after: say the event has passed. */
 const passedNote = eventPassedNote(article.isoDate, articleEvent);
 
