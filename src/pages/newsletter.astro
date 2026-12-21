@@ -1,9 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { site, OFFICIAL_SOCIALS } from '../data/site.js';
+import { site } from '../data/site.js';
 import { MESSAGES } from '../data/content.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
 import NewsletterForm from '../components/NewsletterForm.astro';
+import OfficialSocials from '../components/OfficialSocials.astro';
+import '../styles/modules/official-socials.css';
 import { LINK_TTL_HOURS, prefsEmail, LINK_FROM } from '../lib/newsletter-prefs.ts';
 import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
 
@@ -12,9 +14,6 @@ const description =
   'Subscribe on YouTube, sign up for THE HQ DISPATCH newsletter, and follow BE Unconventional HQ across every official channel.';
 const LINK_SENDER = LINK_FROM;
 const LINK_SUBJECT = prefsEmail('').subject;
-
-const youtubeChannel = OFFICIAL_SOCIALS.find((s) => s.key === 'youtube');
-const otherChannels = OFFICIAL_SOCIALS.filter((s) => s.key !== 'youtube');
 ---
 
 <Layout title={title} description={description} noindex>
@@ -28,27 +27,26 @@ const otherChannels = OFFICIAL_SOCIALS.filter((s) => s.key !== 'youtube');
         <h1 class="follow-title">Follow the HQ</h1>
       </header>
 
-      {/* 1. YouTube first and largest */}
-      {youtubeChannel && (
-        <section class="follow-section follow-youtube" aria-labelledby="follow-youtube-heading">
-          <div class="follow-yt-card">
-            <div class="follow-yt-copy">
-              <p class="follow-section-label" id="follow-youtube-heading">YouTube</p>
-              <h2 class="follow-yt-heading">Reviews, Interviews &amp; Coverage</h2>
-              <p class="follow-yt-sub">Watch every full review, filmmaker Q&amp;A, premiere reaction, and event dispatch on YouTube.</p>
-            </div>
-            <a
-              href={youtubeChannel.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="follow-yt-btn"
-            >
-              <span class="follow-icon" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />
-              <span>Subscribe on YouTube</span>
-            </a>
+      {/* 1. YouTube first and largest, reusing the shared OfficialSocials .hq-yt-cta element */}
+      <section class="follow-section follow-youtube" aria-labelledby="follow-youtube-heading">
+        <div class="follow-yt-card">
+          <div class="follow-yt-copy">
+            <p class="follow-section-label" id="follow-youtube-heading">YouTube</p>
+            <h2 class="follow-yt-heading">Reviews, Interviews &amp; Coverage</h2>
+            <p class="follow-yt-sub">Watch every full review, filmmaker Q&amp;A, premiere reaction, and event dispatch on YouTube.</p>
           </div>
-        </section>
-      )}
+          <a
+            href={site.socials.youtubeSubscribe}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hq-yt-cta"
+            aria-label="Subscribe on YouTube"
+          >
+            <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />
+            <span class="hq-yt-cta-label">Subscribe</span>
+          </a>
+        </div>
+      </section>
 
       {/* 2. HQ Dispatch newsletter signup (existing Kit form + manage subscription) */}
       <section class="follow-section follow-dispatch" aria-labelledby="follow-dispatch-heading">
@@ -103,32 +101,11 @@ const otherChannels = OFFICIAL_SOCIALS.filter((s) => s.key !== 'youtube');
         </div>
       </section>
 
-      {/* 3. Grid of other official channels */}
-      {otherChannels.length > 0 && (
-        <section class="follow-section follow-channels" aria-labelledby="follow-channels-heading">
-          <h2 class="follow-section-label" id="follow-channels-heading">More Channels</h2>
-          <ul class="follow-channel-grid">
-            {otherChannels.map((channel) => (
-              <li>
-                <a
-                  href={channel.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="follow-channel-card"
-                >
-                  <span
-                    class="follow-channel-icon"
-                    aria-hidden="true"
-                    set:html={SOCIAL_ICONS[channel.icon as keyof typeof SOCIAL_ICONS] || ''}
-                  />
-                  <span class="follow-channel-name">{channel.label}</span>
-                  <span class="follow-channel-arrow" aria-hidden="true">&rarr;</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* 3. Grid of other official channels (shared OfficialSocials component) */}
+      <section class="follow-section follow-channels" aria-labelledby="follow-channels-heading">
+        <h2 class="follow-section-label" id="follow-channels-heading">More Channels</h2>
+        <OfficialSocials youtube={false} layout="inline" listLabel="More official channels" />
+      </section>
     </div>
   </main>
 </Layout>
