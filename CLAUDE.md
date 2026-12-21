@@ -228,6 +228,14 @@ features unless the owner asks.
    them that way. `scripts/viewport-fit.test.mjs` guards it; `/lab/player-test`
    keeps cover deliberately, as the control that reproduces the bug.
 
+16. **Every video play overlay uses the locked cinematic play icon (`CinematicPlayMark.astro` / `.play-button-wrapper` + `.play-icon`).**
+   Never invent circular badges, red badges, hollow rings, bordered squares,
+   or custom SVG play triangles on video cards, title stages, or rails.
+   Use `src/components/CinematicPlayMark.astro` (`variant="card" | "stage" | "compact"`)
+   with the solid white triangle (`M8 5v14l11-7z`), `0.85` opacity at rest on
+   cards, and full white with red glow (`drop-shadow(0 0 18px var(--color-accent))`)
+   on hover/focus. `scripts/corrective-consolidation.test.mjs` guards this.
+
 ## Data flow
 
 **Architecture pivot (in progress):** video/short/live/event/featuredBrand content
