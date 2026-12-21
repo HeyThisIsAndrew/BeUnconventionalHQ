@@ -123,11 +123,15 @@ test('mappers reject records with no title or no destination', () => {
   assert.equal(vid(1, { isShort: true }), null, 'the rail is long-form only');
 });
 
-test('latest-content shelves stay fresh independently of hero and Featured placement', () => {
+test('Intel takes leftover articles after the hero while Watching stays newest-first', () => {
   const articles = [1, 2, 3, 4, 5, 6, 7, 8].map(n => art(n, { category: 'Film' }));
   const videos = [1, 2, 3, 4, 5, 6].map(n => vid(n, { category: 'TV' }));
-  const feed = buildHomepageFeed(articles, videos, { reservedKeys: new Set(['video:v6', '/intel/post-8']) });
-  assert.equal(feed.intel.lead.id, 'article:g8');
+  const feed = buildHomepageFeed(articles, videos);
+  const heroIds = new Set(feed.hero.map(p => p.story.id));
+  assert.equal(feed.hero.find(p => p.key === 'latest').story.id, 'article:g8');
+  assert.equal(feed.hero.find(p => p.key === 'film').story.id, 'article:g7');
+  assert.equal(feed.intel.lead.id, 'article:g6', 'Intel leads with the newest leftover article not in the hero');
+  assert.ok(![feed.intel.lead, ...feed.intel.orbit].some(s => heroIds.has(s.id)), 'Intel does not repeat hero articles when leftovers exist');
   assert.equal(feed.rail[0].id, 'video:v6');
   for (const list of [feed.hero.map(p => p.story), [feed.intel.lead, ...feed.intel.orbit], feed.rail]) {
     const ids = list.map(story => story.id);
@@ -366,7 +370,7 @@ test('NEW lasts 24 hours from the publish time, and needs a real date', () => {
 console.log(process.exitCode ? `FAILED (${passed} passed)` : `All ${passed} tests passed.`);
 
 
-test('consecutive same-day publications lead both latest shelves even when hero picks them', () => {
+test('consecutive same-day publications take the hero first and Intel takes leftovers', () => {
   const articles = [art(1, { category: 'Film' })];
   const videos = [vid(1, { category: 'TV' })];
   for (let n = 2; n <= 4; n++) {
@@ -375,9 +379,13 @@ test('consecutive same-day publications lead both latest shelves even when hero 
     const feed = buildHomepageFeed([...articles, articles[0]], [...videos, videos[0]], {
       heroPicks: [`article:g${n}`, `video:v${n}`], intelOrbit: 3, railLimit: 3,
     });
-    assert.ok(feed.hero.some(p => p.story.id === `article:g${n}`));
-    assert.ok(feed.hero.some(p => p.story.id === `video:v${n}`));
-    assert.equal(feed.intel.lead.id, `article:g${n}`);
+    const heroIds = new Set(feed.hero.map(p => p.story.id));
+    assert.ok(heroIds.has(`article:g${n}`));
+    assert.ok(heroIds.has(`video:v${n}`));
+    assert.ok(feed.intel.lead, 'Intel still has a lead article');
+    if (articles.some(a => !heroIds.has(a.id))) {
+      assert.ok(!heroIds.has(feed.intel.lead.id), 'Intel lead is a leftover article not in the hero');
+    }
     assert.equal(feed.rail[0].id, `video:v${n}`);
     assert.ok(feed.intel.orbit.length <= 3);
     assert.ok(feed.rail.length <= 3);
@@ -385,7 +393,7 @@ test('consecutive same-day publications lead both latest shelves even when hero 
   }
 });
 
-test('the latest article leads Intel even if it has no image', () => {
+test('the latest article without an image still leads Intel because the hero skips artless stories', () => {
   const newer = art(2, { image: '' });
   const feed = buildHomepageFeed([art(1), newer], []);
   assert.equal(feed.intel.lead.id, newer.id);

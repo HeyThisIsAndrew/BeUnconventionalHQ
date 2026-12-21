@@ -613,10 +613,16 @@ export function buildHomepageFeed(
     }
   }
 
-  /* 3. Intel always starts with the newest article, including one already
-        shown by the hero or Featured. Do not skip a new post without art. */
-  const intelLead = safeArticles[0] ?? null;
-  const orbit = safeArticles.slice(1, intelOrbit + 1);
+  /* 3. Intel takes leftover articles not already claimed by the hero (owner,
+        2026-12-21: the top carousel takes priority over Intel). If fewer than
+        1 + intelOrbit leftovers exist, pad with remaining articles so the
+        shelf never renders empty on small datasets. */
+  const leftoverArticles = safeArticles.filter(free);
+  const intelPool = leftoverArticles.length >= 1 + intelOrbit
+    ? leftoverArticles
+    : [...leftoverArticles, ...safeArticles.filter((a) => !free(a))];
+  const intelLead = intelPool[0] ?? null;
+  const orbit = intelPool.slice(1, intelOrbit + 1);
 
   /* 4. The pull quote between Intel and Featured leads INTO the featured
         world when it can, and otherwise quotes the Intel lead. It does not
