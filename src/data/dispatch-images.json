@@ -334,6 +334,11 @@
     "width": 1200,
     "height": 675
   },
+  "https://substackcdn.com/image/fetch/$s_!wF8E!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F6d023468-bd94-4772-a8e0-027da1fff4b7_3840x2160.jpeg": {
+    "src": "/dispatch/images/5e7baea8231d1eb8.jpg",
+    "width": 1200,
+    "height": 675
+  },
   "https://substackcdn.com/image/fetch/$s_!wOoJ!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F7e820a25-aa58-4a98-bb3b-5d0737518cd4_1920x1080.jpeg": {
     "src": "/dispatch/images/cf185fd334bd446b.jpg",
     "width": 1200,
