@@ -45,20 +45,21 @@ test('hero overlays and top-padded pages clear the expanded desktop navbar via -
   }
 });
 
-test('/newsletter removes Follow the HQ intro, restores original email section, and fixes YouTube typography', () => {
+test('/newsletter removes Follow the HQ intro, restores original email section, and uses Prototype E YouTube typography', () => {
   const nl = read('src/pages/newsletter.astro');
   const nlCss = read('src/styles/modules/newsletter.css');
   assert.doesNotMatch(nl, /follow-header|Follow the HQ/);
   assert.equal((nl.match(/<h1\b/g) || []).length, 1, 'exactly one accessible H1 on /newsletter');
-  assert.match(nl, /<h1 class="sr-only">/);
-  // Original email newsletter section restored (no card wrapper, no PageTitle, no SECTIONS.subscribe)
-  assert.doesNotMatch(nl, /follow-dispatch-card|SECTIONS\.subscribe|<PageTitle/);
+  assert.match(nl, /<h1 class="sr-only">Subscribe to BE Unconventional HQ<\/h1>/);
+  // Original email newsletter section restored (no card wrapper, no SECTIONS.subscribe)
+  assert.doesNotMatch(nl, /follow-dispatch-card|SECTIONS\.subscribe/);
   assert.match(nl, /<p class="follow-section-label" id="follow-dispatch-heading">The HQ Dispatch<\/p>/);
   assert.match(nl, /<NewsletterForm layout="page" \/>/);
-  // YouTube box uses condensed editorial font with natural wrapping (never PageTitle/.word-unconventional nowrap)
-  assert.match(nl, /font-family:\s*var\(--type-cinematic/);
-  assert.match(nl, /\.follow-yt-line-primary\s*\{[^}]*white-space:\s*normal;/s);
-  assert.match(nl, /Watch every full review, filmmaker Q&amp;A, premiere reaction, and event dispatch on YouTube\./);
+  // YouTube box inherits Prototype E .prefs-lockup + PageTitle typography with locked copy
+  assert.match(nl, /class="follow-yt-header prefs-lockup section-header"/);
+  assert.match(nl, /<PageTitle[\s\S]*?kicker="YouTube"[\s\S]*?primary="Subscribe"[\s\S]*?secondary="To the Channel"[\s\S]*?scale="secondary"[\s\S]*?as="h2"[\s\S]*?id="follow-youtube-heading"/);
+  assert.doesNotMatch(nl, /--type-cinematic|follow-yt-heading|Interviews/i);
+  assert.match(nl, /Watch our film and TV reviews, gaming commentary, premiere reactions and on-location event coverage\./);
   assert.match(nl, /aria-label="Subscribe on YouTube"/);
   assert.match(nlCss, /\.newsletter-fineprint a\s*\{[^}]*white-space:\s*nowrap;/s, 'Privacy Policy link must not split across lines');
 });

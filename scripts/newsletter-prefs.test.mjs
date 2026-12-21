@@ -148,13 +148,16 @@ test('wiring: inline topic toggles on signup, actions validate topics, /newslett
   assert.match(prefsPage, /If that address never subscribed, no email is sent\./);
   assert.match(prefsPage, /Link expired\? Ask for a new one with the form above\./);
   assert.match(prefsPage, /The Unsubscribe link at the bottom of any issue also works\./);
-  // Left-aligned text; only the spam line is centred (newsletter.css).
-  assert.doesNotMatch(prefsPage, /text-align:\s*(center|justify)/);
+  // Email newsletter section stays left-aligned; YouTube heading is centered; spam line is centered in newsletter.css.
+  assert.match(prefsPage, /\.prefs-page\s*\{[^}]*text-align:\s*left;/s);
+  assert.match(prefsPage, /\.follow-yt-header\s*\{[^}]*text-align:\s*center;/s);
+  assert.match(prefsPage, /\.follow-yt-sub\s*\{[^}]*text-align:\s*left;/s);
   const nlCss = readFileSync(new URL('../src/styles/modules/newsletter.css', import.meta.url), 'utf8');
   assert.match(nlCss, /\.newsletter-form--page \.newsletter-fineprint \{\n  margin-top: 1rem;\n  text-align: center;/);
   assert.match(nlCss, /\.subscribe-cta \.newsletter-fineprint \{\n  margin-top: var\(--nl-gap\);\n  text-align: center;/);
   assert.doesNotMatch(nlCss, /^\.accordion-/m, 'the accordion rules are scoped under .nl-acc, never bare (they would reach /featured)');
-  assert.match(prefsPage, /<h1 class="follow-title">Follow the HQ<\/h1>/, 'Follow the HQ page title');
+  assert.match(prefsPage, /<h1 class="sr-only">Subscribe to BE Unconventional HQ<\/h1>/, 'single accessible sr-only page H1');
+  assert.doesNotMatch(prefsPage, /Follow the HQ/, 'visible Follow the HQ intro stays removed');
   const actions = readFileSync(new URL('../src/actions/index.ts', import.meta.url), 'utf8');
   assert.match(actions, /topics: z\.array\(z\.enum\(TOPICS\)\)/);
   assert.match(actions, /KIT_SYNC_SIGNUPS'\) === 'true'/, 'Kit sync stays off until switched on');

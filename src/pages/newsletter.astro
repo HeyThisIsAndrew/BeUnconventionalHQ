@@ -3,6 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site.js';
 import { MESSAGES } from '../data/content.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
+import PageTitle from '../components/PageTitle.astro';
 import NewsletterForm from '../components/NewsletterForm.astro';
 import OfficialSocials from '../components/OfficialSocials.astro';
 import '../styles/modules/official-socials.css';
@@ -24,18 +25,21 @@ const LINK_SUBJECT = prefsEmail('').subject;
     <div class="prefs-page follow-page" id="prefs" data-sitekey={PUBLIC_TURNSTILE_SITE_KEY ?? ''} data-clarity-mask="true">
       <h1 class="sr-only">Subscribe to BE Unconventional HQ</h1>
 
-      {/* 1. YouTube feature card (inherits homepage .cta-band surface + condensed editorial heading) */}
+      {/* 1. YouTube feature card (inherits homepage .cta-band surface + Prototype E .prefs-lockup typography) */}
       <section class="follow-section follow-youtube" aria-labelledby="follow-youtube-heading">
         <div class="cta-band follow-yt-card">
-          <div class="follow-yt-header">
-            <p class="follow-yt-kicker">YouTube</p>
-            <h2 class="follow-yt-heading" id="follow-youtube-heading">
-              <span class="follow-yt-line-primary">Reviews, Interviews</span>
-              <span class="follow-yt-line-accent">&amp; Coverage</span>
-            </h2>
+          <div class="follow-yt-header prefs-lockup section-header">
+            <PageTitle
+              kicker="YouTube"
+              primary="Subscribe"
+              secondary="To the Channel"
+              scale="secondary"
+              as="h2"
+              id="follow-youtube-heading"
+            />
           </div>
           <p class="follow-yt-sub">
-            Watch every full review, filmmaker Q&amp;A, premiere reaction, and event dispatch on YouTube.
+            Watch our film and TV reviews, gaming commentary, premiere reactions and on-location event coverage.
           </p>
           <a
             href={site.socials.youtubeSubscribe}
@@ -159,49 +163,8 @@ const LINK_SUBJECT = prefsEmail('').subject;
 
   .follow-yt-header {
     width: 100%;
+    margin-bottom: 0;
     text-align: center;
-  }
-
-  .follow-yt-kicker {
-    margin: 0 0 0.5rem;
-    font-family: var(--font-display, 'Syne', sans-serif);
-    font-size: clamp(0.75rem, calc(0.375rem + 0.9vw), 1.1rem);
-    font-weight: 600;
-    letter-spacing: 0.3em;
-    line-height: 1.2;
-    text-transform: uppercase;
-    color: var(--color-accent-text, #ef4444);
-  }
-
-  .follow-yt-heading {
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.12em;
-    max-width: 100%;
-    font-family: var(--type-cinematic, var(--font-story, 'Oswald'), 'Arial Narrow', sans-serif);
-    font-size: clamp(22px, 5.2vw, 42px);
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    line-height: 1.04;
-    text-transform: uppercase;
-    text-align: center;
-    white-space: normal;
-  }
-
-  .follow-yt-line-primary {
-    display: block;
-    max-width: 100%;
-    color: #ffffff;
-    white-space: normal;
-  }
-
-  .follow-yt-line-accent {
-    display: block;
-    max-width: 100%;
-    color: var(--color-accent-text, #ef4444);
-    white-space: nowrap;
   }
 
   .follow-yt-sub {
