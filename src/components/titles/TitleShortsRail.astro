@@ -392,6 +392,29 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
       gap: 12px;
     }
   }
+
+  @media (max-width: 768px), (pointer: coarse) {
+    .title-rail-btn {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .title-shorts-track {
+      scroll-behavior: auto;
+    }
+
+    .title-rail-btn,
+    .title-short-card,
+    .title-short-img {
+      transition: none;
+    }
+
+    .title-short-card:hover .title-short-img {
+      transform: none;
+    }
+  }
 </style>
 
 <script is:inline>
@@ -414,7 +437,8 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
 
         function stepScroll(dir) {
           var amount = Math.max(220, Math.round(track.clientWidth * 0.85));
-          track.scrollBy({ left: dir * amount, behavior: 'smooth' });
+          var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          track.scrollBy({ left: dir * amount, behavior: reduce ? 'auto' : 'smooth' });
         }
 
         prev.addEventListener('click', function () { stepScroll(-1); });

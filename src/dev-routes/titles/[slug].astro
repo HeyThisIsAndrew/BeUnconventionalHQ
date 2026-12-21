@@ -671,6 +671,15 @@ const breadcrumbSchema = {
       width: 96px;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .title-desk-jumps a,
+    .title-lead-headline a,
+    .title-primary-cta,
+    .title-highlight-card {
+      transition: none;
+    }
+  }
 </style>
 
 <script is:inline>

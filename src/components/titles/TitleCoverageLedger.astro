@@ -451,6 +451,20 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
       display: none;
     }
   }
+
+  @media (max-width: 768px), (pointer: coarse) {
+    .title-pager-btn {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .title-ledger-link,
+    .title-pager-btn {
+      transition: none;
+    }
+  }
 </style>
 
 <script is:inline>
@@ -485,7 +499,10 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
             if (active) b.setAttribute('aria-current', 'page');
             else b.removeAttribute('aria-current');
           });
-          if (scroll) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (scroll) {
+            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+          }
         }
 
         if (prevBtn) prevBtn.addEventListener('click', function () { goTo(current - 1, true); });

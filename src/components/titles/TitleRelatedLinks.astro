@@ -156,4 +156,10 @@ const hasAny = brands.length > 0 || events.length > 0;
       display: none;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .title-related-link {
+      transition: none;
+    }
+  }
 </style>

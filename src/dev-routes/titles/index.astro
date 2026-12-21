@@ -384,6 +384,13 @@ const breadcrumbSchema = {
       padding: 0 18px;
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .titles-dir-filter,
+    .titles-dir-link {
+      transition: none;
+    }
+  }
 </style>
 
 <script is:inline>
