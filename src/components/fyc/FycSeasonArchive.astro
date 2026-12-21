@@ -30,7 +30,21 @@
  *    "VIDEO": the play mark and the runtime say that (owner, 2026-12-12).
  */
 import type { FycCompany, FycItem, FycOtherGroup } from '../../lib/fyc.ts';
-import { formatYmd, fycTypeLabel, fycFormat, fycCoverageType, fycCoverageTypeKey, fycDisplayLabel, fycStudioKey, fycStudioMark, fycNavKey, FYC_NO_STUDIO_KEY, FYC_OTHER_GROUP_KEY, FYC_OTHER_GROUP_LABEL } from '../../lib/fyc.ts';
+import {
+  formatYmd,
+  fycTypeLabel,
+  fycFormat,
+  fycCoverageType,
+  fycCoverageTypeKey,
+  fycDisplayLabel,
+  fycStudioKey,
+  fycStudioMark,
+  fycNavKey,
+  FYC_NO_STUDIO_KEY,
+  FYC_OTHER_GROUP_KEY,
+  FYC_OTHER_GROUP_LABEL,
+  FYC_ARCHIVE_PAGE_SIZE,
+} from '../../lib/fyc.ts';
 
 interface Props {
   items: FycItem[];
@@ -119,6 +133,10 @@ for (const r of rows) {
   if (r.ctype && label) typeMap.set(r.ctype, label);
 }
 const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
+const initialTotalPages = Math.max(1, Math.ceil(rows.length / FYC_ARCHIVE_PAGE_SIZE));
+const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
+  ? `Showing 1-${Math.min(FYC_ARCHIVE_PAGE_SIZE, rows.length)} of ${rows.length}`
+  : 'Showing All Coverage';
 ---
 {items.length > 0 && (
   <section
@@ -175,7 +193,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
       </div>
 
       <div class="fyc-archive-status">
-        <p class="fyc-archive-count" data-archive-count aria-live="polite">Showing All Coverage</p>
+        <p class="fyc-archive-count" data-archive-count aria-live="polite">{initialCountLabel}</p>
         <button type="button" class="fyc-archive-clear" data-archive-clear disabled>Clear Filters</button>
       </div>
 
@@ -185,7 +203,8 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
       </div>
 
       <ul class="fyc-archive-ledger" data-archive-ledger>
-        {rows.map((r) => {
+        {rows.map((r, rowIdx) => {
+          const isBeyondFirstPage = rowIdx >= FYC_ARCHIVE_PAGE_SIZE;
           const attrs = {
             class: 'fyc-archive-row',
             'data-fyc-archive-row': true,
@@ -195,6 +214,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
             'data-format': r.format,
             'data-ctype': r.ctype,
             'data-cats': r.cats,
+            ...(isBeyondFirstPage ? { hidden: true } : {}),
           };
           const body = (
             <Fragment>
@@ -206,7 +226,8 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
                 {r.mark ? (
                   <img
                     class:list={['fyc-meta__mark', 'fyc-archive-row__logo', { 'fyc-logo--mono': r.mark.mono }]}
-                    src={r.mark.src}
+                    src={isBeyondFirstPage ? undefined : r.mark.src}
+                    data-src={isBeyondFirstPage ? r.mark.src : undefined}
                     alt={r.mark.alt}
                     style={`--mark-scale: ${r.mark.scale ?? 1}`}
                     loading="lazy"
@@ -245,12 +266,27 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
           );
         })}
       </ul>
+
+      <nav class="fyc-archive-pager" data-archive-pager aria-label="Season Archive pages" hidden={initialTotalPages <= 1}>
+        <button type="button" class="fyc-archive-pager__btn" data-archive-prev disabled>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" /></svg>
+          <span>Prev</span>
+        </button>
+        <p class="fyc-archive-pager__status" data-archive-page-status aria-live="polite" tabindex="-1">
+          Page 1 of {initialTotalPages}
+        </p>
+        <button type="button" class="fyc-archive-pager__btn" data-archive-next disabled={initialTotalPages <= 1}>
+          <span>Next</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" /></svg>
+        </button>
+      </nav>
     </div>
   </section>
 )}
 
 <script>
   import { glideTo } from '../../lib/glide-scroll';
+  import { FYC_ARCHIVE_PAGE_SIZE, paginateFycList } from '../../lib/fyc';
   type Key = 'film' | 'cat' | 'studio' | 'type';
   const KEYS: Key[] = ['film', 'cat', 'studio', 'type'];
 
@@ -267,8 +303,21 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     const countEl = section.querySelector<HTMLElement>('[data-archive-count]');
     const none = section.querySelector<HTMLElement>('[data-archive-none]');
     const clears = [...section.querySelectorAll<HTMLButtonElement>('[data-archive-clear]')];
+    const pagerEl = section.querySelector<HTMLElement>('[data-archive-pager]');
+    const prevBtn = section.querySelector<HTMLButtonElement>('[data-archive-prev]');
+    const nextBtn = section.querySelector<HTMLButtonElement>('[data-archive-next]');
+    const statusEl = section.querySelector<HTMLElement>('[data-archive-page-status]');
     const state: Record<Key, string> = { film: '', cat: '', studio: '', type: '' };
     let note = '';
+    let currentPage = 1;
+
+    const hydrateRowLogo = (row: HTMLElement) => {
+      const logo = row.querySelector<HTMLImageElement>('img[data-src]');
+      if (!logo) return;
+      const src = logo.getAttribute('data-src');
+      if (src) logo.setAttribute('src', src);
+      logo.removeAttribute('data-src');
+    };
 
     const matches = (r: HTMLElement, s: Record<Key, string>, skip?: Key) => {
       if (skip !== 'film' && s.film && r.dataset.film !== s.film) return false;
@@ -282,6 +331,15 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
       return true;
     };
     const countWith = (s: Record<Key, string>) => rows.filter((r) => matches(r, s)).length;
+
+    const scrollToArchiveTop = () => {
+      const anchor = filtersEl ?? section;
+      const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
+      const r = anchor.getBoundingClientRect();
+      if (r.top < navH || r.top > window.innerHeight - 80) {
+        void glideTo(anchor, navH + 12);
+      }
+    };
 
     /* Keep the filter bar on the same spot of the screen through a change:
        rows above it never change, but the page above the archive does when
@@ -297,11 +355,14 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     };
 
     const render = () => {
-      let shown = 0;
+      const matched = rows.filter((r) => matches(r, state));
+      const slice = paginateFycList(matched, currentPage, FYC_ARCHIVE_PAGE_SIZE);
+      currentPage = slice.page;
+      const visibleSet = new Set(slice.items);
       for (const r of rows) {
-        const ok = matches(r, state);
-        r.hidden = !ok;
-        if (ok) shown++;
+        const show = visibleSet.has(r);
+        r.hidden = !show;
+        if (show) hydrateRowLogo(r);
       }
       /* Faceted options: what each would leave, given the other three. */
       for (const k of KEYS) {
@@ -320,12 +381,43 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
       for (const c of clears) c.disabled = !active;
       if (countEl) {
         const total = rows.length;
-        /* No "Pieces" (the owner's review, 2026-12-12): the unfiltered list
-           says so in words, a filtered one says how much of it shows. */
-        countEl.textContent = (active ? `Showing ${shown} of ${total}` : 'Showing All Coverage') + (note ? `. ${note}` : '');
+        const shown = matched.length;
+        let base: string;
+        if (shown === 0) {
+          base = `Showing 0 of ${total}`;
+        } else if (!active && total <= FYC_ARCHIVE_PAGE_SIZE) {
+          base = 'Showing All Coverage';
+        } else if (!active) {
+          base = `Showing ${slice.start}-${slice.end} of ${total}`;
+        } else if (shown <= FYC_ARCHIVE_PAGE_SIZE) {
+          base = `Showing ${shown} of ${total}`;
+        } else {
+          base = `Showing ${slice.start}-${slice.end} of ${shown} matching (${total} total)`;
+        }
+        countEl.textContent = base + (note ? `. ${note}` : '');
       }
-      if (none) none.hidden = shown > 0;
+      if (none) none.hidden = matched.length > 0;
+      if (pagerEl) {
+        pagerEl.hidden = slice.totalPages <= 1;
+        if (prevBtn) prevBtn.disabled = slice.page <= 1;
+        if (nextBtn) nextBtn.disabled = slice.page >= slice.totalPages;
+        if (statusEl) statusEl.textContent = `Page ${slice.page} of ${slice.totalPages}`;
+      }
     };
+
+    const goToPage = (targetPage: number, focusFallback?: 'prev' | 'next') => {
+      currentPage = targetPage;
+      render();
+      scrollToArchiveTop();
+      if (focusFallback === 'next' && nextBtn?.disabled) {
+        (prevBtn && !prevBtn.disabled ? prevBtn : statusEl)?.focus({ preventScroll: true });
+      } else if (focusFallback === 'prev' && prevBtn?.disabled) {
+        (nextBtn && !nextBtn.disabled ? nextBtn : statusEl)?.focus({ preventScroll: true });
+      }
+    };
+
+    prevBtn?.addEventListener('click', () => goToPage(currentPage - 1, 'prev'));
+    nextBtn?.addEventListener('click', () => goToPage(currentPage + 1, 'next'));
 
     /* The page owns the studio: ask it, and it answers with fyc:filter-change. */
     const requestStudio = (key: string) => {
@@ -335,6 +427,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     for (const k of KEYS) {
       selects[k]?.addEventListener('change', () => {
         note = '';
+        currentPage = 1;
         const value = selects[k]?.value ?? '';
         if (k === 'studio') {
           requestStudio(value);
@@ -350,6 +443,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     for (const c of clears) {
       c.addEventListener('click', () => {
         note = '';
+        currentPage = 1;
         anchored(() => {
           state.film = state.cat = state.type = '';
           render();
@@ -362,6 +456,7 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     section.addEventListener('fyc:filter-change', (ev) => {
       const key = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
       state.studio = key ?? '';
+      currentPage = 1;
       note = '';
       if (state.studio && countWith(state) === 0 && countWith({ film: '', cat: '', type: '', studio: state.studio }) > 0) {
         state.film = state.cat = state.type = '';
@@ -370,23 +465,17 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
       render();
     });
 
-    /* "All N pieces in the Season Archive" from the Film Collection. */
+    /* "View All Coverage" from the Film Collection. */
     section.addEventListener('fyc:archive-film', (ev) => {
       const film = (ev as CustomEvent<{ film: string }>).detail?.film ?? '';
       note = '';
+      currentPage = 1;
       state.film = film;
       state.cat = state.type = '';
       if (state.studio && countWith(state) === 0) requestStudio('');
       render();
-      /* ONE glide that lands the section's top rule exactly under the
-         navbar. The native smooth scroll fixed its destination up front,
-         ended short when the page above re-laid out on the way (113px at
-         1440), and a correction then snapped the rest: the "jarring pop"
-         the owner reported (2026-12-14). glideTo() re-aims every frame. */
       const navH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 0;
       void glideTo(section, navH);
-      /* Keyboard and screen-reader users follow the jump: focus moves to the
-         archive heading (tabindex -1, no ring for a pointer jump). */
       section.querySelector<HTMLElement>('#fyc-folio-archive')?.focus({ preventScroll: true });
     });
 
@@ -713,6 +802,65 @@ const coverageTypes = [...typeMap].sort((a, b) => a[1].localeCompare(b[1]));
     .fyc-archive-row__facts {
       flex-wrap: nowrap;
     }
+  }
+
+  /* ── Archive Pagination Controls ── */
+  .fyc-archive-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(1 * var(--fr, 1rem));
+    margin-top: calc(1.25 * var(--fr, 1rem));
+  }
+  .fyc-archive-pager[hidden] {
+    display: none;
+  }
+  .fyc-archive-pager__btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(0.45 * var(--fr, 1rem));
+    min-height: calc(44 * var(--fp, 1px));
+    padding: 0 calc(1.1 * var(--fr, 1rem));
+    background: transparent;
+    border: 1px solid #3a3a3a;
+    border-radius: 0;
+    color: #ffffff;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.72 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 0.18s ease, color 0.18s ease;
+  }
+  .fyc-archive-pager__btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .fyc-archive-pager__btn:not(:disabled):hover {
+      border-color: var(--color-accent, #cc0000);
+      color: var(--color-accent-text, #ef4444);
+    }
+  }
+  .fyc-archive-pager__btn:focus-visible {
+    outline: 2px solid var(--color-accent, #cc0000);
+    outline-offset: 2px;
+  }
+  .fyc-archive-pager__status {
+    margin: 0;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: calc(0.74 * var(--fr, 1rem));
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.82);
+    font-variant-numeric: tabular-nums;
+  }
+  .fyc-archive-pager__status:focus:not(:focus-visible) {
+    outline: none;
   }
 
   @media (max-width: 1023px) {
