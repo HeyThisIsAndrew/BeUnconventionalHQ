@@ -1,0 +1,46 @@
+{
+  "_comment": "Persistent editorial overrides for Title Hub associations. Keyed by title slug and stable item ID (article:<slug> or video:<youtubeId>). Never overwritten by automated sync scripts.",
+  "schemaVersion": 1,
+  "titles": {
+    "avengers-doomsday": {
+      "titleHubs": ["avengers-doomsday-premiere"],
+      "include": [],
+      "exclude": []
+    },
+    "clayface": {
+      "include": [],
+      "exclude": [
+        {
+          "id": "article:the-suicide-squad-how-james-gunns",
+          "reason": "Broad DCU canon commentary on The Suicide Squad; Clayface is referenced in framing rather than as the subject."
+        }
+      ]
+    },
+    "deadpool-and-wolverine": {
+      "include": [],
+      "exclude": [
+        {
+          "id": "video:V9u6sk3QyN4",
+          "reason": "Sponsored/promotional Aviation Gin Short, not coverage of the Deadpool & Wolverine film."
+        },
+        {
+          "id": "video:Aal2wPVnvww",
+          "reason": "Sponsored/promotional Aviation Gin Short, not coverage of the Deadpool & Wolverine film."
+        }
+      ]
+    },
+    "grand-theft-auto-vi": {
+      "include": [],
+      "exclude": [
+        {
+          "id": "article:the-game-awards-2026-tickets-on-sale",
+          "reason": "General Game Awards ticket announcement; not dedicated GTA VI coverage."
+        },
+        {
+          "id": "article:the-wrong-war-why-the-fight-for-physical",
+          "reason": "Industry commentary on physical media and digital ownership; GTA VI is cited only as context."
+        }
+      ]
+    }
+  }
+}

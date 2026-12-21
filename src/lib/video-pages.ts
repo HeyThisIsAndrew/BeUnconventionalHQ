@@ -23,14 +23,23 @@ export interface VideoPageEntry {
   youtubeTags: string[];
 }
 
+const ELIGIBLE_TYPES = new Set(['video', 'short']);
+
 /**
  * Shared publication eligibility filter for videos.json records.
- * Excludes mock items, hidden/draft entries, and non-public videos.
+ * Strictly enforces effective type (respecting manualTypeOverride),
+ * publication contentStatus (requiring 'published', excluding 'needs-review',
+ * 'retired', and drafts), and excludes mock, hidden, draft, retired, and
+ * non-public videos.
  */
 export function isEligibleVideo(doc: any): boolean {
-  if (!doc || (doc._type !== 'video' && doc._type !== 'short')) return false;
+  if (!doc) return false;
+  const effectiveType = String(doc.manualTypeOverride || doc._type || '').trim();
+  if (!ELIGIBLE_TYPES.has(effectiveType)) return false;
   if (!doc.youtubeId || !String(doc.title || '').trim()) return false;
-  if (doc.isMock || doc.hidden || doc.draft || doc.status === 'draft') return false;
+  if (doc.isMock || doc.hidden || doc.draft || doc.retired) return false;
+  if (doc.contentStatus !== 'published') return false;
+  if (doc.status && doc.status !== 'published') return false;
   if (doc.privacyStatus && doc.privacyStatus !== 'public') return false;
   return true;
 }
