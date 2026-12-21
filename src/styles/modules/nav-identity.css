@@ -109,7 +109,7 @@
    Navbar.astro) that a plain rule cannot beat. 820px matches the breakpoint
    the lockup was authored against.
 */
-@media (max-width: 860px), (orientation: landscape) and (max-height: 500px) {
+@media (max-width: 860px) and (orientation: portrait), (max-width: 560px) {
   .nav-identity-wrapper {
     display: none !important;
   }

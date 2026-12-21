@@ -8,15 +8,6 @@
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 @media (orientation: landscape) and (max-height: 500px) {
-  /*
-    Keep the 64px mobile bar and full-width drawer rows defined in navbar.css,
-    tightening row height slightly so short landscape viewports scroll cleanly
-    beneath the fixed header.
-  */
-  #navbar .nav-list--drawer .nav-item a {
-    min-height: 44px;
-  }
-
   .hero-title-stack {
     margin-bottom: 1.25rem;
   }

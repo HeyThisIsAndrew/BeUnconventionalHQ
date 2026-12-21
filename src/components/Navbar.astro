@@ -221,7 +221,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
     }
 
     function setBackgroundInert(active) {
-      const isMobileDrawer = window.matchMedia('(max-width: 899px), (orientation: landscape) and (max-height: 500px)').matches;
+      const isMobileDrawer = window.matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 560px)').matches;
       document.querySelectorAll('main, footer').forEach((el) => {
         if (active && isMobileDrawer) el.setAttribute('inert', '');
         else el.removeAttribute('inert');
@@ -395,17 +395,17 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
         syncSubrowInert();
         if (window['__hqSyncNavHeight']) window['__hqSyncNavHeight']();
       });
-      const drawerBpMq = window.matchMedia('(max-width: 899px), (orientation: landscape) and (max-height: 500px)');
+      const drawerBpMq = window.matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 560px)');
+      const landscapeMq = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
       const onDrawerBpChange = () => {
         const liveNav = document.getElementById('navbar');
         setBackgroundInert(!!(liveNav && liveNav.classList.contains('menu-open')));
         syncSubrowInert();
         if (window['__hqSyncNavHeight']) window['__hqSyncNavHeight']();
       };
-      if (typeof drawerBpMq.addEventListener === 'function') {
-        drawerBpMq.addEventListener('change', onDrawerBpChange);
-      } else if (typeof drawerBpMq.addListener === 'function') {
-        drawerBpMq.addListener(onDrawerBpChange);
+      for (const mq of [drawerBpMq, landscapeMq]) {
+        if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onDrawerBpChange);
+        else if (typeof mq.addListener === 'function') mq.addListener(onDrawerBpChange);
       }
 
       // Remove one-shot load glitch class after it finishes so hover can re-trigger cleanly
@@ -580,12 +580,12 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
         syncNavHeight();
       }
     });
-    var bpMq = window.matchMedia('(max-width: 899px), (orientation: landscape) and (max-height: 500px)');
-    if (typeof bpMq.addEventListener === 'function') {
-      bpMq.addEventListener('change', syncNavHeight);
-    } else if (typeof bpMq.addListener === 'function') {
-      bpMq.addListener(syncNavHeight);
-    }
+    var bpMq = window.matchMedia('(max-width: 899px) and (orientation: portrait), (max-width: 560px)');
+    var landMq = window.matchMedia('(orientation: landscape) and (max-height: 500px)');
+    [bpMq, landMq].forEach(function (mq) {
+      if (typeof mq.addEventListener === 'function') mq.addEventListener('change', syncNavHeight);
+      else if (typeof mq.addListener === 'function') mq.addListener(syncNavHeight);
+    });
     document.addEventListener('astro:after-swap', syncAndObserve);
     document.addEventListener('astro:page-load', syncAndObserve);
   })();

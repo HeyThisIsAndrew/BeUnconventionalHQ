@@ -782,10 +782,126 @@ html.nav-drawer-open {
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   MOBILE (360px through 899px)
+   MOBILE LANDSCAPE (561px+ wide, <= 500px tall)
+   Uses desktop-style expanded navigation hierarchy with compact vertical sizing
+   so 568x320 through 932x430 fit cleanly without overlap.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 561px) {
+  :root {
+    --nav-top-h: 52px;
+    --nav-sub-h: 36px;
+    --nav-border-h: 1px;
+    --nav-h: 89px;
+    --nav-h: calc(var(--nav-top-h) + var(--nav-sub-h) + var(--nav-border-h));
+    --nav-visible-h: var(--nav-h);
+  }
+
+  #navbar .nav-inner,
+  .nav-subrow-inner {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  .nav-left-slot {
+    gap: 12px;
+  }
+
+  .nav-logo-wordmark {
+    gap: 6px;
+  }
+
+  .nav-logo-crown svg {
+    height: clamp(19px, 2.8vw, 23px);
+  }
+
+  .nav-logo-text {
+    font-size: clamp(15px, 2.2vw, 19px);
+    letter-spacing: 0.035em;
+  }
+
+  .nav-search-label,
+  .nav-contents-label,
+  .nav-subscribe-text {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+
+  .nav-right-divider {
+    margin: 0 10px;
+  }
+
+  .nav-subscribe-btn {
+    min-width: 78px;
+  }
+
+  .nav-list--desktop {
+    gap: clamp(14px, 2.6vw, 28px);
+  }
+
+  .nav-list--desktop .nav-item a {
+    min-height: 36px;
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+  }
+
+  #navbar.scrolled .nav-subrow {
+    transform: translateY(-36px);
+  }
+
+  #navbar .nav-container {
+    top: var(--nav-top-h);
+    max-height: calc(100dvh - var(--nav-top-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .nav-drawer-inner {
+    padding: 18px max(16px, env(safe-area-inset-right))
+      max(18px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+
+  .nav-menu-newsletter {
+    display: none;
+  }
+
+  .nav-drawer-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nav-drawer-columns:has(#nav-menu-contents[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav-list--drawer {
+    grid-template-rows: repeat(4, 38px);
+  }
+
+  .nav-list--drawer .nav-item a {
+    height: 38px;
+    font-size: 20px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 561px) and (max-width: 720px) {
+  .nav-search-label {
+    display: none;
+  }
+
+  .nav-left-slot {
+    gap: 4px;
+  }
+
+  .nav-subscribe-btn {
+    min-width: 68px;
+  }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MOBILE PORTRAIT (360px through 899px portrait, or <= 560px narrow)
    Restores production subtle transparency and full-width drawer rows.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
-@media (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
+@media (max-width: 899px) and (orientation: portrait), (max-width: 560px) {
   :root {
     --nav-top-h: 64px;
     --nav-sub-h: 0px;
@@ -1086,8 +1202,8 @@ html.nav-drawer-open {
   }
 }
 
-/* Tablet / wider phones (480px to 899px): center wordmark optically, slightly larger scale */
-@media (min-width: 480px) and (max-width: 899px) {
+/* Tablet / wider portrait phones (480px to 899px portrait): center wordmark optically, slightly larger scale */
+@media (min-width: 480px) and (max-width: 899px) and (orientation: portrait) {
   #navbar .nav-inner {
     padding-left: max(12px, env(safe-area-inset-left));
     padding-right: max(16px, env(safe-area-inset-right));
@@ -1106,8 +1222,8 @@ html.nav-drawer-open {
   }
 }
 
-/* Very short phone screens: reduce nav row height to 48px before scrolling */
-@media (max-width: 899px) and (max-height: 700px) {
+/* Very short portrait phone screens: reduce nav row height to 48px before scrolling */
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 700px) {
   .nav-list--drawer .nav-item a {
     min-height: 48px;
   }
