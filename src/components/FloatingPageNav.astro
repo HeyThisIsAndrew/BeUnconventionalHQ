@@ -114,23 +114,20 @@ const pageList = !shell && items.length >= MIN_ENTRIES
   */
   .floating-page-nav {
     position: fixed;
-    top: var(--nav-h, 72px);
-    inset-inline-end: max(var(--nav-inline-pad, clamp(1.25rem, 3.5vw, 4rem)), env(safe-area-inset-right));
+    top: var(--nav-visible-h, var(--nav-h, 72px));
+    inset-inline-end: max(var(--nav-inline-pad, 32px), env(safe-area-inset-right));
     left: auto;
     z-index: 95;
     display: none;
     flex-direction: column;
     gap: 0.65rem;
     width: min(20rem, calc(100dvw - 24px));
-    max-height: calc(100dvh - var(--nav-h, 72px) - 16px);
+    max-height: calc(100dvh - var(--nav-visible-h, var(--nav-h, 72px)) - 16px);
     padding: 0.95rem 1.15rem;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-top: 2px solid var(--color-accent, #cc0000);
+    border: 1px solid #2a2a2a;
+    border-top: 2px solid #cc0000;
     border-radius: 0;
-    background: rgba(10, 10, 10, 0.99);
-    -webkit-backdrop-filter: blur(24px);
-    backdrop-filter: blur(24px);
-    box-shadow: 0 22px 48px rgba(0, 0, 0, 0.85);
+    background: #0a0a0a;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -138,9 +135,9 @@ const pageList = !shell && items.length >= MIN_ENTRIES
     translate: 0 -8px;
     pointer-events: none;
     transition:
-      opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-      translate 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-      display 0.22s;
+      opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+      translate 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+      display 0.2s;
     transition-behavior: allow-discrete;
   }
 

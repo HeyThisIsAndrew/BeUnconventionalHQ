@@ -15,6 +15,7 @@ const isActive = (href: string) =>
   currentPath === `${base}/${href}` ||
   currentPath === `${base}/${href}/` ||
   currentPath.startsWith(`${base}/${href}/`);
+const isHome = currentPath === `${base}/` || currentPath === '/';
 ---
 
 <header id="navbar" transition:name="navbar" transition:persist="global-nav" transition:animate="none" style="transition: none;">
@@ -24,13 +25,13 @@ const isActive = (href: string) =>
     }
   </style>
 
-  {/* Top row: hamburger far left, BE UNCONVENTIONAL HQ wordmark centered, search (desktop) + SUBSCRIBE banner far right */}
+  {/* Row 1 (72px desktop / 64px mobile): Hamburger + Search left, BE UNCONVENTIONAL HQ center, Contents + SUBSCRIBE right */}
   <div class="container nav-inner nav-top-row">
     <div class="nav-left-slot">
       <button
         class="nav-toggle"
         type="button"
-        aria-label="Toggle Menu"
+        aria-label="Open menu"
         aria-controls="primary-nav-drawer"
         aria-expanded="false"
       >
@@ -39,7 +40,14 @@ const isActive = (href: string) =>
           <span class="line line-2"></span>
           <span class="line line-3"></span>
         </span>
-        <span class="nav-toggle-label" aria-hidden="true">Menu</span>
+      </button>
+
+      <button class="nav-search-btn" data-action="open-search" type="button" aria-label="Search Be Unconventional">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <span class="nav-search-label" aria-hidden="true">Search</span>
       </button>
     </div>
 
@@ -56,23 +64,31 @@ const isActive = (href: string) =>
     </div>
 
     <div class="nav-right-actions">
-      <button class="nav-search-btn" data-action="open-search" type="button" aria-label="Search Be Unconventional">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      <button
+        class="nav-contents-btn"
+        id="nav-contents-btn"
+        type="button"
+        aria-label="Contents"
+        title="Contents"
+        aria-controls="floating-page-nav"
+        aria-expanded="false"
+        hidden
+      >
+        <span class="nav-contents-label" aria-hidden="true">Contents</span>
+        <svg class="nav-contents-chevron" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+          <path d="M1.5 3.25L5 6.75L8.5 3.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter"></path>
         </svg>
       </button>
+      <span class="nav-right-divider" aria-hidden="true"></span>
       <a href="/newsletter" class="nav-subscribe-btn">
         <span class="nav-subscribe-text">Subscribe</span>
-        <span class="nav-subscribe-kicker" aria-hidden="true">YouTube + Dispatch</span>
       </a>
     </div>
   </div>
 
-  {/* Desktop slim second row: section links centered, Contents dropdown at right end (only on pages that have one) */}
-  <div class="nav-subrow" aria-label="Section navigation">
+  {/* Row 2 (44px desktop only): Centered section links; retracts cleanly on scroll */}
+  <div class="nav-subrow" id="nav-subrow" aria-label="Section navigation">
     <div class="container nav-subrow-inner">
-      <div class="nav-subrow-spacer" aria-hidden="true"></div>
       <nav class="nav-desktop-links" aria-label="Primary">
         <ul class="nav-list nav-list--desktop">
           {
@@ -91,27 +107,12 @@ const isActive = (href: string) =>
           }
         </ul>
       </nav>
-      <div class="nav-subrow-right">
-        <button
-          class="nav-contents-btn"
-          id="nav-contents-btn"
-          type="button"
-          aria-label="Contents"
-          title="Contents"
-          aria-controls="floating-page-nav"
-          aria-expanded="false"
-          hidden
-        >
-          <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-            <path d="M2 4h8M2 9h14M2 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="square"></path>
-          </svg>
-          <span class="nav-contents-label" aria-hidden="true">Contents</span>
-        </button>
-      </div>
     </div>
   </div>
 
-  {/* Opened menu drawer (phone + desktop hamburger): search box, sections + page Contents, and Follow banner */}
+  {/* Opened menu drawer:
+      Mobile: Search -> Full-width Section Rows -> Collapsible Contents
+      Desktop: 3-column opaque panel (Sections | On This Page | Newsletter) */}
   <nav class="nav-container" id="primary-nav-drawer" aria-label="Site Menu">
     <div class="nav-drawer-inner">
       <div class="nav-drawer-search">
@@ -130,16 +131,16 @@ const isActive = (href: string) =>
       </div>
 
       <div class="nav-drawer-columns">
-        <div class="nav-menu-contents" id="nav-menu-contents" hidden>
-          <p class="nav-menu-section-head" id="nav-menu-contents-head">Contents</p>
-          <ul class="nav-menu-contents-list" id="nav-menu-contents-list"></ul>
-        </div>
-
         <div class="nav-menu-site">
           <p class="nav-menu-section-head nav-menu-site-head">Sections</p>
           <ul class="nav-list nav-list--drawer">
             <li class="nav-item nav-item--home">
-              <a href="/" aria-current={currentPath === `${base}/` || currentPath === '/' ? 'page' : undefined}>Home</a>
+              <a href="/" class:list={[{ active: isHome }]} aria-current={isHome ? 'page' : undefined}>
+                <span class="nav-drawer-link-label">Home</span>
+                <svg class="nav-drawer-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                  <path d="M5 3L9 7L5 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"></path>
+                </svg>
+              </a>
             </li>
             {
               navItems.map((item) => (
@@ -150,22 +151,39 @@ const isActive = (href: string) =>
                     class:list={[{ active: isActive(item.href) }]}
                     aria-current={isActive(item.href) ? 'page' : undefined}
                   >
-                    {item.label}
+                    <span class="nav-drawer-link-label">{item.label}</span>
+                    <svg class="nav-drawer-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                      <path d="M5 3L9 7L5 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"></path>
+                    </svg>
                   </a>
                 </li>
               ))
             }
           </ul>
         </div>
-      </div>
 
-      <a href="/newsletter" class="nav-drawer-banner">
-        <span class="nav-drawer-banner-copy">
-          <span class="nav-drawer-banner-eyebrow">Follow the HQ</span>
-          <span class="nav-drawer-banner-text">Subscribe on YouTube and get The HQ Dispatch</span>
-        </span>
-        <span class="nav-drawer-banner-cta" aria-hidden="true">Subscribe</span>
-      </a>
+        <div class="nav-menu-contents" id="nav-menu-contents" hidden>
+          <p class="nav-menu-section-head nav-menu-contents-head--desktop" id="nav-menu-contents-head">On This Page</p>
+          <button
+            type="button"
+            class="nav-menu-contents-toggle"
+            id="nav-menu-contents-toggle"
+            aria-expanded="false"
+            aria-controls="nav-menu-contents-list"
+          >
+            <span class="nav-menu-contents-toggle-label">Contents</span>
+            <span class="nav-menu-contents-toggle-icon" aria-hidden="true"></span>
+          </button>
+          <ul class="nav-menu-contents-list" id="nav-menu-contents-list"></ul>
+        </div>
+
+        <div class="nav-menu-newsletter">
+          <p class="nav-menu-section-head">Newsletter</p>
+          <p class="nav-menu-newsletter-title">The HQ Dispatch</p>
+          <p class="nav-menu-newsletter-copy">Film, TV, games and live events, delivered to your inbox.</p>
+          <a href="/newsletter" class="nav-menu-newsletter-cta">Subscribe</a>
+        </div>
+      </div>
     </div>
   </nav>
 
@@ -173,6 +191,13 @@ const isActive = (href: string) =>
   (function () {
     let scrollHandler = null;
     let currentVisibility = null;
+
+    function syncSubrowInert(isScrolled) {
+      const subrow = document.getElementById('nav-subrow');
+      if (!subrow) return;
+      if (isScrolled) subrow.setAttribute('inert', '');
+      else subrow.removeAttribute('inert');
+    }
 
     function initNavObserver() {
       const navbar = document.getElementById('navbar');
@@ -185,9 +210,7 @@ const isActive = (href: string) =>
             if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
 
             if (navbar.classList.contains('menu-open')) {
-              navbar.classList.remove('menu-open');
-              const toggle = document.querySelector('#navbar .nav-toggle');
-              if (toggle) toggle.setAttribute('aria-expanded', 'false');
+              closeMobileMenu(false);
             }
 
             if (link.classList.contains('nav-logo')) return;
@@ -214,6 +237,7 @@ const isActive = (href: string) =>
         if (isScrolled === currentVisibility) return;
         currentVisibility = isScrolled;
         navbar.classList.toggle('scrolled', !!isScrolled);
+        syncSubrowInert(!!isScrolled);
         if (window['__hqSyncNavHeight']) window['__hqSyncNavHeight']();
 
         if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
@@ -228,8 +252,19 @@ const isActive = (href: string) =>
 
       scrollHandler = () => {
         if (window['__hqScrollLock'] && window['__hqScrollLock'].isLocked()) return;
+        if (navbar.classList.contains('menu-open')) return;
+        const subrow = document.getElementById('nav-subrow');
+        if (subrow && subrow.matches(':focus-within')) {
+          updateVisibility(false);
+          return;
+        }
         const scroll = window.scrollY || document.documentElement.scrollTop;
-        updateVisibility(scroll > 80);
+        if (currentVisibility === true) {
+          if (scroll <= 32) updateVisibility(false);
+        } else {
+          if (scroll > 80) updateVisibility(true);
+          else if (currentVisibility === null) updateVisibility(false);
+        }
       };
 
       window.addEventListener('scroll', scrollHandler, { passive: true });
@@ -266,6 +301,46 @@ const isActive = (href: string) =>
           link.removeAttribute('aria-current');
         }
       });
+    }
+
+    function closeMobileMenu(restoreFocus) {
+      const navbar = document.getElementById('navbar');
+      if (!navbar || !navbar.classList.contains('menu-open')) return;
+      navbar.classList.remove('menu-open');
+      document.documentElement.classList.remove('nav-drawer-open');
+      const toggle = navbar.querySelector('.nav-toggle');
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Open menu');
+        if (restoreFocus && typeof toggle.focus === 'function') toggle.focus();
+      }
+      const contentsToggle = document.getElementById('nav-menu-contents-toggle');
+      const contentsBox = document.getElementById('nav-menu-contents');
+      if (contentsToggle && contentsBox) {
+        contentsToggle.setAttribute('aria-expanded', 'false');
+        contentsBox.classList.remove('is-expanded');
+      }
+    }
+
+    function resetMenuState() {
+      closeMobileMenu(false);
+    }
+
+    function purgeNavbarState() {
+      const navbar = document.getElementById('navbar');
+      if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
+      if (window['__hqNavFrame2']) cancelAnimationFrame(window['__hqNavFrame2']);
+
+      if (navbar) {
+        navbar.style.transition = 'none';
+        navbar.classList.remove('menu-open');
+        document.documentElement.classList.remove('nav-drawer-open');
+        const toggle = navbar.querySelector('.nav-toggle');
+        if (toggle) {
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.setAttribute('aria-label', 'Open menu');
+        }
+      }
     }
 
     if (!window['navbarObserverSetup']) {
@@ -306,35 +381,6 @@ const isActive = (href: string) =>
       window['navbarObserverSetup'] = true;
     }
 
-    function closeMobileMenu(restoreFocus) {
-      const navbar = document.getElementById('navbar');
-      if (!navbar || !navbar.classList.contains('menu-open')) return;
-      navbar.classList.remove('menu-open');
-      const toggle = navbar.querySelector('.nav-toggle');
-      if (toggle) {
-        toggle.setAttribute('aria-expanded', 'false');
-        if (restoreFocus && typeof toggle.focus === 'function') toggle.focus();
-      }
-    }
-
-    function resetMenuState() {
-      closeMobileMenu(false);
-    }
-
-    function purgeNavbarState() {
-      const navbar = document.getElementById('navbar');
-      if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
-      if (window['__hqNavFrame2']) cancelAnimationFrame(window['__hqNavFrame2']);
-
-      if (navbar) {
-        navbar.style.transition = 'none';
-        navbar.classList.remove('scrolled', 'menu-open');
-        const toggle = navbar.querySelector('.nav-toggle');
-        if (toggle) toggle.setAttribute('aria-expanded', 'false');
-      }
-      currentVisibility = null;
-    }
-
     if (!window['navbarMobileMenuSetup']) {
       document.addEventListener('astro:page-load', resetMenuState);
       document.addEventListener('astro:before-swap', purgeNavbarState);
@@ -344,9 +390,20 @@ const isActive = (href: string) =>
         const target = e.target;
         if (!target) return;
         const toggle = target.closest('#navbar .nav-toggle');
-        const navLink = target.closest('#navbar .nav-list a, #navbar .nav-menu-contents-list a');
+        const contentsToggle = target.closest('#nav-menu-contents-toggle');
+        const navLink = target.closest('#navbar .nav-list a, #navbar .nav-menu-contents-list a, #navbar .nav-menu-newsletter-cta');
         const searchBtn = target.closest('#navbar [data-action="open-search"]');
         const navbar = document.getElementById('navbar');
+
+        if (contentsToggle) {
+          const contentsBox = document.getElementById('nav-menu-contents');
+          if (contentsBox) {
+            const next = !contentsBox.classList.contains('is-expanded');
+            contentsBox.classList.toggle('is-expanded', next);
+            contentsToggle.setAttribute('aria-expanded', String(next));
+          }
+          return;
+        }
 
         if (toggle && navbar) {
           const isOpened = navbar.classList.contains('menu-open');
@@ -356,7 +413,9 @@ const isActive = (href: string) =>
             window.dispatchEvent(new CustomEvent('hq:close-contents'));
             window.dispatchEvent(new CustomEvent('hq:close-categories'));
             navbar.classList.add('menu-open');
+            document.documentElement.classList.add('nav-drawer-open');
             toggle.setAttribute('aria-expanded', 'true');
+            toggle.setAttribute('aria-label', 'Close menu');
           }
         } else if ((navLink || searchBtn) && navbar && navbar.classList.contains('menu-open')) {
           closeMobileMenu(false);
@@ -393,18 +452,22 @@ const isActive = (href: string) =>
     var topRow = nav.querySelector('.nav-top-row');
     var subRow = nav.querySelector('.nav-subrow');
     var set = function () {
-      var cs = getComputedStyle(nav);
       var topH = topRow ? topRow.getBoundingClientRect().height : 0;
-      var subH = subRow && getComputedStyle(subRow).display !== 'none'
-        ? subRow.getBoundingClientRect().height
-        : 0;
-      var h =
+      var subVisible =
+        subRow &&
+        getComputedStyle(subRow).display !== 'none' &&
+        !nav.classList.contains('scrolled');
+      var subH = subVisible ? subRow.getBoundingClientRect().height : 0;
+      var visibleH = topH + subH;
+      if (visibleH > 0) {
+        document.documentElement.style.setProperty('--nav-visible-h', visibleH + 'px');
+      }
+      var fullH =
         topH +
-        subH +
-        (parseFloat(cs.paddingTop) || 0) +
-        (parseFloat(cs.paddingBottom) || 0) +
-        (parseFloat(cs.borderBottomWidth) || 0);
-      if (h > 0) document.documentElement.style.setProperty('--nav-h', h + 'px');
+        (subRow && getComputedStyle(subRow).display !== 'none' ? 44 : 0);
+      if (fullH > 0) {
+        document.documentElement.style.setProperty('--nav-h', fullH + 'px');
+      }
     };
     window['__hqSyncNavHeight'] = set;
     set();
@@ -412,9 +475,7 @@ const isActive = (href: string) =>
     window.__navHeightObserved = true;
     if ('ResizeObserver' in window) {
       var ro = new ResizeObserver(set);
-      ro.observe(nav);
       if (topRow) ro.observe(topRow);
-      if (subRow) ro.observe(subRow);
     }
     document.addEventListener('astro:after-swap', set);
   })();
