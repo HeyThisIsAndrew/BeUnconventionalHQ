@@ -178,8 +178,17 @@ export function matchTitleClusters(items: HubItem[], minClusterCount: number): T
 
     const sorted = [...matched].sort((a, b) => coverageTimestamp(b) - coverageTimestamp(a));
     const lead = sorted[0];
-    const withMedia = sorted.find((it) => Boolean(getItemMedia(it).raw)) || lead;
-    const excerptSource = sorted.find((it) => Boolean(getItemExcerpt(it, 200))) || lead;
+    const headlineMatches = def.match
+      ? sorted.filter((it) => def.match!.test(String(it.title ?? '')))
+      : [];
+    const withMedia =
+      headlineMatches.find((it) => Boolean(getItemMedia(it).raw)) ||
+      sorted.find((it) => Boolean(getItemMedia(it).raw)) ||
+      lead;
+    const excerptSource =
+      headlineMatches.find((it) => Boolean(getItemExcerpt(it, 200))) ||
+      sorted.find((it) => Boolean(getItemExcerpt(it, 200))) ||
+      lead;
     const latestMs = coverageTimestamp(lead);
 
     clusters.push({

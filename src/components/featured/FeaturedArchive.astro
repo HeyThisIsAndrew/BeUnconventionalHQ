@@ -147,7 +147,7 @@ const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
             <div class="fe-row-body">
               <div class="fe-row-meta">
                 <span class="fe-row-plate">{plate}</span>
-                {date && <span class="fe-row-mono">{date}</span>}
+                {date && <span class="fe-row-mono" data-slot="date">{date}</span>}
                 {duration && <span class="fe-row-mono fe-row-duration">{duration}</span>}
               </div>
 
@@ -323,6 +323,17 @@ const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
   .fe-filter-tab:focus-visible {
     outline: 2px solid var(--color-accent-text, #ef4444);
     outline-offset: 2px;
+  }
+
+  @media (max-width: 420px) {
+    .fe-filter-bar {
+      gap: 6px;
+    }
+
+    .fe-filter-tab {
+      padding: 8px 10px;
+      letter-spacing: 0.08em;
+    }
   }
 
   .fe-archive-list {
