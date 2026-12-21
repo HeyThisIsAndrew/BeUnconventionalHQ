@@ -157,3 +157,178 @@ export function validatePromotionPayload(raw) {
   }
   return { ok: true, parsed };
 }
+
+/*
+  ─── title-registry.json & title-overrides.json (TITLE-010) ─────────────────
+
+  The Titles tab inside LocalCmsApp writes both files through the dev-only
+  /api/local-cms/titles endpoint. Neither file is ever touched by Substack
+  (sync-articles.mjs) or YouTube (sync-youtube.mjs), so manual editorial
+  decisions survive every automated sync.
+*/
+const TITLE_KINDS = new Set(['film', 'tv', 'game']);
+const TITLE_STATUSES = new Set(['draft', 'approved']);
+const TITLE_REVIEW_STATUSES = new Set(['draft', 'eligible', 'needs-review', 'approved', 'rejected']);
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** @param {unknown} value */
+function isStringArray(value) {
+  return Array.isArray(value) && value.every((s) => typeof s === 'string');
+}
+
+/** @param {unknown} value */
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Validate a title-registry.json payload before atomic write.
+ * Refuses malformed shapes and blank `titles: {}` writes to protect manual
+ * editorial fields from accidental wipes.
+ *
+ * @param {string} raw
+ * @returns {{ ok: true, parsed: Record<string, any> } | { ok: false, status: number, error: string }}
+ */
+export function validateTitleRegistryPayload(raw) {
+  const bad = (error) => ({ ok: false, status: 400, error: `${error} title-registry.json left untouched.` });
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { return bad('Invalid JSON.'); }
+  if (!isPlainObject(parsed)) return bad(`Expected an object, got ${describe(parsed)}.`);
+  if (!isPlainObject(parsed.titles)) return bad('titles must be an object keyed by slug.');
+  const entries = Object.entries(parsed.titles);
+  if (entries.length === 0) {
+    return bad('Refusing to write an empty titles registry: that would wipe manually curated title metadata.');
+  }
+  if (parsed.schemaVersion !== undefined && (!Number.isInteger(parsed.schemaVersion) || parsed.schemaVersion < 1)) {
+    return bad('schemaVersion must be a positive integer.');
+  }
+  for (const [key, entry] of entries) {
+    if (!SLUG_RE.test(key)) return bad(`Invalid title slug key "${key}". Use lowercase kebab-case.`);
+    if (!isPlainObject(entry)) return bad(`Title "${key}" must be an object.`);
+    if (entry.slug !== key) return bad(`Title "${key}" has mismatched slug "${entry.slug}".`);
+    if (typeof entry.id !== 'string' || !entry.id.trim()) return bad(`Title "${key}" requires a stable non-empty id.`);
+    if (typeof entry.displayTitle !== 'string' || !entry.displayTitle.trim()) {
+      return bad(`Title "${key}" requires a non-empty displayTitle.`);
+    }
+    if (!TITLE_KINDS.has(entry.kind)) return bad(`Title "${key}" has invalid kind "${entry.kind}".`);
+    if (entry.status !== undefined && !TITLE_STATUSES.has(entry.status)) {
+      return bad(`Title "${key}" has invalid status "${entry.status}".`);
+    }
+    if (entry.reviewStatus !== undefined && !TITLE_REVIEW_STATUSES.has(entry.reviewStatus)) {
+      return bad(`Title "${key}" has invalid reviewStatus "${entry.reviewStatus}".`);
+    }
+    if (entry.releaseYear !== undefined) {
+      if (!Number.isInteger(entry.releaseYear) || entry.releaseYear < 1888 || entry.releaseYear > 2100) {
+        return bad(`Title "${key}" releaseYear must be an integer between 1888 and 2100.`);
+      }
+    }
+    if (entry.releaseDate !== undefined && entry.releaseDate !== '' && !YMD.test(String(entry.releaseDate))) {
+      return bad(`Title "${key}" releaseDate must be YYYY-MM-DD.`);
+    }
+    for (const field of ['alternateNames', 'aliases', 'relatedHubs', 'relatedEvents']) {
+      if (entry[field] !== undefined && !isStringArray(entry[field])) {
+        return bad(`Title "${key}" ${field} must be an array of strings.`);
+      }
+    }
+    for (const field of ['artwork', 'intro']) {
+      if (entry[field] !== undefined && typeof entry[field] !== 'string') {
+        return bad(`Title "${key}" ${field} must be a string.`);
+      }
+    }
+    if (entry.match !== undefined && entry.match !== '') {
+      if (typeof entry.match !== 'string') return bad(`Title "${key}" match must be a regex pattern string.`);
+      try { new RegExp(entry.match, 'i'); } catch { return bad(`Title "${key}" has an invalid match regex pattern.`); }
+    }
+  }
+  return { ok: true, parsed };
+}
+
+/**
+ * Serialise validated title-registry.json with sorted slug keys for clean git diffs.
+ *
+ * @param {Record<string, any>} doc
+ * @returns {string}
+ */
+export function serializeTitleRegistry(doc) {
+  /** @type {Record<string, any>} */
+  const sortedTitles = {};
+  for (const key of Object.keys(doc.titles ?? {}).sort()) {
+    sortedTitles[key] = doc.titles[key];
+  }
+  /** @type {Record<string, any>} */
+  const out = {};
+  if (typeof doc._comment === 'string') out._comment = doc._comment;
+  out.schemaVersion = doc.schemaVersion ?? 1;
+  out.titles = sortedTitles;
+  return `${JSON.stringify(out, null, 2)}\n`;
+}
+
+/**
+ * Validate a title-overrides.json payload before atomic write.
+ * Enforces stable item IDs (`article:<slug>` or `video:<youtubeId>`) and
+ * prevents an item from being simultaneously included and excluded for the
+ * same title.
+ *
+ * @param {string} raw
+ * @returns {{ ok: true, parsed: Record<string, any> } | { ok: false, status: number, error: string }}
+ */
+export function validateTitleOverridesPayload(raw) {
+  const bad = (error) => ({ ok: false, status: 400, error: `${error} title-overrides.json left untouched.` });
+  let parsed;
+  try { parsed = JSON.parse(raw); } catch { return bad('Invalid JSON.'); }
+  if (!isPlainObject(parsed)) return bad(`Expected an object, got ${describe(parsed)}.`);
+  if (!isPlainObject(parsed.titles)) return bad('titles must be an object keyed by title slug.');
+  if (parsed.schemaVersion !== undefined && (!Number.isInteger(parsed.schemaVersion) || parsed.schemaVersion < 1)) {
+    return bad('schemaVersion must be a positive integer.');
+  }
+  for (const [slug, cfg] of Object.entries(parsed.titles)) {
+    if (!SLUG_RE.test(slug)) return bad(`Invalid title slug key "${slug}". Use lowercase kebab-case.`);
+    if (!isPlainObject(cfg)) return bad(`Override entry "${slug}" must be an object.`);
+    if (cfg.titleHubs !== undefined && !isStringArray(cfg.titleHubs)) {
+      return bad(`Override entry "${slug}" titleHubs must be an array of strings.`);
+    }
+    const seenInclude = new Set();
+    const seenExclude = new Set();
+    for (const [bucket, seen] of [['include', seenInclude], ['exclude', seenExclude]]) {
+      const list = cfg[bucket];
+      if (list === undefined) continue;
+      if (!Array.isArray(list)) return bad(`Override entry "${slug}" ${bucket} must be an array.`);
+      for (const item of list) {
+        const id = typeof item === 'string' ? item : isPlainObject(item) ? item.id : null;
+        if (typeof id !== 'string' || !ITEM_KEY.test(id)) {
+          return bad(`Override entry "${slug}" ${bucket} contains invalid item id "${String(id)}". Expected "article:<slug>" or "video:<youtubeId>".`);
+        }
+        if (isPlainObject(item) && item.reason !== undefined && typeof item.reason !== 'string') {
+          return bad(`Override entry "${slug}" ${bucket} reason for "${id}" must be a string.`);
+        }
+        seen.add(id);
+      }
+    }
+    for (const id of seenInclude) {
+      if (seenExclude.has(id)) {
+        return bad(`Override entry "${slug}" lists "${id}" in both include and exclude.`);
+      }
+    }
+  }
+  return { ok: true, parsed };
+}
+
+/**
+ * Serialise validated title-overrides.json with sorted slug keys for clean git diffs.
+ *
+ * @param {Record<string, any>} doc
+ * @returns {string}
+ */
+export function serializeTitleOverrides(doc) {
+  /** @type {Record<string, any>} */
+  const sortedTitles = {};
+  for (const key of Object.keys(doc.titles ?? {}).sort()) {
+    sortedTitles[key] = doc.titles[key];
+  }
+  /** @type {Record<string, any>} */
+  const out = {};
+  if (typeof doc._comment === 'string') out._comment = doc._comment;
+  out.schemaVersion = doc.schemaVersion ?? 1;
+  out.titles = sortedTitles;
+  return `${JSON.stringify(out, null, 2)}\n`;
+}

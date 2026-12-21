@@ -1,0 +1,259 @@
+{
+  "_comment": "Lightweight experimental Title Registry keyed by stable slug. Optional fields (releaseYear, releaseDate, artwork, intro) are omitted until verified. Never overwritten by automated sync scripts.",
+  "schemaVersion": 1,
+  "titles": {
+    "avengers-doomsday": {
+      "id": "title:avengers-doomsday",
+      "slug": "avengers-doomsday",
+      "displayTitle": "Avengers: Doomsday",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "avengers doomsday"
+      ],
+      "match": "avengers:?\\s*doomsday",
+      "relatedHubs": [],
+      "relatedEvents": [
+        "avengers-doomsday-premiere"
+      ],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "clayface": {
+      "id": "title:clayface",
+      "slug": "clayface",
+      "displayTitle": "Clayface",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "clayface"
+      ],
+      "match": "\\bclayface\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "coyote-vs-acme": {
+      "id": "title:coyote-vs-acme",
+      "slug": "coyote-vs-acme",
+      "displayTitle": "Coyote vs. Acme",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [],
+      "match": "coyote\\s*vs\\.?\\s*acme",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "deadpool-and-wolverine": {
+      "id": "title:deadpool-and-wolverine",
+      "slug": "deadpool-and-wolverine",
+      "displayTitle": "Deadpool & Wolverine",
+      "kind": "film",
+      "alternateNames": [
+        "Deadpool and Wolverine"
+      ],
+      "aliases": [
+        "deadpool and wolverine",
+        "deadpool & wolverine"
+      ],
+      "match": "deadpool\\s*(?:&|and|\\+)\\s*wolverine",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "dune-part-three": {
+      "id": "title:dune-part-three",
+      "slug": "dune-part-three",
+      "displayTitle": "Dune: Part Three",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [],
+      "match": "dune:?\\s*part\\s*three",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "godzilla-minus-zero": {
+      "id": "title:godzilla-minus-zero",
+      "slug": "godzilla-minus-zero",
+      "displayTitle": "Godzilla Minus Zero",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "godzilla minus zero"
+      ],
+      "match": "godzilla\\s*minus\\s*zero",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "grand-theft-auto-vi": {
+      "id": "title:grand-theft-auto-vi",
+      "slug": "grand-theft-auto-vi",
+      "displayTitle": "Grand Theft Auto VI",
+      "kind": "game",
+      "alternateNames": [
+        "GTA VI",
+        "GTA 6"
+      ],
+      "aliases": [
+        "gta vi",
+        "gta 6",
+        "grand theft auto vi"
+      ],
+      "match": "\\bgta\\s*(6|vi)\\b|grand\\s*theft\\s*auto\\s*(6|vi)",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "hexed": {
+      "id": "title:hexed",
+      "slug": "hexed",
+      "displayTitle": "Hexed",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [],
+      "match": "\\bhexed\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "lanterns": {
+      "id": "title:lanterns",
+      "slug": "lanterns",
+      "displayTitle": "Lanterns",
+      "kind": "tv",
+      "alternateNames": [],
+      "aliases": [
+        "lanterns"
+      ],
+      "match": "\\blanterns\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "michael": {
+      "id": "title:michael",
+      "slug": "michael",
+      "displayTitle": "Michael",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "Michael movie",
+        "Michael 2026",
+        "Michael Jackson movie",
+        "Michael Jackson biopic",
+        "Michael FYC screening",
+        "Michael FYC"
+      ],
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "mortal-kombat-2": {
+      "id": "title:mortal-kombat-2",
+      "slug": "mortal-kombat-2",
+      "displayTitle": "Mortal Kombat II",
+      "kind": "film",
+      "alternateNames": [
+        "Mortal Kombat 2"
+      ],
+      "aliases": [
+        "mortal kombat 2",
+        "mortal kombat ii"
+      ],
+      "match": "mortal\\s*kombat\\s*(2|ii)\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "resident-evil": {
+      "id": "title:resident-evil",
+      "slug": "resident-evil",
+      "displayTitle": "Resident Evil",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "resident evil"
+      ],
+      "match": "resident\\s*evil",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "spider-man-brand-new-day": {
+      "id": "title:spider-man-brand-new-day",
+      "slug": "spider-man-brand-new-day",
+      "displayTitle": "Spider-Man: Brand New Day",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "spider-man brand new day",
+        "spider-man: brand new day"
+      ],
+      "match": "brand\\s*new\\s*day",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "spider-noir": {
+      "id": "title:spider-noir",
+      "slug": "spider-noir",
+      "displayTitle": "Spider-Noir",
+      "kind": "tv",
+      "alternateNames": [
+        "Spider Noir"
+      ],
+      "aliases": [
+        "spider-noir",
+        "spider noir"
+      ],
+      "match": "spider-?noir",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "superman": {
+      "id": "title:superman",
+      "slug": "superman",
+      "displayTitle": "Superman",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "superman"
+      ],
+      "match": "\\bsuperman\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "the-invite": {
+      "id": "title:the-invite",
+      "slug": "the-invite",
+      "displayTitle": "The Invite",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [],
+      "match": "^the invite\\b|\\bthe invite (movie|film|review)\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    }
+  }
+}
