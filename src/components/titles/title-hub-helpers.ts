@@ -119,16 +119,14 @@ export function formatKindShort(kind: TitleKind): string {
 
 export function pieceCue(piece: TitlePiece): string {
   if (piece.kind === 'video') {
-    return piece.hasVideoPage ? 'Watch & read' : 'Watch';
+    return 'Load in stage';
   }
-  return 'Read';
+  return 'Select';
 }
 
 export function pieceBadge(piece: TitlePiece): string {
-  if (piece.isShort) return 'Short';
-  if (piece.kind === 'video') {
-    return piece.hasVideoPage ? 'Companion' : 'Video';
-  }
+  if (piece.isShort || piece.contentType === 'short') return 'Short';
+  if (piece.kind === 'video' || piece.contentType === 'video') return 'Video';
   return 'Article';
 }
 

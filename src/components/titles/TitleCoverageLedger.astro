@@ -3,33 +3,39 @@ import CinematicPlayMark from '../CinematicPlayMark.astro';
 import type { TitlePiece } from '../../lib/title-pages';
 import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
 import {
+  countByType,
   formatDuration,
   getVideoMetaMap,
   normalizeThumbUrl,
   pieceBadge,
-  pieceCue,
+  stripHashtags,
 } from './title-hub-helpers';
 
 interface Props {
   title: string;
   items: TitlePiece[];
-  featuredId?: string;
-  heading?: string;
+  initialSelectedId?: string;
   pageSize?: number;
 }
 
 const {
   title,
   items,
-  featuredId,
-  heading = 'Coverage Ledger',
+  initialSelectedId,
   pageSize = 12,
 } = Astro.props;
 
 const videoMeta = getVideoMetaMap();
-const totalPages = Math.ceil(items.length / pageSize);
-const needsPagination = totalPages > 1;
+const counts = countByType(items);
 const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`;
+
+const filterButtons = [
+  { key: 'all', label: 'All', count: counts.total },
+  ...(counts.articles > 0 ? [{ key: 'article', label: 'Articles', count: counts.articles }] : []),
+  ...(counts.videos > 0 ? [{ key: 'video', label: 'Videos', count: counts.videos }] : []),
+  ...(counts.shorts > 0 ? [{ key: 'short', label: 'Shorts', count: counts.shorts }] : []),
+];
+const showFilterBar = filterButtons.length > 2;
 ---
 
 {items.length > 0 && (
@@ -37,47 +43,60 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
     class="title-ledger"
     id="title-archive"
     aria-labelledby="title-archive-heading"
-    data-contents="Coverage"
+    data-contents="All Coverage"
     data-ledger-page-size={pageSize}
   >
     <div class="title-sec-head">
-      <h2 id="title-archive-heading" class="title-sec-title">{heading}</h2>
+      <h2 id="title-archive-heading" class="title-sec-title">All Coverage</h2>
       <span class="title-sec-rule" aria-hidden="true"></span>
       <span class="title-sec-meta" data-ledger-count>{countLabel}</span>
     </div>
+
+    {showFilterBar && (
+      <div class="title-ledger-filters" role="group" aria-label={`Filter ${title} coverage by format`}>
+        {filterButtons.map((btn, i) => (
+          <button
+            type="button"
+            class:list={['title-ledger-filter', { 'is-active': i === 0 }]}
+            data-coverage-filter={btn.key}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+          >
+            {btn.label} <span class="title-ledger-filter-n">{btn.count}</span>
+          </button>
+        ))}
+      </div>
+    )}
 
     <ul class="title-ledger-list" aria-label={`All ${title} coverage entries`}>
       {items.map((piece, idx) => {
         const readableDate = formatPublishDate(piece.isoDate);
         const isVideo = piece.kind === 'video';
-        const isModalVideo = isVideo && !piece.hasVideoPage && Boolean(piece.youtubeId);
+        const isShort = piece.isShort || piece.contentType === 'short';
+        const formatType = isShort ? 'short' : (isVideo ? 'video' : 'article');
         const badgeText = pieceBadge(piece);
-        const cueText = pieceCue(piece);
-        const isFeatured = Boolean(featuredId && piece.id === featuredId);
+        const isActive = Boolean(initialSelectedId && piece.id === initialSelectedId);
         const thumbUrl = normalizeThumbUrl(piece);
         const meta = piece.youtubeId ? videoMeta.get(piece.youtubeId) : undefined;
         const durationText = isVideo ? formatDuration(meta?.durationSeconds) : '';
-        const pageNum = Math.floor(idx / pageSize) + 1;
-        const hiddenInitial = needsPagination && pageNum > 1;
+        const displayTitle = isShort ? (stripHashtags(piece.title) || piece.title) : piece.title;
+        const hiddenInitial = idx >= pageSize;
 
         return (
           <li
             class="title-ledger-item"
             data-ledger-item
-            data-ledger-page={pageNum}
+            data-coverage-type={formatType}
             hidden={hiddenInitial || undefined}
           >
-            <a
-              href={piece.href}
-              class="title-ledger-link"
+            <button
+              type="button"
+              class:list={['title-ledger-link', { 'is-active': isActive }]}
               data-play-hover={isVideo ? '' : undefined}
-              data-action={isModalVideo ? 'open-video' : undefined}
-              data-video-id={isModalVideo ? piece.youtubeId : undefined}
-              target={isModalVideo ? '_blank' : undefined}
-              rel={isModalVideo ? 'noopener noreferrer' : undefined}
+              data-stage-select={piece.id}
+              aria-current={isActive ? 'true' : undefined}
             >
               <span
-                class:list={['title-ledger-thumb', { 'is-fallback-only': !thumbUrl }]}
+                class:list={['title-ledger-thumb', { 'is-fallback-only': !thumbUrl, 'is-short': isShort }]}
                 aria-hidden="true"
                 data-thumb-container
               >
@@ -93,7 +112,7 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
                   />
                 )}
                 <span class="title-ledger-thumb-fallback">
-                  {isVideo ? 'VIDEO' : 'ARTICLE'}
+                  {badgeText.toUpperCase()}
                 </span>
                 {isVideo && <CinematicPlayMark variant="compact" />}
               </span>
@@ -103,9 +122,6 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
                   <span class:list={['title-ledger-plate', isVideo ? 'is-video' : 'is-article']}>
                     {badgeText}
                   </span>
-                  {isFeatured && (
-                    <span class="title-ledger-featured">Featured</span>
-                  )}
                   {readableDate && (
                     <time datetime={toPublishZoneIso(piece.isoDate)}>{readableDate}</time>
                   )}
@@ -113,39 +129,27 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
                     <span class="title-ledger-duration">{durationText}</span>
                   )}
                 </span>
-                <span class="title-ledger-title">{piece.title}</span>
+                <span class="title-ledger-title">{displayTitle}</span>
               </span>
 
               <span class="title-ledger-cue" aria-hidden="true">
-                {cueText} &rarr;
+                {isActive ? 'On stage' : (isVideo ? 'Watch' : 'Preview')} &rarr;
               </span>
-            </a>
+            </button>
           </li>
         );
       })}
     </ul>
 
-    {needsPagination && (
-      <nav class="title-ledger-pager" aria-label="Coverage ledger pages" data-ledger-pager>
-        <span class="title-ledger-page-status" data-ledger-status>
-          Page 1 of {totalPages}
-        </span>
-        <div class="title-ledger-page-btns">
-          <button type="button" class="title-pager-btn" data-ledger-prev disabled>Prev</button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
-            <button
-              type="button"
-              class:list={['title-pager-btn', { 'is-active': num === 1 }]}
-              data-ledger-goto={num}
-              aria-current={num === 1 ? 'page' : undefined}
-            >
-              {num}
-            </button>
-          ))}
-          <button type="button" class="title-pager-btn" data-ledger-next>Next</button>
-        </div>
-      </nav>
-    )}
+    <nav class="title-ledger-pager" aria-label="All coverage pages" data-ledger-pager hidden={items.length <= pageSize || undefined}>
+      <span class="title-ledger-page-status" data-ledger-status>
+        Page 1 of {Math.max(1, Math.ceil(items.length / pageSize))}
+      </span>
+      <div class="title-ledger-page-btns" data-ledger-page-btns>
+        <button type="button" class="title-pager-btn" data-ledger-prev disabled>Prev</button>
+        <button type="button" class="title-pager-btn" data-ledger-next>Next</button>
+      </div>
+    </nav>
   </section>
 )}
 
@@ -160,7 +164,7 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
     display: flex;
     align-items: center;
     gap: 14px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }
 
   .title-sec-title {
@@ -193,6 +197,54 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
     white-space: nowrap;
   }
 
+  .title-ledger-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .title-ledger-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0;
+    color: rgba(240, 240, 240, 0.8);
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+  }
+
+  .title-ledger-filter-n {
+    color: var(--color-white-muted, #888888);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .title-ledger-filter:hover,
+  .title-ledger-filter:focus-visible {
+    border-color: rgba(255, 255, 255, 0.42);
+    color: #ffffff;
+    outline: none;
+  }
+
+  .title-ledger-filter.is-active {
+    background: #e60000;
+    border-color: #e60000;
+    color: #ffffff;
+  }
+
+  .title-ledger-filter.is-active .title-ledger-filter-n {
+    color: rgba(255, 255, 255, 0.85);
+  }
+
   .title-ledger-list {
     list-style: none;
     margin: 0;
@@ -209,12 +261,17 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
     grid-template-columns: 112px minmax(0, 1fr) auto;
     align-items: center;
     gap: 18px;
+    width: 100%;
     padding: 15px 10px 15px 12px;
+    background: transparent;
+    border: none;
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     border-left: 2px solid transparent;
     border-radius: 0;
     color: #f0f0f0;
-    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
     transition: background-color 160ms ease, border-left-color 160ms ease;
   }
 
@@ -223,6 +280,11 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
     background: rgba(255, 255, 255, 0.03);
     border-left-color: var(--color-accent, #cc0000);
     outline: none;
+  }
+
+  .title-ledger-link.is-active {
+    background: rgba(204, 0, 0, 0.09);
+    border-left-color: var(--color-accent, #cc0000);
   }
 
   .title-ledger-thumb {
@@ -270,8 +332,6 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
     opacity: 0;
   }
 
-
-
   .title-ledger-body {
     min-width: 0;
     display: flex;
@@ -311,15 +371,6 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
     color: var(--color-accent-text, #ef4444);
   }
 
-  .title-ledger-featured {
-    color: #ffffff;
-    border-bottom: 1px solid var(--color-accent, #cc0000);
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    padding-bottom: 1px;
-  }
-
   .title-ledger-duration {
     color: rgba(240, 240, 240, 0.65);
   }
@@ -343,7 +394,8 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
   }
 
   .title-ledger-link:hover .title-ledger-cue,
-  .title-ledger-link:focus-visible .title-ledger-cue {
+  .title-ledger-link:focus-visible .title-ledger-cue,
+  .title-ledger-link.is-active .title-ledger-cue {
     color: var(--color-accent-text, #ef4444);
   }
 
@@ -354,6 +406,10 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
     justify-content: space-between;
     gap: 12px;
     margin-top: 20px;
+  }
+
+  .title-ledger-pager[hidden] {
+    display: none;
   }
 
   .title-ledger-page-status {
@@ -394,12 +450,6 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
     outline: none;
   }
 
-  .title-pager-btn.is-active {
-    background: #e60000;
-    border-color: #e60000;
-    color: #ffffff;
-  }
-
   .title-pager-btn:disabled {
     opacity: 0.35;
     cursor: default;
@@ -436,15 +486,16 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
   }
 
   @media (max-width: 768px), (pointer: coarse) {
-    .title-pager-btn {
-      min-width: 44px;
+    .title-pager-btn,
+    .title-ledger-filter {
       min-height: 44px;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .title-ledger-link,
-    .title-pager-btn {
+    .title-pager-btn,
+    .title-ledger-filter {
       transition: none;
     }
   }
@@ -452,53 +503,73 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
 
 <script is:inline>
   (function () {
-    function bindLedgerPagers() {
+    function bindAllCoverage() {
       var sections = document.querySelectorAll('#title-archive[data-ledger-page-size]');
       sections.forEach(function (sec) {
-        if (sec.dataset.pagerBound) return;
-        sec.dataset.pagerBound = '1';
-        var pager = sec.querySelector('[data-ledger-pager]');
-        if (!pager) return;
+        if (sec.dataset.coverageBound) return;
+        sec.dataset.coverageBound = '1';
 
+        var pageSize = Math.max(1, Number(sec.getAttribute('data-ledger-page-size')) || 12);
         var items = Array.prototype.slice.call(sec.querySelectorAll('[data-ledger-item]'));
-        var status = pager.querySelector('[data-ledger-status]');
-        var prevBtn = pager.querySelector('[data-ledger-prev]');
-        var nextBtn = pager.querySelector('[data-ledger-next]');
-        var gotoBtns = Array.prototype.slice.call(pager.querySelectorAll('[data-ledger-goto]'));
-        var totalPages = gotoBtns.length;
-        var current = 1;
+        var filterBtns = Array.prototype.slice.call(sec.querySelectorAll('[data-coverage-filter]'));
+        var countEl = sec.querySelector('[data-ledger-count]');
+        var pager = sec.querySelector('[data-ledger-pager]');
+        var status = pager ? pager.querySelector('[data-ledger-status]') : null;
+        var prevBtn = pager ? pager.querySelector('[data-ledger-prev]') : null;
+        var nextBtn = pager ? pager.querySelector('[data-ledger-next]') : null;
 
-        function goTo(page, scroll) {
-          current = Math.max(1, Math.min(totalPages, page));
-          items.forEach(function (el) {
-            el.hidden = Number(el.getAttribute('data-ledger-page')) !== current;
+        var activeFilter = 'all';
+        var currentPage = 1;
+
+        function render(scroll) {
+          var matching = items.filter(function (el) {
+            return activeFilter === 'all' || el.getAttribute('data-coverage-type') === activeFilter;
           });
-          if (status) status.textContent = 'Page ' + current + ' of ' + totalPages;
-          if (prevBtn) prevBtn.disabled = current <= 1;
-          if (nextBtn) nextBtn.disabled = current >= totalPages;
-          gotoBtns.forEach(function (b) {
-            var active = Number(b.getAttribute('data-ledger-goto')) === current;
-            b.classList.toggle('is-active', active);
-            if (active) b.setAttribute('aria-current', 'page');
-            else b.removeAttribute('aria-current');
+          var totalPages = Math.max(1, Math.ceil(matching.length / pageSize));
+          currentPage = Math.max(1, Math.min(totalPages, currentPage));
+          var start = (currentPage - 1) * pageSize;
+          var end = start + pageSize;
+
+          items.forEach(function (el) { el.hidden = true; });
+          matching.forEach(function (el, idx) {
+            el.hidden = idx < start || idx >= end;
           });
+
+          if (countEl) {
+            countEl.textContent = matching.length + (matching.length === 1 ? ' Entry' : ' Entries');
+          }
+          if (pager) {
+            pager.hidden = totalPages <= 1;
+            if (status) status.textContent = 'Page ' + currentPage + ' of ' + totalPages;
+            if (prevBtn) prevBtn.disabled = currentPage <= 1;
+            if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+          }
           if (scroll) {
             var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
           }
         }
 
-        if (prevBtn) prevBtn.addEventListener('click', function () { goTo(current - 1, true); });
-        if (nextBtn) nextBtn.addEventListener('click', function () { goTo(current + 1, true); });
-        gotoBtns.forEach(function (b) {
-          b.addEventListener('click', function () {
-            goTo(Number(b.getAttribute('data-ledger-goto')) || 1, true);
+        filterBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            activeFilter = btn.getAttribute('data-coverage-filter') || 'all';
+            currentPage = 1;
+            filterBtns.forEach(function (b) {
+              var active = b === btn;
+              b.classList.toggle('is-active', active);
+              b.setAttribute('aria-pressed', String(active));
+            });
+            render(false);
           });
         });
+
+        if (prevBtn) prevBtn.addEventListener('click', function () { currentPage -= 1; render(true); });
+        if (nextBtn) nextBtn.addEventListener('click', function () { currentPage += 1; render(true); });
+        render(false);
       });
     }
 
-    bindLedgerPagers();
-    document.addEventListener('astro:page-load', bindLedgerPagers);
+    bindAllCoverage();
+    document.addEventListener('astro:page-load', bindAllCoverage);
   })();
 </script>

@@ -1,9 +1,12 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import CinematicPlayMark from '../../components/CinematicPlayMark.astro';
 import { site } from '../../data/site.js';
+import { SOCIAL_ICONS } from '../../data/icons.js';
 import { TITLE_CATALOG, getTitlePages, type TitlePageEntry } from '../../lib/title-pages';
+import { getVideoPages } from '../../lib/video-pages';
+import { articleHref } from '../../lib/articles';
 import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
-import TitleLeadMedia from '../../components/titles/TitleLeadMedia.astro';
 import TitleShortsRail from '../../components/titles/TitleShortsRail.astro';
 import TitleCoverageLedger from '../../components/titles/TitleCoverageLedger.astro';
 import TitleRelatedLinks from '../../components/titles/TitleRelatedLinks.astro';
@@ -17,9 +20,8 @@ import {
   getVideoMetaMap,
   normalizeThumbUrl,
   pieceBadge,
-  pieceCue,
   sanitizeDisplayCopy,
-  selectLeadMedia,
+  stripHashtags,
 } from '../../components/titles/title-hub-helpers';
 
 export async function getStaticPaths() {
@@ -44,33 +46,75 @@ const latestReadable = latestIso ? formatPublishDate(latestIso) : '';
 const verifiedMeta = getVerifiedTitleMeta(entry.slug);
 const videoMeta = getVideoMetaMap();
 
-const longFormPieces = entry.pieces.filter((p) => !p.isShort && p.contentType !== 'short');
+const videoPagesByYtId = new Map(getVideoPages().map((vp) => [vp.youtubeId, vp]));
+
+const allPieces = entry.pieces;
 const shorts = entry.pieces.filter((p) => p.isShort || p.contentType === 'short');
-
-const leadPiece = longFormPieces[0] ?? null;
-const leadMedia = selectLeadMedia(entry, longFormPieces, shorts, catalogDef);
-const keyHighlights = longFormPieces.length >= 3 ? longFormPieces.slice(1, 3) : [];
-const hasCompanionPage = longFormPieces.some((p) => p.hasVideoPage);
-const isSplitHero = Boolean(entry.intro || hasCompanionPage);
-
-const ledgerItems = longFormPieces.length > 3 ? longFormPieces.slice(1) : longFormPieces;
-const ledgerFeaturedId = longFormPieces.length <= 3 && leadPiece ? leadPiece.id : undefined;
+const leadPiece = allPieces.find((p) => !p.isShort && p.contentType !== 'short') ?? allPieces[0] ?? null;
 
 const related = getTitleRelatedLinks(entry, catalogDef);
 const hasRelated = related.brands.length > 0 || related.events.length > 0;
 
-const leadIsVideo = leadPiece?.kind === 'video';
-const leadIsModalVideo = Boolean(leadIsVideo && !leadPiece?.hasVideoPage && leadPiece?.youtubeId);
-const leadReadableDate = leadPiece ? formatPublishDate(leadPiece.isoDate) : '';
-const leadDuration = leadPiece?.kind === 'video' && leadPiece.youtubeId
-  ? formatDuration(videoMeta.get(leadPiece.youtubeId)?.durationSeconds)
-  : '';
-const leadExcerpt = leadPiece?.description ? sanitizeDisplayCopy(leadPiece.description) : '';
-const leadCueLabel = leadPiece
-  ? (leadPiece.kind === 'video'
-      ? (leadPiece.hasVideoPage ? 'Watch & read' : 'Watch')
-      : 'Read')
-  : '';
+interface StageItemPayload {
+  id: string;
+  contentType: 'article' | 'video' | 'short';
+  badge: string;
+  title: string;
+  description: string;
+  readableDate: string;
+  isoDate: string;
+  duration: string;
+  thumb: string;
+  href: string;
+  youtubeId: string;
+  watchUrl: string;
+  companionSummary: string[];
+  companionRelated: Array<{ title: string; href: string; date: string }>;
+}
+
+const stageItems: StageItemPayload[] = allPieces.map((piece) => {
+  const isShort = piece.isShort || piece.contentType === 'short';
+  const isVideo = piece.kind === 'video';
+  const ytId = piece.youtubeId || '';
+  const vp = ytId ? videoPagesByYtId.get(ytId) : undefined;
+  const meta = ytId ? videoMeta.get(ytId) : undefined;
+  const duration = isVideo ? formatDuration(meta?.durationSeconds) : '';
+  const displayTitle = isShort
+    ? (stripHashtags(piece.title) || piece.title)
+    : (vp?.title || piece.title);
+  const watchUrl = ytId
+    ? (isShort
+        ? `https://www.youtube.com/shorts/${encodeURIComponent(ytId)}`
+        : `https://www.youtube.com/watch?v=${encodeURIComponent(ytId)}`)
+    : '';
+
+  return {
+    id: piece.id,
+    contentType: isShort ? 'short' : (isVideo ? 'video' : 'article'),
+    badge: pieceBadge(piece),
+    title: displayTitle,
+    description: sanitizeDisplayCopy(piece.description || ''),
+    readableDate: piece.isoDate ? formatPublishDate(piece.isoDate) : '',
+    isoDate: piece.isoDate ? toPublishZoneIso(piece.isoDate) : '',
+    duration,
+    thumb: normalizeThumbUrl(piece) || '',
+    href: piece.href,
+    youtubeId: ytId,
+    watchUrl,
+    companionSummary: vp ? vp.summary.map((p) => sanitizeDisplayCopy(p)) : [],
+    companionRelated: vp
+      ? vp.relatedArticles.map((a) => ({
+          title: a.title,
+          href: articleHref(a),
+          date: formatPublishDate(a.isoDate),
+        }))
+      : [],
+  };
+});
+
+const initialItem = stageItems.find((s) => s.id === leadPiece?.id) ?? stageItems[0] ?? null;
+const initialIsVideo = Boolean(initialItem && initialItem.contentType !== 'article' && initialItem.youtubeId);
+const initialIsShort = initialItem?.contentType === 'short';
 
 const cleanIntro = entry.intro ? sanitizeDisplayCopy(entry.intro) : '';
 const pageTitle = `${entry.title} Coverage | ${site.name}`;
@@ -132,145 +176,186 @@ const breadcrumbSchema = {
               </>
             )}
           </div>
-          {(shorts.length > 0 || ledgerItems.length > 0 || hasRelated) && (
+          {(shorts.length > 0 || allPieces.length > 0 || hasRelated) && (
             <nav class="title-desk-jumps" aria-label="Jump to section">
               {shorts.length > 0 && <a href="#title-shorts">Shorts</a>}
-              {ledgerItems.length > 0 && <a href="#title-archive">Coverage</a>}
+              {allPieces.length > 0 && <a href="#title-archive">All Coverage</a>}
               {hasRelated && <a href="#title-related">Related</a>}
             </nav>
           )}
         </div>
       </header>
 
-      <section class="title-primary" id="title-primary" aria-label="Lead coverage">
-        <div class:list={['title-lead-grid', { 'is-split': isSplitHero && Boolean(leadPiece) }]}>
-          <div class="title-lead-media-col">
-            <TitleLeadMedia title={entry.title} kindLabel={kindLabel} media={leadMedia} />
-          </div>
+      {initialItem && (
+        <section
+          class="title-stage-section"
+          id="title-stage"
+          aria-label={`${entry.title} interactive stage`}
+          data-title-stage
+          data-initial-item={initialItem.id}
+        >
+          <span class="sr-only" aria-live="polite" data-stage-live></span>
 
-          {leadPiece && (
-            <article class="title-lead-copy">
-              <div class="title-lead-meta">
-                <span class:list={['title-plate', leadIsVideo ? 'is-video' : 'is-article']}>
-                  {pieceBadge(leadPiece)}
-                </span>
-                {leadReadableDate && (
-                  <time datetime={toPublishZoneIso(leadPiece.isoDate)}>{leadReadableDate}</time>
+          <div class="title-stage-grid">
+            <div
+              class:list={[
+                'title-stage-media',
+                { 'is-short-mode': initialIsShort, 'is-fallback-only': !initialItem.thumb },
+              ]}
+              data-stage-media
+              data-thumb-container
+            >
+              <div
+                class="title-stage-short-backdrop"
+                data-stage-short-bg
+                style={initialItem.thumb ? `background-image:url("${initialItem.thumb}")` : undefined}
+                aria-hidden="true"
+              ></div>
+
+              <div class="title-stage-frame" data-stage-frame>
+                {initialItem.thumb && (
+                  <img
+                    src={initialItem.thumb}
+                    alt={initialItem.title}
+                    width="1280"
+                    height="720"
+                    loading="eager"
+                    decoding="async"
+                    fetchpriority="high"
+                    class="title-stage-img"
+                    data-stage-img
+                    data-hq-thumb
+                  />
                 )}
-                {leadDuration && <span>{leadDuration}</span>}
+                <div class="title-stage-fallback" aria-hidden="true">
+                  <span class="title-stage-fallback-kind">{kindLabel}</span>
+                  <span class="title-stage-fallback-title">{entry.title}</span>
+                </div>
+
+                <button
+                  type="button"
+                  class="title-stage-play-overlay"
+                  data-stage-play
+                  data-play-hover
+                  aria-label={`Play ${initialItem.title}`}
+                  hidden={!initialIsVideo || undefined}
+                >
+                  <CinematicPlayMark variant="stage" />
+                </button>
+
+                <div class="title-stage-player-slot" data-stage-player-slot hidden></div>
+              </div>
+            </div>
+
+            <article class="title-stage-copy">
+              <div class="title-stage-meta">
+                <span
+                  class:list={['title-plate', initialIsVideo ? 'is-video' : 'is-article']}
+                  data-stage-badge
+                >
+                  {initialItem.badge}
+                </span>
+                <time
+                  datetime={initialItem.isoDate}
+                  data-stage-date
+                  hidden={!initialItem.readableDate || undefined}
+                >
+                  {initialItem.readableDate}
+                </time>
+                <span data-stage-duration hidden={!initialItem.duration || undefined}>
+                  {initialItem.duration}
+                </span>
               </div>
 
-              <h2 class="title-lead-headline">
-                <a
-                  href={leadPiece.href}
-                  data-action={leadIsModalVideo ? 'open-video' : undefined}
-                  data-video-id={leadIsModalVideo ? leadPiece.youtubeId : undefined}
-                  target={leadIsModalVideo ? '_blank' : undefined}
-                  rel={leadIsModalVideo ? 'noopener noreferrer' : undefined}
-                >
-                  {leadPiece.title}
-                </a>
-              </h2>
+              <h2 class="title-stage-headline" data-stage-headline>{initialItem.title}</h2>
 
-              {leadExcerpt && (
-                <p class="title-lead-excerpt">{leadExcerpt}</p>
-              )}
+              <p
+                class="title-stage-excerpt"
+                data-stage-description
+                hidden={!initialItem.description || undefined}
+              >
+                {initialItem.description}
+              </p>
 
-              <div class="title-lead-actions">
-                <a
-                  href={leadPiece.href}
+              <div class="title-stage-actions">
+                <button
+                  type="button"
                   class="title-primary-cta"
-                  data-action={leadIsModalVideo ? 'open-video' : undefined}
-                  data-video-id={leadIsModalVideo ? leadPiece.youtubeId : undefined}
-                  target={leadIsModalVideo ? '_blank' : undefined}
-                  rel={leadIsModalVideo ? 'noopener noreferrer' : undefined}
+                  data-stage-play-btn
+                  hidden={!initialIsVideo || undefined}
                 >
-                  {leadCueLabel} &rarr;
+                  Play Video &rarr;
+                </button>
+                <a
+                  href={initialItem.href}
+                  class="title-primary-cta"
+                  data-stage-read-link
+                  hidden={initialIsVideo || undefined}
+                >
+                  Read Article &rarr;
                 </a>
+                <a
+                  href={initialItem.watchUrl || 'https://www.youtube.com/'}
+                  class="title-secondary-yt"
+                  data-stage-yt-link
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  hidden={!initialIsVideo || undefined}
+                >
+                  <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />
+                  <span>Watch on YouTube</span>
+                </a>
+                <button
+                  type="button"
+                  class="title-secondary-reset"
+                  data-stage-stop-btn
+                  hidden
+                >
+                  Close Player
+                </button>
               </div>
             </article>
-          )}
-        </div>
+          </div>
 
-        {keyHighlights.length > 0 && (
-          <div class="title-highlights" aria-label="Key highlights">
-            <div class="title-highlights-grid">
-              {keyHighlights.map((item) => {
-                const isVideo = item.kind === 'video';
-                const isModalVideo = isVideo && !item.hasVideoPage && Boolean(item.youtubeId);
-                const readableDate = formatPublishDate(item.isoDate);
-                const thumbUrl = normalizeThumbUrl(item);
-                const badgeText = pieceBadge(item);
-                const cueText = pieceCue(item);
-                const durationText = isVideo && item.youtubeId
-                  ? formatDuration(videoMeta.get(item.youtubeId)?.durationSeconds)
-                  : '';
-
-                return (
-                  <a
-                    href={item.href}
-                    class="title-highlight-card"
-                    data-action={isModalVideo ? 'open-video' : undefined}
-                    data-video-id={isModalVideo ? item.youtubeId : undefined}
-                    target={isModalVideo ? '_blank' : undefined}
-                    rel={isModalVideo ? 'noopener noreferrer' : undefined}
-                  >
-                    <span
-                      class:list={['title-highlight-thumb', { 'is-fallback-only': !thumbUrl }]}
-                      aria-hidden="true"
-                      data-thumb-container
-                    >
-                      {thumbUrl && (
-                        <img
-                          src={thumbUrl}
-                          alt=""
-                          width="120"
-                          height="68"
-                          loading="lazy"
-                          decoding="async"
-                          data-hq-thumb
-                        />
-                      )}
-                      <span class="title-highlight-fallback">
-                        {isVideo ? 'VIDEO' : 'ARTICLE'}
-                      </span>
-                      {isVideo && (
-                        <span class="title-highlight-play">
-                          <svg viewBox="0 0 12 12" width="9" height="9" fill="currentColor" aria-hidden="true">
-                            <path d="M2.5 1.5L10.5 6L2.5 10.5V1.5Z" />
-                          </svg>
-                        </span>
-                      )}
-                    </span>
-
-                    <span class="title-highlight-body">
-                      <span class="title-highlight-meta">
-                        <span class:list={['title-plate', isVideo ? 'is-video' : 'is-article']}>
-                          {badgeText}
-                        </span>
-                        {readableDate && (
-                          <time datetime={toPublishZoneIso(item.isoDate)}>{readableDate}</time>
-                        )}
-                        {durationText && <span>{durationText}</span>}
-                      </span>
-                      <span class="title-highlight-title">{item.title}</span>
-                      <span class="title-highlight-cue">{cueText} &rarr;</span>
-                    </span>
-                  </a>
-                );
-              })}
+          <div
+            class="title-stage-companion"
+            data-stage-companion
+            hidden={initialItem.companionSummary.length === 0 || undefined}
+          >
+            <div class="title-companion-body" data-stage-companion-summary>
+              {initialItem.companionSummary.map((para) => (
+                <p>{para}</p>
+              ))}
+            </div>
+            <div
+              class="title-companion-related"
+              data-stage-companion-related
+              hidden={initialItem.companionRelated.length === 0 || undefined}
+            >
+              <h3 class="title-companion-related-head">Related Reading</h3>
+              <ul class="title-companion-related-list" data-stage-companion-related-list>
+                {initialItem.companionRelated.map((rel) => (
+                  <li>
+                    <a href={rel.href} class="title-companion-related-link">
+                      <span>{rel.title}</span>
+                      <time>{rel.date}</time>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
-        )}
-      </section>
+
+          <script type="application/json" data-stage-items set:html={JSON.stringify(stageItems)} />
+        </section>
+      )}
 
       <TitleShortsRail title={entry.title} shorts={shorts} />
 
       <TitleCoverageLedger
         title={entry.title}
-        items={ledgerItems}
-        featuredId={ledgerFeaturedId}
-        heading={longFormPieces.length > 3 ? 'All Coverage' : 'Coverage Ledger'}
+        items={allPieces}
+        initialSelectedId={initialItem?.id}
       />
 
       <TitleRelatedLinks brands={related.brands} events={related.events} />
@@ -339,7 +424,6 @@ const breadcrumbSchema = {
     font-weight: 400;
     line-height: 1.6;
     color: rgba(240, 240, 240, 0.88);
-    max-width: 60ch;
   }
 
   .title-desk-strip {
@@ -401,30 +485,174 @@ const breadcrumbSchema = {
     }
   }
 
-  .title-lead-grid {
+  .title-stage-section {
+    scroll-margin-top: calc(var(--nav-h, 116px) + 18px);
+  }
+
+  .title-stage-grid {
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 24px;
   }
 
   @media (min-width: 900px) {
-    .title-lead-grid.is-split {
+    .title-stage-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
       gap: 32px;
       align-items: center;
     }
   }
 
-  .title-lead-copy {
+  .title-stage-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .title-stage-short-backdrop {
+    display: none;
+    position: absolute;
+    inset: -16px;
+    z-index: 0;
+    background-size: cover;
+    background-position: center;
+    filter: blur(22px) brightness(0.45);
+    transform: scale(1.08);
+  }
+
+  .title-stage-media.is-short-mode .title-stage-short-backdrop {
+    display: block;
+  }
+
+  .title-stage-frame {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    background: #0a0a0a;
+    overflow: hidden;
+  }
+
+  .title-stage-media.is-short-mode .title-stage-frame {
+    width: auto;
+    height: 100%;
+    aspect-ratio: 9 / 16;
+    max-width: 100%;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+  }
+
+  .title-stage-img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .title-stage-fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 24px 28px;
+    background: #111111;
+    border-left: 3px solid var(--color-accent, #cc0000);
+  }
+
+  .title-stage-media.is-fallback-only .title-stage-fallback,
+  .title-stage-media.is-thumb-broken .title-stage-fallback {
+    z-index: 2;
+  }
+
+  .title-stage-media.is-thumb-broken .title-stage-img {
+    opacity: 0;
+  }
+
+  .title-stage-fallback-kind {
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  .title-stage-fallback-title {
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(24px, 3vw, 38px);
+    font-weight: 600;
+    line-height: 1.05;
+    text-transform: uppercase;
+    color: #f0f0f0;
+  }
+
+  .title-stage-play-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: linear-gradient(
+      to top,
+      rgba(10, 10, 10, 0.45) 0%,
+      rgba(10, 10, 10, 0.08) 45%,
+      rgba(10, 10, 10, 0) 100%
+    );
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .title-stage-play-overlay[hidden] {
+    display: none;
+  }
+
+  .title-stage-play-overlay:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -4px;
+  }
+
+  .title-stage-player-slot {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: #000000;
+  }
+
+  .title-stage-player-slot[hidden] {
+    display: none;
+  }
+
+  .title-stage-player-slot :global(iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+
+  .title-stage-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
     min-width: 0;
   }
 
-  .title-lead-meta,
-  .title-highlight-meta {
+  .title-stage-meta {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -456,7 +684,7 @@ const breadcrumbSchema = {
     color: var(--color-accent-text, #ef4444);
   }
 
-  .title-lead-headline {
+  .title-stage-headline {
     margin: 0;
     font-family: var(--type-cinematic, 'Oswald', sans-serif);
     font-size: clamp(26px, 3vw, 36px);
@@ -466,32 +694,19 @@ const breadcrumbSchema = {
     color: #ffffff;
   }
 
-  .title-lead-headline a {
-    color: inherit;
-    text-decoration: none;
-    transition: color 150ms ease;
-  }
-
-  .title-lead-headline a:hover,
-  .title-lead-headline a:focus-visible {
-    color: var(--color-accent-text, #ef4444);
-    outline: none;
-  }
-
-  .title-lead-excerpt {
+  .title-stage-excerpt {
     margin: 0;
     font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
     font-size: 16.5px;
-    line-height: 1.56;
-    color: rgba(240, 240, 240, 0.84);
-    max-width: 62ch;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    line-height: 1.6;
+    color: rgba(240, 240, 240, 0.86);
   }
 
-  .title-lead-actions {
+  .title-stage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
     padding-top: 4px;
   }
 
@@ -499,6 +714,11 @@ const breadcrumbSchema = {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    padding: 0 0 4px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid #e60000;
+    border-radius: 0;
     font-family: var(--type-ui, 'Inter', sans-serif);
     font-size: 12px;
     font-weight: 700;
@@ -506,10 +726,14 @@ const breadcrumbSchema = {
     text-transform: uppercase;
     color: #ffffff;
     text-decoration: none;
-    padding-bottom: 4px;
-    border-bottom: 2px solid #e60000;
-    border-radius: 0;
+    cursor: pointer;
     transition: border-color 150ms ease, color 150ms ease;
+  }
+
+  .title-primary-cta[hidden],
+  .title-secondary-yt[hidden],
+  .title-secondary-reset[hidden] {
+    display: none;
   }
 
   .title-primary-cta:hover,
@@ -519,134 +743,117 @@ const breadcrumbSchema = {
     outline: none;
   }
 
-  .title-highlights {
+  .title-secondary-yt,
+  .title-secondary-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(240, 240, 240, 0.72);
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+
+  .title-secondary-yt:hover,
+  .title-secondary-yt:focus-visible,
+  .title-secondary-reset:hover,
+  .title-secondary-reset:focus-visible {
+    color: var(--color-accent-text, #ef4444);
+    outline: none;
+  }
+
+  .title-stage-companion {
     margin-top: 28px;
     padding-top: 24px;
     border-top: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .title-highlights-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 24px;
   }
 
-  .title-highlight-card {
-    display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
+  .title-stage-companion[hidden] {
+    display: none;
+  }
+
+  .title-companion-body {
+    display: flex;
+    flex-direction: column;
     gap: 14px;
-    align-items: start;
-    padding: 14px;
+    font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
+    font-size: 17px;
+    line-height: 1.7;
+    color: rgba(240, 240, 240, 0.9);
+  }
+
+  .title-companion-body p {
+    margin: 0;
+  }
+
+  .title-companion-related[hidden] {
+    display: none;
+  }
+
+  .title-companion-related-head {
+    margin: 0 0 12px;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .title-companion-related-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .title-companion-related-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 12px 14px;
     background: #111111;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-left: 2px solid transparent;
-    border-radius: 0;
     color: #f0f0f0;
     text-decoration: none;
-    transition: border-color 160ms ease, background-color 160ms ease;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 14px;
+    font-weight: 600;
+    transition: border-color 150ms ease, background-color 150ms ease;
   }
 
-  .title-highlight-card:hover,
-  .title-highlight-card:focus-visible {
+  .title-companion-related-link:hover,
+  .title-companion-related-link:focus-visible {
     border-color: rgba(255, 255, 255, 0.24);
     border-left-color: var(--color-accent, #cc0000);
     background: #161616;
     outline: none;
   }
 
-  .title-highlight-thumb {
-    position: relative;
-    display: block;
-    width: 120px;
-    aspect-ratio: 16 / 9;
-    background: #0a0a0a;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 0;
-    overflow: hidden;
-  }
-
-  .title-highlight-thumb img {
-    position: relative;
-    z-index: 1;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-  }
-
-  .title-highlight-fallback {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #111111;
-    border-left: 2px solid var(--color-accent, #cc0000);
+  .title-companion-related-link time {
+    flex-shrink: 0;
     font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
-    font-size: 9.5px;
-    letter-spacing: 0.12em;
+    font-size: 11px;
+    font-weight: 400;
     color: var(--color-white-muted, #888888);
   }
 
-  .title-highlight-thumb.is-fallback-only .title-highlight-fallback,
-  .title-highlight-thumb.is-thumb-broken .title-highlight-fallback {
-    z-index: 2;
-  }
-
-  .title-highlight-thumb.is-thumb-broken img {
-    opacity: 0;
-  }
-
-  .title-highlight-play {
-    position: absolute;
-    right: 4px;
-    bottom: 4px;
-    z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    background: #e60000;
-    color: #ffffff;
-    border-radius: 0;
-  }
-
-  .title-highlight-body {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .title-highlight-title {
-    font-family: var(--type-cinematic, 'Oswald', sans-serif);
-    font-size: 17px;
-    font-weight: 600;
-    line-height: 1.18;
-    color: #f0f0f0;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .title-highlight-cue {
-    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: rgba(240, 240, 240, 0.68);
-  }
-
-  .title-highlight-card:hover .title-highlight-cue {
-    color: var(--color-accent-text, #ef4444);
-  }
-
-  @media (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
+  @media (max-width: 899px) and (orientation: portrait), (max-width: 560px) {
     .title-page {
       padding: calc(var(--nav-h, 64px) + 20px) 0 56px;
     }
@@ -654,29 +861,18 @@ const breadcrumbSchema = {
     .title-page-inner {
       padding: 0 18px;
     }
-  }
 
-  @media (max-width: 767px) {
-    .title-highlights-grid {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-    }
-
-    .title-highlight-card {
-      grid-template-columns: 96px minmax(0, 1fr);
-      padding: 12px;
-    }
-
-    .title-highlight-thumb {
-      width: 96px;
+    .title-stage-section {
+      scroll-margin-top: calc(var(--nav-h, 64px) + 14px);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .title-desk-jumps a,
-    .title-lead-headline a,
     .title-primary-cta,
-    .title-highlight-card {
+    .title-secondary-yt,
+    .title-secondary-reset,
+    .title-companion-related-link {
       transition: none;
     }
   }
@@ -684,6 +880,255 @@ const breadcrumbSchema = {
 
 <script is:inline>
   (function () {
+    function buildEmbedUrl(videoId) {
+      var params = new URLSearchParams({
+        autoplay: '1',
+        rel: '0',
+        modestbranding: '1',
+        playsinline: '1',
+        enablejsapi: '1',
+      });
+      return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(videoId) + '?' + params.toString();
+    }
+
+    function initTitleStage() {
+      var stage = document.querySelector('[data-title-stage]');
+      if (!stage || stage.dataset.stageBound) return;
+      stage.dataset.stageBound = '1';
+
+      var dataEl = stage.querySelector('[data-stage-items]');
+      if (!dataEl) return;
+
+      var items = [];
+      try {
+        items = JSON.parse(dataEl.textContent || '[]');
+      } catch (e) {
+        return;
+      }
+      if (!items.length) return;
+
+      var byId = new Map();
+      items.forEach(function (item) { byId.set(item.id, item); });
+
+      var mediaEl = stage.querySelector('[data-stage-media]');
+      var shortBg = stage.querySelector('[data-stage-short-bg]');
+      var imgEl = stage.querySelector('[data-stage-img]');
+      var playOverlay = stage.querySelector('[data-stage-play]');
+      var playerSlot = stage.querySelector('[data-stage-player-slot]');
+      var badgeEl = stage.querySelector('[data-stage-badge]');
+      var dateEl = stage.querySelector('[data-stage-date]');
+      var durationEl = stage.querySelector('[data-stage-duration]');
+      var headlineEl = stage.querySelector('[data-stage-headline]');
+      var descEl = stage.querySelector('[data-stage-description]');
+      var playBtn = stage.querySelector('[data-stage-play-btn]');
+      var readLink = stage.querySelector('[data-stage-read-link]');
+      var ytLink = stage.querySelector('[data-stage-yt-link]');
+      var stopBtn = stage.querySelector('[data-stage-stop-btn]');
+      var companionEl = stage.querySelector('[data-stage-companion]');
+      var companionSummaryEl = stage.querySelector('[data-stage-companion-summary]');
+      var companionRelatedEl = stage.querySelector('[data-stage-companion-related]');
+      var companionRelatedListEl = stage.querySelector('[data-stage-companion-related-list]');
+      var liveEl = stage.querySelector('[data-stage-live]');
+
+      var activeId = stage.getAttribute('data-initial-item') || items[0].id;
+
+      function stopPlayback() {
+        if (!playerSlot) return;
+        var iframe = playerSlot.querySelector('iframe');
+        if (iframe) {
+          iframe.src = 'about:blank';
+          iframe.remove();
+        }
+        playerSlot.hidden = true;
+        if (stopBtn) stopBtn.hidden = true;
+        var current = byId.get(activeId);
+        var isVideo = Boolean(current && current.contentType !== 'article' && current.youtubeId);
+        if (playOverlay) playOverlay.hidden = !isVideo;
+        if (playBtn) playBtn.hidden = !isVideo;
+      }
+
+      function startPlayback() {
+        var current = byId.get(activeId);
+        if (!current || current.contentType === 'article' || !current.youtubeId || !playerSlot) return;
+        stopPlayback();
+        var iframe = document.createElement('iframe');
+        iframe.src = buildEmbedUrl(current.youtubeId);
+        iframe.title = current.title;
+        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
+        iframe.allowFullscreen = true;
+        playerSlot.appendChild(iframe);
+        playerSlot.hidden = false;
+        if (playOverlay) playOverlay.hidden = true;
+        if (playBtn) playBtn.hidden = true;
+        if (stopBtn) stopBtn.hidden = false;
+      }
+
+      function syncHighlights(selectedId) {
+        var triggers = document.querySelectorAll('[data-stage-select]');
+        triggers.forEach(function (btn) {
+          var match = btn.getAttribute('data-stage-select') === selectedId;
+          btn.classList.toggle('is-active', match);
+          if (match) btn.setAttribute('aria-current', 'true');
+          else btn.removeAttribute('aria-current');
+          var cue = btn.querySelector('.title-ledger-cue');
+          if (cue) {
+            var item = byId.get(btn.getAttribute('data-stage-select'));
+            var isVid = item && item.contentType !== 'article';
+            cue.textContent = (match ? 'On stage' : (isVid ? 'Watch' : 'Preview')) + ' \u2192';
+          }
+        });
+      }
+
+      function renderCompanion(item) {
+        if (!companionEl || !companionSummaryEl) return;
+        var hasSummary = Array.isArray(item.companionSummary) && item.companionSummary.length > 0;
+        var hasRelated = Array.isArray(item.companionRelated) && item.companionRelated.length > 0;
+        companionEl.hidden = !hasSummary && !hasRelated;
+
+        companionSummaryEl.textContent = '';
+        if (hasSummary) {
+          item.companionSummary.forEach(function (para) {
+            var p = document.createElement('p');
+            p.textContent = para;
+            companionSummaryEl.appendChild(p);
+          });
+        }
+
+        if (companionRelatedEl && companionRelatedListEl) {
+          companionRelatedEl.hidden = !hasRelated;
+          companionRelatedListEl.textContent = '';
+          if (hasRelated) {
+            item.companionRelated.forEach(function (rel) {
+              var li = document.createElement('li');
+              var a = document.createElement('a');
+              a.href = rel.href;
+              a.className = 'title-companion-related-link';
+              var titleSpan = document.createElement('span');
+              titleSpan.textContent = rel.title;
+              var timeEl = document.createElement('time');
+              timeEl.textContent = rel.date;
+              a.appendChild(titleSpan);
+              a.appendChild(timeEl);
+              li.appendChild(a);
+              companionRelatedListEl.appendChild(li);
+            });
+          }
+        }
+      }
+
+      function selectItem(id, opts) {
+        var options = opts || {};
+        var item = byId.get(id) || items[0];
+        if (!item) return;
+
+        stopPlayback();
+        activeId = item.id;
+
+        var isVideo = item.contentType !== 'article' && Boolean(item.youtubeId);
+        var isShort = item.contentType === 'short';
+
+        if (mediaEl) {
+          mediaEl.classList.toggle('is-short-mode', isShort);
+          mediaEl.classList.toggle('is-fallback-only', !item.thumb);
+          mediaEl.classList.remove('is-thumb-broken');
+        }
+        if (shortBg) {
+          shortBg.style.backgroundImage = item.thumb ? 'url("' + item.thumb.replace(/"/g, '\\"') + '")' : '';
+        }
+        if (imgEl) {
+          if (item.thumb) {
+            imgEl.src = item.thumb;
+            imgEl.alt = item.title;
+            imgEl.hidden = false;
+          } else {
+            imgEl.hidden = true;
+          }
+        }
+        if (playOverlay) {
+          playOverlay.hidden = !isVideo;
+          playOverlay.setAttribute('aria-label', 'Play ' + item.title);
+        }
+        if (badgeEl) {
+          badgeEl.textContent = item.badge;
+          badgeEl.classList.toggle('is-video', isVideo);
+          badgeEl.classList.toggle('is-article', !isVideo);
+        }
+        if (dateEl) {
+          dateEl.textContent = item.readableDate || '';
+          if (item.isoDate) dateEl.setAttribute('datetime', item.isoDate);
+          dateEl.hidden = !item.readableDate;
+        }
+        if (durationEl) {
+          durationEl.textContent = item.duration || '';
+          durationEl.hidden = !item.duration;
+        }
+        if (headlineEl) headlineEl.textContent = item.title;
+        if (descEl) {
+          descEl.textContent = item.description || '';
+          descEl.hidden = !item.description;
+        }
+        if (playBtn) {
+          playBtn.hidden = !isVideo;
+          playBtn.textContent = (isShort ? 'Play Short' : 'Play Video') + ' \u2192';
+        }
+        if (readLink) {
+          readLink.hidden = isVideo;
+          readLink.href = item.href;
+        }
+        if (ytLink) {
+          ytLink.hidden = !isVideo || !item.watchUrl;
+          if (item.watchUrl) ytLink.href = item.watchUrl;
+        }
+
+        renderCompanion(item);
+        syncHighlights(item.id);
+
+        if (options.updateUrl) {
+          try {
+            var nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.set('item', item.id);
+            history.pushState(history.state, '', nextUrl.toString());
+          } catch (e) {}
+        }
+
+        if (options.announce && liveEl) {
+          liveEl.textContent = 'Selected ' + item.badge + ': ' + item.title;
+        }
+
+        if (options.scrollToStage) {
+          var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          stage.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        }
+      }
+
+      if (playOverlay) playOverlay.addEventListener('click', startPlayback);
+      if (playBtn) playBtn.addEventListener('click', startPlayback);
+      if (stopBtn) stopBtn.addEventListener('click', stopPlayback);
+
+      document.querySelectorAll('[data-stage-select]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-stage-select');
+          if (!id) return;
+          selectItem(id, { updateUrl: true, scrollToStage: true, announce: true });
+        });
+      });
+
+      function syncFromUrl() {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          var requested = params.get('item');
+          if (requested && byId.has(requested)) {
+            selectItem(requested, { updateUrl: false, scrollToStage: false, announce: false });
+            return;
+          }
+        } catch (e) {}
+        selectItem(items[0].id, { updateUrl: false, scrollToStage: false, announce: false });
+      }
+
+      window.addEventListener('popstate', syncFromUrl);
+      syncFromUrl();
+    }
+
     function markBroken(img) {
       var box = img.closest('[data-thumb-container]');
       if (box) box.classList.add('is-thumb-broken');
@@ -721,7 +1166,11 @@ const breadcrumbSchema = {
       }, true);
     }
 
+    initTitleStage();
     scanThumbs();
-    document.addEventListener('astro:page-load', scanThumbs);
+    document.addEventListener('astro:page-load', function () {
+      initTitleStage();
+      scanThumbs();
+    });
   })();
 </script>

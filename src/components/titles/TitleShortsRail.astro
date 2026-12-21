@@ -64,26 +64,21 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
         const dateText = isShortRowMeta(short.isoDate);
         const cleanTitle = stripHashtags(short.title) || short.title;
         const thumbUrl = normalizeThumbUrl(short);
-        const fallbackHref = ytId
-          ? `https://www.youtube.com/shorts/${encodeURIComponent(ytId)}`
-          : short.href;
 
         return (
           <div class="title-short-slide" role="listitem">
-            <a
-              href={fallbackHref}
+            <button
+              type="button"
               class="title-short-card"
               data-play-hover
-              data-action={ytId ? 'open-video' : undefined}
-              data-video-id={ytId || undefined}
-              target="_blank"
-              rel="noopener noreferrer"
+              data-stage-select={short.id}
               data-thumb-container
+              aria-label={`Select Short: ${cleanTitle}`}
             >
               {thumbUrl && (
                 <img
                   src={thumbUrl}
-                  alt={cleanTitle}
+                  alt=""
                   width="360"
                   height="640"
                   loading="lazy"
@@ -106,7 +101,7 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
                   <span class="title-short-meta">{viewsText || dateText}</span>
                 )}
               </span>
-            </a>
+            </button>
           </div>
         );
       })}
@@ -217,20 +212,29 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
     position: relative;
     display: block;
     width: 100%;
+    padding: 0;
     aspect-ratio: 9 / 16;
     background: #111111;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 0;
     overflow: hidden;
     color: #ffffff;
+    text-align: left;
     text-decoration: none;
-    transition: border-color 160ms ease;
+    cursor: pointer;
+    font: inherit;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
   }
 
   .title-short-card:hover,
-  .title-short-card:focus-visible {
+  .title-short-card:focus-visible,
+  .title-short-card.is-active {
     border-color: var(--color-accent, #cc0000);
     outline: none;
+  }
+
+  .title-short-card.is-active {
+    box-shadow: inset 0 0 0 1px var(--color-accent, #cc0000);
   }
 
   .title-short-img {

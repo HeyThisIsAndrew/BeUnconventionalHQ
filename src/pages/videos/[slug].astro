@@ -134,7 +134,10 @@ const breadcrumbSchema = {
         ))}
         {matchedTitle && (
           <p class="video-page-hub-bridge">
-            <a href={`/titles/${matchedTitle.slug}`} class="video-page-hub-link">
+            <a
+              href={`/titles/${matchedTitle.slug}?item=${encodeURIComponent(`video:${entry.youtubeId}`)}`}
+              class="video-page-hub-link"
+            >
               More {matchedTitle.title} coverage &rarr;
             </a>
           </p>
