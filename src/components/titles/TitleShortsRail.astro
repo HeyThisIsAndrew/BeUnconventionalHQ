@@ -1,0 +1,431 @@
+---
+import type { TitlePiece } from '../../lib/title-pages';
+import {
+  formatCompactViews,
+  formatDuration,
+  getVideoMetaMap,
+  isShortRowMeta,
+  normalizeThumbUrl,
+  stripHashtags,
+} from './title-hub-helpers';
+
+interface Props {
+  title: string;
+  shorts: TitlePiece[];
+}
+
+const { title, shorts } = Astro.props;
+const videoMeta = getVideoMetaMap();
+const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips'}`;
+---
+
+{shorts.length > 0 && (
+  <section
+    class="title-shorts"
+    id="title-shorts"
+    aria-labelledby="title-shorts-heading"
+    data-contents="Shorts"
+  >
+    <div class="title-sec-head">
+      <h2 id="title-shorts-heading" class="title-sec-title">Shorts &amp; Quick Takes</h2>
+      <span class="title-sec-rule" aria-hidden="true"></span>
+      <span class="title-sec-meta">{clipCountLabel}</span>
+      <div class="title-rail-arrows" aria-label={`Scroll ${title} Shorts`}>
+        <button
+          type="button"
+          class="title-rail-btn"
+          data-shorts-prev
+          aria-label="Previous Shorts"
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M10 3.5L5.5 8L10 12.5" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          class="title-rail-btn"
+          data-shorts-next
+          aria-label="Next Shorts"
+        >
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M6 3.5L10.5 8L6 12.5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="title-shorts-track" data-shorts-track role="list" aria-label={`${title} YouTube Shorts`}>
+      {shorts.map((short) => {
+        const ytId = short.youtubeId || '';
+        const meta = ytId ? videoMeta.get(ytId) : undefined;
+        const durationText = formatDuration(meta?.durationSeconds);
+        const viewsText = formatCompactViews(meta?.viewCount);
+        const dateText = isShortRowMeta(short.isoDate);
+        const cleanTitle = stripHashtags(short.title) || short.title;
+        const thumbUrl = normalizeThumbUrl(short);
+        const fallbackHref = ytId
+          ? `https://www.youtube.com/shorts/${encodeURIComponent(ytId)}`
+          : short.href;
+
+        return (
+          <div class="title-short-slide" role="listitem">
+            <a
+              href={fallbackHref}
+              class="title-short-card"
+              data-action={ytId ? 'open-video' : undefined}
+              data-video-id={ytId || undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-thumb-container
+            >
+              {thumbUrl && (
+                <img
+                  src={thumbUrl}
+                  alt={cleanTitle}
+                  width="360"
+                  height="640"
+                  loading="lazy"
+                  decoding="async"
+                  class="title-short-img"
+                  data-hq-thumb
+                />
+              )}
+              <span class="title-short-fallback" aria-hidden="true">
+                <span class="title-short-fallback-tag">Short</span>
+              </span>
+              <span class="title-short-scrim" aria-hidden="true"></span>
+              <span class="title-short-play" aria-hidden="true">
+                <svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor">
+                  <path d="M2.5 1.5L10.5 6L2.5 10.5V1.5Z" />
+                </svg>
+              </span>
+              {durationText && (
+                <span class="title-short-duration">{durationText}</span>
+              )}
+              <span class="title-short-copy">
+                <span class="title-short-title">{cleanTitle}</span>
+                {(viewsText || dateText) && (
+                  <span class="title-short-meta">{viewsText || dateText}</span>
+                )}
+              </span>
+            </a>
+          </div>
+        );
+      })}
+    </div>
+  </section>
+)}
+
+<style>
+  .title-shorts {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .title-sec-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .title-sec-title {
+    margin: 0;
+    font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f0f0f0;
+    border-left: 3px solid var(--color-accent, #cc0000);
+    padding-left: 10px;
+    white-space: nowrap;
+  }
+
+  .title-sec-rule {
+    flex: 1 1 24px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .title-sec-meta {
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #888888);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .title-rail-arrows {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .title-rail-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 0;
+    color: #f0f0f0;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease, opacity 150ms ease;
+  }
+
+  .title-rail-btn:hover,
+  .title-rail-btn:focus-visible {
+    border-color: var(--color-accent, #cc0000);
+    background: rgba(204, 0, 0, 0.16);
+    outline: none;
+  }
+
+  .title-rail-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .title-shorts-track {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 48px) / 4.25);
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+
+  .title-shorts-track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .title-short-slide {
+    scroll-snap-align: start;
+    min-width: 0;
+  }
+
+  .title-short-card {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0;
+    overflow: hidden;
+    color: #ffffff;
+    text-decoration: none;
+    transition: border-color 160ms ease;
+  }
+
+  .title-short-card:hover,
+  .title-short-card:focus-visible {
+    border-color: var(--color-accent, #cc0000);
+    outline: none;
+  }
+
+  .title-short-img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    transition: transform 220ms ease;
+  }
+
+  .title-short-card:hover .title-short-img {
+    transform: scale(1.03);
+  }
+
+  .title-short-fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #111111;
+    border-left: 2px solid var(--color-accent, #cc0000);
+  }
+
+  .title-short-card.is-thumb-broken .title-short-fallback {
+    z-index: 2;
+  }
+
+  .title-short-card.is-thumb-broken .title-short-img {
+    opacity: 0;
+  }
+
+  .title-short-fallback-tag {
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .title-short-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: linear-gradient(
+      to bottom,
+      rgba(10, 10, 10, 0.35) 0%,
+      rgba(10, 10, 10, 0) 28%,
+      rgba(10, 10, 10, 0.18) 54%,
+      rgba(10, 10, 10, 0.92) 100%
+    );
+    pointer-events: none;
+  }
+
+  .title-short-play {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: #e60000;
+    color: #ffffff;
+    border-radius: 0;
+  }
+
+  .title-short-duration {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    padding: 3px 6px;
+    background: rgba(10, 10, 10, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0;
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+  }
+
+  .title-short-copy {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px;
+  }
+
+  .title-short-title {
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.18;
+    color: #ffffff;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .title-short-meta {
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: rgba(240, 240, 240, 0.72);
+  }
+
+  @media (min-width: 1024px) {
+    .title-shorts-track {
+      grid-auto-columns: calc((100% - 64px) / 4.7);
+    }
+  }
+
+  @media (max-width: 899px) {
+    .title-shorts-track {
+      grid-auto-columns: calc((100% - 36px) / 3.2);
+      gap: 12px;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .title-sec-head {
+      flex-wrap: wrap;
+      row-gap: 10px;
+    }
+
+    .title-sec-title {
+      flex: 1 1 100%;
+      white-space: normal;
+    }
+
+    .title-sec-rule {
+      display: none;
+    }
+
+    .title-sec-meta {
+      margin-right: auto;
+    }
+
+    .title-shorts-track {
+      grid-auto-columns: 44%;
+      gap: 12px;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    function bindShortsRails() {
+      var sections = document.querySelectorAll('#title-shorts');
+      sections.forEach(function (sec) {
+        if (sec.dataset.shortsBound) return;
+        sec.dataset.shortsBound = '1';
+        var track = sec.querySelector('[data-shorts-track]');
+        var prev = sec.querySelector('[data-shorts-prev]');
+        var next = sec.querySelector('[data-shorts-next]');
+        if (!track || !prev || !next) return;
+
+        function updateButtons() {
+          var maxScroll = Math.max(0, track.scrollWidth - track.clientWidth - 2);
+          prev.disabled = track.scrollLeft <= 2;
+          next.disabled = track.scrollLeft >= maxScroll;
+        }
+
+        function stepScroll(dir) {
+          var amount = Math.max(220, Math.round(track.clientWidth * 0.85));
+          track.scrollBy({ left: dir * amount, behavior: 'smooth' });
+        }
+
+        prev.addEventListener('click', function () { stepScroll(-1); });
+        next.addEventListener('click', function () { stepScroll(1); });
+        track.addEventListener('scroll', updateButtons, { passive: true });
+        window.addEventListener('resize', updateButtons, { passive: true });
+        updateButtons();
+      });
+    }
+
+    bindShortsRails();
+    document.addEventListener('astro:page-load', bindShortsRails);
+  })();
+</script>

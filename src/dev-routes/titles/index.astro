@@ -2,12 +2,18 @@
 import Layout from '../../layouts/Layout.astro';
 import { site } from '../../data/site.js';
 import { getTitlePages, type TitleKind } from '../../lib/title-pages';
+import {
+  countByType,
+  formatInventoryParts,
+  formatKindShort,
+  isShortRowMeta,
+} from '../../components/titles/title-hub-helpers';
 
 const pages = [...getTitlePages()].sort((a, b) => a.title.localeCompare(b.title));
 
 const KIND_LABELS: Record<TitleKind, string> = {
   film: 'Film',
-  tv: 'TV',
+  tv: 'TV Series',
   game: 'Games',
 };
 
@@ -15,9 +21,33 @@ const availableKinds = (['film', 'tv', 'game'] as TitleKind[]).filter((kind) =>
   pages.some((p) => p.kind === kind),
 );
 
+const kindCounts = new Map<TitleKind, number>();
+for (const kind of availableKinds) {
+  kindCounts.set(kind, pages.filter((p) => p.kind === kind).length);
+}
+
+const enrichedPages = pages.map((entry) => {
+  const counts = countByType(entry.pieces);
+  const parts = formatInventoryParts(counts);
+  const latestDate = entry.pieces[0]?.isoDate ? isShortRowMeta(entry.pieces[0].isoDate) : '';
+  const hasCompanion = entry.pieces.some((p) => p.hasVideoPage);
+  return { entry, counts, parts, latestDate, hasCompanion };
+});
+
+const totalArticles = enrichedPages.reduce((sum, p) => sum + p.counts.articles, 0);
+const totalVideos = enrichedPages.reduce((sum, p) => sum + p.counts.videos, 0);
+const totalShorts = enrichedPages.reduce((sum, p) => sum + p.counts.shorts, 0);
+
+const indexStats = [
+  `${pages.length} ${pages.length === 1 ? 'Title' : 'Titles'}`,
+  totalArticles > 0 ? `${totalArticles} ${totalArticles === 1 ? 'Article' : 'Articles'}` : '',
+  totalVideos > 0 ? `${totalVideos} ${totalVideos === 1 ? 'Video' : 'Videos'}` : '',
+  totalShorts > 0 ? `${totalShorts} ${totalShorts === 1 ? 'Short' : 'Shorts'}` : '',
+].filter(Boolean);
+
 const title = `Browse Titles | ${site.name}`;
 const description =
-  'Browse BE Unconventional HQ coverage hubs by film, television series, and video game.';
+  'Browse BE Unconventional HQ coverage dossiers by film, TV series, and game.';
 
 const breadcrumbSchema = {
   '@context': 'https://schema.org',
@@ -33,8 +63,8 @@ const breadcrumbSchema = {
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
 
   <main class="titles-dir-page">
-    <div class="container titles-dir-inner">
-      <nav aria-label="Breadcrumb" class="article-breadcrumbs">
+    <div class="titles-dir-inner">
+      <nav aria-label="Breadcrumb" class="article-breadcrumbs titles-dir-breadcrumbs">
         <ol>
           <li><a href="/">Home</a></li>
           <li aria-current="page">Titles</li>
@@ -44,33 +74,65 @@ const breadcrumbSchema = {
       <header class="titles-dir-header">
         <p class="titles-dir-eyebrow">Coverage Index</p>
         <h1 class="titles-dir-heading">Browse Titles</h1>
+        <p class="titles-dir-sub">
+          Focused coverage dossiers for films, television series, and games with multiple HQ pieces.
+        </p>
+
+        <div class="titles-dir-stats" aria-label="Index totals">
+          {indexStats.map((part, idx) => (
+            <>
+              {idx > 0 && <span class="titles-dir-sep" aria-hidden="true">/</span>}
+              <span>{part}</span>
+            </>
+          ))}
+        </div>
       </header>
 
       {availableKinds.length > 1 && (
         <div class="titles-dir-filters" role="group" aria-label="Filter titles by category">
-          <button type="button" class="titles-dir-filter is-active" data-title-filter="all" aria-pressed="true">
-            All
+          <button
+            type="button"
+            class="titles-dir-filter is-active"
+            data-title-filter="all"
+            aria-pressed="true"
+          >
+            All <span class="titles-dir-filter-n">{pages.length}</span>
           </button>
           {availableKinds.map((kind) => (
-            <button type="button" class="titles-dir-filter" data-title-filter={kind} aria-pressed="false">
-              {KIND_LABELS[kind]}
+            <button
+              type="button"
+              class="titles-dir-filter"
+              data-title-filter={kind}
+              aria-pressed="false"
+            >
+              {KIND_LABELS[kind]} <span class="titles-dir-filter-n">{kindCounts.get(kind) || 0}</span>
             </button>
           ))}
         </div>
       )}
 
       <ul class="titles-dir-grid" id="titles-dir-grid" aria-label="Alphabetical titles directory">
-        {pages.map((entry) => {
-          const count = entry.pieces.length;
-          const kindLabel = entry.kind === 'tv' ? 'TV' : entry.kind === 'game' ? 'Game' : 'Film';
+        {enrichedPages.map(({ entry, counts, parts, latestDate, hasCompanion }) => {
+          const kindLabel = formatKindShort(entry.kind);
           return (
             <li class="titles-dir-item" data-title-kind={entry.kind}>
               <a href={`/titles/${entry.slug}`} class="titles-dir-link">
                 <span class="titles-dir-meta">
                   <span class="titles-dir-kind">{kindLabel}</span>
-                  <span class="titles-dir-count">{count} {count === 1 ? 'item' : 'items'}</span>
+                  <span class="titles-dir-total">
+                    {counts.total} {counts.total === 1 ? 'piece' : 'pieces'}
+                  </span>
                 </span>
                 <span class="titles-dir-name">{entry.title}</span>
+                <span class="titles-dir-breakdown">
+                  {parts.join(' / ')}
+                </span>
+                <span class="titles-dir-foot">
+                  <span>{latestDate ? `Updated ${latestDate}` : ''}</span>
+                  <span class="titles-dir-cue">
+                    {hasCompanion ? 'Companion inside' : 'Open'} &rarr;
+                  </span>
+                </span>
               </a>
             </li>
           );
@@ -82,73 +144,123 @@ const breadcrumbSchema = {
 
 <style>
   .titles-dir-page {
-    padding: calc(var(--nav-h, 116px) + 24px) 0 5rem;
+    padding: calc(var(--nav-h, 116px) + 24px) 0 72px;
+    background: var(--color-black, #0a0a0a);
+    color: var(--color-white, #f0f0f0);
   }
 
   .titles-dir-inner {
-    max-width: 64rem;
+    width: 100%;
+    max-width: 1088px;
     margin: 0 auto;
-    padding: 0 1.25rem;
+    padding: 0 24px;
+  }
+
+  .titles-dir-breadcrumbs {
+    margin-bottom: 24px;
   }
 
   .titles-dir-header {
-    margin: 1rem 0 1.75rem;
-    padding-bottom: 1.25rem;
+    padding-bottom: 20px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    margin-bottom: 24px;
   }
 
   .titles-dir-eyebrow {
-    margin: 0 0 0.5rem;
-    font-family: var(--type-ui, var(--font-body));
-    font-size: 0.74rem;
+    margin: 0 0 10px;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--color-accent-text, #ef4444);
   }
 
   .titles-dir-heading {
     margin: 0;
-    font-family: var(--font-story, var(--font-display));
-    font-size: clamp(2rem, 4.2vw, 3.1rem);
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(36px, 4.6vw, 54px);
+    font-weight: 600;
     line-height: 1.04;
     text-transform: uppercase;
-    color: var(--color-white, #f5f5f5);
+    color: #ffffff;
+  }
+
+  .titles-dir-sub {
+    margin: 12px 0 0;
+    font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
+    font-size: 17px;
+    line-height: 1.55;
+    color: rgba(240, 240, 240, 0.82);
+    max-width: 58ch;
+  }
+
+  .titles-dir-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .titles-dir-sep {
+    color: rgba(255, 255, 255, 0.24);
   }
 
   .titles-dir-filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 1.75rem;
+    gap: 8px;
+    margin-bottom: 24px;
   }
 
   .titles-dir-filter {
-    min-height: 44px;
-    padding: 0 1rem;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 14px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 0;
-    color: rgba(245, 245, 245, 0.78);
-    font-family: var(--type-ui, var(--font-body));
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
+    color: rgba(240, 240, 240, 0.8);
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     cursor: pointer;
-    transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+    transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+  }
+
+  .titles-dir-filter-n {
+    color: var(--color-white-muted, #888888);
+    font-variant-numeric: tabular-nums;
   }
 
   .titles-dir-filter:hover,
   .titles-dir-filter:focus-visible {
-    border-color: rgba(255, 255, 255, 0.4);
+    border-color: rgba(255, 255, 255, 0.42);
     color: #ffffff;
+    outline: none;
   }
 
   .titles-dir-filter.is-active {
-    border-color: var(--color-accent, #cc0000);
-    background: rgba(204, 0, 0, 0.14);
+    background: #e60000;
+    border-color: #e60000;
     color: #ffffff;
+  }
+
+  .titles-dir-filter.is-active .titles-dir-filter-n {
+    color: rgba(255, 255, 255, 0.85);
   }
 
   .titles-dir-grid {
@@ -157,10 +269,10 @@ const breadcrumbSchema = {
     padding: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.65rem;
+    gap: 14px;
   }
 
-  @media (min-width: 560px) {
+  @media (min-width: 600px) {
     .titles-dir-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -179,58 +291,97 @@ const breadcrumbSchema = {
   .titles-dir-link {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 0.55rem;
+    gap: 10px;
     height: 100%;
-    padding: 1rem 1.15rem;
-    background: rgba(255, 255, 255, 0.02);
+    padding: 18px 20px;
+    background: #111111;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-left: 2px solid transparent;
+    border-top: 2px solid var(--color-accent, #cc0000);
     border-radius: 0;
-    color: var(--color-white, #f5f5f5);
+    color: #f0f0f0;
     text-decoration: none;
     transition: border-color 160ms ease, background-color 160ms ease;
   }
 
   .titles-dir-link:hover,
   .titles-dir-link:focus-visible {
-    border-color: rgba(255, 255, 255, 0.24);
-    border-left-color: var(--color-accent, #cc0000);
-    background: rgba(204, 0, 0, 0.08);
+    border-color: rgba(255, 255, 255, 0.28);
+    border-top-color: #e60000;
+    background: #161616;
+    outline: none;
   }
 
   .titles-dir-meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    font-family: var(--type-ui, var(--font-body));
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
+    gap: 8px;
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
   }
 
   .titles-dir-kind {
     color: var(--color-accent-text, #ef4444);
+    font-weight: 700;
   }
 
-  .titles-dir-count {
-    color: rgba(245, 245, 245, 0.62);
-    font-variant-numeric: tabular-nums;
+  .titles-dir-total {
+    color: var(--color-white-muted, #888888);
   }
 
   .titles-dir-name {
-    font-family: var(--font-body, sans-serif);
-    font-size: 1.05rem;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: 23px;
     font-weight: 600;
-    line-height: 1.3;
-    color: var(--color-white, #f5f5f5);
+    line-height: 1.1;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  .titles-dir-breakdown {
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: rgba(240, 240, 240, 0.72);
+  }
+
+  .titles-dir-foot {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .titles-dir-cue {
+    color: rgba(240, 240, 240, 0.78);
+    font-weight: 600;
+  }
+
+  .titles-dir-link:hover .titles-dir-cue,
+  .titles-dir-link:focus-visible .titles-dir-cue {
+    color: var(--color-accent-text, #ef4444);
   }
 
   @media (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
     .titles-dir-page {
-      padding: calc(var(--nav-h, 64px) + 20px) 0 4rem;
+      padding: calc(var(--nav-h, 64px) + 20px) 0 56px;
+    }
+
+    .titles-dir-inner {
+      padding: 0 18px;
     }
   }
 </style>

@@ -1,0 +1,504 @@
+---
+import type { TitlePiece } from '../../lib/title-pages';
+import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
+import {
+  formatDuration,
+  getVideoMetaMap,
+  normalizeThumbUrl,
+  pieceBadge,
+  pieceCue,
+} from './title-hub-helpers';
+
+interface Props {
+  title: string;
+  items: TitlePiece[];
+  featuredId?: string;
+  heading?: string;
+  pageSize?: number;
+}
+
+const {
+  title,
+  items,
+  featuredId,
+  heading = 'Coverage Ledger',
+  pageSize = 12,
+} = Astro.props;
+
+const videoMeta = getVideoMetaMap();
+const totalPages = Math.ceil(items.length / pageSize);
+const needsPagination = totalPages > 1;
+const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`;
+---
+
+{items.length > 0 && (
+  <section
+    class="title-ledger"
+    id="title-archive"
+    aria-labelledby="title-archive-heading"
+    data-contents="Coverage"
+    data-ledger-page-size={pageSize}
+  >
+    <div class="title-sec-head">
+      <h2 id="title-archive-heading" class="title-sec-title">{heading}</h2>
+      <span class="title-sec-rule" aria-hidden="true"></span>
+      <span class="title-sec-meta" data-ledger-count>{countLabel}</span>
+    </div>
+
+    <ul class="title-ledger-list" aria-label={`All ${title} coverage entries`}>
+      {items.map((piece, idx) => {
+        const readableDate = formatPublishDate(piece.isoDate);
+        const isVideo = piece.kind === 'video';
+        const isModalVideo = isVideo && !piece.hasVideoPage && Boolean(piece.youtubeId);
+        const badgeText = pieceBadge(piece);
+        const cueText = pieceCue(piece);
+        const isFeatured = Boolean(featuredId && piece.id === featuredId);
+        const thumbUrl = normalizeThumbUrl(piece);
+        const meta = piece.youtubeId ? videoMeta.get(piece.youtubeId) : undefined;
+        const durationText = isVideo ? formatDuration(meta?.durationSeconds) : '';
+        const pageNum = Math.floor(idx / pageSize) + 1;
+        const hiddenInitial = needsPagination && pageNum > 1;
+
+        return (
+          <li
+            class="title-ledger-item"
+            data-ledger-item
+            data-ledger-page={pageNum}
+            hidden={hiddenInitial || undefined}
+          >
+            <a
+              href={piece.href}
+              class="title-ledger-link"
+              data-action={isModalVideo ? 'open-video' : undefined}
+              data-video-id={isModalVideo ? piece.youtubeId : undefined}
+              target={isModalVideo ? '_blank' : undefined}
+              rel={isModalVideo ? 'noopener noreferrer' : undefined}
+            >
+              <span
+                class:list={['title-ledger-thumb', { 'is-fallback-only': !thumbUrl }]}
+                aria-hidden="true"
+                data-thumb-container
+              >
+                {thumbUrl && (
+                  <img
+                    src={thumbUrl}
+                    alt=""
+                    width="112"
+                    height="63"
+                    loading="lazy"
+                    decoding="async"
+                    data-hq-thumb
+                  />
+                )}
+                <span class="title-ledger-thumb-fallback">
+                  {isVideo ? 'VIDEO' : 'ARTICLE'}
+                </span>
+                {isVideo && (
+                  <span class="title-ledger-play">
+                    <svg viewBox="0 0 12 12" width="9" height="9" fill="currentColor" aria-hidden="true">
+                      <path d="M2.5 1.5L10.5 6L2.5 10.5V1.5Z" />
+                    </svg>
+                  </span>
+                )}
+              </span>
+
+              <span class="title-ledger-body">
+                <span class="title-ledger-meta">
+                  <span class:list={['title-ledger-plate', isVideo ? 'is-video' : 'is-article']}>
+                    {badgeText}
+                  </span>
+                  {isFeatured && (
+                    <span class="title-ledger-featured">Featured</span>
+                  )}
+                  {readableDate && (
+                    <time datetime={toPublishZoneIso(piece.isoDate)}>{readableDate}</time>
+                  )}
+                  {durationText && (
+                    <span class="title-ledger-duration">{durationText}</span>
+                  )}
+                </span>
+                <span class="title-ledger-title">{piece.title}</span>
+              </span>
+
+              <span class="title-ledger-cue" aria-hidden="true">
+                {cueText} &rarr;
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+
+    {needsPagination && (
+      <nav class="title-ledger-pager" aria-label="Coverage ledger pages" data-ledger-pager>
+        <span class="title-ledger-page-status" data-ledger-status>
+          Page 1 of {totalPages}
+        </span>
+        <div class="title-ledger-page-btns">
+          <button type="button" class="title-pager-btn" data-ledger-prev disabled>Prev</button>
+          {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
+            <button
+              type="button"
+              class:list={['title-pager-btn', { 'is-active': num === 1 }]}
+              data-ledger-goto={num}
+              aria-current={num === 1 ? 'page' : undefined}
+            >
+              {num}
+            </button>
+          ))}
+          <button type="button" class="title-pager-btn" data-ledger-next>Next</button>
+        </div>
+      </nav>
+    )}
+  </section>
+)}
+
+<style>
+  .title-ledger {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .title-sec-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 12px;
+  }
+
+  .title-sec-title {
+    margin: 0;
+    font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f0f0f0;
+    border-left: 3px solid var(--color-accent, #cc0000);
+    padding-left: 10px;
+    white-space: nowrap;
+  }
+
+  .title-sec-rule {
+    flex: 1 1 24px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .title-sec-meta {
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #888888);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .title-ledger-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .title-ledger-item[hidden] {
+    display: none;
+  }
+
+  .title-ledger-link {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+    padding: 15px 10px 15px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 2px solid transparent;
+    border-radius: 0;
+    color: #f0f0f0;
+    text-decoration: none;
+    transition: background-color 160ms ease, border-left-color 160ms ease;
+  }
+
+  .title-ledger-link:hover,
+  .title-ledger-link:focus-visible {
+    background: rgba(255, 255, 255, 0.03);
+    border-left-color: var(--color-accent, #cc0000);
+    outline: none;
+  }
+
+  .title-ledger-thumb {
+    position: relative;
+    display: block;
+    width: 112px;
+    aspect-ratio: 16 / 9;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .title-ledger-thumb img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .title-ledger-thumb-fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #111111;
+    border-left: 2px solid var(--color-accent, #cc0000);
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .title-ledger-thumb.is-fallback-only .title-ledger-thumb-fallback,
+  .title-ledger-thumb.is-thumb-broken .title-ledger-thumb-fallback {
+    z-index: 2;
+  }
+
+  .title-ledger-thumb.is-thumb-broken img {
+    opacity: 0;
+  }
+
+  .title-ledger-play {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background: #e60000;
+    color: #ffffff;
+    border-radius: 0;
+  }
+
+  .title-ledger-body {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .title-ledger-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .title-ledger-plate {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 0;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #f0f0f0;
+    line-height: 1.3;
+  }
+
+  .title-ledger-plate.is-video {
+    border-color: rgba(204, 0, 0, 0.72);
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  .title-ledger-featured {
+    color: #ffffff;
+    border-bottom: 1px solid var(--color-accent, #cc0000);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    padding-bottom: 1px;
+  }
+
+  .title-ledger-duration {
+    color: rgba(240, 240, 240, 0.65);
+  }
+
+  .title-ledger-title {
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(17px, 1.8vw, 20px);
+    font-weight: 600;
+    line-height: 1.18;
+    color: #f0f0f0;
+  }
+
+  .title-ledger-cue {
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(240, 240, 240, 0.65);
+    white-space: nowrap;
+  }
+
+  .title-ledger-link:hover .title-ledger-cue,
+  .title-ledger-link:focus-visible .title-ledger-cue {
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  .title-ledger-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .title-ledger-page-status {
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #888888);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .title-ledger-page-btns {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .title-pager-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0;
+    color: #f0f0f0;
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .title-pager-btn:hover:not(:disabled),
+  .title-pager-btn:focus-visible {
+    border-color: var(--color-accent, #cc0000);
+    outline: none;
+  }
+
+  .title-pager-btn.is-active {
+    background: #e60000;
+    border-color: #e60000;
+    color: #ffffff;
+  }
+
+  .title-pager-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  @media (max-width: 639px) {
+    .title-sec-head {
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+
+    .title-sec-title {
+      flex: 1 1 100%;
+      white-space: normal;
+    }
+
+    .title-sec-rule {
+      display: none;
+    }
+
+    .title-ledger-link {
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 12px;
+      padding: 12px 6px 12px 8px;
+    }
+
+    .title-ledger-thumb {
+      width: 92px;
+    }
+
+    .title-ledger-cue {
+      display: none;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    function bindLedgerPagers() {
+      var sections = document.querySelectorAll('#title-archive[data-ledger-page-size]');
+      sections.forEach(function (sec) {
+        if (sec.dataset.pagerBound) return;
+        sec.dataset.pagerBound = '1';
+        var pager = sec.querySelector('[data-ledger-pager]');
+        if (!pager) return;
+
+        var items = Array.prototype.slice.call(sec.querySelectorAll('[data-ledger-item]'));
+        var status = pager.querySelector('[data-ledger-status]');
+        var prevBtn = pager.querySelector('[data-ledger-prev]');
+        var nextBtn = pager.querySelector('[data-ledger-next]');
+        var gotoBtns = Array.prototype.slice.call(pager.querySelectorAll('[data-ledger-goto]'));
+        var totalPages = gotoBtns.length;
+        var current = 1;
+
+        function goTo(page, scroll) {
+          current = Math.max(1, Math.min(totalPages, page));
+          items.forEach(function (el) {
+            el.hidden = Number(el.getAttribute('data-ledger-page')) !== current;
+          });
+          if (status) status.textContent = 'Page ' + current + ' of ' + totalPages;
+          if (prevBtn) prevBtn.disabled = current <= 1;
+          if (nextBtn) nextBtn.disabled = current >= totalPages;
+          gotoBtns.forEach(function (b) {
+            var active = Number(b.getAttribute('data-ledger-goto')) === current;
+            b.classList.toggle('is-active', active);
+            if (active) b.setAttribute('aria-current', 'page');
+            else b.removeAttribute('aria-current');
+          });
+          if (scroll) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        if (prevBtn) prevBtn.addEventListener('click', function () { goTo(current - 1, true); });
+        if (nextBtn) nextBtn.addEventListener('click', function () { goTo(current + 1, true); });
+        gotoBtns.forEach(function (b) {
+          b.addEventListener('click', function () {
+            goTo(Number(b.getAttribute('data-ledger-goto')) || 1, true);
+          });
+        });
+      });
+    }
+
+    bindLedgerPagers();
+    document.addEventListener('astro:page-load', bindLedgerPagers);
+  })();
+</script>

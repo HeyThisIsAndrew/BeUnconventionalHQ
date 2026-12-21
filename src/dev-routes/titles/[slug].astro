@@ -1,8 +1,26 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { site } from '../../data/site.js';
-import { getTitlePages, type TitlePageEntry } from '../../lib/title-pages';
+import { TITLE_CATALOG, getTitlePages, type TitlePageEntry } from '../../lib/title-pages';
 import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
+import TitleLeadMedia from '../../components/titles/TitleLeadMedia.astro';
+import TitleShortsRail from '../../components/titles/TitleShortsRail.astro';
+import TitleCoverageLedger from '../../components/titles/TitleCoverageLedger.astro';
+import TitleRelatedLinks from '../../components/titles/TitleRelatedLinks.astro';
+import {
+  countByType,
+  formatDuration,
+  formatInventoryParts,
+  formatKindLabel,
+  getTitleRelatedLinks,
+  getVerifiedTitleMeta,
+  getVideoMetaMap,
+  normalizeThumbUrl,
+  pieceBadge,
+  pieceCue,
+  sanitizeDisplayCopy,
+  selectLeadMedia,
+} from '../../components/titles/title-hub-helpers';
 
 export async function getStaticPaths() {
   return getTitlePages().map((entry) => ({
@@ -17,11 +35,48 @@ interface Props {
 
 const { entry } = Astro.props;
 
-const kindLabel = entry.kind === 'tv' ? 'TV' : entry.kind === 'game' ? 'Game' : 'Film';
+const catalogDef = TITLE_CATALOG.find((d) => d.slug === entry.slug);
+const kindLabel = formatKindLabel(entry.kind);
+const counts = countByType(entry.pieces);
+const inventoryParts = formatInventoryParts(counts);
+const latestIso = entry.pieces[0]?.isoDate || '';
+const latestReadable = latestIso ? formatPublishDate(latestIso) : '';
+const verifiedMeta = getVerifiedTitleMeta(entry.slug);
+const videoMeta = getVideoMetaMap();
+
+const longFormPieces = entry.pieces.filter((p) => !p.isShort && p.contentType !== 'short');
+const shorts = entry.pieces.filter((p) => p.isShort || p.contentType === 'short');
+
+const leadPiece = longFormPieces[0] ?? null;
+const leadMedia = selectLeadMedia(entry, longFormPieces, shorts, catalogDef);
+const keyHighlights = longFormPieces.length >= 3 ? longFormPieces.slice(1, 3) : [];
+const hasCompanionPage = longFormPieces.some((p) => p.hasVideoPage);
+const isSplitHero = Boolean(entry.intro || hasCompanionPage);
+
+const ledgerItems = longFormPieces.length > 3 ? longFormPieces.slice(1) : longFormPieces;
+const ledgerFeaturedId = longFormPieces.length <= 3 && leadPiece ? leadPiece.id : undefined;
+
+const related = getTitleRelatedLinks(entry, catalogDef);
+const hasRelated = related.brands.length > 0 || related.events.length > 0;
+
+const leadIsVideo = leadPiece?.kind === 'video';
+const leadIsModalVideo = Boolean(leadIsVideo && !leadPiece?.hasVideoPage && leadPiece?.youtubeId);
+const leadReadableDate = leadPiece ? formatPublishDate(leadPiece.isoDate) : '';
+const leadDuration = leadPiece?.kind === 'video' && leadPiece.youtubeId
+  ? formatDuration(videoMeta.get(leadPiece.youtubeId)?.durationSeconds)
+  : '';
+const leadExcerpt = leadPiece?.description ? sanitizeDisplayCopy(leadPiece.description) : '';
+const leadCueLabel = leadPiece
+  ? (leadPiece.kind === 'video'
+      ? (leadPiece.hasVideoPage ? 'Watch & read' : 'Watch')
+      : 'Read')
+  : '';
+
+const cleanIntro = entry.intro ? sanitizeDisplayCopy(entry.intro) : '';
 const pageTitle = `${entry.title} Coverage | ${site.name}`;
 const description =
-  entry.intro ||
-  `Every BE Unconventional HQ article and video covering ${entry.title}, newest first.`;
+  cleanIntro ||
+  `Every BE Unconventional HQ article, video, and Short covering ${entry.title}, newest first.`;
 
 const breadcrumbSchema = {
   '@context': 'https://schema.org',
@@ -43,8 +98,8 @@ const breadcrumbSchema = {
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
 
   <main class="title-page">
-    <div class="container title-page-inner">
-      <nav aria-label="Breadcrumb" class="article-breadcrumbs">
+    <div class="title-page-inner">
+      <nav aria-label="Breadcrumb" class="article-breadcrumbs title-breadcrumbs">
         <ol>
           <li><a href="/">Home</a></li>
           <li><a href="/titles">Titles</a></li>
@@ -52,233 +107,612 @@ const breadcrumbSchema = {
         </ol>
       </nav>
 
-      <header class="title-page-header">
-        <p class="title-page-eyebrow">{kindLabel}</p>
-        <h1 class="title-page-heading">{entry.title}</h1>
-        {/* TODO(Andrew): Add a one-line intro for this title in src/lib/title-pages.ts. */}
-        {entry.intro && <p class="title-page-intro">{entry.intro}</p>}
+      <header class="title-header">
+        <p class="title-eyebrow">{kindLabel}</p>
+        <h1 class="title-heading">{entry.title}</h1>
+        {verifiedMeta && (
+          <p class="title-release-line">{verifiedMeta.line}</p>
+        )}
+        {cleanIntro && (
+          <p class="title-intro">{cleanIntro}</p>
+        )}
+
+        <div class="title-desk-strip" aria-label="Coverage summary">
+          <div class="title-desk-stats">
+            {inventoryParts.map((part, i) => (
+              <>
+                {i > 0 && <span class="title-desk-sep" aria-hidden="true">/</span>}
+                <span>{part}</span>
+              </>
+            ))}
+            {latestReadable && (
+              <>
+                <span class="title-desk-sep" aria-hidden="true">/</span>
+                <span>Updated {latestReadable}</span>
+              </>
+            )}
+          </div>
+          {(shorts.length > 0 || ledgerItems.length > 0 || hasRelated) && (
+            <nav class="title-desk-jumps" aria-label="Jump to section">
+              {shorts.length > 0 && <a href="#title-shorts">Shorts</a>}
+              {ledgerItems.length > 0 && <a href="#title-archive">Coverage</a>}
+              {hasRelated && <a href="#title-related">Related</a>}
+            </nav>
+          )}
+        </div>
       </header>
 
-      <section class="title-page-list-section" aria-label={`All ${entry.title} coverage`}>
-        <ul class="title-page-list">
-          {entry.pieces.map((piece) => {
-            const readableDate = formatPublishDate(piece.isoDate);
-            const isVideo = piece.kind === 'video';
-            const isModalVideo = isVideo && !piece.hasVideoPage && Boolean(piece.youtubeId);
-            const badgeText = isVideo ? 'Video' : 'Article';
-            const cueText = isVideo ? (piece.hasVideoPage ? 'Watch & read' : 'Watch') : 'Read';
-            const thumbUrl = piece.youtubeId
-              ? `https://i.ytimg.com/vi/${encodeURIComponent(piece.youtubeId)}/mqdefault.jpg`
-              : null;
-            return (
-              <li class="title-page-item">
+      <section class="title-primary" id="title-primary" aria-label="Lead coverage">
+        <div class:list={['title-lead-grid', { 'is-split': isSplitHero && Boolean(leadPiece) }]}>
+          <div class="title-lead-media-col">
+            <TitleLeadMedia title={entry.title} kindLabel={kindLabel} media={leadMedia} />
+          </div>
+
+          {leadPiece && (
+            <article class="title-lead-copy">
+              <div class="title-lead-meta">
+                <span class:list={['title-plate', leadIsVideo ? 'is-video' : 'is-article']}>
+                  {pieceBadge(leadPiece)}
+                </span>
+                {leadReadableDate && (
+                  <time datetime={toPublishZoneIso(leadPiece.isoDate)}>{leadReadableDate}</time>
+                )}
+                {leadDuration && <span>{leadDuration}</span>}
+              </div>
+
+              <h2 class="title-lead-headline">
                 <a
-                  href={piece.href}
-                  class:list={['title-page-link', { 'has-thumb': Boolean(thumbUrl) }]}
-                  data-action={isModalVideo ? 'open-video' : undefined}
-                  data-video-id={isModalVideo ? piece.youtubeId : undefined}
-                  target={isModalVideo ? '_blank' : undefined}
-                  rel={isModalVideo ? 'noopener noreferrer' : undefined}
+                  href={leadPiece.href}
+                  data-action={leadIsModalVideo ? 'open-video' : undefined}
+                  data-video-id={leadIsModalVideo ? leadPiece.youtubeId : undefined}
+                  target={leadIsModalVideo ? '_blank' : undefined}
+                  rel={leadIsModalVideo ? 'noopener noreferrer' : undefined}
                 >
-                  {thumbUrl && (
-                    <span class="title-page-thumb" aria-hidden="true">
-                      <img src={thumbUrl} alt="" width="128" height="72" loading="lazy" decoding="async" />
-                      <span class="title-page-play-badge">
-                        <svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor" aria-hidden="true">
-                          <path d="M2.5 1.5L10.5 6L2.5 10.5V1.5Z" />
-                        </svg>
+                  {leadPiece.title}
+                </a>
+              </h2>
+
+              {leadExcerpt && (
+                <p class="title-lead-excerpt">{leadExcerpt}</p>
+              )}
+
+              <div class="title-lead-actions">
+                <a
+                  href={leadPiece.href}
+                  class="title-primary-cta"
+                  data-action={leadIsModalVideo ? 'open-video' : undefined}
+                  data-video-id={leadIsModalVideo ? leadPiece.youtubeId : undefined}
+                  target={leadIsModalVideo ? '_blank' : undefined}
+                  rel={leadIsModalVideo ? 'noopener noreferrer' : undefined}
+                >
+                  {leadCueLabel} &rarr;
+                </a>
+              </div>
+            </article>
+          )}
+        </div>
+
+        {keyHighlights.length > 0 && (
+          <div class="title-highlights" aria-label="Key highlights">
+            <div class="title-highlights-grid">
+              {keyHighlights.map((item) => {
+                const isVideo = item.kind === 'video';
+                const isModalVideo = isVideo && !item.hasVideoPage && Boolean(item.youtubeId);
+                const readableDate = formatPublishDate(item.isoDate);
+                const thumbUrl = normalizeThumbUrl(item);
+                const badgeText = pieceBadge(item);
+                const cueText = pieceCue(item);
+                const durationText = isVideo && item.youtubeId
+                  ? formatDuration(videoMeta.get(item.youtubeId)?.durationSeconds)
+                  : '';
+
+                return (
+                  <a
+                    href={item.href}
+                    class="title-highlight-card"
+                    data-action={isModalVideo ? 'open-video' : undefined}
+                    data-video-id={isModalVideo ? item.youtubeId : undefined}
+                    target={isModalVideo ? '_blank' : undefined}
+                    rel={isModalVideo ? 'noopener noreferrer' : undefined}
+                  >
+                    <span
+                      class:list={['title-highlight-thumb', { 'is-fallback-only': !thumbUrl }]}
+                      aria-hidden="true"
+                      data-thumb-container
+                    >
+                      {thumbUrl && (
+                        <img
+                          src={thumbUrl}
+                          alt=""
+                          width="120"
+                          height="68"
+                          loading="lazy"
+                          decoding="async"
+                          data-hq-thumb
+                        />
+                      )}
+                      <span class="title-highlight-fallback">
+                        {isVideo ? 'VIDEO' : 'ARTICLE'}
                       </span>
-                    </span>
-                  )}
-                  <span class="title-page-body">
-                    <span class="title-page-item-meta">
-                      <span class:list={['title-page-badge', isVideo ? 'is-video' : 'is-article']}>
-                        {badgeText}
-                      </span>
-                      {readableDate && (
-                        <time datetime={toPublishZoneIso(piece.isoDate)}>{readableDate}</time>
+                      {isVideo && (
+                        <span class="title-highlight-play">
+                          <svg viewBox="0 0 12 12" width="9" height="9" fill="currentColor" aria-hidden="true">
+                            <path d="M2.5 1.5L10.5 6L2.5 10.5V1.5Z" />
+                          </svg>
+                        </span>
                       )}
                     </span>
-                    <span class="title-page-item-title">{piece.title}</span>
-                  </span>
-                  <span class="title-page-cue" aria-hidden="true">
-                    {cueText}
-                  </span>
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+
+                    <span class="title-highlight-body">
+                      <span class="title-highlight-meta">
+                        <span class:list={['title-plate', isVideo ? 'is-video' : 'is-article']}>
+                          {badgeText}
+                        </span>
+                        {readableDate && (
+                          <time datetime={toPublishZoneIso(item.isoDate)}>{readableDate}</time>
+                        )}
+                        {durationText && <span>{durationText}</span>}
+                      </span>
+                      <span class="title-highlight-title">{item.title}</span>
+                      <span class="title-highlight-cue">{cueText} &rarr;</span>
+                    </span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
+
+      <TitleShortsRail title={entry.title} shorts={shorts} />
+
+      <TitleCoverageLedger
+        title={entry.title}
+        items={ledgerItems}
+        featuredId={ledgerFeaturedId}
+        heading={longFormPieces.length > 3 ? 'All Coverage' : 'Coverage Ledger'}
+      />
+
+      <TitleRelatedLinks brands={related.brands} events={related.events} />
     </div>
   </main>
 </Layout>
 
 <style>
   .title-page {
-    padding: calc(var(--nav-h, 116px) + 24px) 0 5rem;
+    padding: calc(var(--nav-h, 116px) + 24px) 0 72px;
+    background: var(--color-black, #0a0a0a);
+    color: var(--color-white, #f0f0f0);
   }
 
   .title-page-inner {
-    max-width: 56rem;
+    width: 100%;
+    max-width: 1088px;
     margin: 0 auto;
-    padding: 0 1.25rem;
+    padding: 0 24px;
   }
 
-  .title-page-header {
-    margin: 1rem 0 2rem;
-    padding-bottom: 1.5rem;
+  .title-breadcrumbs {
+    margin-bottom: 24px;
+  }
+
+  .title-header {
+    padding-bottom: 20px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    margin-bottom: 28px;
   }
 
-  .title-page-eyebrow {
-    margin: 0 0 0.6rem;
-    font-family: var(--type-ui, var(--font-body));
-    font-size: 0.76rem;
+  .title-eyebrow {
+    margin: 0 0 10px;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--color-accent-text, #ef4444);
   }
 
-  .title-page-heading {
+  .title-heading {
     margin: 0;
-    font-family: var(--font-story, var(--font-display));
-    font-size: clamp(2.1rem, 4.5vw, 3.4rem);
-    line-height: 1.05;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(36px, 4.8vw, 58px);
+    font-weight: 600;
+    line-height: 1.04;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
-    color: var(--color-white, #f5f5f5);
+    color: #ffffff;
   }
 
-  .title-page-intro {
-    margin: 0.9rem 0 0;
-    font-family: var(--font-body, sans-serif);
-    font-size: 1.02rem;
+  .title-release-line {
+    margin: 10px 0 0;
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .title-intro {
+    margin: 14px 0 0;
+    font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
+    font-size: 18px;
+    font-weight: 400;
     line-height: 1.6;
-    color: var(--color-white-muted, #b5b5b5);
-    max-width: 44rem;
+    color: rgba(240, 240, 240, 0.88);
+    max-width: 60ch;
   }
 
-  .title-page-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+  .title-desk-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 24px;
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .title-desk-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .title-desk-sep {
+    color: rgba(255, 255, 255, 0.24);
+  }
+
+  .title-desk-jumps {
+    display: none;
+    align-items: center;
+    gap: 18px;
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .title-desk-jumps a {
+    color: rgba(240, 240, 240, 0.72);
+    text-decoration: none;
+    padding-bottom: 2px;
+    border-bottom: 1px solid transparent;
+    transition: color 150ms ease, border-color 150ms ease;
+  }
+
+  .title-desk-jumps a:hover,
+  .title-desk-jumps a:focus-visible {
+    color: #ffffff;
+    border-bottom-color: var(--color-accent, #cc0000);
+    outline: none;
+  }
+
+  @media (min-width: 900px) {
+    .title-desk-jumps {
+      display: inline-flex;
+    }
+  }
+
+  .title-lead-grid {
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
+    gap: 22px;
   }
 
-  .title-page-link {
+  @media (min-width: 900px) {
+    .title-lead-grid.is-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+      gap: 32px;
+      align-items: center;
+    }
+  }
+
+  .title-lead-copy {
     display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .title-lead-meta,
+  .title-highlight-meta {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 1rem;
-    padding: 0.95rem 1.15rem;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-left: 2px solid transparent;
-    background: rgba(255, 255, 255, 0.02);
-    color: var(--color-white, #f5f5f5);
+    gap: 8px 10px;
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .title-plate {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 0;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #f0f0f0;
+    line-height: 1.3;
+  }
+
+  .title-plate.is-video {
+    border-color: rgba(204, 0, 0, 0.72);
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  .title-lead-headline {
+    margin: 0;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(26px, 3vw, 36px);
+    font-weight: 600;
+    line-height: 1.08;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  .title-lead-headline a {
+    color: inherit;
     text-decoration: none;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
+    transition: color 150ms ease;
   }
 
-  .title-page-link:hover,
-  .title-page-link:focus-visible {
-    border-color: rgba(255, 255, 255, 0.22);
-    border-left-color: var(--color-accent, #cc0000);
-    background: rgba(204, 0, 0, 0.08);
+  .title-lead-headline a:hover,
+  .title-lead-headline a:focus-visible {
+    color: var(--color-accent-text, #ef4444);
+    outline: none;
   }
 
-  .title-page-thumb {
-    position: relative;
-    flex: 0 0 112px;
-    width: 112px;
-    aspect-ratio: 16 / 9;
-    background: #0a0a0a;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+  .title-lead-excerpt {
+    margin: 0;
+    font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
+    font-size: 16.5px;
+    line-height: 1.56;
+    color: rgba(240, 240, 240, 0.84);
+    max-width: 62ch;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  .title-page-thumb img {
+  .title-lead-actions {
+    padding-top: 4px;
+  }
+
+  .title-primary-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-decoration: none;
+    padding-bottom: 4px;
+    border-bottom: 2px solid #e60000;
+    border-radius: 0;
+    transition: border-color 150ms ease, color 150ms ease;
+  }
+
+  .title-primary-cta:hover,
+  .title-primary-cta:focus-visible {
+    border-bottom-color: #ffffff;
+    color: #ffffff;
+    outline: none;
+  }
+
+  .title-highlights {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .title-highlights-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .title-highlight-card {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    padding: 14px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-left: 2px solid transparent;
+    border-radius: 0;
+    color: #f0f0f0;
+    text-decoration: none;
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+
+  .title-highlight-card:hover,
+  .title-highlight-card:focus-visible {
+    border-color: rgba(255, 255, 255, 0.24);
+    border-left-color: var(--color-accent, #cc0000);
+    background: #161616;
+    outline: none;
+  }
+
+  .title-highlight-thumb {
+    position: relative;
+    display: block;
+    width: 120px;
+    aspect-ratio: 16 / 9;
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .title-highlight-thumb img {
+    position: relative;
+    z-index: 1;
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    display: block;
+    object-position: center;
   }
 
-  .title-page-play-badge {
+  .title-highlight-fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #111111;
+    border-left: 2px solid var(--color-accent, #cc0000);
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .title-highlight-thumb.is-fallback-only .title-highlight-fallback,
+  .title-highlight-thumb.is-thumb-broken .title-highlight-fallback {
+    z-index: 2;
+  }
+
+  .title-highlight-thumb.is-thumb-broken img {
+    opacity: 0;
+  }
+
+  .title-highlight-play {
     position: absolute;
     right: 4px;
     bottom: 4px;
+    z-index: 3;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 20px;
     height: 20px;
-    background: rgba(10, 10, 10, 0.85);
+    background: #e60000;
     color: #ffffff;
+    border-radius: 0;
   }
 
-  .title-page-body {
-    flex: 1 1 auto;
+  .title-highlight-body {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: 6px;
   }
 
-  .title-page-item-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    font-family: var(--type-ui, var(--font-body));
-    font-size: 0.74rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: rgba(245, 245, 245, 0.68);
-  }
-
-  .title-page-badge {
-    padding: 0.14rem 0.45rem;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    font-weight: 700;
-    color: var(--color-white, #f5f5f5);
-  }
-
-  .title-page-badge.is-video {
-    border-color: rgba(204, 0, 0, 0.6);
-    color: var(--color-accent-text, #ef4444);
-  }
-
-  .title-page-item-title {
-    font-family: var(--font-body, sans-serif);
-    font-size: 1.02rem;
+  .title-highlight-title {
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: 17px;
     font-weight: 600;
-    line-height: 1.38;
+    line-height: 1.18;
+    color: #f0f0f0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
-  .title-page-cue {
-    flex: 0 0 auto;
-    font-family: var(--type-ui, var(--font-body));
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
+  .title-highlight-cue {
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba(245, 245, 245, 0.55);
+    color: rgba(240, 240, 240, 0.68);
   }
 
-  .title-page-link:hover .title-page-cue,
-  .title-page-link:focus-visible .title-page-cue {
+  .title-highlight-card:hover .title-highlight-cue {
     color: var(--color-accent-text, #ef4444);
   }
 
-  @media (max-width: 600px) {
-    .title-page-thumb {
-      flex: 0 0 88px;
-      width: 88px;
+  @media (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
+    .title-page {
+      padding: calc(var(--nav-h, 64px) + 20px) 0 56px;
     }
 
-    .title-page-cue {
-      display: none;
+    .title-page-inner {
+      padding: 0 18px;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .title-highlights-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+    }
+
+    .title-highlight-card {
+      grid-template-columns: 96px minmax(0, 1fr);
+      padding: 12px;
+    }
+
+    .title-highlight-thumb {
+      width: 96px;
     }
   }
 </style>
+
+<script is:inline>
+  (function () {
+    function markBroken(img) {
+      var box = img.closest('[data-thumb-container]');
+      if (box) box.classList.add('is-thumb-broken');
+    }
+
+    function checkThumb(img, fromLoadEvent) {
+      if (!img || !img.complete) return;
+      if (img.naturalWidth > 0 && img.naturalWidth <= 120 && img.naturalHeight <= 90) {
+        markBroken(img);
+        return;
+      }
+      if (img.naturalWidth === 0 && (fromLoadEvent || img.loading !== 'lazy')) {
+        markBroken(img);
+      }
+    }
+
+    function scanThumbs() {
+      var imgs = document.querySelectorAll('img[data-hq-thumb]');
+      imgs.forEach(function (img) {
+        if (img.dataset.thumbChecked) return;
+        img.dataset.thumbChecked = '1';
+        img.addEventListener('load', function () { checkThumb(img, true); }, { once: true });
+        img.addEventListener('error', function () { markBroken(img); }, { once: true });
+        checkThumb(img, false);
+      });
+    }
+
+    if (!window.__hqTitleThumbErrorBound) {
+      window.__hqTitleThumbErrorBound = true;
+      document.addEventListener('error', function (e) {
+        var target = e.target;
+        if (target && target.matches && target.matches('img[data-hq-thumb]')) {
+          markBroken(target);
+        }
+      }, true);
+    }
+
+    scanThumbs();
+    document.addEventListener('astro:page-load', scanThumbs);
+  })();
+</script>
