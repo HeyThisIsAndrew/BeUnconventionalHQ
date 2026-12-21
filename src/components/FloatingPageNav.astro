@@ -307,9 +307,13 @@ const pageList = !shell && items.length >= MIN_ENTRIES
       navEl.classList.remove('is-open');
       navEl.hidden = true;
     }
-    /* The button is permanent now: it is reset, never hidden. */
     const dockBtn = document.getElementById('nav-contents-btn');
-    dockBtn?.setAttribute('aria-expanded', 'false');
+    if (dockBtn) {
+      dockBtn.setAttribute('aria-expanded', 'false');
+      dockBtn.hidden = true;
+    }
+    const menuContents = document.getElementById('nav-menu-contents');
+    if (menuContents) menuContents.hidden = true;
   }
 
   type Entry = { id: string; text: string; level?: number };
@@ -361,14 +365,9 @@ const pageList = !shell && items.length >= MIN_ENTRIES
       return { heading: 'Contents', items, marked: true };
     }
 
-    const footer = document.getElementById('site-footer');
     return {
-      heading: 'On This Page',
-      items: [
-        { id: TOP, text: 'Top of page', level: 2 },
-        ...items,
-        ...(footer ? [{ id: 'site-footer', text: 'Footer', level: 2 }] : []),
-      ],
+      heading: 'Contents',
+      items: [],
       marked: false,
     };
   }
@@ -404,7 +403,32 @@ const pageList = !shell && items.length >= MIN_ENTRIES
     if (!navEl || !list) return;
 
     const { heading: title, items } = collectEntries();
+    if (items.length < 2) return;
     renderEntries(list, items);
+
+    const menuContents = document.getElementById('nav-menu-contents');
+    const menuContentsHead = document.getElementById('nav-menu-contents-head');
+    const menuContentsList = document.getElementById('nav-menu-contents-list');
+    if (menuContents && menuContentsList) {
+      if (menuContentsHead) menuContentsHead.textContent = title;
+      menuContentsList.replaceChildren(
+        ...items.map((entry) => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = entry.id === TOP ? '#' : `#${entry.id}`;
+          a.textContent = entry.text;
+          if (entry.id === TOP) {
+            a.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+            });
+          }
+          li.append(a);
+          return li;
+        }),
+      );
+      menuContents.hidden = false;
+    }
     navEl.setAttribute('aria-label', title);
     const headEl = navEl.querySelector('[data-fpn-head]');
     if (headEl) headEl.textContent = title;
@@ -434,6 +458,7 @@ const pageList = !shell && items.length >= MIN_ENTRIES
     };
 
     if (dockBtn) {
+      dockBtn.hidden = false;
       const label = navEl.getAttribute('aria-label') || 'Contents';
       dockBtn.setAttribute('aria-label', label);
       dockBtn.title = label;

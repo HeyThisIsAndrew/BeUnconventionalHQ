@@ -20,6 +20,8 @@ import { getImage, Font } from 'astro:assets';
 import { SOCIAL_ICONS } from '../data/icons.js';
 import TypographyLabBoot from '../components/TypographyLabBoot.astro';
 import { toYMD } from '../lib/events';
+import { getVideoPageMap } from '../lib/video-pages';
+const videoPageMapJson = JSON.stringify(getVideoPageMap());
 /* Module scope: one value for the whole build, never per page (CMS-003). */
 const BUILD_DATE_LA = toYMD(new Date());
 /* Cache-buster for the tab and home-screen icons (see the note at the icon links). */
@@ -986,6 +988,7 @@ const fallbackMark = await getImage({
       role="dialog"
       aria-modal="true"
       aria-label="Video Player"
+      data-video-pages={videoPageMapJson}
     >
       <div class="modal-content">
         <button class="modal-close" aria-label="Close modal">&times;</button>
@@ -1046,6 +1049,12 @@ const fallbackMark = await getImage({
               the card that opened the modal (the linking brief, 2026-12-13).
               Empty and hidden for a piece with none. */}
           <span class="hub-badges hub-badges--inline video-modal-badges" id="modal-hub-badges" hidden></span>
+          <a
+            class="video-modal-watch video-modal-full-page"
+            id="modal-full-page"
+            href="/feed/videos"
+            hidden
+          ><span>Read the full page &rarr;</span></a>
           <a
             class="video-modal-watch"
             id="modal-watch-on-youtube"
@@ -1190,6 +1199,21 @@ const fallbackMark = await getImage({
             }
             /* Reset the explanation: it belongs to the previous video until
                this one tells us otherwise. */
+            const fullPageLink = document.getElementById('modal-full-page') as HTMLAnchorElement | null;
+            if (fullPageLink) {
+              let pageHref = '';
+              try {
+                const map = JSON.parse(modal.getAttribute('data-video-pages') || '{}');
+                if (map && typeof map[videoId] === 'string') pageHref = map[videoId];
+              } catch {}
+              if (pageHref) {
+                fullPageLink.href = pageHref;
+                fullPageLink.hidden = false;
+              } else {
+                fullPageLink.href = '/feed/videos';
+                fullPageLink.hidden = true;
+              }
+            }
             const embedNote = document.getElementById('modal-embed-note');
             if (embedNote) embedNote.hidden = true;
             /* The opener's hub badges, or none: never the last video's. */

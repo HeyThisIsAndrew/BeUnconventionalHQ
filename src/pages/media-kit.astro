@@ -18,7 +18,7 @@ const headshot = await getImage({ src: andrewHeadshot, format: 'webp', width: 40
 import channelStats from '../data/cache/channel-stats.json';
 // @ts-ignore - sanity:client is an alias resolved by Astro
 import { sanityClient } from '../lib/sanity.ts';
-import { audienceStats } from '../lib/audience-stats.ts';
+import { audienceStats, lifetimeYoutubeViews, formatAudienceDate } from '../lib/audience-stats.ts';
 
 // Sanity is the preferred source, but it must never be able to fail the
 // build: the `||` chains below only cover a document that's missing or has
@@ -63,17 +63,10 @@ const compactFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 1,
 });
 const compact = (n: unknown) => (typeof n === 'number' && n > 0 ? compactFormatter.format(n) : NA);
-const asOf = (iso: unknown) => {
-  const d = typeof iso === 'string' ? new Date(iso) : null;
-  return d && !Number.isNaN(d.getTime())
-    ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(d)
-    : null;
-};
-
-/* P11: the same figures the press kit prints, from one module. */
+/* P11: the same figures /press and /press/kit print, from one shared module. */
 const audience = audienceStats(sanityStats);
+const lifetimeViews = lifetimeYoutubeViews(sanityStats);
 let followers = audience.youtubeSubscribers;
-let totalViews = audience.youtubeViews;
 let views30Days = analytics.views30Days || 0;
 let impressions = analytics.impressions || 0;
 let ageString = pct(analytics.age18to34Percent);
@@ -95,14 +88,13 @@ const youtubeReachString = compact(followers);
 // The card says 30 days, so it shows 30 days or nothing, never lifetime.
 const viewsString = compact(views30Days);
 
-// The two dates the page can honestly print: when YouTube Analytics was read
-// (channel-stats.json) and when the follower counts were read (the Sanity
-// document the sync writes, else its local copy, social-stats.json).
-const analyticsDate = asOf(channelStats.fetchedAt);
-const followersDate = asOf(audience.followersAsOf);
+// Shared date for lifetime YouTube views & follower counts (social-stats.json / Sanity),
+// kept separate from YouTube Analytics 30-day and demographic rows (channel-stats.json).
+const analyticsDate = formatAudienceDate(channelStats.fetchedAt) || 'date unknown';
+const lifetimeViewsDate = lifetimeViews.asOfDate || 'date unknown';
 const sourceNote = [
-  `YouTube Analytics, retrieved ${analyticsDate ?? 'date unknown'}: 30-day figures cover the 30 days to that date; audience and lifetime figures cover the channel's whole history.`,
-  `Audience rows are YouTube. Follower counts from YouTube, Instagram and TikTok, retrieved ${followersDate ?? 'date unknown'}.`,
+  `Lifetime YouTube views and follower counts (YouTube, Instagram and TikTok), retrieved ${lifetimeViewsDate}.`,
+  `YouTube Analytics (30-day views, search traffic, Connected TV, and audience demographics), retrieved ${analyticsDate}.`,
 ].join(' ');
 
 // Impressions isn't populated for every channel (YouTube only reports it once
@@ -110,7 +102,7 @@ const sourceNote = [
 // show an empty card as the most prominent number, fall back to lifetime
 // total views, and relabel the row to match.
 const hasImpressions = impressions > 0;
-const headlineMetricValue = hasImpressions ? compact(impressions) : compact(totalViews);
+const headlineMetricValue = hasImpressions ? compact(impressions) : lifetimeViews.formatted;
 const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views';
 import { breadcrumbSchema, jsonLd } from '../lib/seo-meta.ts';
 /* SEO-001: what this document is, and where it sits. Facts only: the name,

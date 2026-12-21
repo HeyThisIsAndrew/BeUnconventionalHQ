@@ -154,8 +154,7 @@ test('wiring: inline topic toggles on signup, actions validate topics, /newslett
   assert.match(nlCss, /\.newsletter-form--page \.newsletter-fineprint \{\n  margin-top: 1rem;\n  text-align: center;/);
   assert.match(nlCss, /\.subscribe-cta \.newsletter-fineprint \{\n  margin-top: var\(--nl-gap\);\n  text-align: center;/);
   assert.doesNotMatch(nlCss, /^\.accordion-/m, 'the accordion rules are scoped under .nl-acc, never bare (they would reach /featured)');
-  assert.equal((prefsPage.match(/as="h1"/g) ?? []).length, 1);
-  assert.doesNotMatch(prefsPage, /<h1\b/, 'the one h1 is the PageTitle lockup');
+  assert.match(prefsPage, /<h1 class="follow-title">Follow the HQ<\/h1>/, 'Follow the HQ page title');
   const actions = readFileSync(new URL('../src/actions/index.ts', import.meta.url), 'utf8');
   assert.match(actions, /topics: z\.array\(z\.enum\(TOPICS\)\)/);
   assert.match(actions, /KIT_SYNC_SIGNUPS'\) === 'true'/, 'Kit sync stays off until switched on');

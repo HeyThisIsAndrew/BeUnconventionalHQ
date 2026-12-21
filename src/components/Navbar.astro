@@ -5,14 +5,6 @@ import { activeSeason, type FycSeason } from '../lib/fyc.ts';
 import CrownMark from '../assets/brand/beu-crown-a1-color.svg';
 
 const currentPath = Astro.url.pathname;
-/* Navigation comes from site.nav (src/data/site.js) so the navbar and the
-   footer cannot disagree about what sections exist. Add a section there once
-   and it appears in both, plus the mobile menu. */
-/* While an FYC season is active (src/data/fyc.json, by date at build time),
-   its hub joins the navbar as "FYC" and leaves with the season: the linking
-   brief, 2026-12-13. Not in site.nav, so the footer's six-link grid keeps
-   its two full rows (a seventh link orphaned onto a third row once and was
-   removed, owner's call 2026-10-31). */
 const fycNavSeason = activeSeason(fycConfig.seasons as FycSeason[]);
 const navItems = fycNavSeason
   ? [...site.nav, { label: 'FYC', href: `fyc/${fycNavSeason.slug}` }]
@@ -20,7 +12,9 @@ const navItems = fycNavSeason
 
 const base = import.meta.env.BASE_URL === '/' ? '' : import.meta.env.BASE_URL;
 const isActive = (href: string) =>
-  currentPath === `${base}/${href}` || currentPath === `${base}/${href}/` || currentPath.startsWith(`${base}/${href}/`);
+  currentPath === `${base}/${href}` ||
+  currentPath === `${base}/${href}/` ||
+  currentPath.startsWith(`${base}/${href}/`);
 ---
 
 <header id="navbar" transition:name="navbar" transition:persist="global-nav" transition:animate="none" style="transition: none;">
@@ -29,49 +23,55 @@ const isActive = (href: string) =>
       z-index: 9999;
     }
   </style>
-  <div class="container nav-inner">
-    <div class="nav-brand-group">
-      <a href="/" class="nav-logo" aria-label="BE Unconventional HQ">
-        <CrownMark aria-hidden="true" focusable="false" />
-      </a>
-      {/* HOME, in the exact slot the stacked "BE UNCONVENTIONAL HQ" text held
-          (owner, 2026-12-14). A home link like the logo. It slides in past
-          100px of scroll exactly as the old wordmark did, and it is set like
-          the other nav links: all white, same face and size (owner,
-          2026-12-15). Written "Home" and uppercased in CSS so a screen
-          reader says the word rather than spelling it. tabindex -1 until it
-          is revealed; the script below hands focus back on scroll. */}
-      <a href="/" class="nav-identity-wrapper" id="nav-identity" tabindex="-1" aria-hidden="true">
-        <span class="nav-home-word">Home</span>
+
+  {/* Top row: hamburger far left, BE UNCONVENTIONAL wordmark centered, search (desktop) + SUBSCRIBE far right */}
+  <div class="container nav-inner nav-top-row">
+    <div class="nav-left-slot">
+      <button
+        class="nav-toggle"
+        type="button"
+        aria-label="Toggle Menu"
+        aria-controls="primary-nav-drawer"
+        aria-expanded="false"
+      >
+        <span class="line line-1"></span>
+        <span class="line line-2"></span>
+        <span class="line line-3"></span>
+      </button>
+    </div>
+
+    <div class="nav-center-slot">
+      <a href="/" class="nav-logo nav-logo-wordmark is-glitch-load" aria-label="BE Unconventional HQ">
+        <span class="nav-logo-crown" aria-hidden="true">
+          <CrownMark aria-hidden="true" focusable="false" />
+        </span>
+        <span class="nav-logo-text" aria-hidden="true">
+          <span class="nav-logo-be">BE</span>
+          <span class="nav-logo-un">UN</span><span class="nav-logo-rest">CONVENTIONAL</span>
+        </span>
       </a>
     </div>
-    <div class="nav-right-group">
-      <nav class="nav-container" id="primary-nav" aria-label="Primary">
-        <ul class="nav-list">
-          {/* The phone and short-landscape menu's Home. Hidden on a desktop,
-              where HOME beside the logo is the Home link (nav-identity.css). */}
-          <li class="nav-item nav-item--home">
-            <a href="/" aria-current={currentPath === `${base}/` || currentPath === '/' ? 'page' : undefined}>Home</a>
-          </li>
+
+    <div class="nav-right-actions">
+      <button class="nav-search-btn" data-action="open-search" type="button" aria-label="Search Be Unconventional">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+      <a href="/newsletter" class="nav-subscribe-btn">Subscribe</a>
+    </div>
+  </div>
+
+  {/* Desktop slim second row: section links centered, Contents dropdown at right end (only on pages that have one) */}
+  <div class="nav-subrow" aria-label="Section navigation">
+    <div class="container nav-subrow-inner">
+      <div class="nav-subrow-spacer" aria-hidden="true"></div>
+      <nav class="nav-desktop-links" aria-label="Primary">
+        <ul class="nav-list nav-list--desktop">
           {
             navItems.map((item) => (
               <li class="nav-item">
-                {/*
-                  `viewport`, overriding the site-wide `tap` default.
-
-                  The navbar is on screen from the first paint and never leaves,
-                  so these five destinations are warmed immediately and a click
-                  on any of them has no document to wait for. The global default
-                  stays `tap` deliberately: `viewport` applied to everything
-                  would pull every in-view link's document on a feed this long,
-                  and those documents are 264-619KB.
-
-                  This is also what repairs the desktop regression from moving
-                  the default off `hover`: hovering used to give a head start of
-                  however long the pointer rested, and `tap` gives only the
-                  ~80ms between mousedown and click. Prefetching on sight gives
-                  back more than either.
-                */}
                 <a
                   href={`/${item.href}`}
                   data-astro-prefetch="viewport"
@@ -85,7 +85,7 @@ const isActive = (href: string) =>
           }
         </ul>
       </nav>
-      <div class="nav-right-actions">
+      <div class="nav-subrow-right">
         <button
           class="nav-contents-btn"
           id="nav-contents-btn"
@@ -94,57 +94,73 @@ const isActive = (href: string) =>
           title="Contents"
           aria-controls="floating-page-nav"
           aria-expanded="false"
+          hidden
         >
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
             <path d="M2 4h8M2 9h14M2 14h8" stroke="currentColor" stroke-width="2" stroke-linecap="square"></path>
           </svg>
-          {/* Owner brief P10: beside the site menu's own three lines, this
-              icon read as a second menu. The word says which one it is. */}
           <span class="nav-contents-label" aria-hidden="true">Contents</span>
-        </button>
-        {/*
-          Single unified Search control for desktop and mobile. Styled by
-          `.nav-search-btn` in navbar.css, never inline, so both viewports
-          keep the 44x44 tap target and never drift.
-        */}
-        <button class="nav-search-btn" data-action="open-search" type="button" aria-label="Search Be Unconventional">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-        </button>
-        <button class="nav-toggle" type="button" aria-label="Toggle Menu" aria-controls="primary-nav" aria-expanded="false">
-          <span class="line line-1"></span><span class="line line-2"></span><span class="line line-3"></span>
         </button>
       </div>
     </div>
   </div>
 
+  {/* Opened menu drawer (phone + desktop hamburger): search box, page Contents (when present), then nav links */}
+  <nav class="nav-container" id="primary-nav-drawer" aria-label="Site Menu">
+    <div class="nav-drawer-inner">
+      <div class="nav-drawer-search">
+        <button
+          type="button"
+          class="nav-menu-search-box"
+          data-action="open-search"
+          aria-label="Search Be Unconventional"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>Search the HQ</span>
+        </button>
+      </div>
+
+      <div class="nav-menu-contents" id="nav-menu-contents" hidden>
+        <p class="nav-menu-section-head" id="nav-menu-contents-head">Contents</p>
+        <ul class="nav-menu-contents-list" id="nav-menu-contents-list"></ul>
+      </div>
+
+      <ul class="nav-list nav-list--drawer">
+        <li class="nav-item nav-item--home">
+          <a href="/" aria-current={currentPath === `${base}/` || currentPath === '/' ? 'page' : undefined}>Home</a>
+        </li>
+        {
+          navItems.map((item) => (
+            <li class="nav-item">
+              <a
+                href={`/${item.href}`}
+                data-astro-prefetch="viewport"
+                class:list={[{ active: isActive(item.href) }]}
+                aria-current={isActive(item.href) ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </nav>
+
   <script is:inline>
   (function () {
     let scrollHandler = null;
-    let observer = null;
     let currentVisibility = null;
 
     function initNavObserver() {
-      const identity = document.getElementById('nav-identity');
       const navbar = document.getElementById('navbar');
-      if (!identity || !navbar) return;
+      if (!navbar) return;
 
-      /*
-        ─── THE LOGO AND HOME ARE BOTH HOME LINKS ─────────────────────────
-
-        Until 2026-12-14 the text beside the logo was a scroll-to-top control
-        that slid in past 100px. The owner replaced it with HOME, a home link
-        in the same slot that still slides in past 100px (owner, 2026-12-15:
-        the reveal is part of it), so neither brand control is intercepted: both
-        navigate to the homepage on every page (an open menu still closes
-        behind them). Any OTHER `a[href="/"]` (the footer logo) keeps the
-        homepage-only jump to the top, which avoids the SPA re-render
-        flicker this block was first written for.
-      */
       const homeLinks = document.querySelectorAll('a[href="/"]');
-      homeLinks.forEach(link => {
+      homeLinks.forEach((link) => {
         if (!link.dataset.clickBound) {
           link.addEventListener('click', (e) => {
             if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
@@ -155,24 +171,14 @@ const isActive = (href: string) =>
               if (toggle) toggle.setAttribute('aria-expanded', 'false');
             }
 
-            /* THE LOGO IS A HOME BUTTON, ALWAYS. Everything above this line is
-               housekeeping that should still run — an open menu closes behind
-               it — but the navigation itself is never swallowed. */
-            if (link.classList.contains('nav-logo') || link.id === 'nav-identity') return;
+            if (link.classList.contains('nav-logo')) return;
 
-            // The base path is determined dynamically or falls back to '/'
             const basePath = navbar.dataset.basePath || '/';
             const onHomepage =
               window.location.pathname === basePath || window.location.pathname === '/';
 
             if (onHomepage) {
               e.preventDefault();
-              
-              /* Jump, don't animate — via the scroll-lock bridge, because an
-                 is:inline script cannot import. The forced style recalc inside
-                 jumpTo() is what makes the `auto` override actually apply; see
-                 src/lib/scroll-to.ts. It restores the global smooth scroll
-                 synchronously, so iPad scroll inertia is untouched. */
               window['__hqScrollLock'].jumpTo(0);
             }
           });
@@ -180,42 +186,23 @@ const isActive = (href: string) =>
         }
       });
 
-      // Cleanup old observer and scroll handler to prevent memory leaks
-      if (observer) {
-        observer.disconnect();
-        observer = null;
-      }
       if (scrollHandler) {
         window.removeEventListener('scroll', scrollHandler);
         scrollHandler = null;
       }
 
-      // 3. Visibility Logic
-      // We use a basic scroll threshold so the navbar remains solid until the utmost part of the screen.
-      function updateVisibility(isVisible) {
-        if (isVisible === currentVisibility) return;
-        currentVisibility = isVisible;
+      function updateVisibility(isScrolled) {
+        if (isScrolled === currentVisibility) return;
+        currentVisibility = isScrolled;
+        navbar.classList.toggle('scrolled', !!isScrolled);
+        if (window['__hqSyncNavHeight']) window['__hqSyncNavHeight']();
 
-        /* `.scrolled` reveals HOME (nav-identity.css), exactly as it revealed
-           the old wordmark past 100px. While hidden it leaves the tab order. */
-        navbar.classList.toggle('scrolled', !!isVisible);
-        /* A11Y-010: hidden from screen readers too while it is hidden. */
-        if (isVisible) {
-          identity.removeAttribute('tabindex');
-          identity.removeAttribute('aria-hidden');
-        } else {
-          identity.setAttribute('tabindex', '-1');
-          identity.setAttribute('aria-hidden', 'true');
-        }
-
-        // Restore transitions after state is instantly applied
         if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
         if (window['__hqNavFrame2']) cancelAnimationFrame(window['__hqNavFrame2']);
 
         window['__hqNavFrame1'] = requestAnimationFrame(() => {
           window['__hqNavFrame2'] = requestAnimationFrame(() => {
             navbar.style.transition = '';
-            identity.style.transition = '';
           });
         });
       }
@@ -223,19 +210,14 @@ const isActive = (href: string) =>
       scrollHandler = () => {
         if (window['__hqScrollLock'] && window['__hqScrollLock'].isLocked()) return;
         const scroll = window.scrollY || document.documentElement.scrollTop;
-        /* The wordmark slides in past 100px on EVERY page. (The layered bar
-           itself no longer depends on this: see #navbar in navbar.css.) */
-        updateVisibility(scroll > 100);
+        updateVisibility(scroll > 80);
       };
-      
+
       window.addEventListener('scroll', scrollHandler, { passive: true });
-      // INSTANTLY check state on load so it doesn't get stuck visible!
       scrollHandler();
 
-      // Clear the initial transition block after the first frame so CSS transitions take over
       if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
       if (window['__hqNavFrame2']) cancelAnimationFrame(window['__hqNavFrame2']);
-      
       window['__hqNavFrame1'] = requestAnimationFrame(() => {
         window['__hqNavFrame2'] = requestAnimationFrame(() => {
           if (navbar.style.transition === 'none' || navbar.style.transition === 'none 0s ease 0s') {
@@ -247,7 +229,7 @@ const isActive = (href: string) =>
 
     function updateActiveNavLinks() {
       const currentPath = window.location.pathname.replace(/\/$/, '');
-      const navLinks = document.querySelectorAll('.nav-list .nav-item a');
+      const navLinks = document.querySelectorAll('#navbar .nav-list .nav-item a');
 
       navLinks.forEach((link) => {
         const rawHref = link.getAttribute('href');
@@ -257,8 +239,6 @@ const isActive = (href: string) =>
         }
 
         const linkPath = new URL(link.href).pathname.replace(/\/$/, '');
-        /* The menu's Home ('' once the slash is gone) is active on the homepage
-           only: as a prefix it would match every path on the site. */
         if (currentPath === linkPath || (linkPath !== '' && currentPath.startsWith(linkPath + '/'))) {
           link.classList.add('active');
           link.setAttribute('aria-current', 'page');
@@ -269,92 +249,44 @@ const isActive = (href: string) =>
       });
     }
 
-
     if (!window['navbarObserverSetup']) {
-      /*
-        ─── CALL, THEN LISTEN — NOT LISTEN ALONE ─────────────────────────────
-
-        These used to be registered on `astro:page-load` only, with no direct
-        call, which is a race against the module's own load. `astro:page-load`
-        does fire on the initial load, but if this deferred script executes
-        AFTER it has already fired, the listener is registered too late and
-        initNavObserver never runs for that page.
-
-        It is page-weight dependent, so it looked fine in casual testing and
-        was measured failing on exactly one route: on /feed the wordmark came
-        up with `clickBound="true"`, on the heavier /intel it was unbound and
-        stuck at `pointer-events: none` — i.e. the "BE UNCONVENTIONAL HQ"
-        control was dead on that page, and the nav links never got their
-        active state either.
-
-        Calling directly first fixes the race, and the listener still covers
-        every client-side navigation after it. initNavObserver tears down its
-        previous observer and scroll handler on each run and guards its click
-        bindings with `dataset.clickBound`, so running it one extra time is
-        free — which is the same call-then-listen shape Layout.astro already
-        uses for its own initialisers.
-      */
       initNavObserver();
       updateActiveNavLinks();
       document.addEventListener('astro:page-load', initNavObserver);
       document.addEventListener('astro:page-load', updateActiveNavLinks);
 
-      /*
-        ─── THE UNDERLINE MOVES ON PRESS, NOT WHEN THE PAGE ARRIVES ──────────
+      // Remove one-shot load glitch class after it finishes so hover can re-trigger cleanly
+      const logo = document.querySelector('#navbar .nav-logo');
+      if (logo) {
+        window.setTimeout(() => logo.classList.remove('is-glitch-load'), 700);
+      }
 
-        `updateActiveNavLinks` above runs on `astro:page-load`, the END of a
-        navigation. Measured warm and local, that was 114ms after the click,
-        and on a cold connection it is however long the document takes — the
-        reader presses a nav item and the navbar says nothing until the new
-        page is already there.
-
-        So the class moves immediately and the page catches up. It is a claim
-        about intent, not about state, and it is safe to be wrong: every
-        navigation ends in `updateActiveNavLinks()`, which recomputes from
-        `location.pathname` and corrects this if the navigation went somewhere
-        else or never happened at all.
-
-        `pointerdown`, not `click`: it fires before the browser has decided
-        whether this is a tap, a drag or a long-press, which is the earliest
-        moment a human can be told "yes, that one". Left button only, and
-        modifier-clicks are ignored because those open a new tab and this tab's
-        navbar should not move.
-
-        Delegated on the list rather than bound per link: ClientRouter swaps
-        the document, and the navbar is `transition:persist`, so per-link
-        binding would need re-binding rules this does not.
-      */
-      const navList = document.querySelector('.nav-list');
-      if (navList && !navList.dataset.pressBound) {
+      const navLists = document.querySelectorAll('#navbar .nav-list');
+      navLists.forEach((navList) => {
+        if (navList.dataset.pressBound) return;
         navList.dataset.pressBound = 'true';
-        /* Plain JS, no type casts: this block is an INLINE script, so nothing
-           strips TypeScript from it and an `as` cast reaches the browser as a
-           syntax error — which takes the whole navbar initialiser down with
-           it, active state and all. Found exactly that way. */
         navList.addEventListener('pointerdown', (pe) => {
           if (pe.button !== 0 || pe.ctrlKey || pe.metaKey || pe.shiftKey || pe.altKey) return;
           const link = pe.target && pe.target.closest && pe.target.closest('.nav-item a');
           if (!link) return;
           const href = link.getAttribute('href');
           if (!href || href.startsWith('#')) return;
-          if (new URL(link.href).pathname.replace(/\/$/, '') ===
-              window.location.pathname.replace(/\/$/, '')) return;
-          navList.querySelectorAll('.nav-item a.active').forEach((a) => {
+          if (
+            new URL(link.href).pathname.replace(/\/$/, '') ===
+            window.location.pathname.replace(/\/$/, '')
+          ) return;
+          document.querySelectorAll('#navbar .nav-item a.active').forEach((a) => {
             a.classList.remove('active');
             a.removeAttribute('aria-current');
           });
           link.classList.add('active');
           link.setAttribute('aria-current', 'page');
         });
-      }
+      });
 
       window['navbarObserverSetup'] = true;
     }
 
-    // The navbar uses transition:persist, so Astro preserves it (and any
-    // .menu-open class) across client-side navigations.
-    // Mobile nav is now a cinematic dropdown directly under the bar (not a
-    // full-screen scroll-locked overlay), so the page stays scrollable while open.
     function closeMobileMenu(restoreFocus) {
       const navbar = document.getElementById('navbar');
       if (!navbar || !navbar.classList.contains('menu-open')) return;
@@ -372,26 +304,15 @@ const isActive = (href: string) =>
 
     function purgeNavbarState() {
       const navbar = document.getElementById('navbar');
-      const identity = document.getElementById('nav-identity');
-
       if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
       if (window['__hqNavFrame2']) cancelAnimationFrame(window['__hqNavFrame2']);
 
       if (navbar) {
         navbar.style.transition = 'none';
         navbar.classList.remove('scrolled', 'menu-open');
-
         const toggle = navbar.querySelector('.nav-toggle');
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
       }
-
-      /* Hide HOME instantly on a page swap, as the old wordmark did; the
-         scroll handler reveals it again on the new page if it is past 100px. */
-      if (identity) {
-        identity.style.transition = 'none';
-        identity.setAttribute('tabindex', '-1');
-      }
-
       currentVisibility = null;
     }
 
@@ -400,25 +321,11 @@ const isActive = (href: string) =>
       document.addEventListener('astro:before-swap', purgeNavbarState);
       window.addEventListener('hq:close-nav-menu', () => closeMobileMenu(false));
 
-      const compactNavQuery = window.matchMedia('(max-width: 860px), (orientation: landscape) and (max-height: 500px)');
-      window.addEventListener('resize', () => {
-        if (!compactNavQuery.matches) closeMobileMenu(false);
-      });
-
       document.addEventListener('click', (e) => {
         const target = e.target;
         if (!target) return;
-        /*
-          SCOPED TO `#navbar`, DELIBERATELY.
-
-          `.nav-toggle` is not unique to the navbar: CategoryOverlay's close
-          button reuses the class to inherit the hamburger-to-X styling
-          (`class="close-fullscreen-btn nav-toggle menu-open"`). Scoping to
-          `#navbar` keeps CategoryOverlay and the mobile nav dropdown strictly
-          separated.
-        */
         const toggle = target.closest('#navbar .nav-toggle');
-        const navLink = target.closest('#navbar .nav-list a');
+        const navLink = target.closest('#navbar .nav-list a, #navbar .nav-menu-contents-list a');
         const searchBtn = target.closest('#navbar [data-action="open-search"]');
         const navbar = document.getElementById('navbar');
 
@@ -446,12 +353,6 @@ const isActive = (href: string) =>
         closeMobileMenu(true);
       });
 
-      /* A11Y-011 (2026-12-17): the menu is a disclosure, not a modal (the
-         page stays scrollable under it), so focus is not trapped. But a Tab
-         past its last link used to land on page content the open menu
-         covers, out of sight. Focus leaving the navbar now closes the menu,
-         so the next stop is visible. relatedTarget is null when focus goes
-         to the browser chrome or a frame; the menu stays open for that. */
       document.addEventListener('focusout', (e) => {
         const navbar = document.getElementById('navbar');
         if (!navbar || !navbar.classList.contains('menu-open')) return;
@@ -466,35 +367,35 @@ const isActive = (href: string) =>
   </script>
 </header>
 
-{/*
-  THE NAVBAR PUBLISHES ITS OWN HEIGHT as `--nav-h` on <html>, for anything that
-  must sit flush under it (the homepage hero's `--home-top`, home.css, and
-  dropdown menus anchored under the bar).
-
-  Measures the top bar row (`.nav-inner` plus `#navbar`'s own padding/border)
-  so opening a dropdown never mutates `--nav-h`.
-*/}
 <script is:inline>
   (function () {
     var nav = document.getElementById('navbar');
     if (!nav) return;
-    var row = nav.querySelector('.nav-inner') || nav;
+    var topRow = nav.querySelector('.nav-top-row');
+    var subRow = nav.querySelector('.nav-subrow');
     var set = function () {
       var cs = getComputedStyle(nav);
+      var topH = topRow ? topRow.getBoundingClientRect().height : 0;
+      var subH = subRow && getComputedStyle(subRow).display !== 'none'
+        ? subRow.getBoundingClientRect().height
+        : 0;
       var h =
-        row.getBoundingClientRect().height +
+        topH +
+        subH +
         (parseFloat(cs.paddingTop) || 0) +
         (parseFloat(cs.paddingBottom) || 0) +
         (parseFloat(cs.borderBottomWidth) || 0);
-      document.documentElement.style.setProperty('--nav-h', h + 'px');
+      if (h > 0) document.documentElement.style.setProperty('--nav-h', h + 'px');
     };
+    window['__hqSyncNavHeight'] = set;
     set();
     if (window.__navHeightObserved) return;
     window.__navHeightObserved = true;
     if ('ResizeObserver' in window) {
       var ro = new ResizeObserver(set);
       ro.observe(nav);
-      ro.observe(row);
+      if (topRow) ro.observe(topRow);
+      if (subRow) ro.observe(subRow);
     }
     document.addEventListener('astro:after-swap', set);
   })();

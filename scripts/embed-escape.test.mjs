@@ -389,6 +389,7 @@ const IFRAME_FILES = [
   // Internal Typography Design Lab preview frames (allowfullscreen so embedded previews can fullscreen).
   'src/dev-routes/design-lab/typography.astro',
   'src/components/FeaturedHighlights.astro',
+  'src/pages/videos/[slug].astro',
 ];
 for (const rel of IFRAME_FILES) {
   test(`${rel}: every iframe allows fullscreen`, () => {

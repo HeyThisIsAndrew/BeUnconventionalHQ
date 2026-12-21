@@ -29,7 +29,7 @@ const headshot = await getImage({ src: andrewHeadshot, format: 'webp', width: 40
 // pillar watermark, now archived. The mark carries the word, so the card
 // keeps it only as the image's alt text.
 import { CATEGORY_MARKS } from '../../data/category-marks';
-import { audienceStats } from '../../lib/audience-stats.ts';
+import { audienceStats, LIFETIME_YOUTUBE_VIEWS } from '../../lib/audience-stats.ts';
 import { CREDENTIALED_AT } from '../../data/hq-facts.js';
 import articlesData from '../../data/articles.json';
 import videosData from '../../data/videos.json';
@@ -105,14 +105,9 @@ const accessEntries = CREDENTIALED_AT.slice(0, 3);
 const audience = audienceStats();
 const NA = 'N/A';
 const compactN = (n: number) => (n > 0 ? new Intl.NumberFormat('en-US', { notation: 'compact', compactDisplay: 'short', maximumFractionDigits: 1 }).format(n) : NA);
-const audienceDate = (() => {
-  const d = audience.followersAsOf ? new Date(audience.followersAsOf) : null;
-  return d && !Number.isNaN(d.getTime())
-    ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' }).format(d)
-    : 'date unknown';
-})();
+const audienceDate = LIFETIME_YOUTUBE_VIEWS.asOfDate || 'date unknown';
 const audienceRow = [
-  { value: compactN(audience.youtubeViews), label: 'YouTube views, lifetime' },
+  { value: LIFETIME_YOUTUBE_VIEWS.formatted, label: 'YouTube views, lifetime' },
   { value: compactN(audience.youtubeSubscribers), label: 'YouTube subscribers' },
   { value: compactN(audience.instagramFollowers), label: 'Instagram followers' },
   { value: compactN(audience.tiktokFollowers), label: 'TikTok followers' },

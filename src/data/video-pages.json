@@ -1,0 +1,23 @@
+{
+  "_readme": "Video companion pages (/videos/[slug]), keyed by YouTube video ID. Only videos listed here (excluding _example) get a /videos/[slug] page and a 'Read the full page' link inside the video modal.",
+  "_example": {
+    "slug": "example-video-slug",
+    "title": "Optional editorial page title (defaults to the YouTube video title)",
+    "summary": [
+      "First paragraph of the written summary.",
+      "Second paragraph of the written summary."
+    ],
+    "relatedArticles": ["optional-article-slug"]
+  },
+  "hKdEutqFLT0": {
+    "slug": "disneys-hexed-review-an-original-story-that-earns-its-magic",
+    "title": "Disney's Hexed Review: An Original Story That Earns Its Magic",
+    "summary": [
+      "What surprised me most about this night was just how much I loved this movie. Hexed is Disney's new original animated film, and the best part was getting to experience it on the Disney Animation Studios lot, right where it was made.",
+      "Hexed took me back and reminded me why I love Disney. The magic feels modern and classic at the same time. You can see pieces of what's working in entertainment right now, a little Marvel, a little Harry Potter, a bit of Frozen. But it isn't driven by music. It's driven by a really good story.",
+      "During the filmmaker Q&A, what stuck with me was how much effort went into this original film. They talked about the formula a Disney movie has to hit, which they put roughly as: for every laugh, there has to be a tear. For me, Hexed hit those beats.",
+      "Seeing that much thought and care put into something new makes me want more original stories. Give Hexed a chance."
+    ],
+    "relatedArticles": ["hexed-how-walt-disney-animation-studios"]
+  }
+}
