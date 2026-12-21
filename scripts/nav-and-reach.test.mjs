@@ -127,3 +127,45 @@ test('title-pages matching rejects raw YouTube tags, sponsored Deadpool videos, 
   assert.match(videoLib, /export function isEligibleVideo/, 'shared video eligibility filter exported');
   assert.match(videoLib, /export function validateVideoPages/, 'companion page config validator exported');
 });
+
+test('navbar drawer inertness, landscape cleanup, and Browse Titles discovery link', () => {
+  const navAstro = read('src/components/Navbar.astro');
+  const landscape = read('src/styles/modules/landscape.css');
+  assert.match(navAstro, /syncSubrowInert/, 'Navbar manages subrow inert state');
+  assert.match(navAstro, /menu-open/, 'Navbar hides/inerts subrow when desktop drawer is open');
+  assert.match(navAstro, /setBackgroundInert/, 'Navbar inerts background main/footer when mobile drawer is open');
+  assert.match(navAstro, /href="\/titles"/, 'Navbar drawer exposes Browse Titles utility link');
+  assert.doesNotMatch(landscape, /#navbar\s*\{[^}]*padding-top:/s, 'landscape.css does not override navbar top padding');
+});
+
+test('/titles directory, /titles/[slug] breadcrumbs and piece cues, and companion card/search wiring', async () => {
+  const titlesIndex = read('src/pages/titles/index.astro');
+  const titleDetail = read('src/pages/titles/[slug].astro');
+  const card = read('src/components/ContentCard.astro');
+  const searchIndex = read('src/lib/search-index.ts');
+
+  assert.match(titlesIndex, /Browse Titles/i);
+  assert.match(titlesIndex, /Film|TV|Games/);
+  assert.match(titleDetail, /href="\/titles"/, 'title hub breadcrumb links back to /titles');
+  assert.match(titleDetail, /Watch &amp; read|Watch & read/, 'title hub distinguishes companion video pages');
+  assert.match(card, /card-companion-link/, 'ContentCard exposes non-nested companion link');
+  assert.match(card, /Watch &amp; read|Watch & read/, 'ContentCard uses clear Watch & read label');
+  assert.match(searchIndex, /url:\s*'\/titles'/, 'search index includes /titles directory');
+  assert.match(searchIndex, /video-page-/, 'search index includes distinct Watch & Read video companion entries');
+
+  // Verify live video-pages.json integrity against videos.json
+  const videoPages = JSON.parse(read('src/data/video-pages.json'));
+  const rawDocs = JSON.parse(read('src/data/videos.json'));
+  const videoIds = new Set(rawDocs.filter((d) => d._type === 'video').map((d) => d.videoId || d.youtubeId));
+  const seenSlugs = new Set();
+  for (const [vid, cfg] of Object.entries(videoPages)) {
+    if (vid.startsWith('_')) continue;
+    assert.ok(videoIds.has(vid), `video-pages.json entry ${vid} must exist in videos.json`);
+    assert.ok(cfg.slug && !seenSlugs.has(cfg.slug), `video-pages.json slug must be non-empty and unique: ${cfg.slug}`);
+    seenSlugs.add(cfg.slug);
+    const hasSummary = Array.isArray(cfg.summary) ? cfg.summary.some((p) => String(p).trim().length > 0) : String(cfg.summary || '').trim().length > 0;
+    assert.ok(hasSummary, `video-pages.json ${vid} requires non-empty summary`);
+    assert.ok(cfg.title && cfg.title.trim().length > 0, `video-pages.json ${vid} requires non-empty title`);
+  }
+});
+

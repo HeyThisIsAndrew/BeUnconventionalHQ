@@ -658,7 +658,7 @@ test('the /events hero starts at the top, not 120px down it', () => {
     now runs underneath it. Measured at 1512x858: chips at 109px against a
     header ending at 67. At 390: 96 against 57.
   */
-  assert.match(indexHero, /\.event-hero-overlay \{[^}]*padding-top: clamp\(/,
+  assert.match(indexHero, /\.event-hero-overlay \{[^}]*padding-top: (?:clamp\(|calc\(var\(--nav-h)/,
     'without this the chips land under the navbar the hero just slid beneath');
 
   const archive = stripComments(readSrc('src', 'pages', 'events', 'archive', '[...page].astro'));
