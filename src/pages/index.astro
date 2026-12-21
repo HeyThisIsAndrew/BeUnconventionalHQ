@@ -45,17 +45,18 @@ import '../styles/modules/home.css';
   imported them.
 */
 /* The hero carousel always gets first pick of the newest content across the
-   site (owner, 2026-12-21). Featured runs independently and never blocks a
-   newest story from taking its hero tile. Intel takes leftover articles not
-   already shown in the hero; Watching stays independently newest-first. */
+   site (owner, 2026-12-21). Featured fills from what remains after the hero
+   claims. Intel takes leftover articles not already shown in the hero;
+   Watching stays independently newest-first. */
 const feed = await getHomepageFeed();
-const featured = await getHomeFeatured();
-const featuredKeys = new Set((featured?.items ?? []).map(featuredKey));
 const heroImage = feed.hero[0]?.story;
 
 const heroKeys = new Set(
   feed.hero.map(({ story }) => (story.type === 'video' && story.videoId ? `video:${story.videoId}` : story.url)),
 );
+
+const featured = await getHomeFeatured(heroKeys);
+const featuredKeys = new Set((featured?.items ?? []).map(featuredKey));
 
 const taken = new Set([...heroKeys, ...featuredKeys]);
 

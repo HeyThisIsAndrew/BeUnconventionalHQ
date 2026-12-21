@@ -546,8 +546,7 @@ export function buildHomepageFeed(
      only story whose category field said Events (Andrew, 2026-12). */
   const inCat = (cat: HomeCategory) => (s: HomeStory) =>
     free(s) && withArt(s) && (cat === 'Events'
-      /* A story PINNED to its own category's tile stays there. */
-      ? s.category === cat || (Boolean(s.isEvent) && !s.featured)
+      ? s.category === cat || Boolean(s.isEvent)
       : s.category === cat);
   /* LATEST claims FIRST: it is always the newest story (Andrew, 2026-12:
      when the Avengers Doomsday trailer landed it went to the Film tile and
@@ -556,25 +555,15 @@ export function buildHomepageFeed(
      (`featured`) story is left for the tile it is pinned to. */
   const latest = claim(all.find((s) =>
     free(s) && withArt(s) && !s.featured && !opts.skipLatest?.has(s.id)));
-  /* Events CLAIMS first, so event coverage that is also Film, TV or Games
-     goes to Events and its other tile takes its next newest story. The
-     panels still render in the fixed order. */
-  /* ...unless that next story is event coverage too. Then the newest one
-     keeps its own tile and Events takes the older. Otherwise, on the day of
-     The Game Awards, the new predictions article sat in Events, hidden under
-     the live event's card, while Games fell back to the October ticket story
-     wearing the same key art as that card (Andrew, 2026-12-10). */
-  const staysHome = (s: HomeStory): boolean => {
-    if (!s.category || s.category === 'Events') return false;
-    const own = all.filter(inCat(s.category));
-    const lead = own.find((o) => o.featured) ?? own[0];
-    return lead === s && Boolean(own.find((o) => o !== s)?.isEvent);
-  };
+  /* Events claims before Film/TV/Games: a featured: true event story
+     (including cross-category event-tagged stories) takes precedence when no
+     event is live; otherwise Events takes the newest remaining event-tagged
+     article or video (owner rule 4, 2026-12-21). */
   const picked = new Map<HomeCategory, HomeStory>();
   for (const cat of ['Events', ...HOME_CATEGORIES.filter((c) => c !== 'Events')] as HomeCategory[]) {
     const story = claim(
       all.find((s) => s.featured && inCat(cat)(s)) ??
-      all.find((s) => inCat(cat)(s) && !(cat === 'Events' && staysHome(s)))
+      all.find((s) => inCat(cat)(s))
     );
     if (story) picked.set(cat, story);
   }

@@ -182,28 +182,27 @@ test('event coverage of any category fills the Events tile; its own category tak
   const v = vid(1, { category: 'Film', tags: ['film', 'events'] });
   assert.equal(v.isEvent, true);
 
-  // A story pinned to its own category's tile stays there.
+  // A featured: true event-tagged story takes precedence in Events even when cross-category (owner rule 4).
   const pinned = buildHomepageFeed([
     art(1, { category: 'Events' }),
     art(2, { category: 'Games', tags: ['Events'], editorial: { featured: true } }),
     art(3, { category: 'Film' }),
   ], []);
-  assert.equal(pinned.hero.find((p) => p.key === 'games')?.story.id, 'article:g2');
-  assert.equal(pinned.hero.find((p) => p.key === 'events')?.story.id, 'article:g1');
+  assert.equal(pinned.hero.find((p) => p.key === 'events')?.story.id, 'article:g2');
+  assert.equal(pinned.hero.find((p) => p.key === 'latest')?.story.id, 'article:g3');
 });
 
-test('two event stories in one category: the newest keeps its own tile, Events takes the older', () => {
-  /* The Game Awards day, 2026-12-10: both Games stories are event-tagged. */
+test('two event stories in one category: Events takes the newest remaining event-tagged story, category takes the next newest', () => {
   const feed = buildHomepageFeed([
     art(1, { category: 'Events' }),
-    art(2, { category: 'Games', tags: ['Events'] }), // Tickets On Sale Now
-    art(3, { category: 'Games', tags: ['Events'] }), // My Top Three Predictions
+    art(2, { category: 'Games', tags: ['Events'] }), // older event-tagged Games story
+    art(3, { category: 'Games', tags: ['Events'] }), // newest event-tagged Games story
     art(4, { category: 'Film' }),
     art(5, { category: 'Film' }),
   ], []);
   const tile = (key) => feed.hero.find((p) => p.key === key)?.story.id;
-  assert.equal(tile('games'), 'article:g3');
-  assert.equal(tile('events'), 'article:g2');
+  assert.equal(tile('events'), 'article:g3');
+  assert.equal(tile('games'), 'article:g2');
 });
 
 test('skipLatest sends one story to its own tile, and a newer one still replaces it', () => {

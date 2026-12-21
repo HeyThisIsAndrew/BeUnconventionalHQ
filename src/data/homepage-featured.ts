@@ -13,8 +13,8 @@
  */
 import { getAllFeedItems } from '../lib/feed-items';
 import { accentFor, seriesSlug, selectCollections } from '../lib/feed-rails';
-import { pickHomeFeatured, readHomeFeaturedSettings } from '../lib/homepage-featured-selection';
-export { featuredKey } from '../lib/homepage-featured-selection';
+import { featuredKey, pickHomeFeatured, readHomeFeaturedSettings } from '../lib/homepage-featured-selection';
+export { featuredKey };
 import { resolveEntity, hexToRgbTriple } from '../lib/entity-resolver';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor } from '../lib/local-content';
 import { rowArt } from '../lib/row-art';
@@ -35,7 +35,7 @@ const slugOf = (doc: any): string => (typeof doc?.slug === 'string' ? doc.slug :
  * (Harry Potter until the owner flips it), never a sunset series, never a
  * short. An owner's pin (`featured`) still leads, as in the mixed mode.
  */
-async function hubRotation(all: any[]): Promise<HomeFeatured | null> {
+async function hubRotation(all: any[], excludeKeys: ReadonlySet<string> = new Set()): Promise<HomeFeatured | null> {
   const cfg = promotion.homeFeatured ?? {};
   const fyc = new Set<any>();
   if (cfg.excludeFyc !== false) {
@@ -43,7 +43,8 @@ async function hubRotation(all: any[]): Promise<HomeFeatured | null> {
   }
   const excludedHubs = cfg.excludeHubs ?? [];
   const isExcluded = (item: any) =>
-    fyc.has(item) || !isPromotable(item, promotionContext()) || item?.isShort === true || item?.isLive === true
+    excludeKeys.has(featuredKey(item))
+    || fyc.has(item) || !isPromotable(item, promotionContext()) || item?.isShort === true || item?.isLive === true
     || excludedHubs.some((slug) => matchesHub(item, slug));
   /* An owner's pin, while its pinUntil (if any) holds. Pins are the owner's
      alone (hard rule 13): this reads them and never creates one. */
@@ -101,7 +102,7 @@ export interface HomeFeatured {
   items: any[];
 }
 
-export async function getHomeFeatured(): Promise<HomeFeatured | null> {
+export async function getHomeFeatured(excludeKeys: ReadonlySet<string> = new Set()): Promise<HomeFeatured | null> {
   let all: any[] = [];
   try {
     all = await getAllFeedItems();
@@ -114,11 +115,15 @@ export async function getHomeFeatured(): Promise<HomeFeatured | null> {
      setting still names it: the section rotates across the current hubs
      instead. Nothing is deleted; the series stays on its hub and in search. */
   if (settings.mode !== 'series' || !settings.series || isSunsetSeries(settings.series, promotion)) {
-    return hubRotation(all);
+    return hubRotation(all, excludeKeys);
   }
   /* A series featured by the CMS setting still only shows stories that may be
-     promoted today (an expired campaign or an ended event's preview drops out). */
-  const selection = pickHomeFeatured(all.filter((i) => isPromotable(i, promotionContext())), settings);
+     promoted today (an expired campaign or an ended event's preview drops out),
+     filling from what remains after the hero carousel claims first. */
+  const selection = pickHomeFeatured(
+    all.filter((i) => !excludeKeys.has(featuredKey(i)) && isPromotable(i, promotionContext())),
+    settings,
+  );
   if (!selection) return null;
   const { members, items } = selection;
   if (selection.kind === 'collection' && selection.title) {
