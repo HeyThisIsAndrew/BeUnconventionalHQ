@@ -24,6 +24,7 @@ import { getDisplayTagSlots } from './tags.ts';
 import { matchesHub } from './hub-match';
 import { dedupeEntries, isValidEntry, type RankableEntry } from './search-rank.ts';
 import { getTitlePages } from './title-pages.ts';
+import { getVideoPages } from './video-pages.ts';
 
 /**
  * One row of the palette's index.
@@ -315,6 +316,17 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       tags: [t.title, t.kind],
       aliases: [t.title.toLowerCase()],
       pinFor: [t.title.toLowerCase()],
+    })),
+    ...getVideoPages().map((vp): SearchEntry => ({
+      id: `video-page-${vp.youtubeId}`,
+      title: vp.title,
+      type: 'article',
+      label: 'Watch & Read',
+      url: `/videos/${vp.slug}`,
+      image: vp.thumbnailUrl || null,
+      date: vp.publishedAt,
+      excludeFromDefault: true,
+      tags: [...vp.hubs, 'video coverage', 'watch and read'].filter(Boolean),
     })),
     ...pages
   ];
