@@ -484,6 +484,13 @@ const countLabel = `${totalShortsCount} Vertical ${totalShortsCount === 1 ? 'Cli
     color: var(--color-accent-text, #ef4444);
   }
 
+  @media (max-width: 768px), (pointer: coarse) {
+    .fe-shorts-arrow {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .fe-shorts-arrow,
     .fe-short-card,

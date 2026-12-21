@@ -664,6 +664,17 @@ const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
     outline-offset: 2px;
   }
 
+  @media (max-width: 768px), (pointer: coarse) {
+    .fe-filter-tab {
+      min-height: 44px;
+    }
+
+    .fe-pager-btn {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .fe-filter-tab,
     .fe-row-img,
