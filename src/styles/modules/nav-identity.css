@@ -115,14 +115,11 @@
   }
 }
 
-/* The menu's own Home entry: the phone and short-landscape menu only. On a
-   desktop the HOME mark beside the logo is the Home link, never a second
-   item in the list (owner: no duplicate desktop HOME). */
-#navbar .nav-item--home {
+/* The menu's own Home entry appears in the opened drawer on both mobile and
+   desktop (4+3 column layout); the permanent desktop section row omits HOME. */
+#navbar .nav-list--desktop .nav-item--home {
   display: none;
 }
-@media (max-width: 860px), (orientation: landscape) and (max-height: 500px) {
-  #navbar .nav-item--home {
-    display: list-item;
-  }
+#navbar .nav-list--drawer .nav-item--home {
+  display: list-item;
 }
