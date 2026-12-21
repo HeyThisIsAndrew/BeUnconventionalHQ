@@ -28,7 +28,7 @@ const breadcrumbSchema = {
   '@type': 'BreadcrumbList',
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/', site.url).toString() },
-    { '@type': 'ListItem', position: 2, name: 'Intel', item: new URL('/intel', site.url).toString() },
+    { '@type': 'ListItem', position: 2, name: 'Titles', item: new URL('/titles', site.url).toString() },
     {
       '@type': 'ListItem',
       position: 3,
@@ -47,7 +47,7 @@ const breadcrumbSchema = {
       <nav aria-label="Breadcrumb" class="article-breadcrumbs">
         <ol>
           <li><a href="/">Home</a></li>
-          <li><a href="/intel">Intel</a></li>
+          <li><a href="/titles">Titles</a></li>
           <li aria-current="page">{entry.title}</li>
         </ol>
       </nav>
@@ -65,7 +65,8 @@ const breadcrumbSchema = {
             const readableDate = formatPublishDate(piece.isoDate);
             const isVideo = piece.kind === 'video';
             const isModalVideo = isVideo && !piece.hasVideoPage && Boolean(piece.youtubeId);
-            const badgeText = isVideo ? (piece.hasVideoPage ? 'Video Page' : 'Video') : 'Article';
+            const badgeText = isVideo ? 'Video' : 'Article';
+            const cueText = isVideo ? (piece.hasVideoPage ? 'Watch & read' : 'Watch') : 'Read';
             const thumbUrl = piece.youtubeId
               ? `https://i.ytimg.com/vi/${encodeURIComponent(piece.youtubeId)}/mqdefault.jpg`
               : null;
@@ -101,7 +102,7 @@ const breadcrumbSchema = {
                     <span class="title-page-item-title">{piece.title}</span>
                   </span>
                   <span class="title-page-cue" aria-hidden="true">
-                    {isModalVideo ? 'Watch' : 'Read'}
+                    {cueText}
                   </span>
                 </a>
               </li>

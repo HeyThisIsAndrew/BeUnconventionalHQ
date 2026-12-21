@@ -164,6 +164,16 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
               ))
             }
           </ul>
+          <a
+            href="/titles"
+            class:list={['nav-drawer-utility-link', { active: isActive('titles') }]}
+            aria-current={isActive('titles') ? 'page' : undefined}
+          >
+            <span>Browse Titles</span>
+            <svg class="nav-drawer-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+              <path d="M5 3L9 7L5 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"></path>
+            </svg>
+          </a>
         </div>
 
         <div class="nav-menu-contents" id="nav-menu-contents" hidden>
@@ -297,7 +307,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
 
     function updateActiveNavLinks() {
       const currentPath = window.location.pathname.replace(/\/$/, '');
-      const navLinks = document.querySelectorAll('#navbar .nav-list .nav-item a, #navbar .nav-subscribe-btn');
+      const navLinks = document.querySelectorAll('#navbar .nav-list .nav-item a, #navbar .nav-subscribe-btn, #navbar .nav-drawer-utility-link');
 
       navLinks.forEach((link) => {
         const rawHref = link.getAttribute('href');
@@ -410,7 +420,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
         if (!target) return;
         const toggle = target.closest('#navbar .nav-toggle');
         const contentsToggle = target.closest('#nav-menu-contents-toggle');
-        const navLink = target.closest('#navbar .nav-list a, #navbar .nav-menu-contents-list a, #navbar .nav-menu-newsletter-cta');
+        const navLink = target.closest('#navbar .nav-list a, #navbar .nav-menu-contents-list a, #navbar .nav-menu-newsletter-cta, #navbar .nav-drawer-utility-link');
         const searchBtn = target.closest('#navbar [data-action="open-search"]');
         const navbar = document.getElementById('navbar');
 

@@ -23,6 +23,7 @@ import { fycBadgeFor } from './fyc.ts';
 import { getDisplayTagSlots } from './tags.ts';
 import { matchesHub } from './hub-match';
 import { dedupeEntries, isValidEntry, type RankableEntry } from './search-rank.ts';
+import { getTitlePages } from './title-pages.ts';
 
 /**
  * One row of the palette's index.
@@ -183,6 +184,7 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
     { id: 'category-film', title: 'Film', type: 'page', url: '/category/film', excludeFromDefault: true, aliases: ['movies', 'films'] },
     { id: 'category-tv', title: 'TV', type: 'page', url: '/category/tv', excludeFromDefault: true, aliases: ['television', 'tv shows'] },
     { id: 'category-games', title: 'Games', type: 'page', url: '/category/games', excludeFromDefault: true, aliases: ['gaming', 'video games'] },
+    { id: 'titles', title: 'Browse Titles', type: 'page', url: '/titles', excludeFromDefault: true, aliases: ['titles', 'title hubs', 'coverage index'] },
   ];
 
   /* The active awards season's hub, while the season runs and only then
@@ -301,6 +303,18 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       hubCategory: h.hubCategory || 'other',
       slug: h.slug?.current,
       aliases: HUB_ALIASES[h.slug?.current] ?? [],
+    })),
+    ...getTitlePages().map((t): SearchEntry => ({
+      id: `title-${t.slug}`,
+      title: `${t.title} Coverage`,
+      type: 'hub',
+      label: 'Title Hub',
+      url: `/titles/${t.slug}`,
+      image: null,
+      excludeFromDefault: true,
+      tags: [t.title, t.kind],
+      aliases: [t.title.toLowerCase()],
+      pinFor: [t.title.toLowerCase()],
     })),
     ...pages
   ];

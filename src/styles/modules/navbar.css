@@ -645,6 +645,31 @@ html.nav-drawer-open {
   display: none;
 }
 
+.nav-drawer-utility-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 6px 0 6px 14px;
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #b8b8b8;
+  transition: color 160ms ease;
+}
+
+.nav-drawer-utility-link:hover,
+.nav-drawer-utility-link:focus-visible,
+.nav-drawer-utility-link.active,
+.nav-drawer-utility-link[aria-current="page"] {
+  color: var(--color-accent-text, #ef4444);
+}
+
 /* Desktop On This Page list: up to 2 columns, compact 14px Inter */
 .nav-menu-contents-list {
   list-style: none;
@@ -954,6 +979,17 @@ html.nav-drawer-open {
   .nav-list--drawer .nav-item a.active .nav-drawer-chevron,
   .nav-list--drawer .nav-item a[aria-current="page"] .nav-drawer-chevron {
     color: var(--color-accent-text, #ef4444);
+  }
+
+  .nav-drawer-utility-link {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 48px;
+    margin-top: 0;
+    padding: 0 4px 0 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(245, 245, 245, 0.72);
   }
 
   /* Collapsible Contents disclosure at bottom of mobile drawer */
