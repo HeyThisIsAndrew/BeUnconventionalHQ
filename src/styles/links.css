@@ -668,16 +668,46 @@
   text-align: center;
 }
 
+.links-brand-lockup {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1rem;
+  max-width: 100%;
+}
+
+.links-footer-crown {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  transition: opacity 0.25s ease;
+}
+
+.links-footer-crown svg {
+  display: block;
+  height: clamp(3.6rem, calc(2.75rem + 2.2vw), 4.5rem);
+  width: auto;
+}
+
+@media (hover: hover) {
+  .links-footer-crown:hover {
+    opacity: 0.85;
+  }
+}
+
 .links-motto {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.2rem;
   margin: 0;
-  padding: 0.1rem 0 0.1rem 1rem;
+  padding: 0.1rem 0 0.1rem 1.1rem;
   border-left: 2px solid var(--color-accent, #cc0000);
-  /* The site's one motto size (--motto-* in global-base.css), the same on
-     /about and the homepage (owner, 2026-12-15). */
+  /* The site's one motto size (--motto-* in global-base.css), matching the
+     main site footer (owner, 2026-12-15). */
   font-family: var(--motto-font);
   font-size: var(--motto-size);
   font-weight: var(--motto-weight);
@@ -685,7 +715,7 @@
   letter-spacing: var(--motto-tracking);
   text-transform: uppercase;
   text-align: left;
-  color: #ffffff;
+  color: var(--color-white, #ffffff);
 }
 
 .links-motto span {
@@ -694,6 +724,26 @@
 
 .links-motto-last {
   color: var(--color-accent-text);
+}
+
+@media (max-width: 1360px) {
+  .links-brand-lockup {
+    gap: 0.85rem;
+  }
+
+  .links-motto {
+    padding-left: 0.85rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .links-brand-lockup {
+    gap: 0.65rem;
+  }
+
+  .links-motto {
+    padding-left: 0.65rem;
+  }
 }
 
 .links-legal-row {

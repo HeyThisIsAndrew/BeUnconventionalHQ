@@ -6,6 +6,7 @@ import OfficialSocials from '../components/OfficialSocials.astro';
 import HomeSpotlightBar from '../components/HomeSpotlightBar.astro';
 import HubBadges from '../components/HubBadges.astro';
 import logoMark from '../assets/logo-mark.webp';
+import CrownMark from '../assets/brand/beu-crown-a1-color.svg';
 import fycConfig from '../data/fyc.json';
 import { META, pageTitle } from '../data/content.js';
 import { site } from '../data/site.js';
@@ -254,13 +255,18 @@ const compactLinks = [
         </div>
       </div>
 
-      {/* 10. Permanent 3-line motto + legal footer */}
+      {/* 10. Permanent crown + 3-line motto + legal footer */}
       <div class="links-footer">
-        <p class="links-motto">
-          <span>BE YOURSELF.</span>
-          <span>BE PASSIONATE.</span>
-          <span class="links-motto-last">BE UNCONVENTIONAL.</span>
-        </p>
+        <div class="links-brand-lockup">
+          <a href="/" class="links-footer-crown" aria-label="BE Unconventional HQ home">
+            <CrownMark aria-hidden="true" focusable="false" />
+          </a>
+          <p class="links-motto">
+            <span>BE YOURSELF.</span>
+            <span>BE PASSIONATE.</span>
+            <span class="links-motto-last">BE UNCONVENTIONAL.</span>
+          </p>
+        </div>
         <div class="links-legal-row">
           <p class="links-copyright">
             &copy; {new Date().getFullYear()} BE Unconventional HQ. All rights reserved.
