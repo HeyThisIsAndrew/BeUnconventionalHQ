@@ -123,30 +123,35 @@ const isActive = (href: string) =>
         </button>
       </div>
 
-      <div class="nav-menu-contents" id="nav-menu-contents" hidden>
-        <p class="nav-menu-section-head" id="nav-menu-contents-head">Contents</p>
-        <ul class="nav-menu-contents-list" id="nav-menu-contents-list"></ul>
-      </div>
+      <div class="nav-drawer-columns">
+        <div class="nav-menu-contents" id="nav-menu-contents" hidden>
+          <p class="nav-menu-section-head" id="nav-menu-contents-head">Contents</p>
+          <ul class="nav-menu-contents-list" id="nav-menu-contents-list"></ul>
+        </div>
 
-      <ul class="nav-list nav-list--drawer">
-        <li class="nav-item nav-item--home">
-          <a href="/" aria-current={currentPath === `${base}/` || currentPath === '/' ? 'page' : undefined}>Home</a>
-        </li>
-        {
-          navItems.map((item) => (
-            <li class="nav-item">
-              <a
-                href={`/${item.href}`}
-                data-astro-prefetch="viewport"
-                class:list={[{ active: isActive(item.href) }]}
-                aria-current={isActive(item.href) ? 'page' : undefined}
-              >
-                {item.label}
-              </a>
+        <div class="nav-menu-site">
+          <p class="nav-menu-section-head nav-menu-site-head">Sections</p>
+          <ul class="nav-list nav-list--drawer">
+            <li class="nav-item nav-item--home">
+              <a href="/" aria-current={currentPath === `${base}/` || currentPath === '/' ? 'page' : undefined}>Home</a>
             </li>
-          ))
-        }
-      </ul>
+            {
+              navItems.map((item) => (
+                <li class="nav-item">
+                  <a
+                    href={`/${item.href}`}
+                    data-astro-prefetch="viewport"
+                    class:list={[{ active: isActive(item.href) }]}
+                    aria-current={isActive(item.href) ? 'page' : undefined}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
     </div>
   </nav>
 
