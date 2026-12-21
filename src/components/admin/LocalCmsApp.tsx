@@ -2,6 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { urlFor } from '../../lib/local-content.ts';
 import { COVERAGE_TYPES, BRAND_LABELS, automaticBrand } from '../../lib/tags.ts';
 import { HOME_FEATURED_SETTINGS_ID, readHomeFeaturedSettings } from '../../lib/homepage-featured-selection.ts';
+import TitlesManager, {
+  TitleAssociationsDrawerSection,
+  type TitleOverridesDoc,
+  type TitleRegistryDoc,
+} from './TitlesManager.tsx';
 
 type DocType =
   | 'video'
@@ -213,7 +218,7 @@ const getImageUrl = (image: any) => {
   return null;
 };
 
-const FILTERS = ['All', 'Videos', 'Shorts', 'Live', 'Events', 'Featured', 'FycSeasons', 'FycOutlets', 'Topics', 'Articles', 'Outro', 'HomeFeatured', 'Promotion'] as const;
+const FILTERS = ['All', 'Videos', 'Shorts', 'Live', 'Events', 'Featured', 'FycSeasons', 'FycOutlets', 'Topics', 'Articles', 'Titles', 'Outro', 'HomeFeatured', 'Promotion'] as const;
 type Filter = (typeof FILTERS)[number] | 'GlobalStatus';
 
 const FILTER_LABELS: Record<Filter, string> = {
@@ -227,6 +232,7 @@ const FILTER_LABELS: Record<Filter, string> = {
   FycOutlets: 'FYC Outlets',
   Topics: 'Topics',
   Articles: 'Articles',
+  Titles: 'Titles',
   Outro: 'Article Outro',
   HomeFeatured: 'Homepage Featured',
   Promotion: 'Promotion & Lifecycle',
@@ -239,7 +245,7 @@ const FILTER_LABELS: Record<Filter, string> = {
 const FILTER_GROUPS: { label: string; filters: Filter[] }[] = [
   { label: 'Content', filters: ['All', 'Videos', 'Shorts', 'Live', 'Articles'] },
   { label: 'Hubs & Pages', filters: ['Events', 'Featured', 'FycSeasons', 'FycOutlets'] },
-  { label: 'Taxonomy', filters: ['Topics'] },
+  { label: 'Taxonomy', filters: ['Topics', 'Titles'] },
   /* The standard closing section under every article. One document, not a
      list — it is site furniture, so there is nothing to create or delete. */
   { label: 'Site Copy', filters: ['Outro'] },
@@ -951,6 +957,12 @@ export default function LocalCmsApp() {
   const [activeFilter, setActiveFilter] = useState<Filter | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
 
+  const [titleRegistry, setTitleRegistry] = useState<TitleRegistryDoc>({ schemaVersion: 1, titles: {} });
+  const [titleOverrides, setTitleOverrides] = useState<TitleOverridesDoc>({ schemaVersion: 1, titles: {} });
+  const [titlesDirty, setTitlesDirty] = useState(false);
+  const [titlesSaving, setTitlesSaving] = useState(false);
+  const [titlesStatusMessage, setTitlesStatusMessage] = useState<{ text: string; ok: boolean } | null>(null);
+
   /*
     Seeded from localStorage so a reload does not lose an asset mid-swap, then
     unioned with whatever the loaded store references. Only ever grows here;
@@ -988,9 +1000,10 @@ export default function LocalCmsApp() {
   useEffect(() => {
     Promise.all([
       fetch('/api/local-cms/videos').then(res => res.json()),
-      fetch('/api/local-cms/articles').then(res => res.json())
+      fetch('/api/local-cms/articles').then(res => res.json()),
+      fetch('/api/local-cms/titles').then(res => res.ok ? res.json() : null).catch(() => null),
     ])
-      .then(([videoData, articleData]) => {
+      .then(([videoData, articleData, titlesData]) => {
         const vDocs = Array.isArray(videoData) ? videoData : [];
         if (!vDocs.some((doc) => doc._id === HOME_FEATURED_SETTINGS_ID)) {
           vDocs.push({
@@ -1004,6 +1017,12 @@ export default function LocalCmsApp() {
           _type: 'article'
         })) : [];
         setDocs([...vDocs, ...aDocs]);
+        if (titlesData?.registry?.titles && typeof titlesData.registry.titles === 'object') {
+          setTitleRegistry(titlesData.registry);
+        }
+        if (titlesData?.overrides?.titles && typeof titlesData.overrides.titles === 'object') {
+          setTitleOverrides(titlesData.overrides);
+        }
         setLoading(false);
       })
       .catch((err) => {
@@ -1012,6 +1031,43 @@ export default function LocalCmsApp() {
         setLoading(false);
       });
   }, []);
+
+  const handleChangeTitleRegistry = useCallback((next: TitleRegistryDoc) => {
+    setTitleRegistry(next);
+    setTitlesDirty(true);
+    setTitlesStatusMessage(null);
+  }, []);
+
+  const handleChangeTitleOverrides = useCallback((next: TitleOverridesDoc) => {
+    setTitleOverrides(next);
+    setTitlesDirty(true);
+    setTitlesStatusMessage(null);
+  }, []);
+
+  const handleSaveTitles = useCallback(async () => {
+    setTitlesSaving(true);
+    setTitlesStatusMessage(null);
+    try {
+      const res = await fetch('/api/local-cms/titles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ registry: titleRegistry, overrides: titleOverrides }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setTitlesStatusMessage({ text: out.error || `Save failed (${res.status}).`, ok: false });
+        return false;
+      }
+      setTitlesDirty(false);
+      setTitlesStatusMessage({ text: 'Saved title-registry.json and title-overrides.json.', ok: true });
+      return true;
+    } catch (err) {
+      setTitlesStatusMessage({ text: err instanceof Error ? err.message : 'Failed to save title data.', ok: false });
+      return false;
+    } finally {
+      setTitlesSaving(false);
+    }
+  }, [titleRegistry, titleOverrides]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -1035,6 +1091,10 @@ export default function LocalCmsApp() {
       });
 
       if (!resV.ok || !resA.ok) throw new Error('Failed to save');
+      if (titlesDirty) {
+        const titlesOk = await handleSaveTitles();
+        if (!titlesOk) throw new Error('Failed to save title data');
+      }
       setMessage({ text: 'Saved data successfully', type: 'success' });
     } catch (err) {
       console.error(err);
@@ -1199,7 +1259,7 @@ export default function LocalCmsApp() {
   };
 
   const filterCounts = useMemo(() => {
-    let counts = { All: 0, Videos: 0, Shorts: 0, Live: 0, Events: 0, Featured: 0, FycSeasons: 0, FycOutlets: 0, Topics: 0, Articles: 0, Outro: 0, HomeFeatured: 0 };
+    let counts = { All: 0, Videos: 0, Shorts: 0, Live: 0, Events: 0, Featured: 0, FycSeasons: 0, FycOutlets: 0, Topics: 0, Articles: 0, Titles: Object.keys(titleRegistry.titles ?? {}).length, Outro: 0, HomeFeatured: 0 };
     docs.forEach((d) => {
       const type = d.manualTypeOverride || d._type;
       if (['video', 'short', 'live'].includes(type as string)) counts.All++;
@@ -1216,7 +1276,7 @@ export default function LocalCmsApp() {
       if (type === 'homeFeaturedSettings') counts.HomeFeatured++;
     });
     return counts;
-  }, [docs]);
+  }, [docs, titleRegistry]);
 
   const filteredDocs = useMemo(() => {
     let list = docs.filter(
@@ -1394,7 +1454,20 @@ export default function LocalCmsApp() {
       </div>
 
       {activeFilter === 'Promotion' && <PromotionPanel docs={docs} />}
-      <div className={`${(!activeFilter && !selectedId) || activeFilter === 'Promotion' ? 'hidden' : 'flex'} flex-col lg:flex-row gap-3 items-start w-full lg:flex-1 min-w-0`}>
+      {activeFilter === 'Titles' && (
+        <TitlesManager
+          docs={docs}
+          registry={titleRegistry}
+          overrides={titleOverrides}
+          dirty={titlesDirty}
+          saving={titlesSaving}
+          statusMessage={titlesStatusMessage}
+          onChangeRegistry={handleChangeTitleRegistry}
+          onChangeOverrides={handleChangeTitleOverrides}
+          onSave={async () => { await handleSaveTitles(); }}
+        />
+      )}
+      <div className={`${(!activeFilter && !selectedId) || activeFilter === 'Promotion' || activeFilter === 'Titles' ? 'hidden' : 'flex'} flex-col lg:flex-row gap-3 items-start w-full lg:flex-1 min-w-0`}>
         {/* Document list pane */}
         <div className={`${!activeFilter ? 'hidden' : (selectedId ? 'hidden lg:flex' : 'flex')} w-full lg:w-80 flex-shrink-0 bg-[#111214] rounded-lg border border-white/10 flex-col lg:h-[75vh] max-h-[50vh] lg:max-h-none overflow-hidden relative`}>
           <div className="border-b border-white/10 bg-[#151515] z-10 relative flex items-center gap-3 p-3">
@@ -1549,7 +1622,20 @@ export default function LocalCmsApp() {
 
               <div className="flex-1 p-5 sm:p-6">
                 {(selected._type === 'video' || selected._type === 'short' || selected._type === 'live') && (
-                  <VideoForm doc={selected} activeTab={activeTab} setActiveTab={setActiveTab} updateDoc={updateDoc} assetLibrary={assetLibrary} onForgetAsset={forgetAsset} />
+                  <VideoForm
+                    doc={selected}
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
+                    updateDoc={updateDoc}
+                    assetLibrary={assetLibrary}
+                    onForgetAsset={forgetAsset}
+                    titleRegistry={titleRegistry}
+                    titleOverrides={titleOverrides}
+                    titlesDirty={titlesDirty}
+                    titlesSaving={titlesSaving}
+                    onChangeTitleOverrides={handleChangeTitleOverrides}
+                    onSaveTitles={async () => { await handleSaveTitles(); }}
+                  />
                 )}
                 {selected._type === 'event' && (
                   <EventForm doc={selected} allDocs={docs} assetLibrary={assetLibrary} onForgetAsset={forgetAsset} updateDoc={updateDoc} updateSlug={updateSlug} updateLocation={updateLocation} duplicateAsEdition={duplicateAsEdition} />
@@ -1558,7 +1644,16 @@ export default function LocalCmsApp() {
                   <BrandForm assetLibrary={assetLibrary} onForgetAsset={forgetAsset} doc={selected} updateDoc={updateDoc} updateSlug={updateSlug} />
                 )}
                 {selected._type === 'article' && (
-                  <ArticleForm doc={selected} updateDoc={updateDoc} />
+                  <ArticleForm
+                    doc={selected}
+                    updateDoc={updateDoc}
+                    titleRegistry={titleRegistry}
+                    titleOverrides={titleOverrides}
+                    titlesDirty={titlesDirty}
+                    titlesSaving={titlesSaving}
+                    onChangeTitleOverrides={handleChangeTitleOverrides}
+                    onSaveTitles={async () => { await handleSaveTitles(); }}
+                  />
                 )}
                 {selected._type === 'topic' && (
                   <TopicForm doc={selected} updateDoc={updateDoc} updateSlug={updateSlug} />
@@ -1931,6 +2026,12 @@ function VideoForm({
   updateDoc,
   assetLibrary = [],
   onForgetAsset,
+  titleRegistry,
+  titleOverrides,
+  titlesDirty,
+  titlesSaving,
+  onChangeTitleOverrides,
+  onSaveTitles,
 }: {
   doc: Doc;
   activeTab: string;
@@ -1942,6 +2043,12 @@ function VideoForm({
      which is the exact problem the picker was built to end. */
   assetLibrary?: AssetEntry[];
   onForgetAsset?: (ref: string) => void;
+  titleRegistry: TitleRegistryDoc;
+  titleOverrides: TitleOverridesDoc;
+  titlesDirty: boolean;
+  titlesSaving: boolean;
+  onChangeTitleOverrides: (next: TitleOverridesDoc) => void;
+  onSaveTitles: () => Promise<void>;
 }) {
   const update = (field: keyof Doc, value: any) => updateDoc(doc._id, field, value);
   return (
@@ -2365,6 +2472,16 @@ function VideoForm({
           </div>
         )}
       </div>
+
+      <TitleAssociationsDrawerSection
+        doc={doc}
+        registry={titleRegistry}
+        overrides={titleOverrides}
+        dirty={titlesDirty}
+        saving={titlesSaving}
+        onChangeOverrides={onChangeTitleOverrides}
+        onSave={onSaveTitles}
+      />
     </div>
   );
 }
@@ -3068,9 +3185,21 @@ function TopicForm({
 function ArticleForm({
   doc,
   updateDoc,
+  titleRegistry,
+  titleOverrides,
+  titlesDirty,
+  titlesSaving,
+  onChangeTitleOverrides,
+  onSaveTitles,
 }: {
   doc: Doc;
   updateDoc: (id: string, field: keyof Doc, value: any) => void;
+  titleRegistry: TitleRegistryDoc;
+  titleOverrides: TitleOverridesDoc;
+  titlesDirty: boolean;
+  titlesSaving: boolean;
+  onChangeTitleOverrides: (next: TitleOverridesDoc) => void;
+  onSaveTitles: () => Promise<void>;
 }) {
   const update = (field: keyof Doc, value: any) => updateDoc(doc._id, field, value);
   const updateEditorial = (field: keyof NonNullable<Doc['editorial']>, value: any) => {
@@ -3198,6 +3327,16 @@ function ArticleForm({
           <span className="group-hover:text-gray-300 transition-colors">Hide entirely</span>
         </label>
       </div>
+
+      <TitleAssociationsDrawerSection
+        doc={doc}
+        registry={titleRegistry}
+        overrides={titleOverrides}
+        dirty={titlesDirty}
+        saving={titlesSaving}
+        onChangeOverrides={onChangeTitleOverrides}
+        onSave={onSaveTitles}
+      />
     </div>
   );
 }

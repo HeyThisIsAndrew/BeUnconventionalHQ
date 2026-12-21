@@ -332,3 +332,258 @@ export function serializeTitleOverrides(doc) {
   out.titles = sortedTitles;
   return `${JSON.stringify(out, null, 2)}\n`;
 }
+
+export const TITLE_ELIGIBILITY_THRESHOLD = 3;
+
+/** @param {unknown} value */
+export function normalizeTitleLookupKey(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** @param {string} value */
+export function slugifyTitle(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/**
+ * Compute eligibility without EVER auto-publishing.
+ * >= 3 qualifying pieces flags a draft title as "Eligible for Review".
+ *
+ * @param {number} qualifyingCount
+ * @param {'draft' | 'approved' | string | undefined} currentStatus
+ * @returns {{ qualifyingCount: number, eligibleForReview: boolean, reviewStatus: string, reviewLabel: string, status: 'draft' | 'approved' }}
+ */
+export function computeTitleEligibility(qualifyingCount, currentStatus) {
+  const count = Math.max(0, Number.isFinite(qualifyingCount) ? Math.floor(qualifyingCount) : 0);
+  const status = currentStatus === 'approved' ? 'approved' : 'draft';
+  const eligibleForReview = count >= TITLE_ELIGIBILITY_THRESHOLD;
+  if (status === 'approved') {
+    return {
+      qualifyingCount: count,
+      eligibleForReview,
+      reviewStatus: 'approved',
+      reviewLabel: 'Approved',
+      status,
+    };
+  }
+  return {
+    qualifyingCount: count,
+    eligibleForReview,
+    reviewStatus: eligibleForReview ? 'eligible' : 'needs-review',
+    reviewLabel: eligibleForReview ? 'Eligible for Review' : `${count}/${TITLE_ELIGIBILITY_THRESHOLD} qualifying`,
+    status,
+  };
+}
+
+/**
+ * Identify missing optional editorial fields on a title registry entry.
+ * Indicators only: none of these fields are mandatory for a draft.
+ *
+ * @param {Record<string, any> | undefined} entry
+ * @returns {string[]}
+ */
+export function getMissingEditorialFields(entry) {
+  if (!entry) return ['intro', 'releaseYear', 'releaseDate', 'artwork'];
+  const missing = [];
+  if (!String(entry.intro ?? '').trim()) missing.push('intro');
+  if (!Number.isInteger(entry.releaseYear)) missing.push('releaseYear');
+  if (!String(entry.releaseDate ?? '').trim()) missing.push('releaseDate');
+  if (!String(entry.artwork ?? '').trim()) missing.push('artwork');
+  return missing;
+}
+
+/**
+ * Detect potential duplicate titles across the registry by comparing normalized
+ * display titles, alternate names, aliases, and slugs.
+ *
+ * @param {Record<string, any>} titlesMap
+ * @returns {Array<{ aSlug: string, bSlug: string, sharedValue: string, reason: string }>}
+ */
+export function detectDuplicateTitles(titlesMap) {
+  const entries = Object.values(titlesMap ?? {}).filter((t) => t && typeof t.slug === 'string');
+  /** @type {Array<{ aSlug: string, bSlug: string, sharedValue: string, reason: string }>} */
+  const duplicates = [];
+  const seenPairs = new Set();
+
+  for (let i = 0; i < entries.length; i += 1) {
+    const a = entries[i];
+    const aTerms = new Map();
+    const addTerm = (/** @type {Map<string, string>} */ map, /** @type {unknown} */ raw, /** @type {string} */ source) => {
+      const norm = normalizeTitleLookupKey(raw);
+      if (norm && !map.has(norm)) map.set(norm, source);
+    };
+    addTerm(aTerms, a.displayTitle, 'displayTitle');
+    addTerm(aTerms, a.slug, 'slug');
+    for (const v of a.alternateNames ?? []) addTerm(aTerms, v, 'alternateName');
+    for (const v of a.aliases ?? []) addTerm(aTerms, v, 'alias');
+
+    for (let j = i + 1; j < entries.length; j += 1) {
+      const b = entries[j];
+      const bCandidates = [
+        [b.displayTitle, 'displayTitle'],
+        [b.slug, 'slug'],
+        ...(b.alternateNames ?? []).map((/** @type {string} */ v) => [v, 'alternateName']),
+        ...(b.aliases ?? []).map((/** @type {string} */ v) => [v, 'alias']),
+      ];
+      for (const [raw, bSource] of bCandidates) {
+        const norm = normalizeTitleLookupKey(raw);
+        if (!norm || !aTerms.has(norm)) continue;
+        const pairKey = [a.slug, b.slug].sort().join('::');
+        if (seenPairs.has(pairKey)) break;
+        seenPairs.add(pairKey);
+        duplicates.push({
+          aSlug: a.slug,
+          bSlug: b.slug,
+          sharedValue: norm,
+          reason: `Shared normalized term "${norm}" (${aTerms.get(norm)} vs ${bSource})`,
+        });
+        break;
+      }
+    }
+  }
+  return duplicates;
+}
+
+/**
+ * Pure immutable bulk approve/reject/clear transform for title-overrides.json.
+ * Guarantees an item cannot sit in both include and exclude for the same title.
+ *
+ * @param {Record<string, any>} overridesDoc
+ * @param {Array<{ titleSlug: string, contentId: string, reason?: string }>} selections
+ * @param {'approve' | 'reject' | 'clear'} action
+ * @param {string} [defaultReason]
+ * @returns {Record<string, any>}
+ */
+export function applyBulkAssociationDecision(overridesDoc, selections, action, defaultReason = '') {
+  /** @type {Record<string, any>} */
+  const nextTitles = {};
+  for (const [slug, cfg] of Object.entries(overridesDoc?.titles ?? {})) {
+    nextTitles[slug] = {
+      ...(Array.isArray(cfg?.titleHubs) ? { titleHubs: [...cfg.titleHubs] } : {}),
+      include: Array.isArray(cfg?.include) ? cfg.include.map((/** @type {any} */ e) => (typeof e === 'string' ? e : { ...e })) : [],
+      exclude: Array.isArray(cfg?.exclude) ? cfg.exclude.map((/** @type {any} */ e) => (typeof e === 'string' ? e : { ...e })) : [],
+    };
+  }
+
+  const idOf = (/** @type {any} */ entry) => (typeof entry === 'string' ? entry : String(entry?.id ?? ''));
+
+  for (const sel of selections ?? []) {
+    const slug = String(sel?.titleSlug ?? '').trim();
+    const contentId = String(sel?.contentId ?? '').trim();
+    if (!slug || !contentId || !ITEM_KEY.test(contentId)) continue;
+    if (!nextTitles[slug]) nextTitles[slug] = { include: [], exclude: [] };
+    const bucket = nextTitles[slug];
+    bucket.include = (bucket.include ?? []).filter((/** @type {any} */ e) => idOf(e) !== contentId);
+    bucket.exclude = (bucket.exclude ?? []).filter((/** @type {any} */ e) => idOf(e) !== contentId);
+
+    const reason = String(sel.reason ?? defaultReason ?? '').trim();
+    const record = reason ? { id: contentId, reason } : { id: contentId };
+    if (action === 'approve') bucket.include.push(record);
+    else if (action === 'reject') bucket.exclude.push(record);
+  }
+
+  return {
+    ...(typeof overridesDoc?._comment === 'string' ? { _comment: overridesDoc._comment } : {}),
+    schemaVersion: overridesDoc?.schemaVersion ?? 1,
+    titles: nextTitles,
+  };
+}
+
+/**
+ * Surface candidate new titles from structured content metadata (series,
+ * editorial.fycFilm, relatedMedia) that are not yet in the title registry.
+ * Candidates with >= minCount qualifying pieces are flagged "Eligible for Review"
+ * and kept strictly in draft state (never auto-published).
+ *
+ * @param {Array<Record<string, any>>} items
+ * @param {Record<string, any>} registryTitles
+ * @param {number} [minCount]
+ * @returns {Array<{ slug: string, displayTitle: string, kind: 'film' | 'tv' | 'game', contentIds: string[], count: number, eligibleForReview: boolean, status: 'draft', reviewLabel: string, sources: string[] }>}
+ */
+export function suggestNewTitleCandidates(items, registryTitles, minCount = TITLE_ELIGIBILITY_THRESHOLD) {
+  const knownTerms = new Set();
+  for (const entry of Object.values(registryTitles ?? {})) {
+    if (!entry) continue;
+    knownTerms.add(normalizeTitleLookupKey(entry.slug));
+    knownTerms.add(normalizeTitleLookupKey(entry.displayTitle));
+    for (const v of entry.alternateNames ?? []) knownTerms.add(normalizeTitleLookupKey(v));
+    for (const v of entry.aliases ?? []) knownTerms.add(normalizeTitleLookupKey(v));
+  }
+
+  /** @type {Map<string, { slug: string, displayTitle: string, kind: 'film' | 'tv' | 'game', contentIds: Set<string>, sources: Set<string> }>} */
+  const groups = new Map();
+
+  const pushSignal = (/** @type {string} */ contentId, /** @type {unknown} */ rawLabel, /** @type {string} */ source, /** @type {string} */ rawKind = 'film') => {
+    const label = String(rawLabel ?? '').trim();
+    const norm = normalizeTitleLookupKey(label);
+    const slug = slugifyTitle(label);
+    if (!label || !norm || !slug || knownTerms.has(norm) || knownTerms.has(normalizeTitleLookupKey(slug))) return;
+    if (!groups.has(slug)) {
+      const kind = rawKind === 'tv' || rawKind === 'game' ? rawKind : 'film';
+      groups.set(slug, { slug, displayTitle: label, kind, contentIds: new Set(), sources: new Set() });
+    }
+    const g = groups.get(slug);
+    if (g) {
+      g.contentIds.add(contentId);
+      g.sources.add(source);
+    }
+  };
+
+  for (const item of items ?? []) {
+    if (!item) continue;
+    const isArticle = item._type === 'article' || (typeof item.slug === 'string' && !item.youtubeId);
+    const contentId = item.youtubeId
+      ? `video:${item.youtubeId}`
+      : isArticle && (typeof item.slug === 'string' ? item.slug : item.slug?.current)
+        ? `article:${typeof item.slug === 'string' ? item.slug : item.slug.current}`
+        : '';
+    if (!contentId) continue;
+
+    if (item.series && String(item.series).trim()) {
+      pushSignal(contentId, item.series, 'series', 'tv');
+    }
+    if (item.editorial?.fycFilm && String(item.editorial.fycFilm).trim()) {
+      pushSignal(contentId, item.editorial.fycFilm, 'fycFilm', 'film');
+    }
+    if (Array.isArray(item.relatedMedia)) {
+      for (const rm of item.relatedMedia) {
+        if (!rm?.title) continue;
+        const mType = String(rm.mediaType ?? '').toLowerCase();
+        const kind = mType.includes('tv') || mType.includes('series') || mType.includes('show')
+          ? 'tv'
+          : mType.includes('game')
+            ? 'game'
+            : 'film';
+        pushSignal(contentId, rm.title, 'relatedMedia', kind);
+      }
+    }
+  }
+
+  return Array.from(groups.values())
+    .map((g) => {
+      const count = g.contentIds.size;
+      const eligible = count >= minCount;
+      return {
+        slug: g.slug,
+        displayTitle: g.displayTitle,
+        kind: g.kind,
+        contentIds: Array.from(g.contentIds).sort(),
+        count,
+        eligibleForReview: eligible,
+        status: /** @type {'draft'} */ ('draft'),
+        reviewLabel: eligible ? 'Eligible for Review' : `${count}/${minCount} qualifying`,
+        sources: Array.from(g.sources).sort(),
+      };
+    })
+    .filter((c) => c.count >= 2 || c.eligibleForReview)
+    .sort((a, b) => Number(b.eligibleForReview) - Number(a.eligibleForReview) || b.count - a.count || a.displayTitle.localeCompare(b.displayTitle));
+}
