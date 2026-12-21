@@ -1,4 +1,5 @@
 ---
+import CinematicPlayMark from '../CinematicPlayMark.astro';
 import { COVERAGE_FEED_PAGE_SIZE } from '../../lib/hub-coverage';
 import {
   formatDuration,
@@ -97,6 +98,7 @@ const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
                 <button
                   type="button"
                   class="fe-row-media-trigger"
+                  data-play-hover
                   data-fallback-label={format}
                   data-hub-play={vid}
                   data-type="video"
@@ -119,9 +121,7 @@ const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
                       decoding="async"
                     />
                   )}
-                  <span class="fe-row-play" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
-                  </span>
+                  <CinematicPlayMark variant="compact" />
                 </button>
               ) : (
                 <a href={item.link} class="fe-row-media-trigger" data-fallback-label={format} aria-label={item.title}>
@@ -424,27 +424,7 @@ const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
     pointer-events: none;
   }
 
-  .fe-row-play {
-    position: absolute;
-    right: 6px;
-    bottom: 6px;
-    width: 20px;
-    height: 20px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(10, 10, 10, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    border-left: 2px solid #e60000;
-    border-radius: 0;
-    color: #ffffff;
-    pointer-events: none;
-  }
 
-  .fe-row-play svg {
-    width: 10px;
-    height: 10px;
-  }
 
   .fe-row-body {
     min-width: 0;

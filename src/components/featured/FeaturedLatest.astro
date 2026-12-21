@@ -1,4 +1,5 @@
 ---
+import CinematicPlayMark from '../CinematicPlayMark.astro';
 import {
   formatHubDate,
   getItemCompanionHref,
@@ -74,6 +75,7 @@ const metaLine = [
             <button
               type="button"
               class="fe-media-trigger"
+              data-play-hover
               data-fallback-label={leadFormat}
               data-hub-play={leadVideoId}
               data-type="video"
@@ -94,9 +96,7 @@ const metaLine = [
                   decoding="async"
                 />
               )}
-              <span class="fe-play-mark fe-play-mark--lead" aria-hidden="true">
-                <svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
-              </span>
+              <CinematicPlayMark variant="stage" />
             </button>
           ) : (
             <a href={lead.link} class="fe-media-trigger" data-fallback-label={leadFormat} aria-label={lead.title}>
@@ -205,6 +205,7 @@ const metaLine = [
                     <button
                       type="button"
                       class="fe-media-trigger"
+                      data-play-hover
                       data-fallback-label={format}
                       data-hub-play={vid}
                       data-type="video"
@@ -225,9 +226,7 @@ const metaLine = [
                           decoding="async"
                         />
                       )}
-                      <span class="fe-play-mark fe-play-mark--sm" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
-                      </span>
+                      <CinematicPlayMark variant="compact" />
                     </button>
                   ) : (
                     <a href={item.link} class="fe-media-trigger" data-fallback-label={format} aria-label={item.title}>
@@ -435,44 +434,7 @@ const metaLine = [
     pointer-events: none;
   }
 
-  .fe-play-mark {
-    position: absolute;
-    right: 10px;
-    bottom: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(10, 10, 10, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    border-left: 2px solid #e60000;
-    color: #ffffff;
-    border-radius: 0;
-    pointer-events: none;
-  }
 
-  .fe-play-mark--lead {
-    width: 40px;
-    height: 40px;
-    right: 14px;
-    bottom: 14px;
-  }
-
-  .fe-play-mark--lead svg {
-    width: 18px;
-    height: 18px;
-  }
-
-  .fe-play-mark--sm {
-    width: 24px;
-    height: 24px;
-    right: 6px;
-    bottom: 6px;
-  }
-
-  .fe-play-mark--sm svg {
-    width: 12px;
-    height: 12px;
-  }
 
   /* Lead editorial typography */
   .fe-meta-row {

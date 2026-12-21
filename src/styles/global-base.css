@@ -640,8 +640,21 @@ body {
    mark is the only cue that the still is playable, so it is drawn at full
    strength (owner brief P5, 2026-12-17: the 35% mark failed contrast). The
    card marks elsewhere keep their quiet 35%. */
-.youtube-tile-overlay .cinematic-play-button svg {
+.youtube-tile-overlay .cinematic-play-button svg,
+.play-button-wrapper--stage .cinematic-play-button svg {
   opacity: 0.95;
+  color: #ffffff;
+  filter: drop-shadow(0 0 14px rgba(204, 0, 0, 0.72)) drop-shadow(0 2px 10px rgba(0, 0, 0, 0.75));
+}
+
+.play-button-wrapper--stage .cinematic-play-button svg {
+  width: 60px;
+  height: 60px;
+}
+
+.play-button-wrapper--compact .cinematic-play-button svg {
+  width: 28px;
+  height: 28px;
 }
 
 @media (max-width: 768px) {
@@ -657,9 +670,17 @@ body {
     height: 36px;
     color: rgba(255, 255, 255, 0.9);
   }
+  .play-button-wrapper--stage .cinematic-play-button svg {
+    width: 48px;
+    height: 48px;
+  }
+  .play-button-wrapper--compact .cinematic-play-button svg {
+    width: 24px;
+    height: 24px;
+  }
 }
 
-/* Global hover and active states when a parent element with data-play-hover is interacted with */
+/* Global hover, focus-visible, and active states when a parent element with data-play-hover is interacted with */
 @media (hover: hover) and (pointer: fine) {
   [data-play-hover]:hover .cinematic-play-button {
     background: transparent !important;
@@ -672,6 +693,18 @@ body {
     opacity: 1;
     filter: drop-shadow(0 0 17px rgba(204, 0, 0, 1)) drop-shadow(0 0 33px rgba(204, 0, 0, 0.9));
   }
+}
+
+[data-play-hover]:focus-visible .cinematic-play-button {
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: scale(1.08);
+}
+
+[data-play-hover]:focus-visible .cinematic-play-button svg {
+  color: #ffffff;
+  opacity: 1;
+  filter: drop-shadow(0 0 17px rgba(204, 0, 0, 1)) drop-shadow(0 0 33px rgba(204, 0, 0, 0.9));
 }
 
 [data-play-hover]:active .cinematic-play-button {

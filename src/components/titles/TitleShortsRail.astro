@@ -1,4 +1,5 @@
 ---
+import CinematicPlayMark from '../CinematicPlayMark.astro';
 import type { TitlePiece } from '../../lib/title-pages';
 import {
   formatCompactViews,
@@ -72,6 +73,7 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
             <a
               href={fallbackHref}
               class="title-short-card"
+              data-play-hover
               data-action={ytId ? 'open-video' : undefined}
               data-video-id={ytId || undefined}
               target="_blank"
@@ -94,11 +96,7 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
                 <span class="title-short-fallback-tag">Short</span>
               </span>
               <span class="title-short-scrim" aria-hidden="true"></span>
-              <span class="title-short-play" aria-hidden="true">
-                <svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor">
-                  <path d="M2.5 1.5L10.5 6L2.5 10.5V1.5Z" />
-                </svg>
-              </span>
+              <CinematicPlayMark variant="card" />
               {durationText && (
                 <span class="title-short-duration">{durationText}</span>
               )}
@@ -291,20 +289,7 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
     pointer-events: none;
   }
 
-  .title-short-play {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    background: #e60000;
-    color: #ffffff;
-    border-radius: 0;
-  }
+
 
   .title-short-duration {
     position: absolute;

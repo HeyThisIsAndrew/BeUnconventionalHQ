@@ -1,0 +1,29 @@
+---
+/**
+ * Mandatory standardized play icon for all video surfaces on BE Unconventional HQ.
+ * Uses the locked .play-button-wrapper / .cinematic-play-button system from global-base.css
+ * (opaque white triangle, no square/circular container, red drop-shadow glow on interaction).
+ */
+interface Props {
+  variant?: 'card' | 'stage' | 'compact';
+  class?: string;
+}
+
+const { variant = 'card', class: className = '' } = Astro.props;
+---
+
+<span
+  class:list={[
+    'play-button-wrapper',
+    variant === 'stage' && 'play-button-wrapper--stage',
+    variant === 'compact' && 'play-button-wrapper--compact',
+    className,
+  ]}
+  aria-hidden="true"
+>
+  <span class="cinematic-play-button">
+    <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+      <path d="M8 5v14l11-7z" />
+    </svg>
+  </span>
+</span>

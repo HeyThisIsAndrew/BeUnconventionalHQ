@@ -1,4 +1,5 @@
 ---
+import CinematicPlayMark from '../CinematicPlayMark.astro';
 import { site } from '../../data/site.js';
 import {
   cleanShortTitle,
@@ -75,6 +76,7 @@ const countLabel = `${totalShortsCount} Vertical ${totalShortsCount === 1 ? 'Cli
               href={fallbackHref}
               target="_blank"
               rel="noopener noreferrer"
+              data-play-hover
               data-action={ytId ? 'open-video' : undefined}
               data-video-id={ytId || undefined}
               data-video-title={title}
@@ -96,9 +98,7 @@ const countLabel = `${totalShortsCount} Vertical ${totalShortsCount === 1 ? 'Cli
 
               <span class="fe-short-scrim" aria-hidden="true"></span>
 
-              <span class="fe-short-play" aria-hidden="true">
-                <svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
-              </span>
+              <CinematicPlayMark variant="card" />
 
               {duration && <span class="fe-short-duration">{duration}</span>}
 
@@ -386,25 +386,7 @@ const countLabel = `${totalShortsCount} Vertical ${totalShortsCount === 1 ? 'Cli
     pointer-events: none;
   }
 
-  .fe-short-play {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    width: 22px;
-    height: 22px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: #e60000;
-    border-radius: 0;
-    color: #ffffff;
-    pointer-events: none;
-  }
 
-  .fe-short-play svg {
-    width: 11px;
-    height: 11px;
-  }
 
   .fe-short-duration {
     position: absolute;

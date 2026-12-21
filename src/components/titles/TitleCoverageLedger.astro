@@ -1,4 +1,5 @@
 ---
+import CinematicPlayMark from '../CinematicPlayMark.astro';
 import type { TitlePiece } from '../../lib/title-pages';
 import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
 import {
@@ -69,6 +70,7 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
             <a
               href={piece.href}
               class="title-ledger-link"
+              data-play-hover={isVideo ? '' : undefined}
               data-action={isModalVideo ? 'open-video' : undefined}
               data-video-id={isModalVideo ? piece.youtubeId : undefined}
               target={isModalVideo ? '_blank' : undefined}
@@ -93,13 +95,7 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
                 <span class="title-ledger-thumb-fallback">
                   {isVideo ? 'VIDEO' : 'ARTICLE'}
                 </span>
-                {isVideo && (
-                  <span class="title-ledger-play">
-                    <svg viewBox="0 0 12 12" width="9" height="9" fill="currentColor" aria-hidden="true">
-                      <path d="M2.5 1.5L10.5 6L2.5 10.5V1.5Z" />
-                    </svg>
-                  </span>
-                )}
+                {isVideo && <CinematicPlayMark variant="compact" />}
               </span>
 
               <span class="title-ledger-body">
@@ -274,20 +270,7 @@ const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`
     opacity: 0;
   }
 
-  .title-ledger-play {
-    position: absolute;
-    right: 4px;
-    bottom: 4px;
-    z-index: 3;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    background: #e60000;
-    color: #ffffff;
-    border-radius: 0;
-  }
+
 
   .title-ledger-body {
     min-width: 0;
