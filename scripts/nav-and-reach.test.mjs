@@ -1,0 +1,73 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = process.cwd();
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+test('navbar.css fixes mobile drawer width, production transparency, masthead scale, and scrollbar gutter', () => {
+  const css = read('src/styles/modules/navbar.css');
+  assert.match(css, /scrollbar-gutter:\s*stable/, 'html must reserve stable scrollbar gutter');
+  assert.match(css, /--nav-h:\s*116px/, 'desktop --nav-h default must match 72px + 44px');
+  assert.match(css, /--nav-h:\s*64px/, 'mobile --nav-h default must match 64px');
+  assert.match(css, /align-items:\s*stretch/, 'mobile .nav-drawer-columns must stretch children to full width');
+  assert.match(css, /background:\s*rgba\(0,\s*0,\s*0,\s*0\.94\)/, 'mobile navbar restores production transparency');
+  assert.match(css, /background:\s*rgba\(8,\s*8,\s*8,\s*0\.97\)/, 'mobile drawer restores production transparency');
+  assert.match(css, /\.nav-logo-crown svg\s*\{[^}]*height:\s*clamp\(24px,\s*1\.8vw,\s*28px\)/s, 'desktop crown height is restrained to 24-28px');
+  assert.match(css, /\.nav-logo-text\s*\{[^}]*font-size:\s*clamp\(20px,\s*1\.55vw,\s*24px\)/s, 'desktop wordmark is restrained to 20-24px');
+  assert.match(css, /height:\s*clamp\(17\.5px,\s*4\.7vw,\s*20px\)/, 'mobile crown height is restrained to 17.5-20px');
+  assert.match(css, /font-size:\s*clamp\(13\.5px,\s*3\.6vw,\s*15\.5px\)/, 'mobile wordmark is restrained to 13.5-15.5px');
+});
+
+test('desktop opened drawer displays HOME while permanent Row 2 omits it', () => {
+  const identityCss = read('src/styles/modules/nav-identity.css');
+  assert.match(identityCss, /#navbar \.nav-list--drawer \.nav-item--home\s*\{\s*display:\s*list-item;\s*\}/);
+});
+
+test('hero overlays and top-padded pages clear the expanded desktop navbar via --nav-h', () => {
+  const files = [
+    'src/components/FeedSpotlightHero.astro',
+    'src/components/EventHero.astro',
+    'src/components/EventFeatured.astro',
+    'src/components/EventAnnouncement.astro',
+    'src/pages/fyc/[season].astro',
+    'src/pages/featured/[slug].astro',
+    'src/styles/modules/about.css',
+    'src/styles/modules/events.css',
+  ];
+  for (const rel of files) {
+    const content = read(rel).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert.match(content, /padding-top:\s*calc\(var\(--nav-h/, `${rel} must clear expanded navbar via --nav-h`);
+    assert.doesNotMatch(content, /padding-top:\s*clamp\(6rem/, `${rel} must not use legacy clamp(6rem...) hero padding`);
+  }
+});
+
+test('/newsletter removes Follow the HQ intro banner and aligns YouTube + Dispatch cards with homepage CTA', () => {
+  const nl = read('src/pages/newsletter.astro');
+  const nlCss = read('src/styles/modules/newsletter.css');
+  assert.doesNotMatch(nl, /follow-header|Follow the HQ/);
+  assert.equal((nl.match(/<h1\b/g) || []).length, 1, 'exactly one accessible H1 on /newsletter');
+  assert.match(nl, /<h1 class="sr-only">/);
+  assert.match(nl, /kicker="YouTube"/);
+  assert.match(nl, /primary="Reviews, Interviews"/);
+  assert.match(nl, /secondary="& Coverage"/);
+  assert.match(nl, /\{\.\.\.SECTIONS\.subscribe\}/);
+  assert.match(nl, /<NewsletterForm layout="page" \/>/);
+  assert.match(nl, /aria-label="Subscribe on YouTube"/);
+  assert.match(nlCss, /\.newsletter-fineprint a\s*\{[^}]*white-space:\s*nowrap;/s, 'Privacy Policy link must not split across lines');
+});
+
+test('Hexed companion page title matches embedded early reaction and filmmaker Q&A video', () => {
+  const videoPages = JSON.parse(read('src/data/video-pages.json'));
+  assert.ok(videoPages.hKdEutqFLT0, 'hKdEutqFLT0 companion entry exists');
+  assert.match(videoPages.hKdEutqFLT0.title, /Early Reaction & Filmmaker Q&A/i);
+  assert.equal(videoPages.hKdEutqFLT0.slug, 'disneys-hexed-review-an-original-story-that-earns-its-magic');
+});
+
+test('news-sitemap.xml uses request-time 48h window, excludes future dates, and sets bounded cache', () => {
+  const src = read('src/pages/news-sitemap.xml.ts');
+  assert.match(src, /export const prerender = false;/);
+  assert.match(src, /t >= cutoff && t <= now/);
+  assert.match(src, /Cache-Control/);
+});

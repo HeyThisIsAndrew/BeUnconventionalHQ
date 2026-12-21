@@ -63,26 +63,46 @@ const breadcrumbSchema = {
         <ul class="title-page-list">
           {entry.pieces.map((piece) => {
             const readableDate = formatPublishDate(piece.isoDate);
-            const isModalVideo = piece.kind === 'video' && !piece.hasVideoPage && Boolean(piece.youtubeId);
+            const isVideo = piece.kind === 'video';
+            const isModalVideo = isVideo && !piece.hasVideoPage && Boolean(piece.youtubeId);
+            const badgeText = isVideo ? (piece.hasVideoPage ? 'Video Page' : 'Video') : 'Article';
+            const thumbUrl = piece.youtubeId
+              ? `https://i.ytimg.com/vi/${encodeURIComponent(piece.youtubeId)}/mqdefault.jpg`
+              : null;
             return (
               <li class="title-page-item">
                 <a
                   href={piece.href}
-                  class="title-page-link"
+                  class:list={['title-page-link', { 'has-thumb': Boolean(thumbUrl) }]}
                   data-action={isModalVideo ? 'open-video' : undefined}
                   data-video-id={isModalVideo ? piece.youtubeId : undefined}
                   target={isModalVideo ? '_blank' : undefined}
                   rel={isModalVideo ? 'noopener noreferrer' : undefined}
                 >
-                  <span class="title-page-item-meta">
-                    <span class:list={['title-page-badge', piece.kind === 'video' ? 'is-video' : 'is-article']}>
-                      {piece.kind === 'video' ? 'Video' : 'Article'}
+                  {thumbUrl && (
+                    <span class="title-page-thumb" aria-hidden="true">
+                      <img src={thumbUrl} alt="" width="128" height="72" loading="lazy" decoding="async" />
+                      <span class="title-page-play-badge">
+                        <svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor" aria-hidden="true">
+                          <path d="M2.5 1.5L10.5 6L2.5 10.5V1.5Z" />
+                        </svg>
+                      </span>
                     </span>
-                    {readableDate && (
-                      <time datetime={toPublishZoneIso(piece.isoDate)}>{readableDate}</time>
-                    )}
+                  )}
+                  <span class="title-page-body">
+                    <span class="title-page-item-meta">
+                      <span class:list={['title-page-badge', isVideo ? 'is-video' : 'is-article']}>
+                        {badgeText}
+                      </span>
+                      {readableDate && (
+                        <time datetime={toPublishZoneIso(piece.isoDate)}>{readableDate}</time>
+                      )}
+                    </span>
+                    <span class="title-page-item-title">{piece.title}</span>
                   </span>
-                  <span class="title-page-item-title">{piece.title}</span>
+                  <span class="title-page-cue" aria-hidden="true">
+                    {isModalVideo ? 'Watch' : 'Read'}
+                  </span>
                 </a>
               </li>
             );
@@ -95,7 +115,7 @@ const breadcrumbSchema = {
 
 <style>
   .title-page {
-    padding: calc(var(--nav-h, 80px) + 2.5rem) 0 5rem;
+    padding: calc(var(--nav-h, 116px) + 24px) 0 5rem;
   }
 
   .title-page-inner {
@@ -149,9 +169,9 @@ const breadcrumbSchema = {
 
   .title-page-link {
     display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    padding: 1rem 1.15rem;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.95rem 1.15rem;
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-left: 2px solid transparent;
     background: rgba(255, 255, 255, 0.02);
@@ -167,26 +187,64 @@ const breadcrumbSchema = {
     background: rgba(204, 0, 0, 0.08);
   }
 
+  .title-page-thumb {
+    position: relative;
+    flex: 0 0 112px;
+    width: 112px;
+    aspect-ratio: 16 / 9;
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+
+  .title-page-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .title-page-play-badge {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    background: rgba(10, 10, 10, 0.85);
+    color: #ffffff;
+  }
+
+  .title-page-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
   .title-page-item-meta {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.7rem;
     font-family: var(--type-ui, var(--font-body));
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--color-white-muted, #9a9a9a);
+    color: rgba(245, 245, 245, 0.68);
   }
 
   .title-page-badge {
-    padding: 0.15rem 0.45rem;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 0.14rem 0.45rem;
+    border: 1px solid rgba(255, 255, 255, 0.22);
     font-weight: 700;
     color: var(--color-white, #f5f5f5);
   }
 
   .title-page-badge.is-video {
-    border-color: rgba(204, 0, 0, 0.55);
+    border-color: rgba(204, 0, 0, 0.6);
     color: var(--color-accent-text, #ef4444);
   }
 
@@ -195,5 +253,31 @@ const breadcrumbSchema = {
     font-size: 1.02rem;
     font-weight: 600;
     line-height: 1.38;
+  }
+
+  .title-page-cue {
+    flex: 0 0 auto;
+    font-family: var(--type-ui, var(--font-body));
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(245, 245, 245, 0.55);
+  }
+
+  .title-page-link:hover .title-page-cue,
+  .title-page-link:focus-visible .title-page-cue {
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  @media (max-width: 600px) {
+    .title-page-thumb {
+      flex: 0 0 88px;
+      width: 88px;
+    }
+
+    .title-page-cue {
+      display: none;
+    }
   }
 </style>
