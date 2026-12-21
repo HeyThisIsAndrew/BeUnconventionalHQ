@@ -120,6 +120,16 @@ export function getItemMedia(item: any) {
   };
 }
 
+export function getShortThumbSources(raw: unknown) {
+  const url = String(raw ?? '').trim();
+  if (!url) return { src: '', srcset: '' };
+  const sources = getCardImageSources(url);
+  return {
+    src: sources.src || url,
+    srcset: sources.srcset || '',
+  };
+}
+
 export function titleKindLabel(kind: string): string {
   if (kind === 'tv') return 'TV Series';
   if (kind === 'game') return 'Game';

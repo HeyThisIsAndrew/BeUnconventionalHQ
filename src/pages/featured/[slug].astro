@@ -3,7 +3,7 @@ import { fitDescription, breadcrumbSchema, jsonLd } from '../../lib/seo-meta.ts'
 import { site as siteForCrumbs } from '../../data/site.js';
 import Layout from '../../layouts/Layout.astro';
 import { getArticleItems } from '../../lib/feed-items';
-import { getVideosUnified } from '../../lib/videos-source';
+import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
 import { getEventsLocal, getFeaturedBrandsLocal, getHubBackdrop, urlFor, HUB_CATEGORY_LABELS, getImageDimensions } from '../../lib/local-content';
 import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import ContentCard from '../../components/ContentCard.astro';
@@ -13,7 +13,12 @@ import { partitionEvents } from '../../lib/events';
 import InstagramFeed from '../../components/InstagramFeed.astro';
 import { getHubTopicKeywords } from '../../lib/instagram-topic';
 import { parseVideoId } from '../../lib/platforms/youtube';
-import { collectHubCoverage } from '../../lib/hub-coverage';
+import {
+  collectHubCoverage,
+  coverageTimestamp,
+  getHubMatchTags,
+  matchVideosByTags,
+} from '../../lib/hub-coverage';
 import { getCardImageSources } from '../../lib/card-images';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import { pageTitle } from '../../data/content.js';
@@ -22,6 +27,7 @@ import { getVideoPageMap } from '../../lib/video-pages';
 import FeaturedDeskBar from '../../components/featured/FeaturedDeskBar.astro';
 import FeaturedLatest from '../../components/featured/FeaturedLatest.astro';
 import FeaturedInFocus from '../../components/featured/FeaturedInFocus.astro';
+import FeaturedShortsRail from '../../components/featured/FeaturedShortsRail.astro';
 import {
   formatHubDate,
   getItemRawDate,
@@ -71,6 +77,22 @@ const allArticles = getArticleItems();
 const longFormVideos = allVideos.filter((v: any) => !v.isShort && !v.isLive);
 const coverage = collectHubCoverage({ hub: event, videos: longFormVideos, articles: allArticles });
 const unifiedContent = coverage.items;
+
+/* Shorts stay OUT of collectHubCoverage() so long-form coverage grids and
+   shared event matchers stay pure. Surface vertical Shorts in their own rail. */
+const hubSlug = String(event.slug?.current ?? '').trim();
+const allShorts = await getShortsUnified();
+const hubTaggedShorts = allShorts.filter(
+  (s: any) => hubSlug && Array.isArray(s.hubs) && s.hubs.includes(hubSlug),
+);
+const matchedShorts =
+  hubTaggedShorts.length > 0
+    ? hubTaggedShorts
+    : matchVideosByTags(allShorts, getHubMatchTags(event));
+const totalShortsCount = matchedShorts.length;
+const hubShorts = [...matchedShorts]
+  .sort((a: any, b: any) => coverageTimestamp(b) - coverageTimestamp(a))
+  .slice(0, 18);
 
 /*
   ─── A FILTER FOR CONTENT THE HUB DOES NOT HAVE ────────────────────────────
@@ -306,12 +328,17 @@ const archiveItems = unifiedContent.length > 4 ? unifiedContent.slice(4) : [];
 const archiveArticleCount = archiveItems.filter((it: any) => it.contentType === 'article').length;
 const archiveVideoCount = archiveItems.filter((it: any) => it.contentType === 'video').length;
 const showArchiveFilters = archiveArticleCount > 0 && archiveVideoCount > 0;
-const showDeskBar = unifiedContent.length > 0 || associatedUpcomingEvents.length > 0 || !!episodeGuide;
+const showDeskBar =
+  unifiedContent.length > 0 ||
+  totalShortsCount > 0 ||
+  associatedUpcomingEvents.length > 0 ||
+  !!episodeGuide;
 const deskJumps: Array<{ label: string; href: string }> = [
   ...(associatedUpcomingEvents.length > 0 ? [{ label: 'Events', href: '#hub-upcoming' }] : []),
   ...(episodeGuide ? [{ label: 'Episodes', href: '#hub-episodes' }] : []),
   ...(unifiedContent.length > 0 ? [{ label: 'Latest', href: '#hub-latest' }] : []),
   ...(inFocusCluster ? [{ label: 'In Focus', href: '#hub-in-focus' }] : []),
+  ...(hubShorts.length > 0 ? [{ label: 'Shorts', href: '#hub-shorts' }] : []),
   ...(archiveItems.length > 0 ? [{ label: 'Archive', href: '#hub-archive' }] : []),
 ];
 /* FYC badge on a stage pane the active season's hub shows (fyc-badge.ts). */
@@ -878,7 +905,7 @@ const breadcrumbs = breadcrumbSchema([
         totalLongForm={unifiedContent.length}
         articleCount={coverage.articleCount}
         videoCount={coverage.videoCount}
-        shortsCount={0}
+        shortsCount={totalShortsCount}
         latestDate={latestDate}
         jumps={deskJumps}
       />
@@ -974,6 +1001,14 @@ const breadcrumbs = breadcrumbSchema([
         cluster={inFocusCluster}
         hasArchive={archiveItems.length > 0}
         videoPageMap={videoPageMap}
+      />
+    )}
+
+    {hubShorts.length > 0 && (
+      <FeaturedShortsRail
+        brandTitle={event.title}
+        shorts={hubShorts}
+        totalShortsCount={totalShortsCount}
       />
     )}
 
