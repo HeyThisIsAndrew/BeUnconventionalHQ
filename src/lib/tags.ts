@@ -278,8 +278,8 @@ const TYPE_PATTERNS: Array<{ label: CoverageType; regex: RegExp }> = [
   { label: 'INTERVIEW', regex: /INTERVIEW/ },
   { label: 'REACTION', regex: /REACTION/ },
   { label: 'VLOG', regex: /VLOG/ },
-  { label: 'ANALYSIS', regex: /ANALYSIS|DEEPDIVE|BREAKDOWN|COMMENTARY/ },
   { label: 'REVIEW', regex: /REVIEW/ },
+  { label: 'ANALYSIS', regex: /ANALYSIS|DEEPDIVE|BREAKDOWN|COMMENTARY/ },
   { label: 'EVENT', regex: /PREMIERE|EVENTCOVERAGE|REDCARPET/ },
   { label: 'NEWS', regex: /NEWS|ANNOUNCEMENT|TRAILER|DISPATCH/ },
 ];

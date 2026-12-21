@@ -28,10 +28,12 @@ test('a link disclosure goes before the block holding the first affiliate link',
   assert.equal(insertLinkDisclosure('<p>none</p>'), '<p>none</p>');
 });
 
-test('unscored Substack review articles keep their REVIEW label (owner, 2026-12-21)', async () => {
+test('unscored Substack review articles keep their REVIEW label and REVIEW supersedes ANALYSIS (owner, 2026-12-21)', async () => {
   const { getDisplayTagSlots, reviewScore } = await import('../src/lib/tags.ts');
   const base = { type: 'article', isoDate: '2026-12-10T00:00:00Z', tags: ['Movie Review'], contentType: 'Review' };
   assert.equal(getDisplayTagSlots(base).type, 'REVIEW');
+  assert.equal(getDisplayTagSlots({ ...base, tags: ['Analysis', 'Movie Review'] }).type, 'REVIEW');
+  assert.equal(getDisplayTagSlots({ ...base, tags: ['Breakdown', 'Review'] }).type, 'REVIEW');
   assert.equal(getDisplayTagSlots({ ...base, editorial: { score: { value: 7, best: 10 } } }).type, 'REVIEW');
   assert.equal(getDisplayTagSlots({ ...base, score: { value: 4, best: 5 } }).type, 'REVIEW');
   assert.equal(getDisplayTagSlots({ youtubeId: 'x', youtubeTags: ['Movie Review'] }).type, 'REVIEW');
