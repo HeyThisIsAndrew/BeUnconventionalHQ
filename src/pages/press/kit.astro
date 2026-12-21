@@ -12,7 +12,7 @@
 // the document handed to publicists and credentialing bodies, and it has to
 // render identically whether or not the YouTube/Instagram/TikTok pipelines
 // are healthy. Audience numbers live on /media-kit; keep them there.
-import { site, OFFICIAL_SOCIALS } from '../../data/site.js';
+import { OFFICIAL_SOCIALS } from '../../data/site.js';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import { Image, getImage, Font } from 'astro:assets';
 import logoImage from '../../assets/logo.webp';
@@ -51,7 +51,7 @@ const isLivestream = (item: any) => {
   return EVENT_START_TIME_RE.test(title) || EVENT_START_TIME_RE.test(thumb);
 };
 
-type CoverageEntry = { iso: string; date: string; title: string; href: string; external?: boolean };
+type CoverageEntry = { iso: string; date: string; title: string; href: string; external: boolean };
 const COVERAGE_RECORD_SPECS: { title: string; source: 'article' | 'video' }[] = [
   { title: 'Jaafar Jackson on 3 Years Preparing for Michael & Shooting Bad on Day 1', source: 'video' },
   { title: 'The State of DC Studios Under Skydance', source: 'article' },

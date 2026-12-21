@@ -64,7 +64,7 @@ const examples: ExampleCard[] = SPECS.map((spec) => {
       title: String(a.title || ''),
       date: fmtPacificDate(String(a.isoDate || '')),
       href: `/intel/${a.slug}`,
-      thumb: String(a.image || a.thumbnail || ''),
+      thumb: String(a.image || ''),
       external: false,
     };
   }
@@ -79,7 +79,7 @@ const examples: ExampleCard[] = SPECS.map((spec) => {
     title: String(v.title || ''),
     date: fmtPacificDate(String(v.publishedAt || '')),
     href,
-    thumb: String(v.thumbnail || v.thumbnailUrl || `https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg`),
+    thumb: String(v.thumbnailUrl || `https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg`),
     external: true,
   };
 }).filter((item): item is ExampleCard => Boolean(item && item.title && item.href));
