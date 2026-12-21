@@ -124,8 +124,8 @@ for (const r of rows) {
 const coveredKeys = new Set(rows.flatMap((r) => [r.company, r.nav]));
 const studioOptions = [
   ...companies.filter((c) => coveredKeys.has(c.key)).map((c) => ({ value: c.key, label: fycDisplayLabel(c.label) })),
-  ...(rows.some((r) => r.nav === FYC_OTHER_GROUP_KEY) ? [{ value: FYC_OTHER_GROUP_KEY, label: fycDisplayLabel(otherGroup.label) }] : []),
   ...[...extraStudios].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label })),
+  ...(rows.some((r) => r.company === FYC_NO_STUDIO_KEY) ? [{ value: FYC_OTHER_GROUP_KEY, label: fycDisplayLabel(otherGroup.label) }] : []),
 ];
 const typeMap = new Map<string, string>();
 for (const r of rows) {
@@ -286,7 +286,7 @@ const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
 
 <script>
   import { glideTo } from '../../lib/glide-scroll';
-  import { FYC_ARCHIVE_PAGE_SIZE, paginateFycList } from '../../lib/fyc';
+  import { FYC_ARCHIVE_PAGE_SIZE, FYC_NO_STUDIO_KEY, FYC_OTHER_GROUP_KEY, paginateFycList } from '../../lib/fyc';
   type Key = 'film' | 'cat' | 'studio' | 'type';
   const KEYS: Key[] = ['film', 'cat', 'studio', 'type'];
 
@@ -310,6 +310,8 @@ const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
     const state: Record<Key, string> = { film: '', cat: '', studio: '', type: '' };
     let note = '';
     let currentPage = 1;
+    let studioExact = true;
+    let pendingArchiveStudio = false;
 
     const hydrateRowLogo = (row: HTMLElement) => {
       const logo = row.querySelector<HTMLImageElement>('img[data-src]');
@@ -319,10 +321,16 @@ const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
       logo.removeAttribute('data-src');
     };
 
-    const matches = (r: HTMLElement, s: Record<Key, string>, skip?: Key) => {
+    const matches = (r: HTMLElement, s: Record<Key, string>, skip?: Key, exactStudio = studioExact) => {
       if (skip !== 'film' && s.film && r.dataset.film !== s.film) return false;
       if (skip !== 'cat' && s.cat && !(r.dataset.cats || '').split(' ').includes(s.cat)) return false;
-      if (skip !== 'studio' && s.studio && r.dataset.fycCompany !== s.studio && r.dataset.fycNav !== s.studio) return false;
+      if (skip !== 'studio' && s.studio) {
+        if (s.studio === FYC_OTHER_GROUP_KEY && exactStudio) {
+          if (r.dataset.fycCompany !== FYC_NO_STUDIO_KEY) return false;
+        } else if (r.dataset.fycCompany !== s.studio && r.dataset.fycNav !== s.studio) {
+          return false;
+        }
+      }
       if (skip !== 'type' && s.type) {
         const [axis, value] = s.type.split(':');
         if (axis === 'format' && r.dataset.format !== value) return false;
@@ -330,7 +338,7 @@ const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
       }
       return true;
     };
-    const countWith = (s: Record<Key, string>) => rows.filter((r) => matches(r, s)).length;
+    const countWith = (s: Record<Key, string>, exactStudio = true) => rows.filter((r) => matches(r, s, undefined, exactStudio)).length;
 
     const scrollToArchiveTop = () => {
       const anchor = filtersEl ?? section;
@@ -371,7 +379,7 @@ const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
         sel.value = state[k];
         for (const opt of sel.options) {
           if (!opt.value) continue;
-          const n = countWith({ ...state, [k]: opt.value });
+          const n = countWith({ ...state, [k]: opt.value }, k === 'studio' ? true : studioExact);
           const label = opt.dataset.label || opt.textContent || '';
           opt.textContent = `${label} (${n})`;
           opt.disabled = n === 0 && opt.value !== state[k];
@@ -430,6 +438,8 @@ const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
         currentPage = 1;
         const value = selects[k]?.value ?? '';
         if (k === 'studio') {
+          pendingArchiveStudio = true;
+          studioExact = true;
           requestStudio(value);
           return;
         }
@@ -444,6 +454,8 @@ const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
       c.addEventListener('click', () => {
         note = '';
         currentPage = 1;
+        pendingArchiveStudio = true;
+        studioExact = true;
         anchored(() => {
           state.film = state.cat = state.type = '';
           render();
@@ -455,10 +467,12 @@ const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
     /* Studio from the page (the brands row, or our own request). */
     section.addEventListener('fyc:filter-change', (ev) => {
       const key = (ev as CustomEvent<{ key: string | null }>).detail?.key ?? null;
+      studioExact = pendingArchiveStudio;
+      pendingArchiveStudio = false;
       state.studio = key ?? '';
       currentPage = 1;
       note = '';
-      if (state.studio && countWith(state) === 0 && countWith({ film: '', cat: '', type: '', studio: state.studio }) > 0) {
+      if (state.studio && countWith(state, studioExact) === 0 && countWith({ film: '', cat: '', type: '', studio: state.studio }, studioExact) > 0) {
         state.film = state.cat = state.type = '';
         note = 'Other filters cleared to match the studio';
       }
