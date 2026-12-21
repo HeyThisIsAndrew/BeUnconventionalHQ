@@ -2255,7 +2255,7 @@ const breadcrumbs = breadcrumbSchema([
     backdrop-filter: blur(3px);
     display: flex;
     align-items: center;
-    padding-top: clamp(6rem, 4.5rem + 6vw, 8.5rem);
+    padding-top: calc(var(--nav-h, 116px) + clamp(16px, 1.5vw, 24px));
     padding-bottom: clamp(2.5rem, 2rem + 2.5vw, 4rem);
   }
 
