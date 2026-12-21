@@ -1,0 +1,455 @@
+/**
+ * Real-browser geometric regression suite for navbar clearance & responsive transitions.
+ *
+ * Covers:
+ *   NAV-001: Expanded navbar height & --nav-h stable after scrolling down and back to top.
+ *   NAV-002: Astro ClientRouter navigation from scrolled pages never retains collapsed clearance.
+ *   NAV-003: Desktop-to-mobile breakpoint transition (900px -> 899px).
+ *   NAV-004: Mobile-to-desktop breakpoint transition (899px -> 900px) & short landscape.
+ *   NAV-005: Header overlap check across representative templates, standalone no-nav routes,
+ *            Back/Forward, drawer open/close, Contents anchors, and fragment links.
+ *   NAV-006: Keyboard navigation & visible focus restoration.
+ *
+ * Runs against built `dist/client` on an ephemeral localhost port (or `BASE_URL`).
+ */
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { launchTestBrowser } from './e2e-browser.mjs';
+
+const DIST = path.resolve('dist/client');
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.woff2': 'font/woff2',
+  '.json': 'application/json',
+  '.ico': 'image/x-icon',
+  '.xml': 'application/xml',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function startDistServer() {
+  if (!fs.existsSync(DIST)) {
+    throw new Error(`Missing built site at ${DIST}. Run "npm run build" first.`);
+  }
+  return new Promise((resolve) => {
+    const server = http.createServer((req, res) => {
+      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      let filePath = path.join(DIST, urlPath);
+      if (fs.existsSync(filePath) && fs.statSync(filePath).isDirectory()) {
+        filePath = path.join(filePath, 'index.html');
+      } else if (!path.extname(filePath) && fs.existsSync(path.join(filePath, 'index.html'))) {
+        filePath = path.join(filePath, 'index.html');
+      } else if (!path.extname(filePath) && fs.existsSync(filePath + '.html')) {
+        filePath = filePath + '.html';
+      }
+      if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        const notFound = path.join(DIST, '404.html');
+        res.statusCode = 404;
+        if (fs.existsSync(notFound)) {
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          fs.createReadStream(notFound).pipe(res);
+        } else {
+          res.end('Not found');
+        }
+        return;
+      }
+      const ext = path.extname(filePath).toLowerCase();
+      res.setHeader('Content-Type', MIME[ext] || 'application/octet-stream');
+      fs.createReadStream(filePath).pipe(res);
+    });
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ server, base: `http://127.0.0.1:${port}` });
+    });
+  });
+}
+
+function findFirstChildRoute(dirRel, exclude = new Set()) {
+  const full = path.join(DIST, dirRel);
+  if (!fs.existsSync(full)) return null;
+  for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    if (exclude.has(entry.name)) continue;
+    if (fs.existsSync(path.join(full, entry.name, 'index.html'))) {
+      return `/${dirRel}/${entry.name}`;
+    }
+  }
+  return null;
+}
+
+function findFirstCategoryRoute() {
+  const full = path.join(DIST, 'category');
+  if (!fs.existsSync(full)) return null;
+  for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    if (fs.existsSync(path.join(full, entry.name, 'index.html'))) {
+      return `/category/${entry.name}`;
+    }
+  }
+  return null;
+}
+
+async function waitMs(ms) {
+  await new Promise((r) => setTimeout(r, ms));
+}
+
+async function getNavMetrics(page, targetSelector = null) {
+  return page.evaluate((sel) => {
+    const nav = document.getElementById('navbar');
+    const topRow = nav?.querySelector('.nav-top-row');
+    const subRow = nav?.querySelector('.nav-subrow');
+    const cs = getComputedStyle(document.documentElement);
+    const navRect = nav?.getBoundingClientRect();
+    const topRect = topRow?.getBoundingClientRect();
+    const subRect = subRow?.getBoundingClientRect();
+    const el = sel ? document.querySelector(sel) : null;
+    const elRect = el?.getBoundingClientRect();
+    return {
+      path: location.pathname,
+      scrollY: window.scrollY,
+      hasNav: !!nav,
+      navVisible: !!nav && getComputedStyle(nav).display !== 'none',
+      scrolled: !!nav?.classList.contains('scrolled'),
+      navBottom: navRect ? Math.round(navRect.bottom) : null,
+      topRowH: topRect ? Math.round(topRect.height) : null,
+      subRowDisplay: subRow ? getComputedStyle(subRow).display : null,
+      subRowH: subRect ? Math.round(subRect.height) : null,
+      navH: parseFloat(cs.getPropertyValue('--nav-h')) || null,
+      navVisibleH: parseFloat(cs.getPropertyValue('--nav-visible-h')) || null,
+      targetTop: elRect ? Math.round(elRect.top * 100) / 100 : null,
+    };
+  }, targetSelector);
+}
+
+async function findFirstContentTop(page) {
+  return page.evaluate(() => {
+    const nav = document.getElementById('navbar');
+    const navBottom = nav ? nav.getBoundingClientRect().bottom : 0;
+    const candidates = [
+      document.querySelector('main h1'),
+      document.querySelector('.breadcrumb, nav[aria-label="Breadcrumb"]'),
+      document.querySelector('.follow-yt-card'),
+      document.querySelector('.brand-hero-eyebrow, .hub-hero-eyebrow, .hero-eyebrow'),
+      document.querySelector('.fyc-eyebrow, .fyc-hero-eyebrow, .fyc-title'),
+      document.querySelector('main > *'),
+    ];
+    for (const el of candidates) {
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      if (style.position === 'fixed' || style.display === 'none' || style.visibility === 'hidden') continue;
+      if (el.classList.contains('sr-only') || r.height < 4 || r.width < 4) continue;
+      return {
+        tag: el.tagName.toLowerCase(),
+        cls: (el.className || '').toString().slice(0, 60),
+        top: Math.round(r.top * 100) / 100,
+        navBottom: Math.round(navBottom * 100) / 100,
+      };
+    }
+    return null;
+  });
+}
+
+const ownServer = process.env.BASE_URL ? null : await startDistServer();
+const BASE = process.env.BASE_URL || ownServer.base;
+const browser = await launchTestBrowser();
+
+try {
+  const page = await browser.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  // ── NAV-001: Expanded height & --nav-h stable after scroll down & back to top ──
+  await page.setViewport({ width: 1363, height: 900 });
+  const nav001Pages = [
+    { path: '/newsletter', sel: '.follow-yt-card', minTop: 135 },
+    { path: '/titles/avengers-doomsday', sel: 'nav[aria-label="Breadcrumb"], .breadcrumb', minTop: 135 },
+    { path: '/featured/dc-comics', sel: '.brand-hero-eyebrow, .hub-hero-eyebrow, .hero-eyebrow', minTop: 130 },
+  ];
+  for (const t of nav001Pages) {
+    await page.goto(BASE + t.path, { waitUntil: 'networkidle0' });
+    await waitMs(200);
+    const fresh = await getNavMetrics(page, t.sel);
+    assert.equal(fresh.navBottom, 117, `NAV-001 ${t.path} fresh navBottom`);
+    assert.equal(fresh.topRowH, 72, `NAV-001 ${t.path} fresh Row 1 height`);
+    assert.equal(fresh.subRowH, 44, `NAV-001 ${t.path} fresh Row 2 height`);
+    assert.equal(fresh.navH, 117, `NAV-001 ${t.path} fresh --nav-h`);
+    assert.equal(fresh.navVisibleH, 117, `NAV-001 ${t.path} fresh --nav-visible-h`);
+    assert.ok(fresh.targetTop >= t.minTop, `NAV-001 ${t.path} fresh targetTop=${fresh.targetTop} < ${t.minTop}`);
+
+    await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+    await waitMs(260);
+    const scrolled = await getNavMetrics(page, t.sel);
+    assert.equal(scrolled.scrolled, true, `NAV-001 ${t.path} scrolled class`);
+    assert.equal(scrolled.topRowH, 72, `NAV-001 ${t.path} scrolled Row 1 must not resize`);
+    assert.equal(scrolled.navBottom, 73, `NAV-001 ${t.path} scrolled navBottom`);
+    assert.equal(scrolled.navH, 117, `NAV-001 ${t.path} scrolled --nav-h must stay expanded`);
+    assert.equal(scrolled.navVisibleH, 73, `NAV-001 ${t.path} scrolled --nav-visible-h`);
+
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await waitMs(300);
+    const returned = await getNavMetrics(page, t.sel);
+    assert.equal(returned.scrolled, false, `NAV-001 ${t.path} returned scrolled class`);
+    assert.equal(returned.topRowH, 72, `NAV-001 ${t.path} returned Row 1 height`);
+    assert.equal(returned.subRowH, 44, `NAV-001 ${t.path} returned Row 2 height`);
+    assert.equal(returned.navBottom, 117, `NAV-001 ${t.path} returned navBottom`);
+    assert.equal(returned.navH, 117, `NAV-001 ${t.path} returned --nav-h must stay 117px`);
+    assert.equal(returned.navVisibleH, 117, `NAV-001 ${t.path} returned --nav-visible-h must restore to 117px`);
+    assert.equal(returned.targetTop, fresh.targetTop, `NAV-001 ${t.path} targetTop shifted after scroll cycle`);
+  }
+  console.log('✓ NAV-001: expanded height & --nav-h stable across scroll cycles');
+
+  // ── NAV-002: Astro ClientRouter navigation from scrolled pages ──
+  await page.goto(BASE + '/feed', { waitUntil: 'networkidle0' });
+  await waitMs(150);
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+  await waitMs(250);
+  const preNav = await getNavMetrics(page);
+  assert.equal(preNav.scrolled, true, 'NAV-002 precondition: /feed is scrolled');
+  assert.equal(preNav.navH, 117, 'NAV-002 precondition: --nav-h stays 117px while scrolled');
+
+  await page.click('#navbar .nav-subscribe-btn');
+  await page.waitForFunction(() => location.pathname.startsWith('/newsletter'), { timeout: 10000 });
+  await waitMs(300);
+  const postNav = await getNavMetrics(page, '.follow-yt-card');
+  assert.equal(postNav.scrolled, false, 'NAV-002 /newsletter must un-scroll navbar');
+  assert.equal(postNav.navBottom, 117, 'NAV-002 /newsletter navBottom');
+  assert.equal(postNav.navH, 117, 'NAV-002 /newsletter --nav-h');
+  assert.equal(postNav.navVisibleH, 117, 'NAV-002 /newsletter --nav-visible-h');
+  assert.ok(postNav.targetTop >= 140, `NAV-002 /newsletter card top=${postNav.targetTop}`);
+
+  // Chain a second scrolled ClientRouter hop via drawer: /newsletter(scrolled) -> /about
+  await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+  await waitMs(250);
+  await page.click('#navbar .nav-toggle');
+  await waitMs(180);
+  await page.click('#primary-nav-drawer a[href="/about"]');
+  await page.waitForFunction(() => location.pathname.startsWith('/about'), { timeout: 10000 });
+  await waitMs(300);
+  const aboutNav = await getNavMetrics(page, 'main h1');
+  assert.equal(aboutNav.navBottom, 117, 'NAV-002 /about navBottom');
+  assert.equal(aboutNav.navH, 117, 'NAV-002 /about --nav-h');
+  assert.ok(aboutNav.targetTop >= 117, `NAV-002 /about heading overlaps navbar (top=${aboutNav.targetTop})`);
+  console.log('✓ NAV-002: ClientRouter navigation from scrolled pages preserves 117px clearance');
+
+  // ── NAV-003: Desktop-to-mobile breakpoint transition (900px -> 899px) ──
+  await page.goto(BASE + '/newsletter', { waitUntil: 'networkidle0' });
+  await page.setViewport({ width: 900, height: 800 });
+  await waitMs(200);
+  const at900 = await getNavMetrics(page, '.follow-yt-card');
+  assert.equal(at900.topRowH, 72, 'NAV-003 900px Row 1 height');
+  assert.equal(at900.subRowDisplay, 'block', 'NAV-003 900px subrow visible');
+  assert.equal(at900.navBottom, 117, 'NAV-003 900px navBottom');
+  assert.equal(at900.navH, 117, 'NAV-003 900px --nav-h');
+
+  await page.setViewport({ width: 899, height: 800 });
+  await waitMs(200);
+  const at899 = await getNavMetrics(page, '.follow-yt-card');
+  assert.equal(at899.topRowH, 64, 'NAV-003 899px Row 1 height');
+  assert.equal(at899.subRowDisplay, 'none', 'NAV-003 899px subrow hidden');
+  assert.equal(at899.navBottom, 65, 'NAV-003 899px navBottom');
+  assert.equal(at899.navH, 65, 'NAV-003 899px --nav-h');
+  assert.equal(at899.navVisibleH, 65, 'NAV-003 899px --nav-visible-h');
+  assert.ok(at899.targetTop >= 65, `NAV-003 899px card top=${at899.targetTop}`);
+  console.log('✓ NAV-003: desktop-to-mobile transition (900px -> 899px) clean');
+
+  // ── NAV-004: Mobile-to-desktop breakpoint transition (899px -> 900px) & landscape ──
+  await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
+  await waitMs(200);
+  await page.setViewport({ width: 900, height: 800 });
+  await waitMs(250);
+  const back900Scrolled = await getNavMetrics(page);
+  assert.equal(back900Scrolled.topRowH, 72, 'NAV-004 scrolled 900px Row 1 height');
+  assert.equal(back900Scrolled.navH, 117, 'NAV-004 scrolled 900px --nav-h');
+  assert.equal(back900Scrolled.navVisibleH, 73, 'NAV-004 scrolled 900px --nav-visible-h');
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await waitMs(250);
+  const back900Top = await getNavMetrics(page, '.follow-yt-card');
+  assert.equal(back900Top.navBottom, 117, 'NAV-004 returned 900px navBottom');
+  assert.equal(back900Top.navH, 117, 'NAV-004 returned 900px --nav-h');
+  assert.equal(back900Top.navVisibleH, 117, 'NAV-004 returned 900px --nav-visible-h');
+  assert.ok(back900Top.targetTop >= 135, `NAV-004 returned 900px card top=${back900Top.targetTop}`);
+
+  await page.setViewport({ width: 844, height: 390 });
+  await waitMs(200);
+  const landscape = await getNavMetrics(page);
+  assert.equal(landscape.topRowH, 64, 'NAV-004 short landscape Row 1 height');
+  assert.equal(landscape.subRowDisplay, 'none', 'NAV-004 short landscape hides subrow');
+  assert.equal(landscape.navBottom, 65, 'NAV-004 short landscape navBottom');
+  assert.equal(landscape.navH, 65, 'NAV-004 short landscape --nav-h');
+  console.log('✓ NAV-004: mobile-to-desktop (899px -> 900px) & short landscape clean');
+
+  // ── NAV-005: Header overlap sweep, standalone routes, Back/Forward, drawer, Contents, fragments ──
+  await page.setViewport({ width: 1363, height: 900 });
+  const articleSample = findFirstChildRoute('intel', new Set(['topic', 'page']));
+  const eventSample = findFirstChildRoute('events', new Set(['archive', 'page']));
+  const categorySample = findFirstCategoryRoute();
+  const routes = [
+    '/', '/feed', '/feed/articles', '/feed/videos', '/intel', '/events',
+    '/featured', '/featured/dc-comics', '/fyc/oscars-2026', '/fyc/archive',
+    '/newsletter', '/titles/avengers-doomsday', '/about', '/press',
+    '/privacy', '/ethics', '/404',
+    articleSample, eventSample, categorySample,
+  ].filter(Boolean);
+
+  for (const r of routes) {
+    await page.goto(BASE + r, { waitUntil: 'networkidle0' });
+    await waitMs(120);
+    const nav = await getNavMetrics(page);
+    assert.equal(nav.navBottom, 117, `NAV-005 ${r} navBottom=${nav.navBottom}`);
+    assert.equal(nav.navH, 117, `NAV-005 ${r} --nav-h=${nav.navH}`);
+    const first = await findFirstContentTop(page);
+    if (first && r !== '/') {
+      assert.ok(
+        first.top >= nav.navBottom - 1,
+        `NAV-005 ${r} overlap: <${first.tag} class="${first.cls}"> top=${first.top} < navBottom=${nav.navBottom}`,
+      );
+    }
+  }
+
+  // Standalone / no-navbar routes remain unaffected
+  for (const r of ['/media-kit', '/press/kit', '/links']) {
+    await page.goto(BASE + r, { waitUntil: 'networkidle0' });
+    const nav = await getNavMetrics(page);
+    assert.equal(nav.navVisible, false, `NAV-005 standalone route ${r} must not render visible navbar`);
+  }
+
+  // Back / Forward navigation keeps clearance
+  await page.goto(BASE + '/newsletter', { waitUntil: 'networkidle0' });
+  await page.evaluate(() => window.scrollTo({ top: 450, behavior: 'instant' }));
+  await waitMs(220);
+  await page.click('#navbar .nav-toggle');
+  await waitMs(180);
+  await page.click('#primary-nav-drawer a[href="/events"]');
+  await page.waitForFunction(() => location.pathname.startsWith('/events'), { timeout: 10000 });
+  await waitMs(250);
+  await page.goBack({ waitUntil: 'networkidle0' });
+  await waitMs(250);
+  const afterBack = await getNavMetrics(page, '.follow-yt-card');
+  assert.equal(afterBack.navH, 117, 'NAV-005 Back navigation --nav-h');
+  assert.equal(afterBack.navVisibleH, afterBack.navBottom, 'NAV-005 Back navigation --nav-visible-h matches navBottom');
+  if (afterBack.scrollY > 0) {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await waitMs(260);
+    const backTop = await getNavMetrics(page, '.follow-yt-card');
+    assert.equal(backTop.navH, 117, 'NAV-005 Back-then-top --nav-h');
+    assert.equal(backTop.navBottom, 117, 'NAV-005 Back-then-top navBottom');
+    assert.equal(backTop.navVisibleH, 117, 'NAV-005 Back-then-top --nav-visible-h');
+  } else {
+    assert.equal(afterBack.navBottom, 117, 'NAV-005 Back navigation navBottom');
+  }
+  await page.goForward({ waitUntil: 'networkidle0' });
+  await waitMs(250);
+  const afterFwd = await getNavMetrics(page);
+  assert.equal(afterFwd.navH, 117, 'NAV-005 Forward navigation --nav-h');
+
+  // Drawer open/close & mobile inertness
+  await page.goto(BASE + '/newsletter', { waitUntil: 'networkidle0' });
+  await page.click('#navbar .nav-toggle');
+  await waitMs(200);
+  const drawerDesktop = await page.evaluate(() => {
+    const nav = document.getElementById('navbar');
+    const drawer = document.getElementById('primary-nav-drawer');
+    const main = document.querySelector('main');
+    return {
+      open: nav.classList.contains('menu-open'),
+      drawerTop: Math.round(drawer.getBoundingClientRect().top),
+      topRowBottom: Math.round(nav.querySelector('.nav-top-row').getBoundingClientRect().bottom),
+      mainInert: main.hasAttribute('inert'),
+    };
+  });
+  assert.equal(drawerDesktop.open, true, 'NAV-005 desktop drawer opens');
+  assert.ok(drawerDesktop.drawerTop >= drawerDesktop.topRowBottom - 1, 'NAV-005 desktop drawer sits below Row 1');
+  assert.equal(drawerDesktop.mainInert, false, 'NAV-005 desktop drawer does not inert main');
+  await page.click('#navbar .nav-toggle');
+  await waitMs(150);
+
+  await page.setViewport({ width: 390, height: 844 });
+  await waitMs(150);
+  await page.click('#navbar .nav-toggle');
+  await waitMs(200);
+  const mobileInert = await page.evaluate(() => document.querySelector('main').hasAttribute('inert'));
+  assert.equal(mobileInert, true, 'NAV-005 mobile drawer inerts main');
+  await page.setViewport({ width: 1363, height: 900 });
+  await waitMs(150);
+  const resizedInert = await page.evaluate(() => document.querySelector('main').hasAttribute('inert'));
+  assert.equal(resizedInert, false, 'NAV-005 resizing open drawer to desktop clears main inert');
+  await page.click('#navbar .nav-toggle');
+  await waitMs(150);
+
+  // Contents anchors & fragment link
+  await page.goto(BASE + '/', { waitUntil: 'networkidle0' });
+  await waitMs(150);
+  await page.click('#nav-contents-btn');
+  await page.waitForSelector('#floating-page-nav.is-open', { timeout: 5000 });
+  await waitMs(250);
+  const contentsBox = await page.evaluate(() => ({
+    top: document.getElementById('floating-page-nav').getBoundingClientRect().top,
+    navBottom: document.getElementById('navbar').getBoundingClientRect().bottom,
+  }));
+  assert.ok(contentsBox.top >= contentsBox.navBottom - 1, 'NAV-005 Contents opens below navbar');
+  await page.keyboard.press('Escape');
+  await waitMs(150);
+
+  await page.goto(BASE + '/newsletter#follow-dispatch-heading', { waitUntil: 'networkidle0' });
+  await waitMs(200);
+  const frag = await page.evaluate(() => ({
+    top: Math.round(document.getElementById('follow-dispatch-heading').getBoundingClientRect().top),
+    navBottom: Math.round(document.getElementById('navbar').getBoundingClientRect().bottom),
+  }));
+  assert.ok(frag.top >= frag.navBottom - 2, `NAV-005 fragment heading top=${frag.top} < navBottom=${frag.navBottom}`);
+  console.log(`✓ NAV-005: overlap sweep (${routes.length} routes), standalone routes, Back/Forward, drawer, Contents & fragment links`);
+
+  // ── NAV-006: Keyboard navigation & visible focus restoration ──
+  await page.setViewport({ width: 1363, height: 900 });
+  await page.goto(BASE + '/newsletter', { waitUntil: 'networkidle0' });
+  await page.focus('#navbar .nav-toggle');
+  await page.keyboard.press('Enter');
+  await waitMs(180);
+  const expanded = await page.$eval('#navbar .nav-toggle', (el) => el.getAttribute('aria-expanded'));
+  assert.equal(expanded, 'true', 'NAV-006 Enter opens drawer');
+  await page.keyboard.press('Escape');
+  await waitMs(180);
+  const focusCheck = await page.evaluate(() => {
+    const toggle = document.querySelector('#navbar .nav-toggle');
+    return {
+      expanded: toggle.getAttribute('aria-expanded'),
+      activeIsToggle: document.activeElement === toggle,
+      outlineStyle: getComputedStyle(toggle).outlineStyle,
+    };
+  });
+  assert.equal(focusCheck.expanded, 'false', 'NAV-006 Escape closes drawer');
+  assert.equal(focusCheck.activeIsToggle, true, 'NAV-006 Escape restores focus to .nav-toggle');
+  assert.notEqual(focusCheck.outlineStyle, 'none', 'NAV-006 restored focus has visible outline');
+
+  // Focus inside scrolled subrow reveals Row 2
+  await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
+  await waitMs(220);
+  await page.evaluate(() => {
+    document.getElementById('nav-subrow').removeAttribute('inert');
+    document.querySelector('#nav-subrow a').focus();
+    window.dispatchEvent(new Event('scroll'));
+  });
+  await waitMs(220);
+  const subFocusNav = await getNavMetrics(page);
+  assert.equal(subFocusNav.navH, 117, 'NAV-006 --nav-h remains 117px');
+  assert.equal(subFocusNav.scrolled, false, 'NAV-006 focus-within subrow keeps Row 2 expanded');
+  console.log('✓ NAV-006: keyboard drawer Escape focus restoration & subrow focus reveal');
+
+  assert.equal(pageErrors.length, 0, `Unexpected page errors: ${pageErrors.join(' | ')}`);
+  console.log('\n✅ All NAV-001..006 browser geometry checks passed.');
+} finally {
+  await browser.close();
+  if (ownServer) ownServer.server.close();
+}
