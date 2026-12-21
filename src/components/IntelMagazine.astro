@@ -518,78 +518,14 @@ const activeSlug = feature?.slug ?? '';
        navigation, it goes with the node. */
     if (excerpt && 'ResizeObserver' in window) new ResizeObserver(markClipped).observe(excerpt);
 
-    items.forEach((item) => {
-      // Guard against binding twice if this runs again after a navigation.
-      if (item.dataset.bound) return;
-      item.dataset.bound = 'true';
+    /*
+      Direct first-click navigation: every rail item is a canonical <a href="/intel/...">
+      link. Ordinary clicks navigate straight to the article without requiring a
+      two-click preview swap, while preserving the 8-tile magazine layout and
+      FYC badge links.
+    */
 
-      item.addEventListener('click', (event) => {
-        /*
-          Let the browser handle anything that isn't a plain left-click:
-          cmd/ctrl-click opens a new tab, middle-click too, shift opens a
-          window. Hijacking those would break behaviour people rely on.
-        */
-        const mouseEvent = event as MouseEvent;
-        if (
-          event.defaultPrevented ||
-          mouseEvent.button !== 0 ||
-          mouseEvent.metaKey ||
-          mouseEvent.ctrlKey ||
-          mouseEvent.shiftKey ||
-          mouseEvent.altKey
-        ) {
-          return;
-        }
-
-        event.preventDefault(); // Stay on the page; swap instead of navigating.
-        select(item);
-
-        /*
-          Record the choice in the URL (#some-article-slug) with replaceState,
-          so the state can be shared or reloaded. replaceState rather than
-          pushState so the back button leaves /intel entirely instead of
-          stepping back through every swap the reader made.
-        */
-        const slug = item.dataset.slug;
-        /* `history.state`, never null: null replaces ClientRouter's state for
-           this entry, and a later popstate with no state makes it skip the page
-           swap — the URL changes while the old DOM stays. */
-        if (slug) history.replaceState(history.state, '', `#${slug}`);
-
-        /*
-          ─── `start`, NOT `nearest` ───────────────────────────────────────
-          Reported on landscape mobile: pick an article from a rail and the
-          page lands in the MIDDLE of it rather than at the top of its hero.
-
-          `nearest` scrolls the minimum distance needed to bring the element
-          into view — and when the element is TALLER than the viewport it
-          already spans the whole scrollport, so it counts as "in view" and
-          barely scrolls at all. The reader is left wherever they happened to
-          be, which is somewhere down the body of the article they just
-          picked. Measured at 844x390 after a rail tap: the feature is 1060px
-          tall in a 390px viewport and its top sat at -670px, so the cover
-          image and headline were both off-screen above. Desktop had a milder
-          version of the same thing (-211px); portrait only looked correct
-          because the feature nearly fits an 844px-tall viewport.
-
-          `start` aligns the feature's top edge with the top of the scrollport
-          every time, regardless of how tall it is. The fixed navbar is
-          already accounted for by the global `scroll-padding-top`, so the
-          headline lands just below the chrome rather than under it.
-        */
-        /*
-          A host can name a larger block to bring into view instead, with
-          `data-magazine-scroll-anchor`: the homepage's mini spread sits
-          under its own "INTEL" heading, and scrolling to the feature put
-          that heading under the navbar (Andrew: the label must stay
-          visible). /intel sets nothing, so it behaves exactly as above.
-        */
-        const anchor = feature!.closest<HTMLElement>('[data-magazine-scroll-anchor]') ?? feature!;
-        anchor.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      });
-    });
-
-    // If the page was opened with a #slug, restore that selection.
+    // If the page was opened with a #slug, restore that selection in the centre.
     const hash = decodeURIComponent(window.location.hash.replace('#', ''));
     if (hash) {
       const match = items.find((item) => item.dataset.slug === hash);
