@@ -245,7 +245,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
 
             if (onHomepage) {
               e.preventDefault();
-              window['__hqScrollLock'].jumpTo(0);
+              window['__hqScrollLock']?.jumpTo(0);
             }
           });
           link.dataset.clickBound = 'true';
@@ -257,26 +257,37 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
         scrollHandler = null;
       }
 
+      function restoreTransitions() {
+        if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
+        if (window['__hqNavFrame2']) cancelAnimationFrame(window['__hqNavFrame2']);
+
+        window['__hqNavFrame1'] = requestAnimationFrame(() => {
+          window['__hqNavFrame2'] = requestAnimationFrame(() => {
+            const liveNav = document.getElementById('navbar');
+            const liveSub = document.getElementById('nav-subrow');
+            if (liveNav && (liveNav.style.transition === 'none' || liveNav.style.transition === 'none 0s ease 0s')) {
+              liveNav.style.transition = '';
+            }
+            if (liveSub && (liveSub.style.transition === 'none' || liveSub.style.transition === 'none 0s ease 0s')) {
+              liveSub.style.transition = '';
+            }
+          });
+        });
+      }
+
       function updateVisibility(isScrolled) {
         if (isScrolled === currentVisibility) return;
         currentVisibility = isScrolled;
         navbar.classList.toggle('scrolled', !!isScrolled);
         syncSubrowInert();
         if (window['__hqSyncNavHeight']) window['__hqSyncNavHeight']();
-
-        if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
-        if (window['__hqNavFrame2']) cancelAnimationFrame(window['__hqNavFrame2']);
-
-        window['__hqNavFrame1'] = requestAnimationFrame(() => {
-          window['__hqNavFrame2'] = requestAnimationFrame(() => {
-            navbar.style.transition = '';
-          });
-        });
+        restoreTransitions();
       }
 
       scrollHandler = () => {
         if (window['__hqScrollLock'] && window['__hqScrollLock'].isLocked()) return;
-        if (navbar.classList.contains('menu-open')) return;
+        const liveNav = document.getElementById('navbar');
+        if (!liveNav || liveNav.classList.contains('menu-open')) return;
         const subrow = document.getElementById('nav-subrow');
         if (subrow && subrow.matches(':focus-within')) {
           updateVisibility(false);
@@ -293,16 +304,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
 
       window.addEventListener('scroll', scrollHandler, { passive: true });
       scrollHandler();
-
-      if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
-      if (window['__hqNavFrame2']) cancelAnimationFrame(window['__hqNavFrame2']);
-      window['__hqNavFrame1'] = requestAnimationFrame(() => {
-        window['__hqNavFrame2'] = requestAnimationFrame(() => {
-          if (navbar.style.transition === 'none' || navbar.style.transition === 'none 0s ease 0s') {
-            navbar.style.transition = '';
-          }
-        });
-      });
+      restoreTransitions();
     }
 
     function updateActiveNavLinks() {
@@ -355,12 +357,14 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
 
     function purgeNavbarState() {
       const navbar = document.getElementById('navbar');
+      const subrow = document.getElementById('nav-subrow');
       if (window['__hqNavFrame1']) cancelAnimationFrame(window['__hqNavFrame1']);
       if (window['__hqNavFrame2']) cancelAnimationFrame(window['__hqNavFrame2']);
       setBackgroundInert(false);
 
       if (navbar) {
         navbar.style.transition = 'none';
+        if (subrow) subrow.style.transition = 'none';
         navbar.classList.remove('menu-open');
         document.documentElement.classList.remove('nav-drawer-open');
         syncSubrowInert();
@@ -377,6 +381,27 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
       updateActiveNavLinks();
       document.addEventListener('astro:page-load', initNavObserver);
       document.addEventListener('astro:page-load', updateActiveNavLinks);
+      window.addEventListener('pageshow', () => {
+        const liveNav = document.getElementById('navbar');
+        if (liveNav) {
+          currentVisibility = liveNav.classList.contains('scrolled');
+        }
+        if (scrollHandler) scrollHandler();
+        syncSubrowInert();
+        if (window['__hqSyncNavHeight']) window['__hqSyncNavHeight']();
+      });
+      const drawerBpMq = window.matchMedia('(max-width: 899px), (orientation: landscape) and (max-height: 500px)');
+      const onDrawerBpChange = () => {
+        const liveNav = document.getElementById('navbar');
+        setBackgroundInert(!!(liveNav && liveNav.classList.contains('menu-open')));
+        syncSubrowInert();
+        if (window['__hqSyncNavHeight']) window['__hqSyncNavHeight']();
+      };
+      if (typeof drawerBpMq.addEventListener === 'function') {
+        drawerBpMq.addEventListener('change', onDrawerBpChange);
+      } else if (typeof drawerBpMq.addListener === 'function') {
+        drawerBpMq.addListener(onDrawerBpChange);
+      }
 
       // Remove one-shot load glitch class after it finishes so hover can re-trigger cleanly
       const logo = document.querySelector('#navbar .nav-logo');
@@ -478,38 +503,85 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
 
 <script is:inline>
   (function () {
-    var nav = document.getElementById('navbar');
-    if (!nav) return;
-    var topRow = nav.querySelector('.nav-top-row');
-    var subRow = nav.querySelector('.nav-subrow');
-    var set = function () {
+    var observedTopRow = null;
+    var ro = null;
+
+    function getPx(style, prop, fallback) {
+      var raw = style.getPropertyValue(prop);
+      var n = parseFloat(raw);
+      return isFinite(n) && n >= 0 ? n : fallback;
+    }
+
+    function syncNavHeight() {
+      var nav = document.getElementById('navbar');
+      if (!nav) return;
+      var topRow = nav.querySelector('.nav-top-row');
+      var subRow = nav.querySelector('.nav-subrow');
+      var rootStyle = getComputedStyle(document.documentElement);
       var navStyle = getComputedStyle(nav);
-      var borderB = parseFloat(navStyle.borderBottomWidth) || 0;
-      var topH = topRow ? topRow.getBoundingClientRect().height : 0;
-      var subShown = subRow && getComputedStyle(subRow).display !== 'none';
-      var subVisible = subShown && !nav.classList.contains('scrolled');
-      var subH = subVisible ? subRow.getBoundingClientRect().height : 0;
-      var visibleH = Math.round(topH + subH + borderB);
-      if (visibleH > 0) {
-        document.documentElement.style.setProperty('--nav-visible-h', visibleH + 'px');
+
+      var borderB = parseFloat(navStyle.borderBottomWidth);
+      if (!isFinite(borderB) || borderB < 0) {
+        borderB = getPx(rootStyle, '--nav-border-h', 1);
       }
-      var expandedSubH = subShown ? (subH > 0 ? subH : 44) : 0;
+
+      // Deterministic clearance from CSS row tokens — never from an animating
+      // or collapsed .nav-subrow getBoundingClientRect().height.
+      var subShown = !!(subRow && getComputedStyle(subRow).display !== 'none');
+      var fallbackTopH = subShown ? 72 : 64;
+      var topH = getPx(rootStyle, '--nav-top-h', fallbackTopH);
+      if (!(topH > 0) && topRow) topH = topRow.getBoundingClientRect().height;
+      var expandedSubH = subShown ? getPx(rootStyle, '--nav-sub-h', 44) : 0;
+
       var fullH = Math.round(topH + expandedSubH + borderB);
       if (fullH > 0) {
         document.documentElement.style.setProperty('--nav-h', fullH + 'px');
       }
-    };
-    window['__hqSyncNavHeight'] = set;
-    set();
+
+      var subVisible = subShown && !nav.classList.contains('scrolled');
+      var visibleSubH = subVisible ? expandedSubH : 0;
+      var visibleH = Math.round(topH + visibleSubH + borderB);
+      if (visibleH > 0) {
+        document.documentElement.style.setProperty('--nav-visible-h', visibleH + 'px');
+      }
+    }
+
+    function ensureObserver() {
+      if (!('ResizeObserver' in window)) return;
+      var nav = document.getElementById('navbar');
+      var topRow = nav ? nav.querySelector('.nav-top-row') : null;
+      if (!topRow || topRow === observedTopRow) return;
+      if (!ro) ro = new ResizeObserver(syncNavHeight);
+      if (observedTopRow) ro.unobserve(observedTopRow);
+      ro.observe(topRow);
+      observedTopRow = topRow;
+    }
+
+    function syncAndObserve() {
+      ensureObserver();
+      syncNavHeight();
+    }
+
+    window['__hqSyncNavHeight'] = syncNavHeight;
+    syncAndObserve();
     if (window.__navHeightObserved) return;
     window.__navHeightObserved = true;
-    if ('ResizeObserver' in window) {
-      var ro = new ResizeObserver(set);
-      if (topRow) ro.observe(topRow);
+
+    window.addEventListener('resize', syncNavHeight, { passive: true });
+    window.addEventListener('orientationchange', syncNavHeight, { passive: true });
+    window.addEventListener('pageshow', syncAndObserve);
+    document.addEventListener('transitionend', function (e) {
+      if (e.target && e.target.id === 'nav-subrow' && e.propertyName === 'height') {
+        syncNavHeight();
+      }
+    });
+    var bpMq = window.matchMedia('(max-width: 899px), (orientation: landscape) and (max-height: 500px)');
+    if (typeof bpMq.addEventListener === 'function') {
+      bpMq.addEventListener('change', syncNavHeight);
+    } else if (typeof bpMq.addListener === 'function') {
+      bpMq.addListener(syncNavHeight);
     }
-    window.addEventListener('resize', set, { passive: true });
-    window.addEventListener('orientationchange', set, { passive: true });
-    document.addEventListener('astro:after-swap', set);
-    document.addEventListener('astro:page-load', set);
+    document.addEventListener('astro:after-swap', syncAndObserve);
+    document.addEventListener('astro:page-load', syncAndObserve);
   })();
 </script>

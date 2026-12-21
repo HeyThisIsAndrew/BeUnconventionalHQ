@@ -4,8 +4,12 @@
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 :root {
+  --nav-top-h: 72px;
+  --nav-sub-h: 44px;
+  --nav-border-h: 1px;
   --nav-h: 116px;
-  --nav-visible-h: 116px;
+  --nav-h: calc(var(--nav-top-h) + var(--nav-sub-h) + var(--nav-border-h));
+  --nav-visible-h: var(--nav-h);
 }
 
 html {
@@ -48,7 +52,7 @@ html.nav-drawer-open {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  height: 72px;
+  height: var(--nav-top-h);
   background: transparent;
 }
 
@@ -385,7 +389,7 @@ html.nav-drawer-open {
 .nav-subrow {
   position: relative;
   z-index: 1;
-  height: 44px;
+  height: var(--nav-sub-h);
   background: #0a0a0a;
   border-top: 1px solid #2a2a2a;
   overflow: hidden;
@@ -402,6 +406,7 @@ html.nav-drawer-open {
   height: 0;
   opacity: 0;
   transform: translateY(-44px);
+  border-top-width: 0;
   border-top-color: transparent;
   pointer-events: none;
 }
@@ -415,7 +420,7 @@ html.nav-drawer-open {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 44px;
+  height: var(--nav-sub-h);
 }
 
 .nav-list--desktop {
@@ -782,8 +787,12 @@ html.nav-drawer-open {
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 @media (max-width: 899px), (orientation: landscape) and (max-height: 500px) {
   :root {
+    --nav-top-h: 64px;
+    --nav-sub-h: 0px;
+    --nav-border-h: 1px;
     --nav-h: 64px;
-    --nav-visible-h: 64px;
+    --nav-h: calc(var(--nav-top-h) + var(--nav-sub-h) + var(--nav-border-h));
+    --nav-visible-h: var(--nav-h);
   }
 
   #navbar {
@@ -809,7 +818,7 @@ html.nav-drawer-open {
   #navbar .nav-top-row {
     grid-template-columns: 44px minmax(0, 1fr) auto;
     gap: 6px;
-    height: 64px;
+    height: var(--nav-top-h);
     background: transparent;
   }
 
