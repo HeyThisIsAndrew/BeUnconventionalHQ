@@ -79,11 +79,41 @@ test('Hexed companion page title matches embedded early reaction and filmmaker Q
   assert.equal(videoPages.hKdEutqFLT0.slug, 'disneys-hexed-review-an-original-story-that-earns-its-magic');
 });
 
-test('news-sitemap.xml uses request-time 48h window, excludes future dates, and sets bounded cache', () => {
-  const src = read('src/pages/news-sitemap.xml.ts');
-  assert.match(src, /export const prerender = false;/);
-  assert.match(src, /t >= cutoff && t <= now/);
-  assert.match(src, /Cache-Control/);
+test('news-sitemap.xml behavioral filtering: 48h window, future/expired/draft exclusion, XML escaping, and 1000-entry cap', async () => {
+  const routeSrc = read('src/pages/news-sitemap.xml.ts');
+  assert.match(routeSrc, /export const prerender = false;/);
+  assert.match(routeSrc, /Cache-Control/);
+  const { buildNewsSitemapXml } = await import('../src/lib/news-sitemap.ts');
+  const { site } = await import('../src/data/site.js');
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  const xml = buildNewsSitemapXml(
+    [
+      { slug: 'recent-ok', title: 'Film & TV: "Best" <2026>', isoDate: '2026-12-20T18:00:00Z' },
+      { slug: 'expired-old', title: 'Expired Piece', isoDate: '2026-12-18T11:59:59Z' },
+      { slug: 'future-post', title: 'Future Piece', isoDate: '2026-12-22T00:00:00Z' },
+      { slug: 'draft-post', title: 'Draft Piece', isoDate: '2026-12-21T08:00:00Z', draft: true },
+      { slug: 'hidden-post', title: 'Hidden Piece', isoDate: '2026-12-21T08:00:00Z', hidden: true },
+      { slug: 'bad-date', title: 'Bad Date', isoDate: 'not-a-date' },
+    ],
+    { nowMs: now, siteUrl: site.url },
+  );
+  assert.match(xml, /\/intel\/recent-ok<\/loc>/);
+  assert.match(xml, /Film &amp; TV: &quot;Best&quot; &lt;2026&gt;/);
+  assert.doesNotMatch(xml, /expired-old|future-post|draft-post|hidden-post|bad-date/);
+
+  // 1000-entry cap check
+  const many = Array.from({ length: 1005 }, (_, i) => ({
+    slug: `post-${i}`,
+    title: `Post ${i}`,
+    isoDate: '2026-12-21T10:00:00Z',
+  }));
+  const capped = buildNewsSitemapXml(many, { nowMs: now, siteUrl: site.url });
+  assert.equal((capped.match(/<url>/g) || []).length, 1000, 'news sitemap caps at 1000 URLs');
+});
+
+test('event-overrides.js uses factual descriptions without implying unverified coverage', () => {
+  const src = read('src/data/event-overrides.js');
+  assert.doesNotMatch(src, /This page (tracks|collects|gathers) BE Unconventional HQ coverage/i);
 });
 
 test('title-pages matching rejects raw YouTube tags, sponsored Deadpool videos, and excluded broad commentary', () => {
