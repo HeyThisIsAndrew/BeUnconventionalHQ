@@ -18,6 +18,15 @@ import { getCardImageSources } from '../../lib/card-images';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import { pageTitle } from '../../data/content.js';
 import { brandLabelForName } from '../../lib/tags';
+import { getVideoPageMap } from '../../lib/video-pages';
+import FeaturedDeskBar from '../../components/featured/FeaturedDeskBar.astro';
+import FeaturedLatest from '../../components/featured/FeaturedLatest.astro';
+import FeaturedInFocus from '../../components/featured/FeaturedInFocus.astro';
+import {
+  formatHubDate,
+  getItemRawDate,
+  pickInFocusCluster,
+} from '../../components/featured/featured-helpers';
 
 export async function getStaticPaths() {
   // `defined(slug.current)` filtering happens in getFeaturedBrandsLocal, so a
@@ -290,6 +299,21 @@ const preloadMark = !!stageMarkUrl;
 import { getItemHubLinks } from '../../lib/hub-badges';
 import { buildEpisodeGuide } from '../../lib/episode-guide';
 const episodeGuide = buildEpisodeGuide(event as any);
+const videoPageMap = getVideoPageMap();
+const latestDate = unifiedContent.length > 0 ? formatHubDate(getItemRawDate(unifiedContent[0]), 'short') : '';
+const inFocusCluster = pickInFocusCluster(unifiedContent);
+const archiveItems = unifiedContent.length > 4 ? unifiedContent.slice(4) : [];
+const archiveArticleCount = archiveItems.filter((it: any) => it.contentType === 'article').length;
+const archiveVideoCount = archiveItems.filter((it: any) => it.contentType === 'video').length;
+const showArchiveFilters = archiveArticleCount > 0 && archiveVideoCount > 0;
+const showDeskBar = unifiedContent.length > 0 || associatedUpcomingEvents.length > 0 || !!episodeGuide;
+const deskJumps: Array<{ label: string; href: string }> = [
+  ...(associatedUpcomingEvents.length > 0 ? [{ label: 'Events', href: '#hub-upcoming' }] : []),
+  ...(episodeGuide ? [{ label: 'Episodes', href: '#hub-episodes' }] : []),
+  ...(unifiedContent.length > 0 ? [{ label: 'Latest', href: '#hub-latest' }] : []),
+  ...(inFocusCluster ? [{ label: 'In Focus', href: '#hub-in-focus' }] : []),
+  ...(archiveItems.length > 0 ? [{ label: 'Archive', href: '#hub-archive' }] : []),
+];
 /* FYC badge on a stage pane the active season's hub shows (fyc-badge.ts). */
 /* Each pane's hub badges are real links (the linking brief, 2026-12-13),
    minus a badge back to the page the reader is already on. */
@@ -849,7 +873,17 @@ const breadcrumbs = breadcrumbSchema([
       </div>
     </section>
 
-    
+    {showDeskBar && (
+      <FeaturedDeskBar
+        totalLongForm={unifiedContent.length}
+        articleCount={coverage.articleCount}
+        videoCount={coverage.videoCount}
+        shortsCount={0}
+        latestDate={latestDate}
+        jumps={deskJumps}
+      />
+    )}
+
     <div class="container-page content-container">
       {associatedUpcomingEvents.length > 0 && (
         /*
@@ -909,23 +943,13 @@ const breadcrumbs = breadcrumbSchema([
       )}
 
       {unifiedContent.length > 0 ? (
-        <section class="content-section" data-coverage="hub">
-          <h2 class="sr-only" id="hub-coverage" data-contents="Coverage">{`${event.title} coverage`}</h2>
-
-          {showFilters && (
-            <div class="filter-controls ">
-              <button class="filter-btn type-btn" data-filter="article" aria-pressed="false">ARTICLES</button>
-              <button class="filter-btn type-btn" data-filter="video" aria-pressed="false">VIDEOS</button>
-            </div>
-          )}
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full" aria-live="polite">
-            {unifiedContent.map((item, index) => (
-              <ContentCard item={item} index={index} context="hub" brandContext={hubBrandLabel} />
-            ))}
-          </div>
-        </section>
-      ) : (
+        <FeaturedLatest
+          items={unifiedContent}
+          totalCount={unifiedContent.length}
+          latestDate={latestDate}
+          videoPageMap={videoPageMap}
+        />
+      ) : episodeGuide ? null : (
         <div class="empty-state">
           {/*
             A legitimately empty hub (typography brief P2, 2026-12-14). "X
@@ -944,6 +968,35 @@ const breadcrumbs = breadcrumbSchema([
         </div>
       )}
     </div>
+
+    {inFocusCluster && (
+      <FeaturedInFocus
+        cluster={inFocusCluster}
+        hasArchive={archiveItems.length > 0}
+        videoPageMap={videoPageMap}
+      />
+    )}
+
+    {archiveItems.length > 0 && (
+      <div class="container-page content-container content-container--archive">
+        <section class="content-section" data-coverage="hub">
+          <h2 class="sr-only" id="hub-archive" data-contents="Coverage">{`${event.title} coverage`}</h2>
+
+          {showArchiveFilters && (
+            <div class="filter-controls ">
+              <button class="filter-btn type-btn" data-filter="article" aria-pressed="false">ARTICLES</button>
+              <button class="filter-btn type-btn" data-filter="video" aria-pressed="false">VIDEOS</button>
+            </div>
+          )}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full" aria-live="polite">
+            {archiveItems.map((item, index) => (
+              <ContentCard item={item} index={index} context="hub" brandContext={hubBrandLabel} />
+            ))}
+          </div>
+        </section>
+      </div>
+    )}
     {/* Topic-qualified: this brand's own keywords, not its display title.
         Renders nothing unless enough qualifying tiles exist to fill the
         widest row — HUB_CAROUSEL_MIN_TILES in lib/instagram-topic.ts. */}
@@ -964,6 +1017,7 @@ const breadcrumbs = breadcrumbSchema([
   .event-hero {
     position: relative;
     background-color: #111;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     /* NO overflow:hidden here. On iOS Safari an overflow:hidden ancestor makes
        a descendant cross-origin (YouTube) iframe render as a black box. The bg
        below is inset:0 and its image clips to its own box, so it can't spill —
@@ -2149,10 +2203,19 @@ const breadcrumbs = breadcrumbSchema([
 
   /* Content */
   .content-container {
-    padding: 4rem 2rem;
+    padding: clamp(2.5rem, 4vw, 3.5rem) 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .content-container {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+  .content-container--archive {
+    padding-top: 0;
   }
   .content-section {
-    margin-bottom: 5rem;
+    margin-bottom: clamp(2.5rem, 4vw, 3.5rem);
   }
 
   /* Episode guide: one ruled row per air date, the date in a fixed column so

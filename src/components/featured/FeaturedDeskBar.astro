@@ -1,0 +1,167 @@
+---
+interface JumpLink {
+  label: string;
+  href: string;
+}
+
+interface Props {
+  totalLongForm: number;
+  articleCount: number;
+  videoCount: number;
+  shortsCount: number;
+  latestDate: string;
+  jumps: JumpLink[];
+}
+
+const {
+  totalLongForm,
+  articleCount,
+  videoCount,
+  shortsCount,
+  latestDate,
+  jumps,
+} = Astro.props;
+
+const stats: string[] = [];
+if (totalLongForm > 0) {
+  stats.push(`${totalLongForm} ${totalLongForm === 1 ? 'Story' : 'Stories'}`);
+}
+if (articleCount > 0) {
+  stats.push(`${articleCount} ${articleCount === 1 ? 'Article' : 'Articles'}`);
+}
+if (videoCount > 0) {
+  stats.push(`${videoCount} ${videoCount === 1 ? 'Video' : 'Videos'}`);
+}
+if (shortsCount > 0) {
+  stats.push(`${shortsCount} ${shortsCount === 1 ? 'Short' : 'Shorts'}`);
+}
+if (totalLongForm > 0 && latestDate) {
+  stats.push(`Latest: ${latestDate}`);
+}
+---
+
+<nav class="hub-desk-bar" id="hub-summary" aria-label="Hub summary">
+  <div class="container-page hub-desk-inner">
+    {stats.length > 0 ? (
+      <ul class="hub-desk-stats" role="list">
+        {stats.map((stat, i) => (
+          <li class="hub-desk-stat">
+            {i > 0 && <span class="hub-desk-sep" aria-hidden="true">&middot;</span>}
+            <span>{stat}</span>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <span class="hub-desk-stats hub-desk-stat">Hub Schedule</span>
+    )}
+
+    {jumps.length > 0 && (
+      <div class="hub-desk-jumps">
+        {jumps.map((jump) => (
+          <a class="hub-desk-jump" href={jump.href}>{jump.label}</a>
+        ))}
+      </div>
+    )}
+  </div>
+</nav>
+
+<style>
+  .hub-desk-bar {
+    background: #111111;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    width: 100%;
+  }
+
+  .hub-desk-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  @media (min-width: 768px) {
+    .hub-desk-inner {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+
+  .hub-desk-stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: rgba(240, 240, 240, 0.76);
+  }
+
+  .hub-desk-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+
+  .hub-desk-sep {
+    color: rgba(255, 255, 255, 0.28);
+  }
+
+  .hub-desk-jumps {
+    display: none;
+    align-items: center;
+    gap: 18px;
+    flex-shrink: 0;
+  }
+
+  @media (min-width: 900px) {
+    .hub-desk-jumps {
+      display: flex;
+    }
+  }
+
+  .hub-desk-jump {
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(240, 240, 240, 0.68);
+    text-decoration: none;
+    white-space: nowrap;
+    padding: 4px 0;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    transition: color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .hub-desk-jump:hover,
+  .hub-desk-jump:focus-visible {
+    color: #ffffff;
+    border-bottom-color: #cc0000;
+  }
+
+  .hub-desk-jump:focus-visible {
+    outline: 2px solid var(--color-accent-text, #ef4444);
+    outline-offset: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hub-desk-jump {
+      transition: none;
+    }
+  }
+</style>

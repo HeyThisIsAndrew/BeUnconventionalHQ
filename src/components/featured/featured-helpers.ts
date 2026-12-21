@@ -1,0 +1,259 @@
+import { PUBLISH_TIME_ZONE } from '../../lib/publish-timezone.js';
+import { parseEventDate, parseEventDateToLocal } from '../../lib/events';
+import { editorialPreview } from '../../lib/editorial-text';
+import { parseVideoId } from '../../lib/platforms/youtube';
+import { getCardImageSources } from '../../lib/card-images';
+import { normalizeCoverageType } from '../../lib/tags';
+import { coverageTimestamp, getHubMatchTags, matchArticlesByTags, matchVideosByTags } from '../../lib/hub-coverage';
+import { TITLE_CATALOG, matchesDefinition } from '../../lib/title-pages';
+
+export type HubItem = Record<string, any> & { contentType: 'article' | 'video' };
+
+export function itemKey(item: any): string {
+  if (!item) return '';
+  if (item.contentType === 'video') {
+    const id = item.youtubeId || parseVideoId(item.link || '') || item.slug || item.link || item.title || '';
+    return `video:${String(id).trim().toLowerCase()}`;
+  }
+  const slug = typeof item.slug === 'string' ? item.slug : item.slug?.current;
+  const id = slug || item.guid || item.link || item.title || '';
+  return `article:${String(id).trim().toLowerCase()}`;
+}
+
+export function getItemRawDate(item: any): string {
+  return String(item?.isoDate ?? item?.publishedAt ?? item?.date ?? '').trim();
+}
+
+export function formatHubDate(raw: unknown, style: 'short' | 'long' = 'short'): string {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  const options: Intl.DateTimeFormatOptions =
+    style === 'long'
+      ? { month: 'long', day: 'numeric', year: 'numeric' }
+      : { month: 'short', day: 'numeric', year: 'numeric' };
+
+  if (parseEventDate(s)) {
+    const local = parseEventDateToLocal(s);
+    if (Number.isNaN(local.getTime())) return '';
+    return local.toLocaleDateString('en-US', options);
+  }
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-US', { ...options, timeZone: PUBLISH_TIME_ZONE });
+}
+
+export function formatShortMonthDay(raw: unknown): string {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  if (parseEventDate(s)) {
+    const local = parseEventDateToLocal(s);
+    if (Number.isNaN(local.getTime())) return '';
+    return local.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: PUBLISH_TIME_ZONE });
+}
+
+export function formatDuration(seconds: unknown): string {
+  const n = Number(seconds);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const total = Math.floor(n);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+export function cleanShortTitle(raw: unknown): string {
+  const text = String(raw ?? '')
+    .replace(/\s*#[a-z0-9_]+/gi, '')
+    .replace(/\s+/g, ' ')
+    .replace(/\s*[|\-:/]+\s*$/, '')
+    .trim();
+  return text || String(raw ?? '').trim();
+}
+
+export function getPlayableVideoId(item: any): string | null {
+  if (!item || item.contentType !== 'video') return null;
+  const raw = item.youtubeId || parseVideoId(item.link || '');
+  return raw ? String(raw).trim() : null;
+}
+
+export function getItemCompanionHref(item: any, videoPageMap: Record<string, string>): string | null {
+  const ytId = getPlayableVideoId(item);
+  if (!ytId) return null;
+  return videoPageMap[ytId] ?? null;
+}
+
+export function getItemPrimaryHref(item: any, videoPageMap: Record<string, string>): string {
+  if (item?.contentType === 'video') {
+    return getItemCompanionHref(item, videoPageMap) || String(item.link || '#');
+  }
+  return String(item?.link || '#');
+}
+
+export function getItemFormatLabel(item: any): string {
+  if (item?.contentType === 'video') return 'VIDEO';
+  return 'ARTICLE';
+}
+
+export function getItemTypePlate(item: any): string {
+  const explicit = normalizeCoverageType(item?.coverageType);
+  if (explicit) return explicit;
+  return item?.contentType === 'video' ? 'VIDEO' : 'ARTICLE';
+}
+
+export function getItemExcerpt(item: any, max = 210): string {
+  return editorialPreview(item, max);
+}
+
+export function getItemMedia(item: any) {
+  const raw = String(item?.image ?? item?.thumbnail ?? item?.thumbnailUrl ?? '').trim();
+  if (!raw) return { raw: '', src: '', srcset: '' };
+  const sources = getCardImageSources(raw);
+  return {
+    raw,
+    src: sources.src || raw,
+    srcset: sources.srcset || '',
+  };
+}
+
+export function titleKindLabel(kind: string): string {
+  if (kind === 'tv') return 'TV Series';
+  if (kind === 'game') return 'Game';
+  return 'Film';
+}
+
+function toMatchCandidate(item: any) {
+  const slug = typeof item?.slug === 'string' ? item.slug : item?.slug?.current;
+  const ytId = getPlayableVideoId(item) || undefined;
+  return {
+    id: itemKey(item),
+    slug: slug || undefined,
+    youtubeId: ytId,
+    title: typeof item?.title === 'string' ? item.title : undefined,
+    description: typeof item?.description === 'string' ? item.description : undefined,
+    excerpt: typeof item?.excerpt === 'string' ? item.excerpt : undefined,
+    tags: Array.isArray(item?.tags) ? item.tags : undefined,
+    youtubeTags: Array.isArray(item?.youtubeTags) ? item.youtubeTags : undefined,
+    hubs: Array.isArray(item?.hubs) ? item.hubs : undefined,
+    series: typeof item?.series === 'string' ? item.series : undefined,
+    editorial: item?.editorial,
+  };
+}
+
+export interface TitleCluster {
+  slug: string;
+  title: string;
+  kind: 'film' | 'tv' | 'game';
+  count: number;
+  latestMs: number;
+  latestDate: string;
+  items: HubItem[];
+  lead: HubItem;
+  supporting: HubItem[];
+  media: { raw: string; src: string; srcset: string };
+  excerpt: string;
+}
+
+export function matchTitleClusters(items: HubItem[], minClusterCount: number): TitleCluster[] {
+  if (!Array.isArray(items) || items.length === 0) return [];
+  const clusters: TitleCluster[] = [];
+
+  for (const def of TITLE_CATALOG) {
+    const matched = items.filter((item) => matchesDefinition(def, toMatchCandidate(item)));
+    if (matched.length < minClusterCount) continue;
+
+    const sorted = [...matched].sort((a, b) => coverageTimestamp(b) - coverageTimestamp(a));
+    const lead = sorted[0];
+    const withMedia = sorted.find((it) => Boolean(getItemMedia(it).raw)) || lead;
+    const excerptSource = sorted.find((it) => Boolean(getItemExcerpt(it, 200))) || lead;
+    const latestMs = coverageTimestamp(lead);
+
+    clusters.push({
+      slug: def.slug,
+      title: def.title,
+      kind: def.kind,
+      count: sorted.length,
+      latestMs,
+      latestDate: formatHubDate(getItemRawDate(lead), 'short'),
+      items: sorted,
+      lead,
+      supporting: sorted.slice(1, 4),
+      media: getItemMedia(withMedia),
+      excerpt: getItemExcerpt(excerptSource, 190),
+    });
+  }
+
+  return clusters.sort(
+    (a, b) => b.count - a.count || b.latestMs - a.latestMs || a.slug.localeCompare(b.slug),
+  );
+}
+
+/**
+ * Deterministic In Focus selector:
+ * - Hub must have >= 6 total long-form items
+ * - Winning title cluster must have >= 3 matching items
+ */
+export function pickInFocusCluster(items: HubItem[]): TitleCluster | null {
+  if (!Array.isArray(items) || items.length < 6) return null;
+  const clusters = matchTitleClusters(items, 3);
+  return clusters[0] ?? null;
+}
+
+export interface ConnectedHub {
+  slug: string;
+  title: string;
+  sharedCount: number;
+  totalCount: number;
+}
+
+export function buildConnectedHubs(params: {
+  hubSlug: string;
+  items: HubItem[];
+  allBrands: any[];
+  hubCounts: Map<string, number>;
+  limit?: number;
+}): ConnectedHub[] {
+  const { hubSlug, items, allBrands, hubCounts, limit = 4 } = params;
+  if (!items.length || !Array.isArray(allBrands)) return [];
+
+  const connected: ConnectedHub[] = [];
+  for (const peer of allBrands) {
+    const peerSlug = String(peer?.slug?.current ?? '').trim();
+    if (!peerSlug || peerSlug === hubSlug) continue;
+
+    const peerTags = getHubMatchTags(peer);
+    let sharedCount = 0;
+
+    for (const item of items) {
+      if (item.contentType === 'video') {
+        const directHub = Array.isArray(item.hubs) && item.hubs.includes(peerSlug);
+        const tagHit = !directHub && peerTags.length > 0 && matchVideosByTags([item], peerTags).length > 0;
+        if (directHub || tagHit) sharedCount += 1;
+      } else {
+        if (peerTags.length > 0 && matchArticlesByTags([item], peerTags).length > 0) {
+          sharedCount += 1;
+        }
+      }
+    }
+
+    if (sharedCount <= 0) continue;
+    connected.push({
+      slug: peerSlug,
+      title: String(peer.title || peerSlug),
+      sharedCount,
+      totalCount: hubCounts.get(peerSlug) ?? sharedCount,
+    });
+  }
+
+  return connected
+    .sort((a, b) => b.sharedCount - a.sharedCount || b.totalCount - a.totalCount || a.slug.localeCompare(b.slug))
+    .slice(0, limit);
+}
+
+export function sanitizeVisitorText(value: string): string {
+  return value.replace(/\s*\u2014\s*/g, ': ');
+}
