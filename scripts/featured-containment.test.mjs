@@ -590,8 +590,8 @@ test('a hub never offers a filter for content it does not have', () => {
 
   assert.match(hub, /const showFilters = coverage\.showFilters;/,
     'the page must take the decision from the matcher, not re-derive it');
-  assert.match(hub, /\{showFilters && \(\s*<div class="filter-controls/,
-    'the filter row must be gated on that, not rendered unconditionally');
+  assert.match(hub, /allowFilters=\{showFilters\}/,
+    'the filter row must be gated on coverage.showFilters via FeaturedArchive');
 
   /*
     And the decision itself, exercised rather than pattern-matched. These are
@@ -1835,11 +1835,23 @@ test('a coverage card plays in the stage, not over it', () => {
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
       .replace(/\/\*[\s\S]*?\*\//g, '');
 
-    assert.match(
-      code,
-      /<ContentCard item=\{item\} index=\{index\} context="hub"(?: brandContext=\{\w+\})? \/>/,
-      `${file}: the coverage card must ask to drive the stage`,
-    );
+    if (file === join('src', 'pages', 'featured', '[slug].astro')) {
+      assert.match(code, /<FeaturedLatest\b/, `${file}: must render FeaturedLatest editorial coverage`);
+      assert.match(code, /<FeaturedArchive\b/, `${file}: must render FeaturedArchive coverage ledger`);
+      for (const comp of ['FeaturedLatest.astro', 'FeaturedArchive.astro']) {
+        const compCode = readFileSync(join(here, '..', 'src', 'components', 'featured', comp), 'utf8')
+          .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+          .replace(/\/\*[\s\S]*?\*\//g, '');
+        assert.match(compCode, /data-hub-play=/, `${comp}: long-form video triggers must drive the stage`);
+        assert.ok(!/data-action=["']open-video["']/.test(compCode), `${comp}: long-form coverage must never trigger the site-wide modal`);
+      }
+    } else {
+      assert.match(
+        code,
+        /<ContentCard item=\{item\} index=\{index\} context="hub"(?: brandContext=\{\w+\})? \/>/,
+        `${file}: the coverage card must ask to drive the stage`,
+      );
+    }
 
     /*
       Its own function, NOT inside initHubRail(). That function returns early

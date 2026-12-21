@@ -1,0 +1,665 @@
+---
+import { COVERAGE_FEED_PAGE_SIZE } from '../../lib/hub-coverage';
+import {
+  formatDuration,
+  formatHubDate,
+  getItemCompanionHref,
+  getItemExcerpt,
+  getItemFormatLabel,
+  getItemMedia,
+  getItemRawDate,
+  getItemTypePlate,
+  getPlayableVideoId,
+  type HubItem,
+} from './featured-helpers';
+
+interface Props {
+  brandTitle: string;
+  items: HubItem[];
+  videoPageMap: Record<string, string>;
+  allowFilters?: boolean;
+}
+
+const { brandTitle, items, videoPageMap, allowFilters = true } = Astro.props;
+const archiveArticleCount = items.filter((it) => it.contentType === 'article').length;
+const archiveVideoCount = items.filter((it) => it.contentType === 'video').length;
+const showArchiveFilters = allowFilters && archiveArticleCount > 0 && archiveVideoCount > 0;
+const pageSize = COVERAGE_FEED_PAGE_SIZE;
+const totalPages = Math.ceil(items.length / pageSize);
+const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
+---
+
+{items.length > 0 && (
+  <div class="fe-archive" id="hub-archive" data-contents="Archive" data-page-size={pageSize}>
+    <div class="fe-sec-head">
+      <h2 class="fe-sec-title" id="hub-archive-heading">All {brandTitle} Coverage</h2>
+      <span class="fe-sec-rule" aria-hidden="true"></span>
+      <span class="fe-sec-meta" data-archive-count>
+        {items.length} {items.length === 1 ? 'Story' : 'Stories'}
+      </span>
+    </div>
+
+    {showArchiveFilters && (
+      <div class="fe-filter-bar" role="group" aria-label={`Filter ${brandTitle} archive`}>
+        <button
+          type="button"
+          class="filter-btn fe-filter-tab active"
+          data-filter="all"
+          aria-pressed="true"
+        >
+          ALL ({items.length})
+        </button>
+        <button
+          type="button"
+          class="filter-btn fe-filter-tab"
+          data-filter="article"
+          aria-pressed="false"
+        >
+          ARTICLES ({archiveArticleCount})
+        </button>
+        <button
+          type="button"
+          class="filter-btn fe-filter-tab"
+          data-filter="video"
+          aria-pressed="false"
+        >
+          VIDEOS ({archiveVideoCount})
+        </button>
+      </div>
+    )}
+
+    <div class="fe-archive-list" aria-live="polite">
+      {items.map((item, idx) => {
+        const media = getItemMedia(item);
+        const vid = getPlayableVideoId(item);
+        const companion = getItemCompanionHref(item, videoPageMap);
+        const format = getItemFormatLabel(item);
+        const plate = getItemTypePlate(item);
+        const date = formatHubDate(getItemRawDate(item), 'short');
+        const duration = item.contentType === 'video' ? formatDuration(item.durationSeconds) : '';
+        const excerpt = getItemExcerpt(item, 160);
+        const isFirstPage = idx < pageSize;
+        const actionText = item.contentType === 'video'
+          ? (companion ? 'Watch & Read' : 'Watch')
+          : 'Read';
+
+        return (
+          <article
+            class="content-card fe-archive-row"
+            data-type={item.contentType}
+            hidden={!isFirstPage ? true : undefined}
+          >
+            <div
+              class:list={['fe-row-media', { 'is-empty': !media.raw }]}
+              data-fallback-label={format}
+            >
+              {vid ? (
+                <button
+                  type="button"
+                  class="fe-row-media-trigger"
+                  data-fallback-label={format}
+                  data-hub-play={vid}
+                  data-type="video"
+                  data-title={item.title}
+                  data-image={media.src || ''}
+                  aria-label={`Play ${item.title}`}
+                >
+                  {media.raw && (
+                    <img
+                      src={isFirstPage ? media.src : undefined}
+                      srcset={isFirstPage && media.srcset ? media.srcset : undefined}
+                      data-defer-src={!isFirstPage ? media.src : undefined}
+                      data-defer-srcset={!isFirstPage && media.srcset ? media.srcset : undefined}
+                      sizes="(max-width: 899px) 108px, 168px"
+                      alt=""
+                      width="320"
+                      height="180"
+                      class="fe-row-img"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                  <span class="fe-row-play" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+                  </span>
+                </button>
+              ) : (
+                <a href={item.link} class="fe-row-media-trigger" data-fallback-label={format} aria-label={item.title}>
+                  {media.raw && (
+                    <img
+                      src={isFirstPage ? media.src : undefined}
+                      srcset={isFirstPage && media.srcset ? media.srcset : undefined}
+                      data-defer-src={!isFirstPage ? media.src : undefined}
+                      data-defer-srcset={!isFirstPage && media.srcset ? media.srcset : undefined}
+                      sizes="(max-width: 899px) 108px, 168px"
+                      alt=""
+                      width="320"
+                      height="180"
+                      class="fe-row-img"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  )}
+                </a>
+              )}
+            </div>
+
+            <div class="fe-row-body">
+              <div class="fe-row-meta">
+                <span class="fe-row-plate">{plate}</span>
+                {date && <span class="fe-row-mono">{date}</span>}
+                {duration && <span class="fe-row-mono fe-row-duration">{duration}</span>}
+              </div>
+
+              <h3 class="fe-row-title">
+                {vid ? (
+                  companion ? (
+                    <a href={companion} class="fe-row-link">{item.title}</a>
+                  ) : (
+                    <button
+                      type="button"
+                      class="fe-row-link fe-row-title-btn"
+                      data-hub-play={vid}
+                      data-type="video"
+                      data-title={item.title}
+                      data-image={media.src || ''}
+                    >
+                      {item.title}
+                    </button>
+                  )
+                ) : (
+                  <a href={item.link} class="fe-row-link">{item.title}</a>
+                )}
+              </h3>
+
+              {excerpt && <p class="fe-row-excerpt">{excerpt}</p>}
+            </div>
+
+            <div class="fe-row-action">
+              {vid ? (
+                companion ? (
+                  <a href={companion} class="fe-row-cue">
+                    {actionText} <span aria-hidden="true">&rarr;</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    class="fe-row-cue fe-row-cue-btn"
+                    data-hub-play={vid}
+                    data-type="video"
+                    data-title={item.title}
+                    data-image={media.src || ''}
+                  >
+                    {actionText} <span aria-hidden="true">&rarr;</span>
+                  </button>
+                )
+              ) : (
+                <a href={item.link} class="fe-row-cue">
+                  {actionText} <span aria-hidden="true">&rarr;</span>
+                </a>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+
+    {totalPages > 1 && (
+      <nav class="fe-pager" data-archive-pager aria-label={`${brandTitle} archive pages`}>
+        <span class="fe-pager-status" data-pager-status>Page 1 of {totalPages}</span>
+        <div class="fe-pager-controls">
+          <button type="button" class="fe-pager-btn" data-pager-prev disabled>
+            Prev
+          </button>
+          <span class="fe-pager-pages" data-pager-pages>
+            {pageNumbers.map((num) => (
+              <button
+                type="button"
+                class:list={['fe-pager-btn', 'fe-pager-num', { 'is-active': num === 1 }]}
+                data-pager-page={num}
+                aria-current={num === 1 ? 'page' : undefined}
+              >
+                {num}
+              </button>
+            ))}
+          </span>
+          <button type="button" class="fe-pager-btn" data-pager-next>
+            Next
+          </button>
+        </div>
+      </nav>
+    )}
+  </div>
+)}
+
+<style>
+  .fe-archive {
+    margin-bottom: clamp(3rem, 5vw, 4.5rem);
+  }
+
+  .fe-sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-bottom: clamp(1.25rem, 2vw, 1.5rem);
+  }
+
+  .fe-sec-title {
+    margin: 0;
+    padding-left: 0.65rem;
+    border-left: 3px solid var(--color-accent, #cc0000);
+    font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
+    font-size: clamp(1.5rem, 2.2vw, 2rem);
+    font-weight: 700;
+    line-height: 1.02;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  .fe-sec-rule {
+    flex: 1 1 40px;
+    min-width: 24px;
+    height: 1px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .fe-sec-meta {
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-white-muted, #888888);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 639px) {
+    .fe-sec-title {
+      flex: 1 1 100%;
+    }
+    .fe-sec-rule {
+      display: none;
+    }
+  }
+
+  .fe-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .fe-filter-tab {
+    padding: 8px 14px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0;
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: rgba(240, 240, 240, 0.78);
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  }
+
+  .fe-filter-tab:hover,
+  .fe-filter-tab:focus-visible {
+    border-color: #cc0000;
+    color: #ffffff;
+  }
+
+  .fe-filter-tab.active {
+    background: #e60000;
+    border-color: #e60000;
+    color: #ffffff;
+  }
+
+  .fe-filter-tab:focus-visible {
+    outline: 2px solid var(--color-accent-text, #ef4444);
+    outline-offset: 2px;
+  }
+
+  .fe-archive-list {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .fe-archive-row {
+    display: grid;
+    grid-template-columns: 108px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    align-items: center;
+  }
+
+  .fe-archive-row[hidden] {
+    display: none;
+  }
+
+  @media (min-width: 900px) {
+    .fe-archive-row {
+      grid-template-columns: 168px minmax(0, 1fr) auto;
+      gap: 20px;
+      padding: 16px 0;
+    }
+  }
+
+  .fe-row-media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .fe-row-media-trigger {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .fe-row-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    transition: transform 0.3s ease, opacity 0.2s ease;
+  }
+
+  .fe-row-media-trigger:hover .fe-row-img {
+    transform: scale(1.03);
+  }
+
+  .fe-row-media.is-empty,
+  .fe-row-media[data-img-failed="true"],
+  .fe-row-media:has([data-img-failed="true"]) {
+    border-left: 2px solid #cc0000;
+    background: #111111;
+  }
+
+  .fe-row-media[data-img-failed="true"] .fe-row-img,
+  .fe-row-media-trigger[data-img-failed="true"] .fe-row-img {
+    opacity: 0 !important;
+  }
+
+  .fe-row-media.is-empty::after,
+  .fe-row-media[data-img-failed="true"]::after,
+  .fe-row-media-trigger[data-img-failed="true"]::after {
+    content: attr(data-fallback-label);
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: rgba(240, 240, 240, 0.56);
+    pointer-events: none;
+  }
+
+  .fe-row-play {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    width: 20px;
+    height: 20px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(10, 10, 10, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-left: 2px solid #e60000;
+    border-radius: 0;
+    color: #ffffff;
+    pointer-events: none;
+  }
+
+  .fe-row-play svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .fe-row-body {
+    min-width: 0;
+  }
+
+  .fe-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-bottom: 5px;
+  }
+
+  .fe-row-plate {
+    display: inline-block;
+    padding: 2px 7px;
+    background: #1a1a1a;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 2px solid var(--color-accent, #cc0000);
+    border-radius: 0;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: #f0f0f0;
+  }
+
+  .fe-row-mono {
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .fe-row-duration {
+    color: rgba(240, 240, 240, 0.7);
+  }
+
+  .fe-row-title {
+    margin: 0;
+    font-family: var(--type-cinematic, 'Oswald', 'Arial Narrow', sans-serif);
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-transform: uppercase;
+    color: #f0f0f0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  @media (min-width: 900px) {
+    .fe-row-title {
+      font-size: 21px;
+    }
+  }
+
+  .fe-row-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.18s ease;
+  }
+
+  .fe-row-title-btn {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    text-transform: inherit;
+    cursor: pointer;
+  }
+
+  .fe-row-link:hover,
+  .fe-row-link:focus-visible {
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  .fe-row-excerpt {
+    display: none;
+    margin: 5px 0 0;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--color-white-muted, #888888);
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .fe-row-action {
+    display: none;
+    flex-shrink: 0;
+  }
+
+  @media (min-width: 900px) {
+    .fe-row-excerpt {
+      display: -webkit-box;
+    }
+    .fe-row-action {
+      display: block;
+    }
+  }
+
+  .fe-row-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+    border: 0;
+    background: transparent;
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(240, 240, 240, 0.78);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.18s ease;
+  }
+
+  .fe-row-cue:hover,
+  .fe-row-cue:focus-visible {
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  .fe-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-top: 24px;
+    padding-top: 16px;
+  }
+
+  .fe-pager[hidden] {
+    display: none;
+  }
+
+  .fe-pager-status {
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .fe-pager-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fe-pager-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fe-pager-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0;
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: #f0f0f0;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+  }
+
+  .fe-pager-btn:hover:not(:disabled),
+  .fe-pager-btn:focus-visible:not(:disabled) {
+    border-color: #cc0000;
+    background: #1a1a1a;
+  }
+
+  .fe-pager-btn.is-active {
+    background: #e60000;
+    border-color: #e60000;
+    color: #ffffff;
+  }
+
+  .fe-pager-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .fe-pager-btn[hidden] {
+    display: none;
+  }
+
+  .fe-pager-btn:focus-visible {
+    outline: 2px solid var(--color-accent-text, #ef4444);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fe-filter-tab,
+    .fe-row-img,
+    .fe-row-link,
+    .fe-row-cue,
+    .fe-pager-btn {
+      transition: none;
+    }
+  }
+</style>

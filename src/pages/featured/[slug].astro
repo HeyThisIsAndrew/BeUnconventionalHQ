@@ -6,7 +6,6 @@ import { getArticleItems } from '../../lib/feed-items';
 import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
 import { getEventsLocal, getFeaturedBrandsLocal, getHubBackdrop, urlFor, HUB_CATEGORY_LABELS, getImageDimensions } from '../../lib/local-content';
 import SubscribeCTA from '../../components/SubscribeCTA.astro';
-import ContentCard from '../../components/ContentCard.astro';
 import EventCard from '../../components/EventCard.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { partitionEvents } from '../../lib/events';
@@ -22,15 +21,18 @@ import {
 import { getCardImageSources } from '../../lib/card-images';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import { pageTitle } from '../../data/content.js';
-import { brandLabelForName } from '../../lib/tags';
 import { getVideoPageMap } from '../../lib/video-pages';
 import FeaturedDeskBar from '../../components/featured/FeaturedDeskBar.astro';
 import FeaturedLatest from '../../components/featured/FeaturedLatest.astro';
 import FeaturedInFocus from '../../components/featured/FeaturedInFocus.astro';
 import FeaturedShortsRail from '../../components/featured/FeaturedShortsRail.astro';
+import FeaturedExplore from '../../components/featured/FeaturedExplore.astro';
+import FeaturedArchive from '../../components/featured/FeaturedArchive.astro';
 import {
+  buildConnectedHubs,
   formatHubDate,
   getItemRawDate,
+  matchTitleClusters,
   pickInFocusCluster,
 } from '../../components/featured/featured-helpers';
 
@@ -77,6 +79,7 @@ const allArticles = getArticleItems();
 const longFormVideos = allVideos.filter((v: any) => !v.isShort && !v.isLive);
 const coverage = collectHubCoverage({ hub: event, videos: longFormVideos, articles: allArticles });
 const unifiedContent = coverage.items;
+const showFilters = coverage.showFilters;
 
 /* Shorts stay OUT of collectHubCoverage() so long-form coverage grids and
    shared event matchers stay pure. Surface vertical Shorts in their own rail. */
@@ -114,7 +117,7 @@ const hubShorts = [...matchedShorts]
   either show everything or hide everything is not a filter, it is the phantom
   "Upcoming Events" button again in a different costume.
 */
-const showFilters = coverage.showFilters;
+
 
 // YouTube IDs are extracted via the shared parseVideoId (src/lib/platforms/youtube).
 
@@ -133,7 +136,7 @@ const showFilters = coverage.showFilters;
 /* Every card on this page names THIS hub as its brand (context branding,
    owner 2026-12-15): a piece filed under two studios reads as the studio
    whose page the reader is on. */
-const hubBrandLabel = brandLabelForName(event.title || event.name);
+
 
 const brandHex: string =
   (typeof event.brandColor === 'string' ? event.brandColor : event.brandColor?.hex) || '#CC0000';
@@ -324,10 +327,27 @@ const episodeGuide = buildEpisodeGuide(event as any);
 const videoPageMap = getVideoPageMap();
 const latestDate = unifiedContent.length > 0 ? formatHubDate(getItemRawDate(unifiedContent[0]), 'short') : '';
 const inFocusCluster = pickInFocusCluster(unifiedContent);
+const exploreProperties = matchTitleClusters(unifiedContent, 2).slice(0, 6);
+const allBrands = getFeaturedBrandsLocal();
+const hubCounts = new Map<string, number>();
+for (const brand of allBrands) {
+  const slug = String(brand?.slug?.current ?? '').trim();
+  if (!slug) continue;
+  const count =
+    slug === hubSlug
+      ? unifiedContent.length
+      : collectHubCoverage({ hub: brand, videos: longFormVideos, articles: allArticles }).items.length;
+  hubCounts.set(slug, count);
+}
+const connectedHubs = buildConnectedHubs({
+  hubSlug,
+  items: unifiedContent,
+  allBrands,
+  hubCounts,
+  limit: 4,
+});
+const hasExplore = exploreProperties.length > 0 || connectedHubs.length > 0;
 const archiveItems = unifiedContent.length > 4 ? unifiedContent.slice(4) : [];
-const archiveArticleCount = archiveItems.filter((it: any) => it.contentType === 'article').length;
-const archiveVideoCount = archiveItems.filter((it: any) => it.contentType === 'video').length;
-const showArchiveFilters = archiveArticleCount > 0 && archiveVideoCount > 0;
 const showDeskBar =
   unifiedContent.length > 0 ||
   totalShortsCount > 0 ||
@@ -339,6 +359,7 @@ const deskJumps: Array<{ label: string; href: string }> = [
   ...(unifiedContent.length > 0 ? [{ label: 'Latest', href: '#hub-latest' }] : []),
   ...(inFocusCluster ? [{ label: 'In Focus', href: '#hub-in-focus' }] : []),
   ...(hubShorts.length > 0 ? [{ label: 'Shorts', href: '#hub-shorts' }] : []),
+  ...(hasExplore ? [{ label: 'Explore', href: '#hub-explore' }] : []),
   ...(archiveItems.length > 0 ? [{ label: 'Archive', href: '#hub-archive' }] : []),
 ];
 /* FYC badge on a stage pane the active season's hub shows (fyc-badge.ts). */
@@ -976,7 +997,11 @@ const breadcrumbs = breadcrumbSchema([
           latestDate={latestDate}
           videoPageMap={videoPageMap}
         />
-      ) : episodeGuide ? null : (
+      ) : episodeGuide || totalShortsCount > 0 ? (
+        <p class="hub-quiet-empty">
+          No long-form {event.title} articles or videos have published yet. Browse the latest coverage in <a href="/intel">the Intel</a> or <a href="/featured">all hubs</a>.
+        </p>
+      ) : (
         <div class="empty-state">
           {/*
             A legitimately empty hub (typography brief P2, 2026-12-14). "X
@@ -1012,24 +1037,30 @@ const breadcrumbs = breadcrumbSchema([
       />
     )}
 
-    {archiveItems.length > 0 && (
+    {(hasExplore || archiveItems.length > 0) && (
       <div class="container-page content-container content-container--archive">
-        <section class="content-section" data-coverage="hub">
-          <h2 class="sr-only" id="hub-archive" data-contents="Coverage">{`${event.title} coverage`}</h2>
+        {hasExplore && (
+          <FeaturedExplore
+            brandTitle={event.title}
+            hubCategory={String(event.hubCategory ?? '')}
+            properties={exploreProperties}
+            connectedHubs={connectedHubs}
+            hasUpcomingEvents={associatedUpcomingEvents.length > 0}
+            hasEpisodeGuide={!!episodeGuide}
+            videoPageMap={videoPageMap}
+          />
+        )}
 
-          {showArchiveFilters && (
-            <div class="filter-controls ">
-              <button class="filter-btn type-btn" data-filter="article" aria-pressed="false">ARTICLES</button>
-              <button class="filter-btn type-btn" data-filter="video" aria-pressed="false">VIDEOS</button>
-            </div>
-          )}
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full" aria-live="polite">
-            {archiveItems.map((item, index) => (
-              <ContentCard item={item} index={index} context="hub" brandContext={hubBrandLabel} />
-            ))}
-          </div>
-        </section>
+        {archiveItems.length > 0 && (
+          <section class="content-section" data-coverage="hub">
+            <FeaturedArchive
+              brandTitle={event.title}
+              items={archiveItems}
+              videoPageMap={videoPageMap}
+              allowFilters={showFilters}
+            />
+          </section>
+        )}
       </div>
     )}
     {/* Topic-qualified: this brand's own keywords, not its display title.
@@ -2408,6 +2439,25 @@ const breadcrumbs = breadcrumbSchema([
     }
   }
   
+  .hub-quiet-empty {
+    margin: 0;
+    padding: 0;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--color-white-muted, #888888);
+    max-width: 62ch;
+  }
+  .hub-quiet-empty a {
+    color: #f0f0f0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .hub-quiet-empty a:hover,
+  .hub-quiet-empty a:focus-visible {
+    color: var(--color-accent-text, #ef4444);
+  }
+
   .empty-state {
     text-align: center;
     padding: clamp(2.5rem, 6vw, 4rem) 1.25rem;
@@ -3288,92 +3338,146 @@ const breadcrumbs = breadcrumbSchema([
 </script>
 
 <script>
+  import { fillDeferredImage } from '../../lib/deferred-images';
+
   // astro:page-load fires on the initial load AND after every View Transition
-  // navigation, so the filters keep working after client-side nav.
+  // navigation, so the filters and pagination keep working after client-side nav.
   function initEventInteractions() {
-    /*
-      SCOPED TO THE COVERAGE SECTION, deliberately.
-
-      Both of these used to be page-wide `document.querySelectorAll`, which
-      was fine while the coverage grid was the only card grid on the page.
-      The Upcoming Events section broke that assumption twice over:
-
-        - <EventCard /> renders `class="content-card past-event-card"` and
-          carries no `data-type`, so filtering to ARTICLES set
-          `display: none` on every upcoming event above it. A filter for one
-          section silently emptying another.
-        - anything button-shaped that picks up `.filter-btn` gets bound to
-          this handler whether or not it filters anything, which is exactly
-          how the old "Upcoming Events" button wiped the coverage grid.
-
-      `[data-coverage="hub"]` is on the section these controls actually
-      belong to. The VALUE matters as much as the attribute: /events/[slug]
-      now renders its own coverage filters behind `data-coverage="event"`,
-      and ClientRouter keeps both modules alive across a navigation between
-      the two. Naming the scope is what stops each page's handler from
-      finding the other's buttons.
-
-      If it is ever missing the lists come back empty and the filters simply
-      do nothing, which beats hiding content elsewhere on the page.
-    */
     const coverage = document.querySelector('[data-coverage="hub"]');
+    const archiveRoot = coverage?.querySelector<HTMLElement>('#hub-archive');
     const filterBtns = Array.from(coverage?.querySelectorAll('.filter-btn') ?? []);
     const contentCards = Array.from(coverage?.querySelectorAll('.content-card') ?? []);
 
-    filterBtns.forEach((btn) => {
-      if ((btn as HTMLElement).dataset.bound === 'true') return;
-      (btn as HTMLElement).dataset.bound = 'true';
-      btn.addEventListener('click', () => {
-        const wasActive = btn.classList.contains('active');
-        filterBtns.forEach((b) => {
-          b.classList.remove('active');
-          b.setAttribute('aria-pressed', 'false');
+    if (coverage && contentCards.length > 0) {
+      const pageSize = Number(archiveRoot?.dataset.pageSize || 12) || 12;
+      const countEl = coverage.querySelector<HTMLElement>('[data-archive-count]');
+      const pagerEl = coverage.querySelector<HTMLElement>('[data-archive-pager]');
+      const statusEl = coverage.querySelector<HTMLElement>('[data-pager-status]');
+      const prevBtn = coverage.querySelector<HTMLButtonElement>('[data-pager-prev]');
+      const nextBtn = coverage.querySelector<HTMLButtonElement>('[data-pager-next]');
+      const pageBtns = Array.from(coverage.querySelectorAll<HTMLButtonElement>('[data-pager-page]'));
+
+      let activeFilter = 'all';
+      let currentPage = 1;
+
+      const hydrateVisibleImages = (row: Element) => {
+        row.querySelectorAll<HTMLImageElement>('img[data-defer-src]').forEach(fillDeferredImage);
+      };
+
+      const scrollToArchive = () => {
+        if (!archiveRoot) return;
+        const top = archiveRoot.getBoundingClientRect().top;
+        if (top < 96 || top > window.innerHeight * 0.65) {
+          archiveRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+
+      const render = (shouldScroll = false) => {
+        const matched = contentCards.filter((card) => {
+          if (activeFilter === 'all') return true;
+          return card.getAttribute('data-type') === activeFilter;
         });
 
-        let activeFilter = 'all';
-        if (!wasActive) {
-          btn.classList.add('active');
-          btn.setAttribute('aria-pressed', 'true');
-          activeFilter = (btn as HTMLElement).getAttribute('data-filter') || '';
-        }
+        const totalPages = Math.max(1, Math.ceil(matched.length / pageSize));
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
 
-        /*
-          ─── FADE, DO NOT SNAP ──────────────────────────────────────────────
+        const start = (currentPage - 1) * pageSize;
+        const end = start + pageSize;
+        const visibleSet = new Set(matched.slice(start, end));
 
-          This set `display` straight away, so the grid reflowed in a single
-          frame and the change read as a glitch rather than as a filter.
-
-          Two steps, because `display` cannot be transitioned. A card being
-          hidden fades first and only leaves the layout once it is invisible; a
-          card being shown is put back into the layout first and fades in on the
-          next frame, since a transition from `display: none` has no starting
-          frame to animate from.
-
-          The timeout is keyed to FADE_MS, which matches the CSS. If the two
-          drift the card either pops out mid-fade or leaves a gap behind it.
-        */
         const FADE_MS = 180;
         contentCards.forEach((card) => {
           const el = card as HTMLElement;
-          const show = activeFilter === 'all' || el.getAttribute('data-type') === activeFilter;
-
+          const show = visibleSet.has(card);
           if (show) {
-            /* '' restores the stylesheet's own display, whatever the card's
-               variant sets it to. A hardcoded 'flex' pins every card to one
-               layout mode on the way back from a filter. */
+            el.hidden = false;
             el.style.display = '';
             requestAnimationFrame(() => el.classList.remove('is-filtered-out'));
+            hydrateVisibleImages(el);
           } else {
             el.classList.add('is-filtered-out');
             window.setTimeout(() => {
-              /* Only if it is still meant to be hidden: a fast second click can
-                 land inside this window and bring the card back. */
               if (el.classList.contains('is-filtered-out')) el.style.display = 'none';
+              if (el.classList.contains('is-filtered-out')) el.hidden = true;
             }, FADE_MS);
           }
         });
+
+        if (countEl) {
+          const label = matched.length === 1 ? 'Story' : 'Stories';
+          countEl.textContent = `${matched.length} ${label}`;
+        }
+
+        if (pagerEl) {
+          pagerEl.hidden = totalPages <= 1;
+          if (statusEl) statusEl.textContent = `Page ${currentPage} of ${totalPages}`;
+          if (prevBtn) prevBtn.disabled = currentPage <= 1;
+          if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+          pageBtns.forEach((btn) => {
+            const p = Number(btn.dataset.pagerPage || 0);
+            const inRange = p >= 1 && p <= totalPages;
+            btn.hidden = !inRange;
+            const isActive = p === currentPage;
+            btn.classList.toggle('is-active', isActive);
+            if (isActive) btn.setAttribute('aria-current', 'page');
+            else btn.removeAttribute('aria-current');
+          });
+        }
+
+        if (shouldScroll) scrollToArchive();
+      };
+
+      const setActiveTab = (filter: string) => {
+        activeFilter = filter;
+        filterBtns.forEach((b) => {
+          const isMatch = (b.getAttribute('data-filter') || 'all') === filter;
+          b.classList.toggle('active', isMatch);
+          b.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        });
+      };
+
+      filterBtns.forEach((btn) => {
+        if ((btn as HTMLElement).dataset.bound === 'true') return;
+        (btn as HTMLElement).dataset.bound = 'true';
+        btn.addEventListener('click', () => {
+          const wasActive = btn.classList.contains('active');
+          const requested = (btn as HTMLElement).getAttribute('data-filter') || 'all';
+          const nextFilter = wasActive && requested !== 'all' ? 'all' : requested;
+          setActiveTab(nextFilter);
+          currentPage = 1;
+          render(true);
+        });
       });
-    });
+
+      if (prevBtn && prevBtn.dataset.bound !== 'true') {
+        prevBtn.dataset.bound = 'true';
+        prevBtn.addEventListener('click', () => {
+          if (currentPage <= 1) return;
+          currentPage -= 1;
+          render(true);
+        });
+      }
+
+      if (nextBtn && nextBtn.dataset.bound !== 'true') {
+        nextBtn.dataset.bound = 'true';
+        nextBtn.addEventListener('click', () => {
+          currentPage += 1;
+          render(true);
+        });
+      }
+
+      pageBtns.forEach((btn) => {
+        if (btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', () => {
+          const target = Number(btn.dataset.pagerPage || 1);
+          if (!Number.isFinite(target) || target === currentPage) return;
+          currentPage = target;
+          render(true);
+        });
+      });
+    }
 
     // Keyboard activation for video cards exposed as role="button".
     document.querySelectorAll('[data-action="open-video"]').forEach((card) => {
@@ -3388,6 +3492,7 @@ const breadcrumbs = breadcrumbSchema([
     });
   }
 
+  initEventInteractions();
   document.addEventListener('astro:page-load', initEventInteractions);
 </script>
 
