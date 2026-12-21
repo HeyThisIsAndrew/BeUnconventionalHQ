@@ -13,6 +13,7 @@
  */
 import { createImageUrlBuilder } from '@sanity/image-url';
 import localVideos from '../data/videos.json';
+import { EVENT_DESCRIPTION_OVERRIDES } from '../data/event-overrides.js';
 import { SANITY_PROJECT } from './sanity-project.ts';
 
 
@@ -280,6 +281,11 @@ export function getEventsLocal(): any[] {
     */
     .filter((d) => d.isRecurringTemplate !== true)
     .filter((d) => showHidden || d.hidden !== true)
+    .map((d) => {
+      const slug = d?.slug?.current;
+      const override = slug ? (EVENT_DESCRIPTION_OVERRIDES as Record<string, string>)[slug] : undefined;
+      return override ? { ...d, description: override } : d;
+    })
     .map(withImageDimensions)
     .sort((a, b) => String(b.startDate ?? '').localeCompare(String(a.startDate ?? '')));
 }

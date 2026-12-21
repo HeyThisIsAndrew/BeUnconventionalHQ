@@ -25,7 +25,7 @@ import { buildImageSet } from '../lib/local-content';
 
   Opt-in on purpose. The two archive grids pass nothing and are untouched.
 */
-const { event, index = 0, wide = false } = Astro.props;
+const { event, index = 0, wide = false, hasCoverage = false } = Astro.props;
 const brandMarkImgOptimized = await getImage({ src: brandMarkImg, format: 'webp' });
 const trailerId = parseVideoId(event.trailerUrl);
 
@@ -54,9 +54,10 @@ const statusLabel = status === 'upcoming' ? '' : EVENT_STATUS_LABELS[status];
 
 /* Upcoming events are announced by WHEN. Past ones, which is every other
    caller, are filed by year. */
-const metaDate = wide
-  ? formatEventDateRange(event.startDate, event.endDate)
-  : (parseEventDate(event.startDate)?.year ?? 'Recent');
+const metaDate =
+  formatEventDateRange(event.startDate, event.endDate) ||
+  parseEventDate(event.startDate)?.year ||
+  'Recent';
 
 const hero = buildImageSet(event.heroImage, { widths: [320, 480, 640, 800], aspect: 16 / 9 });
 const logo = buildImageSet(event.logo, { widths: [96, 160, 240] });
@@ -139,7 +140,7 @@ const imageSrcset = logo?.srcset ?? hero?.srcset ?? undefined;
       own button.
     */}
     <span class="watch-now-btn">
-      {wide ? 'Event Details' : 'View Coverage'} <span class="content-card-arrow" aria-hidden="true">&rarr;</span>
+      {!wide && hasCoverage ? 'View Coverage' : 'Event Details'} <span class="content-card-arrow" aria-hidden="true">&rarr;</span>
       <span class="btn-underline"></span>
     </span>
   </div>
@@ -236,6 +237,18 @@ const imageSrcset = logo?.srcset ?? hero?.srcset ?? undefined;
       height: 90px;
       padding: 0.5rem;
     }
+    .past-event-body {
+      padding: 0.85rem 1rem;
+    }
+    .past-event-meta {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      overflow-wrap: break-word;
+    }
+    .past-event-meta-date {
+      white-space: normal;
+      margin-left: 0.25rem;
+    }
     .past-event-title {
       font-size: 1.1rem;
     }
@@ -261,6 +274,7 @@ const imageSrcset = logo?.srcset ?? hero?.srcset ?? undefined;
     justify-content: center;
     padding: 1rem 1.5rem;
     flex: 1;
+    min-width: 0;
   }
 
   .past-event-text {

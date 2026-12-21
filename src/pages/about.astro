@@ -134,8 +134,8 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
             If you're passionate about movies, television, games, and live events, you're in the right place.
           </p>
           <p class="about-motto">
-            <span>BE YOURSELF.</span><br />
-            <span>BE PASSIONATE.</span><br />
+            <span>BE YOURSELF.</span>
+            <span>BE PASSIONATE.</span>
             <span class="about-motto-accent">BE UNCONVENTIONAL.</span>
           </p>
         </div>
@@ -362,6 +362,12 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
   }
 
   .about-motto {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+    padding: 0.1rem 0 0.1rem 1.1rem;
+    border-left: 2px solid var(--color-accent, #cc0000);
     font-family: var(--motto-font);
     color: var(--color-white);
     font-size: var(--motto-size);
@@ -369,7 +375,9 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
     letter-spacing: var(--motto-tracking);
     line-height: var(--motto-leading);
     text-transform: uppercase;
-    margin-top: 2.25rem;
+    text-align: left;
+    margin-top: 2.75rem;
+    margin-bottom: 0;
   }
 
   .about-motto-accent {

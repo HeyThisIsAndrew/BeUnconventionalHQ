@@ -956,22 +956,17 @@
    then sat under three empty lines, which Andrew flagged.) The line clamps
    stay as CAPS, so a long headline still cannot run away with the panel. */
 .home-v4 .acc-title-box {
-  --title-lines: 4;
+  --title-lines: 3;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  /* Oswald SemiBold (--font-story, the story-headline face) at a fixed
-     32px: a ~50-character headline such as the Hexed review sets in two
-     lines (~68px) where Syne 800 at 28px needed three (~90px). The phone
-     blocks below set their own size; only the face changes there. */
-  font: var(--font-story-weight, 800) 32px / 1.06 var(--font-story, var(--font-headline));
-  /* Typography brief P1 (2026-12-14): the hero headline reaches the
-     --fs-hero-headline step (44-48px) on a desktop panel, from the same
-     32px floor on a tablet. The clamp caps above still hold it to its
-     lines; the phone blocks below keep their own sizes. */
-  font-size: clamp(32px, 3.1vw, var(--fs-hero-headline));
+  font: var(--font-story-weight, 800) 24px / 1.08 var(--font-story, var(--font-headline));
+  /* Reduced to ~60% of the previous 46-48px desktop size (~28px at 1512px,
+     capped at 30px on 1920px+) so the headline covers much less of the hero
+     artwork and stays within 2-3 lines. Phone blocks below keep their own sizes. */
+  font-size: clamp(20px, 1.85vw, 30px);
   letter-spacing: var(--font-story-tracking, normal);
-  margin: 0.2rem 0 0.9rem;
+  margin: 0.15rem 0 0.65rem;
 }
 /* Big screens: the hero is full bleed, so at 2560 its open panel is ~1800px
    wide, and a headline capped at 2.2rem (35px there) read as a caption. The

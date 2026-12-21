@@ -899,8 +899,8 @@ test('an event card says what the event is, and promises only what it can keep',
   assert.match(lib, /return 'Event';/,
     'getEventTypeLabel must still fall back to "Event"; without it an untyped card has no eyebrow');
 
-  assert.match(card, /\{wide \? 'Event Details' : 'View Coverage'\}/,
-    'an upcoming event cannot advertise coverage that has not been committed to; a past one should');
+  assert.match(card, /\{!wide && hasCoverage \? 'View Coverage' : 'Event Details'\}/,
+    'an upcoming event cannot advertise coverage; a past event shows View Coverage only when real coverage exists');
 });
 
 test('the hub events list is a list, and its card is anchored at both ends', () => {
@@ -956,7 +956,7 @@ test('the hub events list is a list, and its card is anchored at both ends', () 
     identical to the pixel; `wide` defaults to false and every rule it adds is
     behind .past-event-card--wide.
   */
-  assert.match(card, /const \{ event, index = 0, wide = false \} = Astro\.props;/,
+  assert.match(card, /const \{ event, index = 0, wide = false, hasCoverage = false \} = Astro\.props;/,
     'wide must default off, or the two archive grids inherit a layout built for one card');
   const wideRules = card.match(/^\s*\.past-event-card--wide[^{]*\{/gm) ?? [];
   assert.ok(wideRules.length >= 3, 'the wide layout should be expressed as its own modifier rules');

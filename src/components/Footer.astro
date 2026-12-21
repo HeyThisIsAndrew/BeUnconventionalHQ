@@ -3,127 +3,121 @@ import { Image } from 'astro:assets';
 import logoImage from '../assets/logo-mark.webp';
 import { site, OFFICIAL_SOCIALS } from '../data/site.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
+import { PRESS_EMAIL } from '../data/hq-facts.js';
+import fycConfig from '../data/fyc.json';
+import { activeSeason, type FycSeason } from '../lib/fyc.ts';
 
-/* Platform marks come from the shared icon library (src/data/icons.js) and
-   the accounts from the ONE ordered list in src/data/site.js. The footer
-   had its own nine-item copy while /links had eight: never again. */
 const socialIcons = SOCIAL_ICONS;
+const fycNavSeason = activeSeason(fycConfig.seasons as FycSeason[]);
+const fycHref = fycNavSeason ? `/fyc/${fycNavSeason.slug}` : '/fyc';
 ---
 
 <footer id="site-footer" class="site-footer" transition:name="footer" transition:animate="none">
-  <div class="footer-inner">
-    {/*
-      Left branding column: full original wordmark (~25% smaller) paired beside
-      the stacked three-line motto with a restrained HQ red vertical divider.
-    */}
-    <div class="footer-brand">
-      <div class="mobile-footer-brand-wrapper">
-        <a href="/" class="footer-logo footer-logo-wrapper" aria-label={`${site.name} home`}>
-          {/*
-            Pinned `widths` and `sizes` match `--footer-logo-size` in footer.css /
-            footer-brand.css (185px desktop, 145-155px tablet/laptop, 102-128px mobile).
-          */}
-          <Image
-            src={logoImage}
-            alt={site.name}
-            width={600}
-            height={276}
-            widths={[105, 130, 155, 185, 260, 370]}
-            sizes="(min-width: 1024px) 185px, (min-width: 521px) 145px, 115px"
-            loading="lazy"
-            decoding="async"
-          />
-        </a>
-        <p class="footer-motto">
-          <span>BE YOURSELF.</span>
-          <span>BE PASSIONATE.</span>
-          <span class="footer-motto-last">BE UNCONVENTIONAL.</span>
-        </p>
+  <div class="footer-shell">
+    {/* Top band: original logo + 3-line motto on the left, FOLLOW + 9 social icons in one row on the right. */}
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="mobile-footer-brand-wrapper">
+          <a href="/" class="footer-logo footer-logo-wrapper" aria-label={`${site.name} home`}>
+            <Image
+              src={logoImage}
+              alt={site.name}
+              width={600}
+              height={276}
+              widths={[105, 130, 155, 185, 260, 370]}
+              sizes="(min-width: 1024px) 185px, (min-width: 521px) 145px, 115px"
+              loading="lazy"
+              decoding="async"
+            />
+          </a>
+          <p class="footer-motto">
+            <span>BE YOURSELF.</span>
+            <span>BE PASSIONATE.</span>
+            <span class="footer-motto-last">BE UNCONVENTIONAL.</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="footer-socials-col">
+        <p class="footer-nav-label">Follow</p>
+        <ul class="footer-socials">
+          {
+            OFFICIAL_SOCIALS.map((social) => (
+              <li>
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="footer-social-link"
+                  aria-label={social.label}
+                  set:html={socialIcons[social.icon]}
+                />
+              </li>
+            ))
+          }
+        </ul>
       </div>
     </div>
 
-    <nav class="footer-nav" aria-label="Footer Navigation">
-      <p class="footer-nav-label">Explore</p>
-      <ul>
-        {/* Same list the navbar renders — see site.nav in src/data/site.js.
-           The navbar's in-season FYC link is the one exception (Navbar.astro). */}
-        {site.nav.map((item) => (
-          <li><a href={`/${item.href}`}>{item.label}</a></li>
-        ))}
-        {/* Not in site.nav: the press hub is for press and partners, not the
-           reader-facing top navigation. It is also where the contact details
-           live, so there is no separate Contact link: one was added and
-           removed (owner's call, 2026-10-31), since it was a second link to
-           this same page and orphaned a seventh item on a third row.
-           /contact still 301s here for anyone who types it. */}
-        {/* "Press", not "Press & Partnerships" (owner, 2026-12-17): the long
-            label overflowed the footer's middle column on a phone. The page
-            itself keeps the full name. */}
-        <li><a href="/press">Press</a></li>
-        <!-- <li class="break"></li> -->
-        <!-- <li><a href={`/about`}>About</a></li> -->
-      </ul>
-      {import.meta.env.DEV && (
-        <div class="footer-links-group" style="border-top: 1px dashed rgba(255,255,255,0.2); margin-top: 1rem; padding-top: 1rem;">
-          <p class="footer-nav-label" style="color: var(--color-white-muted);">Dev Tools</p>
-          <ul>
-            <li><a href={`/links`} style="color: var(--color-accent-text); font-weight: 600;">Links (Dev)</a></li>
-            <li><a href={`/local-cms`} style="color: var(--color-accent-text); font-weight: 600;">Local CMS (Dev)</a></li>
-            <li><a href={`/admin`} style="color: var(--color-accent-text); font-weight: 600;">Sanity CMS (Dev)</a></li>
-            <li><a href={`/media-kit`} style="color: var(--color-accent-text); font-weight: 600;">Media Kit (Dev)</a></li>
-            <li><a href={`/press`} style="color: var(--color-accent-text); font-weight: 600;">Press (Dev)</a></li>
-            <li><a href={`/press/kit`} style="color: var(--color-accent-text); font-weight: 600;">Press Kit (Dev)</a></li>
-          </ul>
-        </div>
-      )}
+    {/* Middle band: three even columns on desktop (EXPLORE, PRESS, ABOUT THE HQ). */}
+    <nav class="footer-columns" aria-label="Footer Navigation">
+      <div class="footer-col footer-col--explore">
+        <p class="footer-col-label">Explore</p>
+        <ul class="footer-col-list">
+          <li><a href="/feed" class="footer-col-link">Feed</a></li>
+          <li><a href="/intel" class="footer-col-link">Intel</a></li>
+          <li><a href="/events" class="footer-col-link">Events</a></li>
+          <li><a href="/featured" class="footer-col-link">Featured</a></li>
+          <li><a href={fycHref} class="footer-col-link">FYC</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col--press">
+        <p class="footer-col-label">Press</p>
+        <ul class="footer-col-list">
+          <li><a href="/press" class="footer-col-link">Press &amp; Partnerships</a></li>
+          <li><a href="/about#masthead" class="footer-col-link">Masthead</a></li>
+          <li><a href="/press/kit" class="footer-col-link">Press Kit</a></li>
+          <li class="footer-press-email-desktop">
+            <a href={`mailto:${PRESS_EMAIL}`} class="footer-col-link footer-col-link--email">
+              <svg class="footer-mail-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="2" y="4" width="20" height="16" rx="0" />
+                <path d="m22 6-10 7L2 6" />
+              </svg>
+              <span>{PRESS_EMAIL}</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="footer-col footer-col--about">
+        <p class="footer-col-label">About the HQ</p>
+        <ul class="footer-col-list">
+          <li><a href="/about" class="footer-col-link">About</a></li>
+          <li><a href="/ethics" class="footer-col-link">Ethics Policy</a></li>
+          <li><a href="/newsletter" class="footer-col-link">Newsletter</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-press-email-mobile">
+        <a href={`mailto:${PRESS_EMAIL}`} class="footer-col-link footer-col-link--email">
+          <svg class="footer-mail-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="2" y="4" width="20" height="16" rx="0" />
+            <path d="m22 6-10 7L2 6" />
+          </svg>
+          <span>{PRESS_EMAIL}</span>
+        </a>
+      </div>
     </nav>
 
-    <div class="footer-socials-col">
-      <p class="footer-nav-label">Follow</p>
-      <ul class="footer-socials">
-        {
-          OFFICIAL_SOCIALS.map((social) => (
-            <li>
-              <a
-                href={social.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="footer-social-link"
-                aria-label={social.label}
-                set:html={socialIcons[social.icon]}
-              />
-            </li>
-          ))
-        }
-      </ul>
+    {/* Bottom band: one thin line with copyright, privacy policy link, and tagline. */}
+    <div class="footer-bottom">
+      <p class="footer-copy">
+        <span>&copy; {new Date().getFullYear()} BE Unconventional HQ</span>
+        <span class="footer-legal-sep" aria-hidden="true">&middot;</span>
+        <a href="/privacy" class="footer-privacy-link">Privacy Policy</a>
+      </p>
+      <p class="footer-credit">Where nerd culture gets cinematic</p>
     </div>
   </div>
-
-  <div class="footer-bottom">
-    {/* Three separate items on the footer's three columns (footer.css), so
-        Privacy Policy is never an inline continuation of the copyright line:
-        that run once wrapped mid-link on a phone ("Privacy" / "Policy") with
-        a stray "|" left above it. */}
-    <p class="footer-copy">
-      &copy; {new Date().getFullYear()} BE Unconventional HQ. All rights reserved.
-    </p>
-    {/* The two policy pages share the middle cell, "Privacy Policy | Ethics
-        Policy" (owner's call). Each link is nowrap, so neither can break
-        mid-link; the pipe is decoration, hidden from screen readers. */}
-    <p class="footer-legal">
-      <a href="/privacy" class="footer-privacy-link">Privacy Policy</a>
-      <span class="footer-legal-sep" aria-hidden="true">|</span>
-      <a href="/ethics" class="footer-privacy-link">Ethics Policy</a>
-    </p>
-    <p class="footer-credit">Where Nerd Culture Gets Cinematic</p>
-  </div>
 </footer>
-
-<style>
-  .footer-nav ul .break {
-    flex-basis: 100%;
-    height: 0;
-    margin: 0;
-    padding: 0;
-  }
-</style>

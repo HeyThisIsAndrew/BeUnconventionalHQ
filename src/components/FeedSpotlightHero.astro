@@ -352,6 +352,8 @@ const heroBadges = heroLinks.badges;
             id="hero-brand-logo" 
             src={brandLogo || fallbackLogoSrc} 
             alt={brandLabel} 
+            width="360"
+            height="166"
             class:list={['hero-logo', { 'hero-logo--house': (brandLogo || fallbackLogoSrc) === fallbackLogoSrc }]}
             data-fallback-logo={fallbackLogoSrc}
             loading="eager"

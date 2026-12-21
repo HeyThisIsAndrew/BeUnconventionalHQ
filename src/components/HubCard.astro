@@ -120,6 +120,8 @@ const href = isAwards ? hrefOverride || '' : isEvent ? `/events/${slug}` : `/fea
           <img
             src={urlFor(brand.logo).height(320).auto('format').url()}
             alt=""
+            width={brand.logo?.dimensions?.width || 240}
+            height={brand.logo?.dimensions?.height || 108}
             class="rail-hub-logo"
             loading="lazy"
             decoding="async"

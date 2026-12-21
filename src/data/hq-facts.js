@@ -71,7 +71,7 @@ export const ETHICS_TEXT = {
   /** What each score means, e.g. "10: a landmark. 5: ...". */
   reviewScale: '',
   /** Whether and how AI tools are used in writing, research, art or video. */
-  aiPolicy: '',
+  aiPolicy: 'Policy coming soon.',
   /** What happens to gifted products: kept, returned, given away. */
   giftedProducts: '',
 };
