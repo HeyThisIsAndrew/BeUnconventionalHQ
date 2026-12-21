@@ -5,6 +5,7 @@ const headshotOg = new URL('/og/andrew-baxter.jpg', Astro.site).href;
 import { SECTIONS, META, pageTitle } from '../data/content.js';
 import Layout from '../layouts/Layout.astro';
 import PageTitle from '../components/PageTitle.astro';
+import PressExamplesRow from '../components/PressExamplesRow.astro';
 import { audienceStats } from '../lib/audience-stats.ts';
 import articlesData from '../data/articles.json';
 
@@ -58,24 +59,6 @@ const headlineStats = [
   },
 ].filter(Boolean) as { value: string; label: string; source: string }[];
 
-const coverageBeats = [
-  {
-    name: 'Film',
-    summary: 'Reviews, criticism, and awards-season coverage.',
-  },
-  {
-    name: 'TV',
-    summary: 'Series reviews, streaming picks, and season recaps.',
-  },
-  {
-    name: 'Games',
-    summary: 'Coverage, impressions, and industry analysis.',
-  },
-  {
-    name: 'Events',
-    summary: 'On-location festival, screening, and convention reporting.',
-  },
-];
 ---
 
 <Layout title={title} description={description} image={headshotOg}>
@@ -103,14 +86,7 @@ const coverageBeats = [
           </div>
         )}
 
-        <div class="press-beats-grid" aria-label="Coverage beats">
-          {coverageBeats.map((beat) => (
-            <div class="press-beat-card">
-              <h2 class="press-beat-title">{beat.name}</h2>
-              <p class="press-beat-copy">{beat.summary}</p>
-            </div>
-          ))}
-        </div>
+        <PressExamplesRow variant="press" />
       </section>
 
       <section class="press-kit-grid">
