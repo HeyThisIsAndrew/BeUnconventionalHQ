@@ -41,14 +41,21 @@ const fmtShortDate = (iso: string) => {
     : new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' }).format(d);
 };
 
+const EVENT_START_TIME_RE = /\b(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2},\s+\d{4}\s+)?\d{1,2}:\d{2}\s*(?:AM|PM)\b/i;
+const isLivestream = (item: any) => {
+  if (!item) return true;
+  if (item._type === 'live' || item.isLive === true) return true;
+  if (item.liveBroadcastContent && item.liveBroadcastContent !== 'none') return true;
+  const title = String(item.title || '');
+  const thumb = String(item.thumbnailUrl || item.thumbnail || '');
+  return EVENT_START_TIME_RE.test(title) || EVENT_START_TIME_RE.test(thumb);
+};
+
 type CoverageEntry = { iso: string; date: string; title: string; href: string; external?: boolean };
 const COVERAGE_RECORD_SPECS: { title: string; source: 'article' | 'video' }[] = [
   { title: 'Jaafar Jackson on 3 Years Preparing for Michael & Shooting Bad on Day 1', source: 'video' },
   { title: 'The State of DC Studios Under Skydance', source: 'article' },
   { title: 'What Is FYC Season? My Dune: Part Three Early Screening Vlog', source: 'video' },
-  { title: "Disney's Hexed Early Reaction & Filmmaker Q&A | Inside Walt Disney Animation Studios", source: 'video' },
-  { title: "Early Screening Of Disney's Hexed At Walt Disney Studios", source: 'video' },
-  { title: 'Godzilla Minus Zero LA Premiere Reaction | More Heart Than Action?', source: 'video' },
 ];
 const allArticles = Array.isArray(articlesData) ? articlesData : [];
 const allVideos = Array.isArray(videosData) ? videosData : [];
@@ -73,7 +80,8 @@ const coverageRecord: CoverageEntry[] = COVERAGE_RECORD_SPECS.map((spec) => {
   const v = allVideos.find(
     (item: any) =>
       item &&
-      ['video', 'short', 'live'].includes(item._type) &&
+      ['video', 'short'].includes(item._type) &&
+      !isLivestream(item) &&
       String(item.publishedAt || '').startsWith('2026') &&
       String(item.title || '').trim() === spec.title &&
       item.youtubeId,
@@ -88,7 +96,9 @@ const coverageRecord: CoverageEntry[] = COVERAGE_RECORD_SPECS.map((spec) => {
   };
 })
   .filter((entry): entry is CoverageEntry => Boolean(entry))
-  .sort((a, b) => b.iso.localeCompare(a.iso));
+  .sort((a, b) => b.iso.localeCompare(a.iso))
+  .slice(0, 3);
+const accessEntries = CREDENTIALED_AT.slice(0, 3);
 
 /* P11 (owner brief, 2026-12-17): audience figures from the same module as
    /media-kit, each with its source and date. Nothing typed in by hand. */
@@ -235,7 +245,7 @@ const kitSchema = [
             print-color-adjust: exact;
             display: flex;
             flex-direction: column;
-            padding: 0.6in; /* Increased padding to ensure nothing touches the edges */
+            padding: 0.52in 0.6in;
             position: relative;
             box-shadow: 0 20px 40px rgba(0,0,0,0.8); /* Drop shadow so it looks like a paper */
         }
@@ -333,7 +343,7 @@ const kitSchema = [
             flex: 1;
             display: flex;
             flex-direction: column;
-            gap: 0.2in; /* Slightly tighter spacing to fit logo at bottom */
+            gap: 0.11in;
         }
 
         /* -------------------------------------
@@ -446,12 +456,12 @@ const kitSchema = [
             display: flex;
             align-items: center;
             gap: 0; /* Using margin/padding for precise line placement */
-            margin: 0.1in 0;
+            margin: 0.02in 0;
         }
 
         .headshot-placeholder {
-            width: 1.4in; 
-            height: 1.4in; /* Fixed height to match text box */
+            width: 1.3in;
+            height: 1.3in;
             background-size: cover;
             background-position: center top;
             background-image: var(--headshot);
@@ -472,7 +482,7 @@ const kitSchema = [
            2. Elevator Pitch
            ------------------------------------- */
         .pitch {
-            min-height: 1.4in; /* grows with the copy; was a fixed height */ /* Match the photo's exact height */
+            min-height: 1.3in;
             display: flex;
             flex-direction: column;
             justify-content: center; /* Vertically center the text */
@@ -505,7 +515,7 @@ const kitSchema = [
             text-transform: uppercase;
             color: var(--text-muted);
             letter-spacing: 0.05em; /* Reduced tracking to prevent overflow */
-            margin-bottom: 0.15in;
+            margin-bottom: 0.08in;
             white-space: nowrap;
         }
 
@@ -517,7 +527,7 @@ const kitSchema = [
 
         .mk-bottom {
             display: grid;
-            grid-template-columns: 1.15in minmax(0, 1fr);
+            grid-template-columns: 1.25in minmax(0, 1fr);
             align-items: center;
             gap: 0.25in;
         }
@@ -544,7 +554,7 @@ const kitSchema = [
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 0.1in;
-            margin-top: 0.15in;
+            margin-top: 0.1in;
             text-align: center;
         }
         .kit-audience-item {
@@ -657,7 +667,6 @@ const kitSchema = [
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 0.2in; /* Reduced gap to give columns more width space */
-            flex: 1;
         }
 
         /* Audience Data List */
@@ -669,7 +678,7 @@ const kitSchema = [
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 0.05in 0;
+            padding: 0.04in 0;
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             font-size: 0.16in;
         }
@@ -680,7 +689,7 @@ const kitSchema = [
 
         .data-label {
             font-size: 0.10in;
-            line-height: 1.5;
+            line-height: 1.45;
             font-weight: 600;
             color: var(--text-main);
             flex: 1;
@@ -700,17 +709,17 @@ const kitSchema = [
         /* Capabilities List */
         .capabilities-list {
             list-style: none;
-            padding-top: 0.05in;
+            padding-top: 0.04in;
         }
 
         .capabilities-list li {
             position: relative;
             padding-left: 0.25in;
-            margin-bottom: 0.1in;
+            margin-bottom: 0.06in;
             font-size: 0.12in; /* Reduced to fit all text on one line */
             white-space: nowrap; /* Strictly force single line */
             font-weight: 600;
-            line-height: 1.5;
+            line-height: 1.45;
             color: var(--text-main);
         }
 
@@ -729,10 +738,10 @@ const kitSchema = [
             list-style: none;
             display: flex;
             flex-direction: column;
-            gap: 0.06in;
+            gap: 0.04in;
         }
         .record-list li {
-            padding-bottom: 0.06in;
+            padding-bottom: 0.04in;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
         .record-list li:last-child {
@@ -1210,7 +1219,7 @@ const kitSchema = [
         </div>
 
         <!-- Coverage Record & Access (kept strictly separate: published output vs. granted passes) -->
-        <div class="split-section">
+        <div class={accessEntries.length > 0 ? 'split-section' : 'record-section'}>
             <div>
                 <h2 class="section-title">COVERAGE RECORD</h2>
                 <ul class="record-list">
@@ -1228,25 +1237,23 @@ const kitSchema = [
                 </ul>
             </div>
 
-            <div>
-                <h2 class="section-title">ACCESS</h2>
-                {CREDENTIALED_AT.length > 0 ? (
+            {accessEntries.length > 0 && (
+                <div>
+                    <h2 class="section-title">ACCESS</h2>
                     <ul class="data-list">
-                        {CREDENTIALED_AT.map((entry) => (
+                        {accessEntries.map((entry) => (
                             <li>
                                 <span class="data-label">{entry.name}</span>
                                 <span class="data-value">{entry.year ?? ''}</span>
                             </li>
                         ))}
                     </ul>
-                ) : (
-                    <p class="record-note">Access list waiting on confirmed passes and screenings.</p>
-                )}
-            </div>
+                </div>
+            )}
         </div>
 
         <!-- The Arsenal / Gear List -->
-        <div style="margin-top: 0.05in;">
+        <div style="margin-top: 0.02in;">
             <h2 class="section-title">PRODUCTION GEAR</h2>
             <div class="gear-grid" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.1in; font-family: var(--font-body); font-size: 0.085in; color: var(--text-muted); line-height: 1.3;">
                 <div class="gear-col">
@@ -1273,12 +1280,11 @@ const kitSchema = [
             </div>
         </div>
 
-        <!-- Bottom Content Wrapper (Pushes to bottom of page). The logo sits
-             BESIDE the contact line and the socials, as on /media-kit (owner
-             brief P11): stacked under them it ran the sheet past its edge. -->
-        <div class="mk-bottom" style="margin-top: auto; width: 100%; margin-bottom: 0;">
+        <!-- Bottom Content Wrapper (Pushes to bottom of page). Matches /media-kit
+             footer row style and position exactly. -->
+        <div class="mk-bottom" style="margin-top: auto; width: 100%; margin-bottom: 0.1in;">
             <div class="mk-bottom-logo">
-                <Image src={logoImage} alt="BE Unconventional HQ Logo" width={240} height={240} style="width: 1.15in; height: 1.15in; opacity: 0.8;" />
+                <Image src={logoImage} alt="BE Unconventional HQ Logo" width={240} height={240} style="width: 1.25in; height: 1.25in; opacity: 0.8;" />
             </div>
             <div class="mk-bottom-copy">
                 <!-- 6. Bottom Footer (Email, Web, Social) -->
