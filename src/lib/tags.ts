@@ -367,14 +367,8 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
   */
   if (!type && String(item.category ?? '').toUpperCase() === 'EVENTS') type = 'EVENT';
 
-  /*
-    A REVIEW is a piece with a score (owner brief P3, 2026-12-17: "every
-    piece labeled REVIEW needs a score and a short verdict box, or a
-    different label"). Until the owner scores an article it reads ANALYSIS
-    everywhere this label is printed: cards, the article eyebrow, FYC, search.
-    Videos are out of scope: they have no verdict box to carry a score.
-  */
-  if (type === 'REVIEW' && isArticleItem(item) && !reviewScore(item)) type = 'ANALYSIS';
+  /* Reviews keep their REVIEW label whether or not a numeric score is set
+     (owner, 2026-12-21: Substack posts do not have a score field). */
 
   return {
     brand,

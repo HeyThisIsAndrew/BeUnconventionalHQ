@@ -28,18 +28,12 @@ test('a link disclosure goes before the block holding the first affiliate link',
   assert.equal(insertLinkDisclosure('<p>none</p>'), '<p>none</p>');
 });
 
-test('REVIEW is earned by a score: an unscored article reads ANALYSIS (owner brief P3)', async () => {
+test('unscored Substack review articles keep their REVIEW label (owner, 2026-12-21)', async () => {
   const { getDisplayTagSlots, reviewScore } = await import('../src/lib/tags.ts');
   const base = { type: 'article', isoDate: '2026-12-10T00:00:00Z', tags: ['Movie Review'], contentType: 'Review' };
-  assert.equal(getDisplayTagSlots(base).type, 'ANALYSIS');
+  assert.equal(getDisplayTagSlots(base).type, 'REVIEW');
   assert.equal(getDisplayTagSlots({ ...base, editorial: { score: { value: 7, best: 10 } } }).type, 'REVIEW');
   assert.equal(getDisplayTagSlots({ ...base, score: { value: 4, best: 5 } }).type, 'REVIEW');
-  assert.equal(getDisplayTagSlots({ youtubeId: 'x', youtubeTags: ['Movie Review'] }).type, 'REVIEW', 'videos are out of scope');
+  assert.equal(getDisplayTagSlots({ youtubeId: 'x', youtubeTags: ['Movie Review'] }).type, 'REVIEW');
   assert.equal(reviewScore({ editorial: { score: { value: 8 } } }), null, 'a score needs its scale');
-  // Every review article in the store is unscored today, so none may print REVIEW.
-  const { readFileSync } = await import('node:fs');
-  const articles = JSON.parse(readFileSync(new URL('../src/data/articles.json', import.meta.url), 'utf8'));
-  for (const a of articles) {
-    if (!reviewScore(a)) assert.notEqual(getDisplayTagSlots({ ...a, type: 'article' }).type, 'REVIEW', a.slug);
-  }
 });
