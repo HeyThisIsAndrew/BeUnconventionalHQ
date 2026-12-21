@@ -1,5 +1,6 @@
 ---
 import { isTitlesEnabled } from '../../lib/titles-flag';
+import { getTitlePages } from '../../lib/title-pages';
 import {
   formatHubDate,
   getItemFormatLabel,
@@ -18,10 +19,14 @@ interface Props {
 
 const { cluster, hasArchive, videoPageMap } = Astro.props;
 const titlesEnabled = isTitlesEnabled();
+const builtTitleSlugs = titlesEnabled
+  ? new Set(getTitlePages().map((page) => page.slug))
+  : new Set<string>();
+const hasTitlePage = Boolean(cluster && titlesEnabled && builtTitleSlugs.has(cluster.slug));
 
 const leadHref = cluster ? getItemPrimaryHref(cluster.lead, videoPageMap) : '#';
 const ctaHref = cluster
-  ? (titlesEnabled ? `/titles/${cluster.slug}` : (hasArchive ? '#hub-archive' : leadHref))
+  ? (hasTitlePage ? `/titles/${cluster.slug}` : (hasArchive ? '#hub-archive' : leadHref))
   : '#';
 const ctaIsModalVideo = false;
 const mediaFallbackLabel = cluster ? getItemFormatLabel(cluster.lead) : 'STORY';
@@ -71,7 +76,7 @@ const mediaFallbackLabel = cluster ? getItemFormatLabel(cluster.lead) : 'STORY';
           <a
             class="fe-if-cta"
             href={ctaHref}
-            data-titles-link={titlesEnabled ? 'true' : undefined}
+            data-titles-link={hasTitlePage ? 'true' : undefined}
             data-cta-modal={ctaIsModalVideo ? 'true' : undefined}
           >
             Explore {cluster.title} Coverage <span aria-hidden="true">&rarr;</span>

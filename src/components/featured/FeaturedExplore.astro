@@ -1,5 +1,6 @@
 ---
 import { isTitlesEnabled } from '../../lib/titles-flag';
+import { getTitlePages } from '../../lib/title-pages';
 import {
   getItemPrimaryHref,
   getPlayableVideoId,
@@ -29,6 +30,9 @@ const {
 } = Astro.props;
 
 const titlesEnabled = isTitlesEnabled();
+const builtTitleSlugs = titlesEnabled
+  ? new Set(getTitlePages().map((page) => page.slug))
+  : new Set<string>();
 const sectionTitle = hubCategory === 'universes'
   ? 'Explore the Franchise'
   : `Explore ${brandTitle}`;
@@ -59,8 +63,9 @@ if (connectedHubs.length > 0) countParts.push(`${connectedHubs.length} Connected
           const leadVideoId = getPlayableVideoId(prop.lead);
           const leadCompanion = leadVideoId ? videoPageMap[leadVideoId] : null;
           const fallbackHref = getItemPrimaryHref(prop.lead, videoPageMap);
-          const useStagePlay = !titlesEnabled && Boolean(leadVideoId) && !leadCompanion;
-          const href = titlesEnabled ? `/titles/${prop.slug}` : fallbackHref;
+          const hasTitlePage = titlesEnabled && builtTitleSlugs.has(prop.slug);
+          const useStagePlay = !hasTitlePage && Boolean(leadVideoId) && !leadCompanion;
+          const href = hasTitlePage ? `/titles/${prop.slug}` : fallbackHref;
 
           return useStagePlay ? (
             <button
@@ -89,7 +94,7 @@ if (connectedHubs.length > 0) countParts.push(`${connectedHubs.length} Connected
                 {prop.latestDate ? `Latest: ${prop.latestDate}` : 'View coverage'}
               </span>
               <span class="fe-spoke-cta">
-                {titlesEnabled ? 'Explore title' : 'Read latest'} <span aria-hidden="true">&rarr;</span>
+                {hasTitlePage ? 'Explore title' : 'Read latest'} <span aria-hidden="true">&rarr;</span>
               </span>
             </a>
           );
