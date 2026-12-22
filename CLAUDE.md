@@ -704,6 +704,11 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   both at once (two covers at half strength read as a ghost). Key art whose name
   runs to its own edge gets a CDN margin through `ART_MARGINS`
   (`src/lib/local-content.ts`), keyed by the asset, never a re-upload.
+- **Adding a title takes two edits**: the catalog in `src/lib/title-pages.ts`
+  (what the site matches on, and its `intro`) and
+  `src/data/title-registry.json` (its `art` and `logo`). A committed picture is
+  `/assets/titles/<name>-1600.webp` with 480, 760 and 1200 beside it; a
+  committed logo ends in its size (`-857x340.webp`). Official art only.
 - **Titles is live in every build (owner, 2026-12-21).** `/titles` and its hubs
   are indexable and in the sitemap. The one off switch is
   `PUBLIC_ENABLE_TITLES=false` (`titlesEnabled()` in

@@ -43,6 +43,7 @@ function buildCatalog() {
     { slug: 'clayface', title: 'Clayface', kind: 'film', match: /\bclayface\b/i, aliases: ['clayface'] },
     { slug: 'avengers-doomsday', title: 'Avengers: Doomsday', kind: 'film', match: /avengers:?\s*doomsday/i, aliases: ['avengers doomsday'], titleHubs: ['avengers-doomsday-premiere'] },
     { slug: 'spider-man-brand-new-day', title: 'Spider-Man: Brand New Day', kind: 'film', match: /brand\s*new\s*day/i, aliases: ['spider-man brand new day', 'spider-man: brand new day'] },
+    { slug: 'spider-man-beyond-the-spider-verse', title: 'Spider-Man: Beyond the Spider-Verse', kind: 'film', match: /beyond\s*the\s*spider-?\s*verse/i, aliases: ['spider-man beyond the spider-verse', 'beyond the spider-verse'] },
     { slug: 'spider-noir', title: 'Spider-Noir', kind: 'tv', match: /spider-?noir/i, aliases: ['spider-noir', 'spider noir'] },
     { slug: 'mortal-kombat-2', title: 'Mortal Kombat II', kind: 'film', match: /mortal\s*kombat\s*(2|ii)\b/i, aliases: ['mortal kombat 2', 'mortal kombat ii'] },
     { slug: 'resident-evil', title: 'Resident Evil', kind: 'film', match: /resident\s*evil/i, aliases: ['resident evil'] },
@@ -274,7 +275,11 @@ test('TITLE-009: cleans boilerplate and blocks Mint Mobile, Aviation Gin, Spider
 
   // Review queue captures ambiguous mentions without auto-including them
   const queue = buildReviewQueue(eligibleVideos, CATALOG, overrides);
-  assert.ok(queue.some((q) => q.contentId === 'video:Ozsddu3_coE' && q.decision === 'review'));
+  assert.ok(queue.length > 0 && queue.every((q) => q.decision === 'review'));
+  /* This trailer Short sat in the queue until its own film had a page. */
+  const spiderVerse = bySlug('spider-man-beyond-the-spider-verse');
+  const trailerShort = toVideoCandidate(videosRaw.find((v) => v.youtubeId === 'Ozsddu3_coE'));
+  assert.equal(evaluateTitleAssociation(spiderVerse, trailerShort, CATALOG, overrides).decision, 'include');
 });
 
 test('TITLE-010: publication eligibility strictly excludes needs-review, retired, draft, hidden, mock, non-public, and live overrides', () => {

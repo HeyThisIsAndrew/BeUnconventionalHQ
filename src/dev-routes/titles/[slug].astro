@@ -140,8 +140,9 @@ const initialIsShort = initialItem?.contentType === 'short';
 
 const cleanIntro = entry.intro ? sanitizeDisplayCopy(entry.intro) : '';
 const pageTitle = `${entry.title} Coverage | ${site.name}`;
+/* A full intro is for the reader; a search result shows about 160 characters. */
 const description =
-  cleanIntro ||
+  (cleanIntro.length <= 160 && cleanIntro) ||
   `Every BE Unconventional HQ article, video, and Short covering ${entry.title}, newest first.`;
 
 const breadcrumbSchema = {
@@ -166,7 +167,7 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
 
   <main class="title-page">
-    <section class:list={['title-hero hub-module', { 'has-art': Boolean(titleArt) }]} aria-labelledby="title-heading">
+    <section class:list={['title-hero hub-module', { 'has-art': Boolean(titleArt), 'has-intro': Boolean(cleanIntro) }]} aria-labelledby="title-heading">
       <div class="title-hero-stage">
       {/* One file drawn twice. In front, the whole picture, never cropped and
           never faded over: these pictures carry the film's own name, and a
@@ -532,6 +533,12 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
     .title-hero-glow::after {
       background: linear-gradient(to left, rgba(10, 10, 10, 0.18) 60px, rgba(10, 10, 10, 0.5) 60%);
     }
+    /* A written intro can stand taller than the picture: the colour then runs
+       under it too, so no black corner opens below the art. */
+    .title-hero.has-intro .title-hero-glow { right: 0; }
+    .title-hero.has-intro .title-hero-glow::after {
+      background: linear-gradient(to right, rgba(10, 10, 10, 0.5) 30%, rgba(10, 10, 10, 0.18) calc(100% - var(--art-w)));
+    }
     /* Three per cent: enough to lose the edge, short of any lettering. */
     .title-hero-art img {
       -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%);
@@ -541,6 +548,10 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
     .title-header { margin-top: auto; }
     .title-hero.has-art :is(.title-plates, .title-header) { max-width: calc(100% - var(--art-w)); }
     .title-hero.has-art .title-hero-logo { max-width: min(92%, 420px); }
+  }
+
+  @media (min-width: 1200px) {
+    .title-hero.has-intro .title-hero-logo { height: 166px; max-height: none; }
   }
 
   @media (orientation: landscape) and (max-height: 500px) {

@@ -587,10 +587,6 @@ body {
   text-wrap: balance;
 }
 
-.feed-page.has-spotlight-hero .page-heading {
-  margin-top: clamp(1.5rem, 3vw, 2.5rem);
-}
-
 .sr-only {
   position: absolute;
   width: 1px;

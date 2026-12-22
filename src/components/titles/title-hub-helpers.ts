@@ -203,6 +203,11 @@ const registryEntry = (slug: string) =>
 
 const ART_WIDTHS = [480, 760, 1200, 1600];
 function artSources(raw: string): CardImageSources {
+  /* A committed file: /assets/titles/<name>-1600.webp, with one per width beside it. */
+  if (raw.startsWith('/assets/titles/')) {
+    const at = (w: number) => raw.replace(/-\d+\.webp$/, `-${w}.webp`);
+    return { src: at(760), srcset: ART_WIDTHS.map((w) => `${at(w)} ${w}w`).join(', ') };
+  }
   if (isSanityImageRef(raw)) {
     const at = (w: number) => urlFor(raw).width(w).auto('format').url();
     return { src: at(760), srcset: ART_WIDTHS.map((w) => `${at(w)} ${w}w`).join(', ') };
@@ -228,6 +233,9 @@ export function getTitleArt(slug: string): ResolvedTitleArt | null {
 export function getTitleLogo(slug: string, height: number): { src: string; width: number; height: number } | null {
   const raw = registryEntry(slug)?.logo?.src;
   if (!raw) return null;
+  /* A committed logo carries its size in its name, as a Sanity ref does. */
+  const local = raw.match(/^\/assets\/titles\/.+-(\d+)x(\d+)\.webp$/);
+  if (local) return { src: raw, width: Math.round(height * (Number(local[1]) / Number(local[2]))), height };
   const ratio = getImageDimensions(raw)?.aspectRatio ?? 3;
   return { src: urlFor(raw).height(height * 2).auto('format').url(), width: Math.round(height * ratio), height };
 }
