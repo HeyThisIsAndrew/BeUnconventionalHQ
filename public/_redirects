@@ -35,6 +35,10 @@
 /collaborations/press-kit/  /press/kit      301
 /press-kit                  /press/kit      301
 /press-kit/                 /press/kit      301
+
+# Short video slug redirect for Hexed so /videos/hexed lands on the canonical review page.
+/videos/hexed               /videos/disneys-hexed-review-an-original-story-that-earns-its-magic  301
+/videos/hexed/              /videos/disneys-hexed-review-an-original-story-that-earns-its-magic  301
 # On Cloudflare's edge the dynamic rule below LOST to the generic slash rule:
 # production answered POST /_actions/subscribe/ with a 301 (measured
 # 2026-12-17), which a browser follows as a GET, so the newsletter form and

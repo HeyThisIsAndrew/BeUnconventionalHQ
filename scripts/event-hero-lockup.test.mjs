@@ -658,7 +658,7 @@ test('the /events hero starts at the top, not 120px down it', () => {
     now runs underneath it. Measured at 1512x858: chips at 109px against a
     header ending at 67. At 390: 96 against 57.
   */
-  assert.match(indexHero, /\.event-hero-overlay \{[^}]*padding-top: clamp\(/,
+  assert.match(indexHero, /\.event-hero-overlay \{[^}]*padding-top: (?:clamp\(|calc\(var\(--nav-h)/,
     'without this the chips land under the navbar the hero just slid beneath');
 
   const archive = stripComments(readSrc('src', 'pages', 'events', 'archive', '[...page].astro'));
@@ -677,6 +677,23 @@ test('the /events hero holds no iframe, which is why it may clip', () => {
     'HARD RULE 2/3 — the trailer stage stays on the detail page');
   assert.match(indexHero, /\.event-hero-bg-wrapper \{[^}]*overflow: hidden;/,
     'the backdrop wrapper is the one thing that clips');
+});
+
+test('key art with no margin of its own gets one where it meets the screen edge', () => {
+  /* The GDC art sets its name to the last pixel, so its final letter read as
+     cut off on the homepage band and the /events hero. */
+  const content = readFileSync('src/lib/local-content.ts', 'utf8');
+  const events = JSON.parse(readFileSync('src/data/videos.json', 'utf8'));
+  const docs = Array.isArray(events) ? events : Object.values(events).flat();
+  const gdc = docs.find((d) => d?.slug?.current === 'game-developers-conference-gdc-2027');
+  const table = content.slice(content.indexOf('const ART_MARGINS'), content.indexOf('export function withArtMargin'));
+  if (gdc?.heroImage === 'image-e2c457e136947638cfd991a6e9354cf282e3c8dc-2560x1440-jpg') {
+    assert.ok(table.includes(gdc.heroImage), 'the edge-to-edge GDC art must keep its margin');
+  }
+  assert.match(readFileSync('src/components/HomeSpotlightBar.astro', 'utf8'),
+    /buildImageSet\(event\.heroImage, \{[^}]*margin: true/, 'the homepage band must ask for the margin');
+  assert.match(readFileSync('src/components/EventHero.astro', 'utf8'),
+    /withArtMargin\(event\.heroImage/, 'the /events hero must ask for the margin');
 });
 
 console.log(failed === 0 ? `\n✅ ${passed} passed, 0 failed.` : `\n❌ ${passed} passed, ${failed} failed.`);

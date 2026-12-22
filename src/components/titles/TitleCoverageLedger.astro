@@ -1,0 +1,307 @@
+---
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import ArtTile from '../tiles/ArtTile.astro';
+import type { TitlePiece } from '../../lib/title-pages';
+import { coverageDay, formatCoverageDay } from '../../lib/latest-coverage';
+import {
+  countByType,
+  formatDuration,
+  getTitleThumbSources,
+  getVideoMetaMap,
+  pieceBadge,
+  stripHashtags,
+} from './title-hub-helpers';
+
+interface Props {
+  title: string;
+  items: TitlePiece[];
+  initialSelectedId?: string;
+  pageSize?: number;
+}
+
+const {
+  title,
+  items,
+  initialSelectedId,
+  pageSize = 12,
+} = Astro.props;
+
+const videoMeta = getVideoMetaMap();
+const counts = countByType(items);
+const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`;
+
+const filterButtons = [
+  ...(counts.articles > 0 ? [{ key: 'article', label: 'Articles', count: counts.articles }] : []),
+  ...(counts.videos > 0 ? [{ key: 'video', label: 'Videos', count: counts.videos }] : []),
+  ...(counts.shorts > 0 ? [{ key: 'short', label: 'Shorts', count: counts.shorts }] : []),
+];
+const showFilterBar = filterButtons.length > 1;
+---
+
+{items.length > 0 && (
+  <section
+    class="title-ledger hub-module"
+    id="title-archive"
+    aria-labelledby="title-archive-heading"
+    data-contents="All Coverage"
+    data-ledger-page-size={pageSize}
+  >
+    <SectionHead id="title-archive-heading" title="All Coverage" meta={countLabel} metaAttrs={{ 'data-ledger-count': true }} />
+
+    {showFilterBar && (
+      <div class="title-ledger-filters hub-filters" role="group" aria-label={`Filter ${title} coverage by format`}>
+        {filterButtons.map((btn) => (
+          <button
+            type="button"
+            class="title-ledger-filter"
+            data-coverage-filter={btn.key}
+            aria-pressed="false"
+          >
+            {btn.label} <span class="title-ledger-filter-n">{btn.count}</span>
+          </button>
+        ))}
+      </div>
+    )}
+
+    <ul class="tile-grid tile-grid--four" aria-label={`All ${title} coverage entries`}>
+      {items.map((piece, idx) => {
+        const isVideo = piece.kind === 'video';
+        const isShort = piece.isShort || piece.contentType === 'short';
+        const isActive = Boolean(initialSelectedId && piece.id === initialSelectedId);
+        const thumb = getTitleThumbSources(piece);
+        const duration = isVideo && piece.youtubeId ? formatDuration(videoMeta.get(piece.youtubeId)?.durationSeconds) : '';
+        /* A real link either way: an article opens the article, a video plays
+           on the stage (the script takes the plain click). Opening in a new
+           tab, and no JS at all, still reach the piece. */
+        const link = {
+          href: piece.href,
+          class: `title-ledger-link${isActive ? ' is-active' : ''}`,
+          'data-play-hover': isVideo ? '' : undefined,
+          'data-stage-select': isVideo ? piece.id : undefined,
+          'aria-current': isActive ? 'true' : undefined,
+        };
+
+        return (
+          <li
+            data-ledger-item
+            data-coverage-type={isShort ? 'short' : piece.kind}
+            hidden={idx >= pageSize || undefined}
+          >
+            <ArtTile
+              title={isShort ? stripHashtags(piece.title) || piece.title : piece.title}
+              link={link}
+              art={thumb.src ? thumb : null}
+              format={pieceBadge(piece)}
+              meta={[formatCoverageDay(coverageDay(piece)), duration].filter(Boolean).join(' | ')}
+              verb={isVideo ? 'Play' : ''}
+              sizes="(max-width: 899px) 46vw, (max-width: 1279px) 32vw, 24vw"
+            />
+          </li>
+        );
+      })}
+    </ul>
+
+    <nav class="title-ledger-pager" aria-label="All coverage pages" data-ledger-pager hidden={items.length <= pageSize || undefined}>
+      <span class="title-ledger-page-status" data-ledger-status>
+        Page 1 of {Math.max(1, Math.ceil(items.length / pageSize))}
+      </span>
+      <div class="title-ledger-page-btns" data-ledger-page-btns>
+        <button type="button" class="title-pager-btn" data-ledger-prev disabled>Prev</button>
+        <button type="button" class="title-pager-btn" data-ledger-next>Next</button>
+      </div>
+    </nav>
+  </section>
+)}
+
+<style>
+  .title-ledger {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .title-ledger-filters {
+    margin-bottom: 20px;
+  }
+
+  .title-ledger-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 14px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0;
+    color: rgba(240, 240, 240, 0.8);
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+  }
+
+  .title-ledger-filter-n {
+    color: var(--color-white-muted, #888888);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .title-ledger-filter:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+  .title-ledger-filter.is-active {
+    background: #e60000;
+    border-color: #e60000;
+    color: #ffffff;
+  }
+
+  .title-ledger-filter.is-active .title-ledger-filter-n {
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  .title-ledger-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .title-ledger-pager[hidden] {
+    display: none;
+  }
+
+  .title-ledger-page-status {
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #888888);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .title-ledger-page-btns {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .title-pager-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0;
+    color: #f0f0f0;
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .title-pager-btn:hover:not(:disabled),
+  .title-pager-btn:focus-visible {
+    border-color: var(--color-accent, #cc0000);
+    outline: none;
+  }
+
+  .title-pager-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  @media (max-width: 768px), (pointer: coarse) {
+    .title-pager-btn,
+    .title-ledger-filter {
+      min-height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .title-pager-btn,
+    .title-ledger-filter {
+      transition: none;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    function bindAllCoverage() {
+      var sections = document.querySelectorAll('#title-archive[data-ledger-page-size]');
+      sections.forEach(function (sec) {
+        if (sec.dataset.coverageBound) return;
+        sec.dataset.coverageBound = '1';
+
+        var pageSize = Math.max(1, Number(sec.getAttribute('data-ledger-page-size')) || 12);
+        var items = Array.prototype.slice.call(sec.querySelectorAll('[data-ledger-item]'));
+        var filterBtns = Array.prototype.slice.call(sec.querySelectorAll('[data-coverage-filter]'));
+        var countEl = sec.querySelector('[data-ledger-count]');
+        var pager = sec.querySelector('[data-ledger-pager]');
+        var status = pager ? pager.querySelector('[data-ledger-status]') : null;
+        var prevBtn = pager ? pager.querySelector('[data-ledger-prev]') : null;
+        var nextBtn = pager ? pager.querySelector('[data-ledger-next]') : null;
+
+        var activeFilter = 'all';
+        var currentPage = 1;
+
+        function render(scroll) {
+          var matching = items.filter(function (el) {
+            return activeFilter === 'all' || el.getAttribute('data-coverage-type') === activeFilter;
+          });
+          var totalPages = Math.max(1, Math.ceil(matching.length / pageSize));
+          currentPage = Math.max(1, Math.min(totalPages, currentPage));
+          var start = (currentPage - 1) * pageSize;
+          var end = start + pageSize;
+
+          items.forEach(function (el) { el.hidden = true; });
+          matching.forEach(function (el, idx) {
+            el.hidden = idx < start || idx >= end;
+          });
+
+          if (countEl) {
+            countEl.textContent = matching.length + (matching.length === 1 ? ' Entry' : ' Entries');
+          }
+          if (pager) {
+            pager.hidden = totalPages <= 1;
+            if (status) status.textContent = 'Page ' + currentPage + ' of ' + totalPages;
+            if (prevBtn) prevBtn.disabled = currentPage <= 1;
+            if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+          }
+          if (scroll) {
+            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+          }
+        }
+
+        filterBtns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var wasActive = btn.classList.contains('is-active');
+            activeFilter = wasActive ? 'all' : btn.getAttribute('data-coverage-filter');
+            currentPage = 1;
+            filterBtns.forEach(function (b) {
+              var active = b === btn && !wasActive;
+              b.classList.toggle('is-active', active);
+              b.setAttribute('aria-pressed', String(active));
+            });
+            render(false);
+          });
+        });
+
+        if (prevBtn) prevBtn.addEventListener('click', function () { currentPage -= 1; render(true); });
+        if (nextBtn) nextBtn.addEventListener('click', function () { currentPage += 1; render(true); });
+        render(false);
+      });
+    }
+
+    bindAllCoverage();
+    document.addEventListener('astro:page-load', bindAllCoverage);
+  })();
+</script>

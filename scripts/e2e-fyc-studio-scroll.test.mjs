@@ -144,9 +144,13 @@ async function run() {
       // ── 4. Choosing a film in the Film Collection brings the flagship into
       //       view (the owner, 2026-12-14). ──
       await page.evaluate(() => scrollTo(0, 0));
-      const cells = await page.$$eval('[data-dossier-select]', (els) => els.length);
-      if (cells > 1) {
-        const sel = `[data-dossier-select="${cells - 1}"]`;
+      /* The collection is paginated, so the last film a reader can press is
+         the last one on this page, not the last in the markup. */
+      const cells = await page.$$eval('[data-dossier-select]', (els) =>
+        els.filter((e) => e.getClientRects().length > 0).map((e) => e.dataset.dossierSelect));
+      check(cells.length > 1, `${tag}: only ${cells.length} film(s) can be chosen`);
+      if (cells.length > 1) {
+        const sel = `[data-dossier-select="${cells.at(-1)}"]`;
         await bringTo(page, sel, 'center');
         await clickInPlace(page, sel);
         await sleep(1200);

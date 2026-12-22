@@ -29,7 +29,13 @@ const description = META.notFound.description;
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 6rem 1.5rem;
+    padding: calc(var(--nav-h, 116px) + 28px) 1.5rem 4rem;
+  }
+
+  @media (max-width: 899px) and (orientation: portrait), (max-width: 560px) {
+    .notfound-page {
+      padding: calc(var(--nav-h, 64px) + 24px) 1.5rem 3.5rem;
+    }
   }
 
   /* rem, like its text: 50rem is 640px at the laptop rung, and it grows with

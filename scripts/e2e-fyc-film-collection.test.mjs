@@ -25,8 +25,9 @@
  *   - the page never scrolls sideways;
  *   - at every width every film gives the flagship, the section and the
  *     section after it the same position (the owner, 2026-12-12);
- *   - at most two rows, then View All Coverage, which filters the Season
- *     Archive to the film and brings it on screen.
+ *   - at most two rows, then View All Coverage when (and only when) the film
+ *     has more than those two, which filters the Season Archive to the film
+ *     and brings it on screen.
  */
 import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
@@ -104,8 +105,11 @@ function audit() {
   const flagship = section.querySelector('[data-collection-flagship]');
   if (rows.length > 2) problems.push(`${rows.length} coverage rows (at most 2)`);
   const more = panel?.querySelector('[data-dossier-more]');
-  const shownRows = panel ? panel.querySelectorAll('.fyc-cov').length : 0;
-  if (shownRows > 0 && (!more || more.textContent.trim() !== 'View All Coverage')) problems.push('no View All Coverage button');
+  /* The archive holds every piece, so it is the count to compare against. */
+  const pieces = panel ? document.querySelectorAll(`[data-fyc-archive-row][data-film="${panel.dataset.film}"]`).length : 0;
+  if (rows.length !== Math.min(2, pieces)) problems.push(`${rows.length} coverage rows for ${pieces} pieces`);
+  if (pieces > 2 && (!more || more.textContent.trim() !== 'View All Coverage')) problems.push('no View All Coverage button');
+  if (pieces <= 2 && more) problems.push(`a View All Coverage button with only ${pieces} pieces, all of them already shown`);
   // What comes after the section: where it starts, relative to the section.
   const after = document.querySelector('[data-fyc-section="archive"]');
   const hiddenDisplay = panels.filter((p) => !p.classList.contains('is-current')).map((p) => getComputedStyle(p).display);
@@ -173,10 +177,13 @@ async function run() {
       ).catch(() => failures.push(`${width}: the collection did not auto-advance from ${startFilm}`));
       await new Promise((r) => setTimeout(r, 400));
       note(`${width} auto`, await page.evaluate(audit));
-      // At one phone and one desktop width, ride the clock through EVERY film.
+      // At one phone and one desktop width, ride the clock through EVERY film
+      // on the page. The grid is paginated and the clock never turns the page.
       if (width === 390 || width === 1440) {
+        const onPage = await page.$$eval('#film-collection [data-dossier-select]', (els) => els.filter((e) => e.getClientRects().length > 0).length);
+        assert.ok(onPage >= 2, `${width}: ${onPage} films on the first page`);
         const seen = new Set([startFilm, (await page.evaluate(audit)).film]);
-        for (let k = 0; k < n && seen.size < n; k++) {
+        for (let k = 0; k < onPage && seen.size < onPage; k++) {
           const cur = (await page.evaluate(audit)).film;
           await page.waitForFunction(
             (f) => document.querySelector('#film-collection [data-collection-panel].is-current')?.dataset.film !== f,
@@ -188,7 +195,7 @@ async function run() {
           note(`${width} auto`, res);
           seen.add(res.film);
         }
-        if (seen.size < n) failures.push(`${width}: the auto-advance reached ${seen.size} of ${n} films`);
+        if (seen.size < onPage) failures.push(`${width}: the auto-advance reached ${seen.size} of ${onPage} films`);
       }
 
       // 3. Every film, chosen by hand.
@@ -222,10 +229,12 @@ async function run() {
 
       // 4b. View All Coverage: the Season Archive, filtered to this film.
       {
-        await selectFilm(page, 0);
+        const withMore = await page.$$eval('#film-collection [data-collection-panel]', (els) => els.findIndex((p) => p.querySelector('[data-dossier-more]')));
+        assert.ok(withMore >= 0, `${width}: no film has View All Coverage to press`);
+        await selectFilm(page, withMore);
         const film = await page.evaluate(() => {
           const panel = document.querySelector('#film-collection [data-collection-panel].is-current');
-          panel.querySelector('[data-dossier-more]')?.click();
+          panel.querySelector('[data-dossier-more]').click();
           return panel.dataset.film;
         });
         await new Promise((r) => setTimeout(r, 900));

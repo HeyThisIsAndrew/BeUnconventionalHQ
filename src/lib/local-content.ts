@@ -96,6 +96,34 @@ export interface ImageSet {
 }
 
 /**
+ * Key art whose own file has no margin: the event's name runs to the last
+ * pixel, so wherever the picture meets the edge of the screen the final letter
+ * looks cut off. The CDN draws the same file smaller on its own background
+ * colour; nothing is cropped, redrawn or uploaded.
+ *
+ * Keyed by the ASSET, not the event, so replacing the art drops the entry with
+ * it and no other picture is ever padded in the wrong colour.
+ */
+const ART_MARGINS: Record<string, string> = {
+  /* GDC Festival of Gaming: the "g" of Gaming touches the right edge. */
+  'image-e2c457e136947638cfd991a6e9354cf282e3c8dc-2560x1440-jpg': 'f00202',
+};
+
+const artMarginOf = (source: any): string | undefined =>
+  ART_MARGINS[isSanityImageRef(source) ? source : source?.asset?._ref];
+
+/** Whether this art is one of those, for a box that has to seat it clear of its own copy. */
+export const needsArtMargin = (source: any): boolean => Boolean(artMarginOf(source));
+
+/** `urlFor()`, with the margin above for the art that needs one. */
+export function withArtMargin(source: any, width: number, height: number) {
+  const url = urlFor(source);
+  const background = artMarginOf(source);
+  if (!background) return url;
+  return url.height(Math.round(height)).fit('fill').pad(Math.round(width * 0.08)).bg(background);
+}
+
+/**
  * Build a responsive image set from a Sanity asset, NEVER asking the CDN for
  * more pixels than the asset actually has.
  *
@@ -148,7 +176,7 @@ export function cappedWidths(source: any, widths: number[]): number[] {
 
 export function buildImageSet(
   source: any,
-  { widths, aspect, quality = 80 }: { widths: number[]; aspect?: number; quality?: number },
+  { widths, aspect, quality = 80, margin = false }: { widths: number[]; aspect?: number; quality?: number; margin?: boolean },
 ): ImageSet | null {
   if (!source) return null;
 
@@ -165,7 +193,7 @@ export function buildImageSet(
   const candidates = cappedWidths(source, widths);
 
   const at = (w: number) =>
-    urlFor(source)
+    (margin ? withArtMargin(source, w, w / ratio) : urlFor(source))
       .width(w)
       .height(Math.round(w / ratio))
       .auto('format')

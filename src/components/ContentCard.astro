@@ -22,6 +22,7 @@ import CardHeadline from './CardHeadline.astro';
 import { getItemHubLinks, hubBadgesAttr } from '../lib/hub-badges';
 import { getImage } from 'astro:assets';
 import { cardDate } from '../lib/article-dates.ts';
+import { getVideoPageHref } from '../lib/video-pages';
 
 export interface Props {
   item: any;
@@ -48,6 +49,12 @@ export interface Props {
    * LCP image for bandwidth, so it passes false.
    */
   lcp?: boolean;
+  /**
+   * Hold this card's images until the page has loaded (or the card is on
+   * screen), so they do not compete with the page's LCP image. For a card just
+   * below a hero; the page must start src/lib/deferred-images.ts.
+   */
+  defer?: boolean;
   /**
    * Which surface this card is on, and therefore what clicking it does.
    *
@@ -80,7 +87,7 @@ export interface Props {
   brandOverride?: { logo?: string; hero?: string; title?: string } | null;
 }
 
-const { item, index = 0, variant = 'default', context = 'default', brandOverride = null, brandContext = null, imageSizes, lcp } = Astro.props;
+const { item, index = 0, variant = 'default', context = 'default', brandOverride = null, brandContext = null, imageSizes, lcp, defer = false } = Astro.props;
 
 // Determine if this is the Largest Contentful Paint (LCP) element
 const isLCP = lcp ?? (variant === 'hero' && index === 0);
@@ -146,6 +153,7 @@ const isVideo = item.contentType === 'video' || item.type === 'video';
 const isFyc = !!fycInfo;
 const videoId = isVideo ? parseVideoId(item.link || '') : null;
 const isPlayable = isVideo && !!videoId;
+const videoPageHref = videoId ? getVideoPageHref(videoId) : null;
 
 // Determine primary label for the badge
 const baseTags = Array.isArray(item.tags) ? item.tags : (Array.isArray(item.youtubeTags) ? item.youtubeTags : []);
@@ -286,9 +294,10 @@ const brandData = entity
   controls and keeps its shape.
 */
 const hasHubLinks = hubBadges.length > 0;
+const hasSecondaryLinks = hasHubLinks || Boolean(videoPageHref);
 const isHeroPlayerCard = variant === 'hero' && isPlayable;
 const hitIsButton = isPlayable || context === 'feed' || context === 'hub';
-const CardWrapper = hasHubLinks ? 'div' : (isPlayable || context === 'feed' ? 'div' : 'a');
+const CardWrapper = hasSecondaryLinks ? 'div' : (isPlayable || context === 'feed' ? 'div' : 'a');
 
 /*
   ─── THE FEED'S TILES ARE A DIFFERENT OBJECT ────────────────────────────────
@@ -445,7 +454,7 @@ const baseProps = {
 */
 const isHeroPlayer = variant === 'hero' && isPlayable;
 
-const wrapperProps = hasHubLinks
+const wrapperProps = hasSecondaryLinks
   ? {
       ...baseProps,
       class: `${baseProps.class} has-hub-links`,
@@ -598,14 +607,17 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
     Label in Name needs: the name becomes "Play video: <everything visible>",
     which still contains every word a reader can see.
   */}
-  {isPlayable && !isHeroPlayer && !hasHubLinks && <span class="sr-only">Play video:</span>}
-  {hasHubLinks && !isHeroPlayerCard && (hitIsButton ? (
+  {isPlayable && !isHeroPlayer && !hasSecondaryLinks && <span class="sr-only">Play video:</span>}
+  {hasSecondaryLinks && !isHeroPlayerCard && (hitIsButton ? (
     <button type="button" class="card-hit"><span class="sr-only">{isPlayable ? 'Play video: ' : ''}{item.title}</span></button>
   ) : (
     <a class="card-hit" href={cardHref} {...externalLinkProps}><span class="sr-only">{item.title}</span></a>
   ))}
   {hasHubLinks && (
     <HubBadges badges={hubBadges} variant="overlay"><span class="content-card-format tile-format" aria-hidden="true">{isVideo ? 'VIDEO' : 'ARTICLE'}</span></HubBadges>
+  )}
+  {videoPageHref && (
+    <a class="card-companion-link" href={videoPageHref} aria-label={`Watch and read coverage: ${item.title}`}>Watch &amp; read</a>
   )}
   {/*
     Every style here is a class, not an inline `style` attribute.
@@ -645,8 +657,10 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
     {cardImage ? (
       <img width="1600" height="900"
         class="content-card-img"
-        src={cardImage}
-        srcset={cardImageSrcset || undefined}
+        src={defer ? undefined : cardImage}
+        srcset={defer ? undefined : cardImageSrcset || undefined}
+        data-defer-src={defer ? cardImage : undefined}
+        data-defer-srcset={defer ? cardImageSrcset || undefined : undefined}
         sizes={cardImageSrcset ? (imageSizes ?? CARD_SIZES_FOR_VARIANT[variant]) : undefined}
         alt={item.title}
         loading={isLCP ? 'eager' : 'lazy'}
@@ -671,7 +685,8 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
     {isVideo && (
       <span class="video-watermark" aria-hidden="true">
         <img 
-          src={watermark.src} 
+          src={defer ? undefined : watermark.src}
+          data-defer-src={defer ? watermark.src : undefined}
           width={Math.round(watermark.attributes.width / 2)}
           height={Math.round(watermark.attributes.height / 2)}
           alt="" 
@@ -803,6 +818,35 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
     outline-offset: -4px;
   }
 
+  .card-companion-link {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0.2rem 0.55rem;
+    background: rgba(10, 10, 10, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 0;
+    color: #ffffff;
+    font-family: var(--type-ui, var(--font-body, 'Inter', sans-serif));
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+  }
+
+  .card-companion-link:hover,
+  .card-companion-link:focus-visible {
+    border-color: var(--color-accent, #cc0000);
+    background: rgba(10, 10, 10, 0.96);
+    color: var(--color-accent-text, #ef4444);
+  }
+
   /* The spotlight's brief description: two lines, RESERVED (not just
      clamped) so Watch / Read Now lands at the same height on every slide and
      the stacked cards never change the box's height. It was three lines with
@@ -919,6 +963,11 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
 
   :global(.variant-hero) .video-watermark .video-watermark-logo {
     height: 36px;
+  }
+
+  /* No source yet: without this the browser prints the alt text in its place. */
+  .content-card-img[data-defer-src] {
+    color: transparent;
   }
 
   /* Only show watermark when video is actively playing inline */

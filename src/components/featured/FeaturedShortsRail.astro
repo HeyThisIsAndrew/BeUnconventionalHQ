@@ -1,0 +1,32 @@
+---
+import '../../styles/modules/hub-tiles.css';
+import ShortsPlayerRail from '../tiles/ShortsPlayerRail.astro';
+import { site } from '../../data/site.js';
+import { cleanShortTitle, formatDuration, formatHubDate, getItemRawDate, getShortThumbSources } from './featured-helpers';
+
+interface Props {
+  brandTitle: string;
+  shorts: any[];
+  totalShortsCount: number;
+}
+
+const { brandTitle, shorts, totalShortsCount } = Astro.props;
+const tiles = shorts.slice(0, 18).filter((s) => s.youtubeId).map((s) => ({
+  youtubeId: String(s.youtubeId).trim(),
+  title: cleanShortTitle(s.title),
+  date: formatHubDate(getItemRawDate(s)),
+  duration: formatDuration(s.durationSeconds),
+  ...getShortThumbSources(s.thumbnail || s.thumbnailUrl),
+}));
+---
+
+<div class="container-page hub-module">
+  <ShortsPlayerRail
+    id="hub-shorts"
+    heading={`${brandTitle} Shorts`}
+    label={`${brandTitle} Shorts`}
+    meta={`${totalShortsCount} ${totalShortsCount === 1 ? 'Short' : 'Shorts'}`}
+    shorts={tiles}
+    allHref={totalShortsCount > tiles.length ? `${site.socials.youtube}/shorts` : undefined}
+  />
+</div>

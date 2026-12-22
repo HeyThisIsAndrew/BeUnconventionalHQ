@@ -15,9 +15,10 @@
  * every section builder returns an empty list or `null` rather than throwing.
  * The components render nothing for an empty section.
  *
- * Hero and Featured avoid repeating each other's stories. Intel and Watching
- * are independent latest-content shelves: appearing above must not remove
- * their newest article or video. Each shelf stays internally unique.
+ * Locked owner precedence (2026-12-21): the top Hero Carousel claims first,
+ * Featured fills from what remains, Intel skips hero articles and fills from
+ * leftover articles in date order, and Watching leads with the newest
+ * long-form videos independently. Each shelf stays internally unique.
  */
 
 import { getDisplayTagSlots } from './tags.ts';
@@ -502,8 +503,8 @@ export function buildHomepageFeed(
     featured?: FeaturedWorldConfig | null;
     intelOrbit?: number;
     railLimit?: number;
-    /** Featured chooses its four stories first. Reserve their video/link
-        keys from the hero; latest-content shelves remain independent. */
+    /** Optional video/link keys to exclude before hero selection (unused on
+        the homepage where hero claims before Featured). */
     reservedKeys?: ReadonlySet<string>;
     /** Story ids LATEST passes over, so each goes to its own category tile.
         Not a pin: a newer story in that category still replaces it. */
@@ -527,14 +528,10 @@ export function buildHomepageFeed(
   };
   const free = (s: HomeStory) => !used.has(s.id);
 
-  /* 1. Hero, from the unreserved pool. Each category shows a story the
-        owner pinned (`featured`), otherwise its newest story with art,
-        article or video. Nothing else outranks newest: the tiles used to
-        prefer the Featured Highlights mix (`heroPicks`), and that held an
-        older article over newer coverage (Andrew, 2026-12, "newest wins").
-        LATEST takes the newest story before any
-        category does (see below), so the categories get the rest. The hero
-        runs after the homepage reserves only its four Featured items.
+  /* 1. Hero claims FIRST. Each category shows a story the owner pinned
+        (`featured`), otherwise its newest remaining story with art, article
+        or video. LATEST claims the single newest promotable story first so
+        categories fill from what remains, and Featured fills after the hero.
         A category with nothing to show drops its panel rather than
         rendering an empty one. */
   const withArt = (s: HomeStory) => Boolean(s.image);
@@ -546,8 +543,7 @@ export function buildHomepageFeed(
      only story whose category field said Events (Andrew, 2026-12). */
   const inCat = (cat: HomeCategory) => (s: HomeStory) =>
     free(s) && withArt(s) && (cat === 'Events'
-      /* A story PINNED to its own category's tile stays there. */
-      ? s.category === cat || (Boolean(s.isEvent) && !s.featured)
+      ? s.category === cat || Boolean(s.isEvent)
       : s.category === cat);
   /* LATEST claims FIRST: it is always the newest story (Andrew, 2026-12:
      when the Avengers Doomsday trailer landed it went to the Film tile and
@@ -556,25 +552,15 @@ export function buildHomepageFeed(
      (`featured`) story is left for the tile it is pinned to. */
   const latest = claim(all.find((s) =>
     free(s) && withArt(s) && !s.featured && !opts.skipLatest?.has(s.id)));
-  /* Events CLAIMS first, so event coverage that is also Film, TV or Games
-     goes to Events and its other tile takes its next newest story. The
-     panels still render in the fixed order. */
-  /* ...unless that next story is event coverage too. Then the newest one
-     keeps its own tile and Events takes the older. Otherwise, on the day of
-     The Game Awards, the new predictions article sat in Events, hidden under
-     the live event's card, while Games fell back to the October ticket story
-     wearing the same key art as that card (Andrew, 2026-12-10). */
-  const staysHome = (s: HomeStory): boolean => {
-    if (!s.category || s.category === 'Events') return false;
-    const own = all.filter(inCat(s.category));
-    const lead = own.find((o) => o.featured) ?? own[0];
-    return lead === s && Boolean(own.find((o) => o !== s)?.isEvent);
-  };
+  /* Events claims before Film/TV/Games: a featured: true event story
+     (including cross-category event-tagged stories) takes precedence when no
+     event is live; otherwise Events takes the newest remaining event-tagged
+     article or video (owner rule 4, 2026-12-21). */
   const picked = new Map<HomeCategory, HomeStory>();
   for (const cat of ['Events', ...HOME_CATEGORIES.filter((c) => c !== 'Events')] as HomeCategory[]) {
     const story = claim(
       all.find((s) => s.featured && inCat(cat)(s)) ??
-      all.find((s) => inCat(cat)(s) && !(cat === 'Events' && staysHome(s)))
+      all.find((s) => inCat(cat)(s))
     );
     if (story) picked.set(cat, story);
   }
@@ -613,10 +599,16 @@ export function buildHomepageFeed(
     }
   }
 
-  /* 3. Intel always starts with the newest article, including one already
-        shown by the hero or Featured. Do not skip a new post without art. */
-  const intelLead = safeArticles[0] ?? null;
-  const orbit = safeArticles.slice(1, intelOrbit + 1);
+  /* 3. Intel takes leftover articles not already claimed by the hero (owner,
+        2026-12-21: the top carousel takes priority over Intel). If fewer than
+        1 + intelOrbit leftovers exist, pad with remaining articles so the
+        shelf never renders empty on small datasets. */
+  const leftoverArticles = safeArticles.filter(free);
+  const intelPool = leftoverArticles.length >= 1 + intelOrbit
+    ? leftoverArticles
+    : [...leftoverArticles, ...safeArticles.filter((a) => !free(a))];
+  const intelLead = intelPool[0] ?? null;
+  const orbit = intelPool.slice(1, intelOrbit + 1);
 
   /* 4. The pull quote between Intel and Featured leads INTO the featured
         world when it can, and otherwise quotes the Intel lead. It does not

@@ -1,0 +1,60 @@
+---
+/**
+ * Latest Coverage: the Intel spread on a hub. The big tile, and the four
+ * newest stories beside it. Picking one swaps it into the tile in place; the
+ * opening story keeps its own row, so the reader can always get back to it.
+ */
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import SpreadPanel from '../tiles/SpreadPanel.astro';
+import SpreadRow from '../tiles/SpreadRow.astro';
+import { toSpreadItem, type HubItem } from './featured-helpers';
+
+interface Props {
+  items: HubItem[];
+  totalCount: number;
+  latestDate: string;
+  videoPageMap: Record<string, string>;
+}
+
+const { items, totalCount, latestDate, videoPageMap } = Astro.props;
+const stories = items.slice(0, 4).map((item) => toSpreadItem(item, videoPageMap));
+const isSolo = stories.length === 1;
+const metaLine = [
+  `${totalCount} ${totalCount === 1 ? 'Story' : 'Stories'}`,
+  latestDate ? `Updated ${latestDate}` : '',
+].filter(Boolean).join(' · ');
+---
+
+{stories.length > 0 && (
+  <section class="fe-latest hub-module" id="hub-latest" data-contents="Latest" aria-labelledby="hub-latest-heading">
+    <SectionHead id="hub-latest-heading" title="Latest Coverage" meta={metaLine} />
+    <div class:list={['hub-spread', { 'is-solo': isSolo }]} data-spread>
+      {stories.map((item, i) => (
+        <SpreadPanel item={item} current={i === 0} sizes="(max-width: 699px) 92vw, (max-width: 1699px) 64vw, 1200px" />
+      ))}
+      {!isSolo && (
+        <ul class="spread-list" aria-label="Latest stories">
+          {stories.map((item, i) => (
+            <SpreadRow item={item} current={i === 0} sizes="(max-width: 699px) 142px, 16vw" />
+          ))}
+        </ul>
+      )}
+      <span class="sr-only" aria-live="polite" data-spread-live></span>
+    </div>
+  </section>
+)}
+
+<style>
+  .fe-latest {
+    margin-bottom: clamp(3rem, 5vw, 4.5rem);
+  }
+</style>
+
+<script>
+  import { initSpreads } from '../../lib/inline-player';
+  /* Now, not only on page-load: that waits for every image, and a press before
+     it would do nothing. Binding twice is guarded inside. */
+  initSpreads();
+  document.addEventListener('astro:page-load', initSpreads);
+</script>

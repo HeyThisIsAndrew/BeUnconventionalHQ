@@ -1,0 +1,143 @@
+---
+/**
+ * Explore the Franchise: the hub's titles as art tiles, and the hubs it shares
+ * coverage with as logo chips in the space the last row leaves, so a row is
+ * never half empty.
+ */
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import ArtTile from '../tiles/ArtTile.astro';
+import HubLogoPanel from '../tiles/HubLogoPanel.astro';
+import { isTitlesEnabled } from '../../lib/titles-flag';
+import { getTitlePages } from '../../lib/title-pages';
+import { getFeaturedBrandsLocal } from '../../lib/local-content';
+import { getHubLogo, getTitleLogo } from '../titles/title-hub-helpers';
+import {
+  getItemPrimaryHref,
+  getPlayableVideoId,
+  titleKindLabel,
+  type ConnectedHub,
+  type TitleCluster,
+} from './featured-helpers';
+
+interface Props {
+  brandTitle: string;
+  hubCategory: string;
+  properties: TitleCluster[];
+  connectedHubs: ConnectedHub[];
+  hasUpcomingEvents: boolean;
+  hasEpisodeGuide: boolean;
+  videoPageMap: Record<string, string>;
+}
+
+const { brandTitle, hubCategory, properties, connectedHubs, hasUpcomingEvents, hasEpisodeGuide, videoPageMap } = Astro.props;
+
+const builtTitleSlugs = isTitlesEnabled() ? new Set(getTitlePages().map((page) => page.slug)) : new Set<string>();
+const sectionTitle = hubCategory === 'universes' ? 'Explore the Franchise' : `Explore ${brandTitle}`;
+const metaLine = [
+  properties.length > 0 ? `${properties.length} ${properties.length === 1 ? 'Title' : 'Titles'}` : '',
+  connectedHubs.length > 0 ? `${connectedHubs.length} Connected ${connectedHubs.length === 1 ? 'Hub' : 'Hubs'}` : '',
+].filter(Boolean).join(' · ');
+
+const brands = new Map(getFeaturedBrandsLocal().map((b: any) => [b?.slug?.current, b]));
+const hubChips = connectedHubs.map((hub) => ({
+  title: hub.title,
+  href: `/featured/${hub.slug}`,
+  logo: getHubLogo(brands.get(hub.slug)),
+}));
+
+const pointers = [
+  ...(hasUpcomingEvents ? [{ label: 'Upcoming Events', href: '#hub-upcoming' }] : []),
+  ...(hasEpisodeGuide ? [{ label: 'Episode Guide', href: '#hub-episodes' }] : []),
+];
+
+/* The hubs' cell takes whatever the last row has left, at each width. */
+const n = properties.length;
+const wide = n > 0 && n < 4 ? n + (hubChips.length ? 1 : 0) : n === 6 && !hubChips.length ? 3 : 4;
+const rest = (cols: number) => cols - (n % cols);
+const lastSpan = (cols: number) => (hubChips.length || n % cols === 0 ? 1 : rest(cols) + 1);
+const gridVars = [
+  `--cols-wide:${wide}`,
+  `--hubs-2:${rest(2)}`, `--hubs-3:${rest(3)}`, `--hubs-wide:${rest(wide)}`,
+  `--last-2:${lastSpan(2)}`, `--last-3:${lastSpan(3)}`, `--last-wide:${lastSpan(wide)}`,
+].join(';');
+
+const tiles = properties.map((prop) => {
+  const videoId = getPlayableVideoId(prop.lead);
+  const hasTitlePage = builtTitleSlugs.has(prop.slug);
+  const playsOnStage = !hasTitlePage && Boolean(videoId) && !videoPageMap[videoId!];
+  return {
+    prop,
+    as: playsOnStage ? ('button' as const) : ('a' as const),
+    link: playsOnStage
+      ? { type: 'button', 'data-hub-play': videoId, 'data-type': 'video', 'data-title': prop.lead.title }
+      : { href: hasTitlePage ? `/titles/${prop.slug}` : getItemPrimaryHref(prop.lead, videoPageMap) },
+  };
+});
+---
+
+{(n > 0 || hubChips.length > 0) && (
+  <section class="fe-explore hub-module" id="hub-explore" data-contents="Explore" aria-labelledby="hub-explore-heading">
+    <SectionHead id="hub-explore-heading" title={sectionTitle} meta={metaLine} />
+    <div class="fe-explore-grid" style={gridVars}>
+      {tiles.map(({ prop, as, link }) => (
+        <div class="fe-explore-cell">
+          <ArtTile
+              isName
+            title={prop.title}
+            as={as}
+            link={link}
+            art={prop.art}
+            logo={getTitleLogo(prop.slug, 52)}
+            format={titleKindLabel(prop.kind)}
+            meta={`${prop.count} ${prop.count === 1 ? 'Story' : 'Stories'}${prop.latestDate ? ` | Latest ${prop.latestDate}` : ''}`}
+            sizes="(max-width: 899px) 46vw, (max-width: 1279px) 32vw, 34vw"
+          />
+        </div>
+      ))}
+      {hubChips.length > 0 && (
+        <div class="fe-hubs">
+          <HubLogoPanel label="Connected Hubs" links={hubChips} />
+        </div>
+      )}
+    </div>
+    {pointers.length > 0 && (
+      <p class="fe-explore-pointers">
+        {pointers.map((p) => <a class="hub-text-link" href={p.href}>{p.label} <span aria-hidden="true">&uarr;</span></a>)}
+      </p>
+    )}
+  </section>
+)}
+
+<style>
+  .fe-explore {
+    margin-bottom: clamp(3rem, 5vw, 4.5rem);
+  }
+  .fe-explore-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+  }
+  .fe-explore-cell { min-width: 0; }
+  .fe-explore-cell:last-child { grid-column: span var(--last-2); }
+  .fe-hubs {
+    grid-column: span var(--hubs-2);
+    min-width: 0;
+  }
+  .fe-explore-pointers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    margin: 18px 0 0;
+  }
+  @media (min-width: 900px) {
+    .fe-explore-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .fe-explore-cell:last-child { grid-column: span var(--last-3); }
+    .fe-hubs { grid-column: span var(--hubs-3); }
+  }
+  @media (min-width: 1280px) {
+    .fe-explore-grid { grid-template-columns: repeat(var(--cols-wide), minmax(0, 1fr)); }
+    .fe-explore-cell:last-child { grid-column: span var(--last-wide); }
+    .fe-hubs { grid-column: span var(--hubs-wide); }
+  }
+</style>

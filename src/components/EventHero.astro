@@ -38,7 +38,7 @@
  * these rules. Unifying them means extracting the hero out of a 3,000-line
  * component that owns a protected iframe, which is worth doing on its own.
  */
-import { urlFor, cappedWidths } from '../lib/local-content';
+import { urlFor, cappedWidths, getImageDimensions, withArtMargin } from '../lib/local-content';
 import { formatEventDateRange, formatLocation, getEventTypeLabel, getEventStatus } from '../lib/events';
 import logoImage from '../assets/logo-mark.webp';
 import { getImage } from 'astro:assets';
@@ -89,7 +89,8 @@ const brandRgb = hexToRgbTriple(brandColor);
   nothing here has to be edited again.
 */
 const HERO_WIDTHS = cappedWidths(event.heroImage, [600, 900, 1200, 2400, 3840]);
-const heroAt = (w: number) => (event.heroImage ? urlFor(event.heroImage).width(w).auto('format').url() : '');
+const heroRatio = getImageDimensions(event.heroImage)?.aspectRatio ?? 16 / 9;
+const heroAt = (w: number) => (event.heroImage ? withArtMargin(event.heroImage, w, w / heroRatio).width(w).auto('format').url() : '');
 const heroBackdropMobileUrl = heroAt(800);
 const heroBackdropSrcset = event.heroImage ? HERO_WIDTHS.map((w) => `${heroAt(w)} ${w}w`).join(', ') : '';
 const heroBackdrop = event.heroImage;
@@ -317,7 +318,7 @@ const resolvedLogoSrc = markUrl || fallbackLogoSrc;
        markup. This element now only positions the copy. */
     display: flex;
     align-items: center;
-    padding-top: clamp(6rem, 4.5rem + 6vw, 8.5rem);
+    padding-top: calc(var(--nav-h, 116px) + clamp(16px, 1.5vw, 24px));
     padding-bottom: clamp(2.5rem, 2rem + 2.5vw, 4rem);
   }
 

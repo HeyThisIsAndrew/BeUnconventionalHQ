@@ -1,0 +1,260 @@
+---
+/**
+ * More coverage: the hub's back catalogue as condensed ContentCards. A video
+ * tile plays on the hub stage (ContentCard's hub context); an article tile
+ * opens the article, because the stage cannot show one.
+ *
+ * Three rows to a page at every width. The script in /featured/[slug] reads
+ * the column count off the grid; until it runs, the CSS below holds the first
+ * page to the same three rows.
+ */
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import ContentCard from '../ContentCard.astro';
+import { brandLabelForName } from '../../lib/tags';
+import type { HubItem } from './featured-helpers';
+
+interface Props {
+  brandTitle: string;
+  items: HubItem[];
+  allowFilters?: boolean;
+}
+
+const { brandTitle, items, allowFilters = true } = Astro.props;
+const archiveArticleCount = items.filter((it) => it.contentType === 'article').length;
+const archiveVideoCount = items.filter((it) => it.contentType === 'video').length;
+const showArchiveFilters = allowFilters && archiveArticleCount > 0 && archiveVideoCount > 0;
+const brandContext = brandLabelForName(brandTitle);
+/* 4 columns x 3 rows is the biggest first page; 2 x 3 has the most pages. */
+const FIRST_PAGE = 12;
+const totalPages = Math.ceil(items.length / 9);
+const pageNumbers = Array.from({ length: Math.ceil(items.length / 6) }, (_, i) => i + 1);
+---
+
+{items.length > 0 && (
+  <div class="fe-archive hub-module" id="hub-archive" data-contents="Archive">
+    <SectionHead
+      id="hub-archive-heading"
+      title={`More ${brandTitle} Coverage`}
+      meta={`${items.length} ${items.length === 1 ? 'Story' : 'Stories'}`}
+      metaAttrs={{ 'data-archive-count': true }}
+    />
+
+    {showArchiveFilters && (
+      <div class="fe-filter-bar hub-filters" role="group" aria-label={`Filter ${brandTitle} archive`}>
+        <button
+          type="button"
+          class="filter-btn fe-filter-tab"
+          data-filter="article"
+          aria-pressed="false"
+        >
+          ARTICLES ({archiveArticleCount})
+        </button>
+        <button
+          type="button"
+          class="filter-btn fe-filter-tab"
+          data-filter="video"
+          aria-pressed="false"
+        >
+          VIDEOS ({archiveVideoCount})
+        </button>
+      </div>
+    )}
+
+    <div class="tile-grid fe-archive-grid" data-archive-grid aria-live="polite">
+      {items.map((item, idx) => (
+        <div class="hub-card-cell" data-archive-cell data-type={item.contentType} hidden={idx >= FIRST_PAGE || undefined}>
+          <ContentCard
+            item={item}
+            index={0}
+            context={item.contentType === 'video' ? 'hub' : 'default'}
+            brandContext={brandContext}
+            defer={idx >= FIRST_PAGE}
+            imageSizes="(max-width: 899px) 46vw, (max-width: 1599px) 31vw, 24vw"
+          />
+        </div>
+      ))}
+    </div>
+
+    {pageNumbers.length > 1 && (
+      <nav class="fe-pager" data-archive-pager aria-label={`${brandTitle} archive pages`}>
+        <span class="fe-pager-status" data-pager-status>Page 1 of {totalPages}</span>
+        <div class="fe-pager-controls">
+          <button type="button" class="fe-pager-btn" data-pager-prev disabled>
+            Prev
+          </button>
+          <span class="fe-pager-pages" data-pager-pages>
+            {pageNumbers.map((num) => (
+              <button
+                type="button"
+                class:list={['fe-pager-btn', 'fe-pager-num', { 'is-active': num === 1 }]}
+                hidden={num > totalPages || undefined}
+                data-pager-page={num}
+                aria-current={num === 1 ? 'page' : undefined}
+              >
+                {num}
+              </button>
+            ))}
+          </span>
+          <button type="button" class="fe-pager-btn" data-pager-next>
+            Next
+          </button>
+        </div>
+      </nav>
+    )}
+  </div>
+)}
+
+<style>
+  .fe-archive {
+    margin-bottom: clamp(3rem, 5vw, 4.5rem);
+  }
+
+  .fe-filter-bar {
+    margin-bottom: 16px;
+  }
+
+  .fe-filter-tab {
+    padding: 8px 14px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0;
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: rgba(240, 240, 240, 0.78);
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  }
+
+  .fe-filter-tab:hover,
+  .fe-filter-tab:focus-visible {
+    border-color: #cc0000;
+    color: #ffffff;
+  }
+
+  .fe-filter-tab.active {
+    background: #e60000;
+    border-color: #e60000;
+    color: #ffffff;
+  }
+
+  .fe-filter-tab:focus-visible {
+    outline: 2px solid var(--color-accent-text, #ef4444);
+    outline-offset: 2px;
+  }
+
+  @media (min-width: 1600px) {
+    .fe-archive-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  /* The first page before the script has counted the columns. */
+  @media (max-width: 899px) {
+    .fe-archive-grid:not([data-ready]) > :nth-child(n + 7) { display: none; }
+  }
+  @media (max-width: 1599px) {
+    .fe-archive-grid:not([data-ready]) > :nth-child(n + 10) { display: none; }
+  }
+
+  .fe-pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-top: 24px;
+    padding-top: 16px;
+  }
+
+  .fe-pager[hidden] {
+    display: none;
+  }
+
+  .fe-pager-status {
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-white-muted, #888888);
+  }
+
+  .fe-pager-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fe-pager-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .fe-pager-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0;
+    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: #f0f0f0;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease;
+  }
+
+  .fe-pager-btn:hover:not(:disabled),
+  .fe-pager-btn:focus-visible:not(:disabled) {
+    border-color: #cc0000;
+    background: #1a1a1a;
+  }
+
+  .fe-pager-btn.is-active {
+    background: #e60000;
+    border-color: #e60000;
+    color: #ffffff;
+  }
+
+  .fe-pager-btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .fe-pager-btn[hidden] {
+    display: none;
+  }
+
+  .fe-pager-btn:focus-visible {
+    outline: 2px solid var(--color-accent-text, #ef4444);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 768px), (pointer: coarse) {
+    .fe-filter-tab {
+      min-height: 44px;
+    }
+
+    .fe-pager-btn {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fe-filter-tab,
+    .fe-pager-btn {
+      transition: none;
+    }
+  }
+</style>

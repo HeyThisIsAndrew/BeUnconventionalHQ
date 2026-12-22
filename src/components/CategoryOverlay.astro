@@ -134,7 +134,6 @@ const { items, buttonLabel = LABELS.categories } = Astro.props;
     function open(panel: HTMLElement, openBtn: HTMLElement | null) {
       /* Dismiss any competing dropdown before opening this one. */
       window.dispatchEvent(new CustomEvent('hq:close-nav-menu'));
-      window.dispatchEvent(new CustomEvent('hq:close-contents'));
 
       panel.classList.add('is-open');
       panel.closest('.mobile-category-row')?.classList.add('is-open');

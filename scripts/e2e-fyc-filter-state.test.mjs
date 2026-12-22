@@ -120,9 +120,14 @@ async function run() {
       await sleep(400);
       const ids = await page.evaluate(() => [...document.querySelectorAll('[data-contents]')].filter((e) => e.id && !e.closest('[hidden]')).map((e) => e.id));
       for (const id of ids) {
-        await page.evaluate(() => document.getElementById('nav-contents-btn').click());
+        await page.evaluate(() => {
+          const nav = document.getElementById('navbar');
+          if (!nav?.classList.contains('menu-open')) document.querySelector('#navbar .nav-toggle')?.click();
+          const acc = document.getElementById('nav-menu-contents-toggle');
+          if (acc && getComputedStyle(acc).display !== 'none' && acc.getAttribute('aria-expanded') === 'false') acc.click();
+        });
         await sleep(250);
-        const hit = await page.evaluate((i) => { const a = document.querySelector(`a[href="#${i}"]`); if (!a) return false; a.click(); return true; }, id);
+        const hit = await page.evaluate((i) => { const a = document.querySelector(`#nav-menu-contents-list a[href="#${i}"]`); if (!a) return false; a.click(); return true; }, id);
         check(hit, `${tag}: Contents has no entry for #${id}`);
         if (!hit) { await page.keyboard.press('Escape'); continue; }
         await sleep(1200);

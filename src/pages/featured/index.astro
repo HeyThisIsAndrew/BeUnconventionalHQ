@@ -549,11 +549,16 @@ ${activeFonts
   <style is:inline set:html={fontCss}></style>
   <main class="featured-directory-page" data-story-font="off" data-title-font={IS_DEV ? 'demo' : PROD_FONT}>
     {/* The page is the accordion, with no visible title, but it still needs
-        its one h1 (axe page-has-heading-one): the rows' h2s sit under it. */}
+        its one h1 (axe page-has-heading-one): the rows' h2s sit under it.
+
+        The accordion must never carry `animate-on-scroll`. It is the whole
+        first screen, and that class ships it at opacity 0 until the page's
+        script arrives, so a cold visit was a black page under the nav for
+        about 3 seconds on a slow connection. */}
     <h1 class="sr-only">Featured Hubs</h1>
     {sortedCategories.length > 0 ? (
       <div
-        class="accordion-container animate-on-scroll"
+        class="accordion-container"
         style={`--rows: ${sortedCategories.length};`}
       >
         {sortedCategories.map((category, index) => {

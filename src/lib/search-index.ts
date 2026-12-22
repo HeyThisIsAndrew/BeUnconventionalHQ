@@ -23,6 +23,9 @@ import { fycBadgeFor } from './fyc.ts';
 import { getDisplayTagSlots } from './tags.ts';
 import { matchesHub } from './hub-match';
 import { dedupeEntries, isValidEntry, type RankableEntry } from './search-rank.ts';
+import { getTitlePages } from './title-pages.ts';
+import { isTitlesEnabled } from './titles-flag.ts';
+import { getVideoPages } from './video-pages.ts';
 
 /**
  * One row of the palette's index.
@@ -121,6 +124,7 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
   const events = getEventsLocal();
   const hubs = getFeaturedBrandsLocal();
 
+  const titlesEnabled = isTitlesEnabled();
   const resolveImage = (ref: any) => {
     if (!ref) return null;
     if (typeof ref === 'string') return ref;
@@ -183,6 +187,7 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
     { id: 'category-film', title: 'Film', type: 'page', url: '/category/film', excludeFromDefault: true, aliases: ['movies', 'films'] },
     { id: 'category-tv', title: 'TV', type: 'page', url: '/category/tv', excludeFromDefault: true, aliases: ['television', 'tv shows'] },
     { id: 'category-games', title: 'Games', type: 'page', url: '/category/games', excludeFromDefault: true, aliases: ['gaming', 'video games'] },
+    ...(titlesEnabled ? [{ id: 'titles', title: 'Browse Titles', type: 'page' as const, url: '/titles', excludeFromDefault: true, aliases: ['titles', 'title hubs', 'coverage index'] }] : []),
   ];
 
   /* The active awards season's hub, while the season runs and only then
@@ -301,6 +306,29 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       hubCategory: h.hubCategory || 'other',
       slug: h.slug?.current,
       aliases: HUB_ALIASES[h.slug?.current] ?? [],
+    })),
+    ...(titlesEnabled ? getTitlePages().map((t): SearchEntry => ({
+      id: `title-${t.slug}`,
+      title: `${t.title} Coverage`,
+      type: 'hub',
+      label: 'Title Hub',
+      url: `/titles/${t.slug}`,
+      image: null,
+      excludeFromDefault: true,
+      tags: [t.title, t.kind],
+      aliases: [t.title.toLowerCase()],
+      pinFor: [t.title.toLowerCase()],
+    })) : []),
+    ...getVideoPages().map((vp): SearchEntry => ({
+      id: `video-page-${vp.youtubeId}`,
+      title: vp.title,
+      type: 'article',
+      label: 'Watch & Read',
+      url: `/videos/${vp.slug}`,
+      image: vp.thumbnailUrl || null,
+      date: vp.publishedAt,
+      excludeFromDefault: true,
+      tags: [...vp.hubs, 'video coverage', 'watch and read'].filter(Boolean),
     })),
     ...pages
   ];

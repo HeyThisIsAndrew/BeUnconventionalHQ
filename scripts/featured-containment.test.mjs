@@ -590,8 +590,8 @@ test('a hub never offers a filter for content it does not have', () => {
 
   assert.match(hub, /const showFilters = coverage\.showFilters;/,
     'the page must take the decision from the matcher, not re-derive it');
-  assert.match(hub, /\{showFilters && \(\s*<div class="filter-controls/,
-    'the filter row must be gated on that, not rendered unconditionally');
+  assert.match(hub, /allowFilters=\{showFilters\}/,
+    'the filter row must be gated on coverage.showFilters via FeaturedArchive');
 
   /*
     And the decision itself, exercised rather than pattern-matched. These are
@@ -1835,11 +1835,25 @@ test('a coverage card plays in the stage, not over it', () => {
       .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
       .replace(/\/\*[\s\S]*?\*\//g, '');
 
-    assert.match(
-      code,
-      /<ContentCard item=\{item\} index=\{index\} context="hub"(?: brandContext=\{\w+\})? \/>/,
-      `${file}: the coverage card must ask to drive the stage`,
-    );
+    if (file === join('src', 'pages', 'featured', '[slug].astro')) {
+      assert.match(code, /<FeaturedLatest\b/, `${file}: must render FeaturedLatest editorial coverage`);
+      assert.match(code, /<FeaturedArchive\b/, `${file}: must render FeaturedArchive coverage ledger`);
+      /* Latest plays in its own box since 2026-12-21 (owner: a pick there must
+         not jump to the hero); the archive's cards still drive the stage. */
+      for (const [comp, plays] of [['../tiles/SpreadPanel.astro', /data-inline-play=/], ['FeaturedArchive.astro', /<ContentCard[\s\S]*?context=\{item\.contentType === 'video' \? 'hub' : 'default'\}/]]) {
+        const compCode = readFileSync(join(here, '..', 'src', 'components', 'featured', comp), 'utf8')
+          .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+          .replace(/\/\*[\s\S]*?\*\//g, '');
+        assert.match(compCode, plays, `${comp}: a long-form video must play on this page`);
+        assert.ok(!/data-action=["']open-video["']/.test(compCode), `${comp}: long-form coverage must never trigger the site-wide modal`);
+      }
+    } else {
+      assert.match(
+        code,
+        /<ContentCard item=\{item\} index=\{index\} context="hub"(?: brandContext=\{\w+\})? \/>/,
+        `${file}: the coverage card must ask to drive the stage`,
+      );
+    }
 
     /*
       Its own function, NOT inside initHubRail(). That function returns early
@@ -1932,6 +1946,15 @@ test('the deck card and its filmstrip scale together', () => {
   */
   assert.ok(!/translate: 0 -50%/.test(card[0]),
     'the card is not positioned by this rule; a live translate here moves it off screen');
+});
+
+test('the first screen of /featured never waits for a script to be visible', () => {
+  /* `animate-on-scroll` ships at opacity 0 until the bundle runs. On the
+     accordion, which IS the first screen, that was a black page under the nav
+     on every cold visit. */
+  const tags = src.match(/class="accordion-container[^"]*"/g) || [];
+  assert.equal(tags.length, 1, 'the accordion container must be found');
+  assert.doesNotMatch(tags[0], /animate-on-scroll|\breveal\b/, 'the accordion must be visible in the HTML itself');
 });
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${passed} passed, ${failed} failed.\n`);

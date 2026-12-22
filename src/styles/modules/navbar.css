@@ -1,313 +1,1228 @@
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   NAVBAR
+   NAVBAR (Desktop >= 900px + Mobile 360px-899px)
+   Restrained editorial masthead, zero scroll resize, zero drawer layout shift.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
+/* Not inherited: it changes as the page scrolls, and an inherited one restyles
+   every element on the page at the very moment the row starts to move. */
+@property --nav-visible-h {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+:root {
+  --nav-top-h: 72px;
+  --nav-sub-h: 44px;
+  --nav-border-h: 1px;
+  --nav-h: 116px;
+  --nav-h: calc(var(--nav-top-h) + var(--nav-sub-h) + var(--nav-border-h));
+  --nav-visible-h: var(--nav-h);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html.nav-drawer-open {
+  overflow: hidden;
+}
+
 #navbar {
-  padding: 0.5rem 0;
+  --nav-control-gap: 16px;
+  padding: 0;
   width: 100%;
   position: fixed;
   top: 0;
   left: 0;
   z-index: 100;
-  /*
-    The LAYERED bar is the bar, on every page and at every scroll position:
-    the divider and the drop shadow that seat it over the site used to arrive
-    only with `.scrolled`, so every page opened on a flatter bar that
-    "changed" as the wordmark slid in (Andrew). `.scrolled` now means one
-    thing only: the BE UNCONVENTIONAL HQ wordmark is showing
-    (nav-identity.css).
-  */
-  background: rgba(10, 10, 10, 0.85);
-  backdrop-filter: blur(24px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
-  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-}
-.nav-inner {
-  display: flex !important;
-  flex-direction: row !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  width: 100%;
+  background: #0a0a0a;
+  border-bottom: 1px solid #2a2a2a;
 }
 
-/* Keep the navbar full-bleed across desktop and 4K displays so the logo
-   remains anchored on the far left while nav links + actions stay anchored
-   on the far right (matching the monorepo Nav layout). Also keep the right
-   controls clear of the hardware notch / Dynamic Island in landscape. */
+#navbar.menu-open {
+  z-index: 120;
+}
+
 #navbar .nav-inner {
-  --nav-inline-pad: clamp(1.25rem, 3.5vw, 4rem);
   width: 100%;
   max-width: 100%;
   margin-inline: 0;
-  padding-left: max(var(--nav-inline-pad), env(safe-area-inset-left));
-  padding-right: max(var(--nav-inline-pad), env(safe-area-inset-right));
-}
-.nav-brand-group {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-.nav-right-group {
-  display: flex;
-  align-items: center;
-  gap: clamp(20px, 1.8vw, 28px);
+  padding-left: max(32px, env(safe-area-inset-left));
+  padding-right: max(32px, env(safe-area-inset-right));
 }
 
-#navbar:hover {
-  background: rgba(25, 25, 25, 0.95);
-}
-
-.nav-logo,
-.footer-logo-wrapper {
-  transition: none !important;
-  display: inline-block;
-}
-.nav-logo img,
-.nav-logo svg,
-.footer-logo-wrapper img {
-  transition:
-    filter 0.3s ease,
-    transform 0.3s ease !important;
-}
-.nav-logo:hover img,
-.nav-logo:hover svg,
-.footer-logo-wrapper:hover img {
-  /* No drop-shadow glow: hard rule 6 (iOS Safari) and the 2026-12-14 brief. */
-  filter: brightness(1.1) !important;
-  transform: scale(1.05) !important;
-}
-
-.nav-logo img,
-.nav-logo svg {
-  height: clamp(34px, 1.5vw + 28px, 40px);
-  width: auto;
-  max-width: 240px;
-  flex-shrink: 0 !important;
-  object-fit: contain;
-  display: block;
-}
-
-#navbar.scrolled .nav-logo {
-  opacity: 0.9;
-  transform: scale(1); /* Maintain size */
-}
-
-#navbar.scrolled .nav-logo:hover {
-  opacity: 1;
-}
-
-#navbar nav ul {
-  list-style: none;
-  display: flex;
-  align-items: center;
-  gap: clamp(1rem, 1.5rem, 22px);
-  margin: 0;
-  padding: 0;
-}
-
-#navbar nav ul li a {
-  color: rgba(245, 245, 245, 0.8);
-  
-  /* Syne 700 at a readable size (Direction C, 2026-12-14). It had shrunk
-     to 9.6px with 0.2em tracking, measured at 1519, and read as decoration. */
-  font-family: var(--type-editorial);
-  font-size: var(--fs-nav);
-  font-weight: 700;
-  letter-spacing: var(--ls-nav);
-  line-height: 1.1;
-
-  text-transform: uppercase;
-  text-decoration: none;
+/* Row 1: fixed 72px desktop masthead, never changes height or font size on scroll */
+.nav-top-row {
   position: relative;
-  display: block;
-  --nav-link-pad-y: clamp(1rem, 1.5rem, 22px);
-  --nav-link-pad-x: clamp(0.85rem, 1.25rem, 18px);
-  padding: var(--nav-link-pad-y) var(--nav-link-pad-x);
-  transition:
-    color 0.3s ease,
-    text-shadow 0.3s ease;
+  z-index: 2;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: var(--nav-top-h);
+  background: transparent;
 }
 
-#navbar nav ul li a::after {
-  content: '';
-  position: absolute;
-  bottom: clamp(0.6rem, 0.75rem, 11px);
-  left: var(--nav-link-pad-x, 1.25rem);
-  width: calc(100% - 2 * var(--nav-link-pad-x, 1.25rem));
-  height: 1px;
-  background: var(--color-accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.35s cubic-bezier(0.25, 0.8, 0.2, 1);
+.nav-left-slot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 24px;
+  min-width: 0;
 }
 
-#navbar nav ul li a:hover {
-  color: var(--color-white);
+.nav-center-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
 }
-
-#navbar nav ul li a:hover::after {
-  transform: scaleX(1);
-}
-
-/*
-  ─── THE CLICK IS ACKNOWLEDGED IN THE SAME FRAME ────────────────────────────
-
-  There was NO pressed state on a nav link. Measured on a warm, local
-  navigation: click at 0ms, document ready at 34ms, DOM swapped at 67ms, and
-  the underline did not move to the clicked item until 114ms — because
-  `updateActiveNavLinks()` runs on `astro:page-load`, which is the END of the
-  navigation. Until then nothing on screen changed at all.
-
-  That window is not fixed. It is however long the document takes to arrive, so
-  on a real connection with a cold cache it is the whole fetch — several
-  hundred milliseconds of a reader having tapped and seen nothing. Reported as
-  "there must never be a delay on click".
-
-  `:active` is the answer that cannot be late: it is pure paint, applied by the
-  compositor on the same frame as the press, and it does not care about the
-  network, the router, or how much JavaScript is queued behind it. `transition:
-  none` because a transition on the press state would reintroduce exactly the
-  lag this exists to remove.
-
-  `:active` is not enough on its own on a touch screen, where a tap is too
-  brief to register as a press — the script also moves the underline
-  optimistically on pointerdown. See Navbar.astro.
-*/
-#navbar nav ul li a:active {
-  color: var(--color-accent-text);
-  transition: none;
-}
-
-#navbar nav ul li a:active::after {
-  width: calc(100% - 2 * var(--nav-link-pad-x, 1.25rem));
-  transition: none;
-}
-
-#navbar nav ul li a.active,
-#navbar nav ul li a[aria-current="page"] {
-  color: var(--color-accent-text);
-}
-
-#navbar nav ul li a.active::after,
-#navbar nav ul li a[aria-current="page"]::after {
-  width: calc(100% - 2 * var(--nav-link-pad-x, 1.25rem));
-  transform: scaleX(1);
-}
-
-@media (min-width: 861px) and (max-width: 1120px) {
-  #navbar nav ul {
-    gap: clamp(0.5rem, 1vw, 1rem);
-  }
-  #navbar nav ul li a {
-    --nav-link-pad-x: clamp(0.4rem, 0.7vw, 0.85rem);
-    letter-spacing: 0.03em;
-  }
-}
-
-@media (forced-colors: active) {
-  #navbar nav ul li a[aria-current="page"]::after {
-    background: Highlight;
-  }
-}
-
-#navbar nav ul li a.cta {
-  color: var(--color-accent-text);
-}
-
-#navbar nav ul li a.cta:hover {
-  color: var(--color-accent-hover);
-}
-
-/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   THE NAV CONTROLS ON THE RIGHT
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 .nav-right-actions {
   display: flex;
   align-items: center;
-  gap: var(--nav-control-gap);
+  justify-content: flex-end;
+  gap: 0;
+  min-width: 0;
 }
 
+/* Hamburger button (44x44, transforms to X in place, no overlapping text label) */
 #navbar .nav-toggle {
-  display: none;
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  z-index: 20;
+  padding: 0;
+  flex-shrink: 0;
+  color: #ffffff;
+  touch-action: manipulation;
+  transition: color 160ms ease;
 }
 
-:root {
-  /*
-    20px, and the number is derived rather than chosen for looks.
-
-    All right-side controls need a forgiving tap region and sit side-by-side
-    on compact viewports, so the gap is the budget they share.
-  */
-  --nav-control-gap: 20px;
+#navbar .nav-toggle-bars {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
 }
 
-/*
-  Contents + Search triggers. 44x44 matches `.nav-toggle` beside them,
-  which is the house minimum for a touch target; the glyph stays compact and
-  the target stays generous.
-*/
-.nav-contents-btn,
+#navbar .nav-toggle .line {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: currentColor;
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease,
+    background-color 160ms ease;
+}
+
+#navbar .nav-toggle:hover,
+#navbar .nav-toggle:focus-visible {
+  color: var(--color-accent-text, #ef4444);
+}
+
+#navbar.menu-open .nav-toggle .line:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+#navbar.menu-open .nav-toggle .line:nth-child(2) {
+  opacity: 0;
+}
+#navbar.menu-open .nav-toggle .line:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* Search button (desktop Row 1 left): 18px visual icon + 10px gap + SEARCH label */
 .nav-search-btn {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
+  gap: 10px;
+  min-width: 44px;
   height: 44px;
-  padding: 0;
+  padding: 0 4px;
   background: none;
   border: none;
-  color: color-mix(in srgb, var(--color-white) 80%, transparent);
+  color: #b8b8b8;
   cursor: pointer;
-  position: relative;
-  z-index: 10;
+  flex-shrink: 0;
   touch-action: manipulation;
-  transition: color 0.3s ease, filter 0.3s ease;
+  transition: color 160ms ease;
 }
 
-.nav-contents-btn[hidden] {
-  display: none !important;
-}
-
-.nav-contents-btn svg {
-  width: 18px;
-  height: 18px;
-  display: block;
-}
-
-/* The labelled Contents button (owner brief P10): icon and word, the
-   button grows to fit them and keeps its 44px height. */
-.nav-contents-btn {
-  width: auto;
-  min-width: 44px;
-  gap: 0.4rem;
-  padding: 0 0.5rem;
-}
-
-.nav-contents-label {
-  font-family: var(--type-ui, var(--font-body));
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  line-height: 1;
-}
-
-/*
-  An inline SVG with no width/height and no CSS size collapses to 0x0 and
-  takes its button with it. Sized here so every copy reads one rule.
-*/
 .nav-search-btn svg {
   width: 22px;
   height: 22px;
+  padding: 2px;
+  box-sizing: border-box;
+  display: block;
+  flex-shrink: 0;
+}
+
+.nav-search-label {
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.nav-search-btn:hover,
+.nav-search-btn:focus-visible {
+  color: #ffffff;
+}
+
+/* Centered BE UNCONVENTIONAL HQ masthead lockup (restrained desktop scale, stationary on scroll) */
+.nav-logo-wordmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  text-decoration: none;
+  color: #ffffff;
+  white-space: nowrap;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.nav-logo-crown {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transform: translateY(-1px);
+}
+
+.nav-logo-crown svg {
+  height: clamp(24px, 1.8vw, 28px);
+  width: auto;
   display: block;
 }
 
-.nav-contents-btn:hover,
-.nav-contents-btn:focus-visible,
-.nav-contents-btn[aria-expanded="true"],
-.nav-search-btn:hover,
-.nav-search-btn:focus-visible {
-  color: var(--color-accent-text);
+.nav-logo-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.24em;
+  font-family: var(--font-story, 'Oswald', 'Arial Narrow', sans-serif);
+  font-size: clamp(20px, 1.55vw, 24px);
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.nav-logo-name {
+  color: #ffffff;
+}
+
+.nav-logo-hq {
+  color: #e60000;
+}
+
+/* Restrained red/white 650ms CSS-only glitch (no cyan flash, zero layout shift) */
+@keyframes navLogoGlitch {
+  0% {
+    transform: translate3d(0, 0, 0) skewX(0deg);
+    text-shadow: none;
+    opacity: 1;
+  }
+  12% {
+    transform: translate3d(-3px, 0, 0) skewX(-6deg);
+    text-shadow: 3px 0 rgba(230, 0, 0, 0.95), -2px 0 rgba(255, 255, 255, 0.7);
+    opacity: 0.92;
+  }
+  24% {
+    transform: translate3d(3px, 0, 0) skewX(4deg);
+    text-shadow: -3px 0 rgba(230, 0, 0, 0.95), 2px 0 rgba(255, 255, 255, 0.65);
+    opacity: 1;
+  }
+  36% {
+    transform: translate3d(-2px, 0, 0) skewX(-3deg);
+    text-shadow: 2px 0 rgba(230, 0, 0, 0.9), -1px 0 rgba(255, 255, 255, 0.55);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(0, 0, 0) skewX(0deg);
+    text-shadow: none;
+    opacity: 1;
+  }
+  64% {
+    transform: translate3d(2px, 0, 0) skewX(3deg);
+    text-shadow: -2px 0 rgba(230, 0, 0, 0.85), 1px 0 rgba(255, 255, 255, 0.5);
+    opacity: 0.92;
+  }
+  78% {
+    transform: translate3d(-1px, 0, 0) skewX(0deg);
+    text-shadow: 1px 0 rgba(204, 0, 0, 0.75);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) skewX(0deg);
+    text-shadow: none;
+    opacity: 1;
+  }
+}
+
+@keyframes navCrownGlitch {
+  0%, 50%, 100% {
+    transform: translate3d(0, -1px, 0);
+    filter: none;
+  }
+  12% {
+    transform: translate3d(-2px, -1px, 0);
+    filter: drop-shadow(2px 0 0 rgba(230, 0, 0, 0.9)) drop-shadow(-1px 0 0 rgba(255, 255, 255, 0.6));
+  }
+  24% {
+    transform: translate3d(2px, -1px, 0);
+    filter: drop-shadow(-2px 0 0 rgba(230, 0, 0, 0.9)) drop-shadow(1px 0 0 rgba(255, 255, 255, 0.55));
+  }
+  64% {
+    transform: translate3d(1px, -1px, 0);
+    filter: drop-shadow(-2px 0 0 rgba(230, 0, 0, 0.8));
+  }
+}
+
+.nav-logo-wordmark.is-glitch-load .nav-logo-text {
+  animation: navLogoGlitch 650ms steps(1, end) 1;
+}
+
+.nav-logo-wordmark.is-glitch-load .nav-logo-crown {
+  animation: navCrownGlitch 650ms steps(1, end) 1;
+}
+
+@media (hover: hover) and (min-width: 900px) {
+  .nav-logo-wordmark:hover .nav-logo-text {
+    animation: navLogoGlitch 650ms steps(1, end) 1;
+  }
+
+  .nav-logo-wordmark:hover .nav-logo-crown {
+    animation: navCrownGlitch 650ms steps(1, end) 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-logo-wordmark .nav-logo-text,
+  .nav-logo-wordmark .nav-logo-crown,
+  .nav-logo-wordmark.is-glitch-load .nav-logo-text,
+  .nav-logo-wordmark.is-glitch-load .nav-logo-crown,
+  .nav-logo-wordmark:hover .nav-logo-text,
+  .nav-logo-wordmark:hover .nav-logo-crown {
+    animation: none !important;
+  }
+}
+
+/* Desktop Row 1 right: clean underlined SUBSCRIBE */
+
+/* Clean editorial SUBSCRIBE link: white uppercase text at rest (no underline); red text + drawn red underline on hover/tap/active */
+.nav-subscribe-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 96px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  color: #ffffff;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.nav-subscribe-text {
+  position: relative;
+  display: inline-block;
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #ffffff;
+  transition: color 160ms ease;
+}
+
+.nav-subscribe-text::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 2px;
+  background: #e60000;
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 160ms ease;
+}
+
+.nav-subscribe-btn:hover .nav-subscribe-text,
+.nav-subscribe-btn:focus-visible .nav-subscribe-text,
+.nav-subscribe-btn:active .nav-subscribe-text,
+.nav-subscribe-btn.active .nav-subscribe-text,
+.nav-subscribe-btn[aria-current="page"] .nav-subscribe-text {
+  color: var(--color-accent-text, #ef4444);
+}
+
+.nav-subscribe-btn:hover .nav-subscribe-text::after,
+.nav-subscribe-btn:focus-visible .nav-subscribe-text::after,
+.nav-subscribe-btn:active .nav-subscribe-text::after,
+.nav-subscribe-btn.active .nav-subscribe-text::after,
+.nav-subscribe-btn[aria-current="page"] .nav-subscribe-text::after {
+  transform: scaleX(1);
+}
+
+/* Row 2 (44px desktop section bar): retracts cleanly on scroll without affecting Row 1 */
+.nav-subrow {
+  position: relative;
+  z-index: 1;
+  height: var(--nav-sub-h);
+  background: #0a0a0a;
+  border-top: 1px solid #2a2a2a;
+  overflow: hidden;
+  /* ONE movement: the row opens and its links ride down on its bottom edge, out
+     from under the masthead. It also used to slide by its own height, which kept
+     the links covered for half the time and then showed them in a few frames
+     (Andrew, 2026-12-21: "it clicks in"). */
+  opacity: 1;
+  transition:
+    height 280ms cubic-bezier(0.33, 1, 0.68, 1),
+    opacity 220ms ease-out,
+    border-color 220ms ease-out;
+}
+
+#navbar.scrolled .nav-subrow {
+  height: 0;
+  opacity: 0;
+  border-top-width: 0;
+  border-top-color: transparent;
+  pointer-events: none;
+}
+
+.nav-subrow-inner {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 100%;
+  margin-inline: 0;
+  padding-left: max(32px, env(safe-area-inset-left));
+  padding-right: max(32px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--nav-sub-h);
+}
+
+.nav-list--desktop {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-list--desktop .nav-item a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  color: #d8d8d8;
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.nav-list--desktop .nav-item a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: #e60000;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+.nav-list--desktop .nav-item a.active,
+.nav-list--desktop .nav-item a[aria-current="page"] {
+  color: #ffffff;
+}
+
+/* Red words and a line drawn from the left, the site's link hover, as
+   Subscribe does beside them (Andrew, 2026-12-21). */
+.nav-list--desktop .nav-item a:hover,
+.nav-list--desktop .nav-item a:focus-visible {
+  color: var(--color-accent-text, #ef4444);
+}
+
+.nav-list--desktop .nav-item a:hover::after,
+.nav-list--desktop .nav-item a:focus-visible::after,
+.nav-list--desktop .nav-item a.active::after,
+.nav-list--desktop .nav-item a[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* Focus outlines: square 2px white offset 2px */
+#navbar a:focus-visible,
+#navbar button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  border-radius: 0;
+}
+
+/* Opened menu drawer (Desktop: opaque 3-column panel directly below 72px Row 1) */
+#navbar .nav-container {
+  position: absolute;
+  top: 72px;
+  left: 0;
+  right: 0;
+  width: 100%;
+  background: #0a0a0a;
+  border-top: 2px solid #cc0000;
+  border-bottom: 1px solid #2a2a2a;
+  display: none;
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  z-index: 10;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    display 160ms;
+  transition-behavior: allow-discrete;
+}
+
+/* The open drawer painted over the last few pixels of the X's hit area
+   (a11y.css), which reaches into the drawer's empty top padding. Nothing
+   visible overlaps: the row is transparent and ends where the drawer starts. */
+#navbar.menu-open .nav-top-row {
+  z-index: 11;
+}
+
+#navbar.menu-open .nav-container {
+  display: block;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+@starting-style {
+  #navbar.menu-open .nav-container {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.nav-drawer-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px max(32px, env(safe-area-inset-right))
+    24px
+    max(32px, env(safe-area-inset-left));
+}
+
+/* Desktop hides the mobile-only top search box (Search is already in Row 1) */
+.nav-drawer-search {
+  display: none;
+}
+
+/* Desktop 2-column editorial panel: Sections | conditional On This Page */
+.nav-drawer-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+}
+
+.nav-drawer-columns:has(#nav-menu-contents[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.nav-menu-site {
+  padding-right: 36px;
+  min-width: 0;
+}
+
+.nav-drawer-columns:has(#nav-menu-contents[hidden]) .nav-menu-site {
+  padding-right: 0;
+}
+
+.nav-menu-contents {
+  padding-left: 36px;
+  border-left: 1px solid #2a2a2a;
+  min-width: 0;
+}
+
+.nav-menu-contents[hidden] {
+  display: none !important;
+}
+
+.nav-menu-section-head {
+  margin: 0 0 14px;
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #b8b8b8;
+}
+
+/* Mobile-only disclosure button hidden on desktop */
+.nav-menu-contents-toggle {
+  display: none;
+}
+
+/* Desktop Sections: 2 columns reading down HOME/FEED/INTEL/EVENTS then FEATURED/ABOUT/FYC */
+.nav-list--drawer {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, 44px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* When no page Contents exists, reflow 7 sections into a balanced compact 4-column grid */
+.nav-drawer-columns:has(#nav-menu-contents[hidden]) .nav-list--drawer {
+  grid-auto-flow: row;
+  grid-template-rows: none;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 24px;
+  row-gap: 4px;
+}
+
+.nav-list--drawer .nav-item {
+  border-bottom: none;
+}
+
+.nav-list--drawer .nav-item--home {
+  display: list-item;
+}
+
+.nav-list--drawer .nav-item a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 0 0 14px;
+  font-family: var(--font-story, 'Oswald', 'Arial Narrow', sans-serif);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  color: #d8d8d8;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.nav-list--drawer .nav-item a::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 18px;
+  background: transparent;
+  transition: background-color 160ms ease;
+}
+
+.nav-list--drawer .nav-item a:hover,
+.nav-list--drawer .nav-item a:focus-visible,
+.nav-list--drawer .nav-item a.active,
+.nav-list--drawer .nav-item a[aria-current="page"] {
+  color: #ffffff;
+}
+
+.nav-list--drawer .nav-item a.active::before,
+.nav-list--drawer .nav-item a[aria-current="page"]::before {
+  background: #e60000;
+}
+
+.nav-drawer-chevron {
+  display: none;
+}
+
+.nav-drawer-utility-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  min-height: 36px;
+  padding: 6px 0 6px 14px;
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #b8b8b8;
+  transition: color 160ms ease;
+}
+
+.nav-drawer-utility-link:hover,
+.nav-drawer-utility-link:focus-visible,
+.nav-drawer-utility-link.active,
+.nav-drawer-utility-link[aria-current="page"] {
+  color: var(--color-accent-text, #ef4444);
+}
+
+/* Desktop On This Page list: 2 columns, compact 14px Inter. Columns, never a
+   grid: grid rows are shared, so one long heading in the second column opened
+   a gap between two short ones in the first. */
+.nav-menu-contents-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2;
+  column-gap: 20px;
+}
+
+.nav-menu-contents-list .nav-contents-item {
+  break-inside: avoid;
+  padding-bottom: 2px;
+}
+
+.nav-menu-contents-list .nav-contents-item.is-sub {
+  padding-left: 12px;
+}
+
+.nav-menu-contents-list a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 0 4px 10px;
+  color: #b8b8b8;
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 14px;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: color 160ms ease;
+}
+
+.nav-menu-contents-list a::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2px;
+  height: 14px;
+  background: transparent;
+  transition: background-color 160ms ease;
+}
+
+.nav-menu-contents-list a:hover,
+.nav-menu-contents-list a:focus-visible,
+.nav-menu-contents-list a.active,
+.nav-menu-contents-list a[aria-current="true"] {
+  color: #ffffff;
+}
+
+.nav-menu-contents-list a.active::before,
+.nav-menu-contents-list a[aria-current="true"]::before {
+  background: #e60000;
+}
+
+@media (pointer: coarse) {
+  .nav-menu-contents-list a,
+  .nav-drawer-utility-link {
+    min-height: 44px;
+  }
+}
+
+/* Narrow desktop (900px to 1099px): tighter insets */
+@media (min-width: 900px) and (max-width: 1099px) {
+  #navbar .nav-inner,
+  .nav-subrow-inner {
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #navbar .nav-container,
+  #navbar .nav-toggle .line,
+  #navbar .nav-subrow,
+  .nav-list--desktop .nav-item a,
+  .nav-list--desktop .nav-item a::after,
+  .nav-subscribe-text::after {
+    transition: none !important;
+  }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MOBILE LANDSCAPE (561px+ wide, <= 500px tall)
+   Uses desktop-style expanded navigation hierarchy with compact vertical sizing
+   so 568x320 through 932x430 fit cleanly without overlap.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 561px) {
+  :root {
+    --nav-top-h: 52px;
+    --nav-sub-h: 44px;
+    --nav-border-h: 1px;
+    --nav-h: 97px;
+    --nav-h: calc(var(--nav-top-h) + var(--nav-sub-h) + var(--nav-border-h));
+    --nav-visible-h: var(--nav-h);
+  }
+
+  #navbar .nav-inner,
+  .nav-subrow-inner {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  .nav-left-slot {
+    gap: 12px;
+  }
+
+  .nav-logo-wordmark {
+    gap: 6px;
+  }
+
+  .nav-logo-crown svg {
+    height: clamp(19px, 2.8vw, 23px);
+  }
+
+  .nav-logo-text {
+    font-size: clamp(15px, 2.2vw, 19px);
+    letter-spacing: 0.035em;
+  }
+
+  .nav-search-label,
+  .nav-subscribe-text {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+
+  .nav-subscribe-btn {
+    min-width: 78px;
+  }
+
+  .nav-list--desktop {
+    gap: clamp(14px, 2.6vw, 28px);
+  }
+
+  .nav-list--desktop .nav-item a {
+    min-height: 44px;
+    font-size: 11.5px;
+    letter-spacing: 0.12em;
+  }
+
+  #navbar .nav-container {
+    top: var(--nav-top-h);
+    max-height: calc(100dvh - var(--nav-top-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .nav-drawer-inner {
+    padding: 14px max(16px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+
+  .nav-drawer-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nav-drawer-columns:has(#nav-menu-contents[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav-list--drawer {
+    grid-template-rows: repeat(4, 44px);
+  }
+
+  .nav-list--drawer .nav-item a {
+    height: 44px;
+    min-height: 44px;
+    font-size: 20px;
+  }
+
+  .nav-menu-contents-list a {
+    min-height: 44px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 561px) and (max-width: 720px) {
+  .nav-search-label {
+    display: none;
+  }
+
+  .nav-left-slot {
+    gap: 4px;
+  }
+
+  .nav-subscribe-btn {
+    min-width: 68px;
+  }
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   MOBILE PORTRAIT (360px through 899px portrait, or <= 560px narrow)
+   Restores production subtle transparency and full-width drawer rows.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@media (max-width: 899px) and (orientation: portrait), (max-width: 560px) {
+  :root {
+    --nav-top-h: 64px;
+    --nav-sub-h: 0px;
+    --nav-border-h: 1px;
+    --nav-h: 64px;
+    --nav-h: calc(var(--nav-top-h) + var(--nav-sub-h) + var(--nav-border-h));
+    --nav-visible-h: var(--nav-h);
+  }
+
+  #navbar {
+    background: rgba(0, 0, 0, 0.94);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  #navbar .nav-subrow,
+  #navbar .nav-search-btn,
+  .nav-menu-site-head,
+  .nav-menu-contents-head--desktop {
+    display: none !important;
+  }
+
+  #navbar .nav-inner {
+    padding-left: max(6px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+
+  #navbar .nav-top-row {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    gap: 6px;
+    height: var(--nav-top-h);
+    background: transparent;
+  }
+
+  .nav-left-slot {
+    gap: 0;
+  }
+
+  .nav-logo-wordmark {
+    gap: 5px;
+    max-width: 100%;
+  }
+
+  .nav-logo-crown {
+    transform: none;
+  }
+
+  .nav-logo-crown svg {
+    height: clamp(17.5px, 4.7vw, 20px);
+    width: auto;
+  }
+
+  .nav-logo-text {
+    font-size: clamp(13.5px, 3.6vw, 15.5px);
+    letter-spacing: 0.03em;
+    gap: 0.2em;
+  }
+
+  .nav-subscribe-btn {
+    min-width: 44px;
+    width: auto;
+    height: 44px;
+    padding-left: 6px;
+    justify-content: flex-end;
+  }
+
+  .nav-subscribe-text {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+
+  .nav-subscribe-text::after {
+    bottom: -5px;
+  }
+
+  /* Mobile Drawer: production subtle transparency, full-width rows */
+  #navbar .nav-container {
+    top: 64px;
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Opaque: at 97% bright art and headlines still read through the links. */
+    background: #080808;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid rgba(204, 0, 0, 0.45);
+    /* The last shadow dims the page behind the open menu; the clip keeps it
+       off the masthead row above. */
+    box-shadow:
+      0 24px 48px rgba(0, 0, 0, 0.88),
+      0 4px 24px rgba(204, 0, 0, 0.16),
+      0 0 0 200vmax rgba(0, 0, 0, 0.72);
+    clip-path: inset(0 0 -200vmax);
+  }
+
+  .nav-drawer-inner {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    padding: 16px max(16px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom))
+      max(16px, env(safe-area-inset-left));
+  }
+
+  .nav-drawer-search {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+  }
+
+  .nav-menu-search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+    height: 52px;
+    padding: 0 14px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    color: rgba(245, 245, 245, 0.72);
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 16px;
+    text-align: left;
+    cursor: text;
+    transition: border-color 160ms ease, color 160ms ease;
+  }
+
+  .nav-menu-search-box:hover,
+  .nav-menu-search-box:focus-visible {
+    border-color: var(--color-accent, #cc0000);
+    color: #ffffff;
+  }
+
+  .nav-drawer-columns,
+  .nav-drawer-columns:has(#nav-menu-contents[hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    inline-size: 100%;
+    min-inline-size: 0;
+    gap: 0;
+  }
+
+  .nav-menu-site {
+    width: 100%;
+    box-sizing: border-box;
+    padding-right: 0;
+  }
+
+  .nav-list--drawer {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+    gap: 0;
+  }
+
+  .nav-list--drawer .nav-item {
+    width: 100%;
+    box-sizing: border-box;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .nav-list--drawer .nav-item a {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 52px;
+    height: auto;
+    padding: 0 4px 0 14px;
+    border-left: 2px solid transparent;
+    font-size: 19px;
+    letter-spacing: 0.03em;
+    color: rgba(245, 245, 245, 0.88);
+    transition:
+      color 160ms ease,
+      border-left-color 160ms ease,
+      background-color 160ms ease;
+  }
+
+  .nav-list--drawer .nav-item a::before {
+    display: none;
+  }
+
+  .nav-list--drawer .nav-item a:hover,
+  .nav-list--drawer .nav-item a:focus-visible,
+  .nav-list--drawer .nav-item a.active,
+  .nav-list--drawer .nav-item a[aria-current="page"] {
+    color: var(--color-accent-text, #ef4444);
+    border-left-color: var(--color-accent, #cc0000);
+    background: rgba(204, 0, 0, 0.08);
+  }
+
+  .nav-drawer-chevron {
+    display: block;
+    color: rgba(245, 245, 245, 0.45);
+    flex-shrink: 0;
+  }
+
+  .nav-list--drawer .nav-item a:hover .nav-drawer-chevron,
+  .nav-list--drawer .nav-item a:focus-visible .nav-drawer-chevron,
+  .nav-list--drawer .nav-item a.active .nav-drawer-chevron,
+  .nav-list--drawer .nav-item a[aria-current="page"] .nav-drawer-chevron {
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  .nav-drawer-utility-link {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 48px;
+    margin-top: 0;
+    padding: 0 4px 0 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(245, 245, 245, 0.72);
+  }
+
+  /* Collapsible Contents disclosure at bottom of mobile drawer */
+  .nav-menu-contents {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0;
+    border-left: none;
+  }
+
+  .nav-menu-contents-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 0 4px 0 16px;
+    background: none;
+    border: none;
+    color: rgba(245, 245, 245, 0.72);
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .nav-menu-contents-toggle:hover,
+  .nav-menu-contents-toggle:focus-visible {
+    color: #ffffff;
+  }
+
+  .nav-menu-contents-toggle-icon {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+
+  .nav-menu-contents-toggle-icon::before,
+  .nav-menu-contents-toggle-icon::after {
+    content: '';
+    position: absolute;
+    background: currentColor;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .nav-menu-contents-toggle-icon::before {
+    width: 12px;
+    height: 1.5px;
+  }
+
+  .nav-menu-contents-toggle-icon::after {
+    width: 1.5px;
+    height: 12px;
+    transition: opacity 160ms ease;
+  }
+
+  .nav-menu-contents.is-expanded .nav-menu-contents-toggle-icon::after {
+    opacity: 0;
+  }
+
+  .nav-menu-contents-list {
+    display: none;
+    column-gap: 12px;
+    padding: 4px 4px 8px 16px;
+  }
+
+  .nav-menu-contents-list .nav-contents-item {
+    padding-bottom: 0;
+  }
+
+  .nav-menu-contents.is-expanded .nav-menu-contents-list {
+    display: block;
+  }
+
+  .nav-menu-contents-list a {
+    min-height: 44px;
+    font-size: 13px;
+    color: rgba(245, 245, 245, 0.85);
+  }
+}
+
+/* Tablet / wider portrait phones (480px to 899px portrait): center wordmark optically, slightly larger scale */
+@media (min-width: 480px) and (max-width: 899px) and (orientation: portrait) {
+  #navbar .nav-inner {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  #navbar .nav-top-row {
+    grid-template-columns: minmax(84px, 1fr) auto minmax(84px, 1fr);
+  }
+
+  .nav-logo-crown svg {
+    height: clamp(20px, 3vw, 22px);
+  }
+
+  .nav-logo-text {
+    font-size: clamp(16px, 2.5vw, 18px);
+  }
+}
+
+/* Very short portrait phone screens: reduce nav row height to 48px before scrolling */
+@media (max-width: 899px) and (orientation: portrait) and (max-height: 700px) {
+  .nav-list--drawer .nav-item a {
+    min-height: 48px;
+  }
 }

@@ -100,7 +100,18 @@ export function playWhenReady(frame: HTMLIFrameElement, options: PlayWhenReadyOp
   const offerHandshake = () => send({ event: 'listening', id: 1, channel: 'widget' });
   const command = (func: string, args: unknown[] = []) =>
     send({ event: 'command', func, args, id: 1, channel: 'widget' });
+  /*
+    A hub's or event's ambient trailer is started for the reader, muted, and
+    YouTube captions a muted video by itself. A scope trailer is letterboxed
+    inside the frame, so the words land in a black bar that reads as page:
+    a stray "And" under the picture. The background picture carries none; a
+    video the reader picks keeps whatever captions they have on.
+  */
+  const dropAmbientCaptions = () => {
+    if (frame.dataset?.embedAmbient === '1') command('unloadModule', ['captions']);
+  };
   const askToPlay = () => {
+    dropAmbientCaptions();
     if (unmute) {
       command('unMute');
       command('setVolume', [100]);
@@ -151,6 +162,7 @@ export function playWhenReady(frame: HTMLIFrameElement, options: PlayWhenReadyOp
 
     const state =
       payload.event === 'onStateChange' ? payload.info : payload.info?.playerState;
+    if (state === PLAYING) dropAmbientCaptions();
     if (state === PLAYING || payload.event === 'onError') finish();
   }
 

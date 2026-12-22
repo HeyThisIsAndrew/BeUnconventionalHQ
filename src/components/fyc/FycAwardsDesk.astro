@@ -468,8 +468,9 @@ const firstTab = tabs.find((t) => t.id === firstCat);
       if (!strip || strip.scrollWidth <= strip.clientWidth) return;
       const s = strip.getBoundingClientRect();
       const r = t.getBoundingClientRect();
-      if (r.left < s.left + 16) strip.scrollBy({ left: r.left - s.left - 16, behavior: 'smooth' });
-      else if (r.right > s.right - 16) strip.scrollBy({ left: r.right - s.right + 16, behavior: 'smooth' });
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      if (r.left < s.left + 16) strip.scrollBy({ left: r.left - s.left - 16, behavior });
+      else if (r.right > s.right - 16) strip.scrollBy({ left: r.right - s.right + 16, behavior });
     };
 
     for (const t of tabs) {

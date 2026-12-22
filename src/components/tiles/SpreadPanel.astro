@@ -1,0 +1,60 @@
+---
+/**
+ * One story in a spread's big box (src/lib/inline-player.ts, initSpreads): its
+ * art with the words on it, and one line plus its links beneath. A video is a
+ * poster that plays where it stands; an article's art opens the article.
+ * HARD RULE 3: `.spread-poster` clips, so the player mounts beside it.
+ */
+import CinematicPlayMark from '../CinematicPlayMark.astro';
+import { SOCIAL_ICONS } from '../../data/icons.js';
+import type { SpreadItem } from '../featured/featured-helpers';
+
+interface Props {
+  item: SpreadItem;
+  current: boolean;
+  sizes: string;
+}
+const { item, current, sizes } = Astro.props;
+---
+
+<article class="spread-panel" data-spread-panel={item.key} data-spread-title={item.title} hidden={!current || undefined}>
+  <div class="spread-stage" data-inline-host>
+    <div class="spread-poster tile-scrim">
+      {item.src && (
+        <img src={item.src} srcset={item.srcset || undefined} sizes={sizes} alt="" width="1280" height="720" loading="lazy" decoding="async" />
+      )}
+    </div>
+    <span class="tile-format">{item.format}</span>
+    <div class="tile-overlay spread-copy">
+      <p class="tile-meta">{item.meta}</p>
+      <h3 class="spread-title">{item.title}</h3>
+    </div>
+    {item.videoId ? (
+      <>
+      <button type="button" class="spread-hit" data-play-hover data-inline-play={item.videoId} data-inline-title={item.title} aria-label={`Play ${item.title}`}>
+        <CinematicPlayMark variant="stage" />
+      </button>
+      <div class="inline-player-mount" data-inline-mount hidden></div>
+      </>
+    ) : (
+      /* The same trip as Read Article below it: one tab stop, not two. */
+      <a class="spread-hit" href={item.href} aria-hidden="true" tabindex="-1"></a>
+    )}
+  </div>
+  <div class="spread-foot">
+    <p class="spread-standfirst">{item.excerpt}</p>
+    <div class="spread-actions">
+      {item.videoId ? (
+        <>
+          {item.pageHref && <a class="hub-text-link" href={item.pageHref}>Video page <span aria-hidden="true">&rarr;</span></a>}
+          <a class="hub-text-link" href={item.watchHref} target="_blank" rel="noopener noreferrer">
+            <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />Watch on YouTube
+          </a>
+        </>
+      ) : (
+        <a class="hub-text-link" href={item.href}>Read Article <span aria-hidden="true">&rarr;</span></a>
+      )}
+      <slot />
+    </div>
+  </div>
+</article>

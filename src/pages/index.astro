@@ -44,17 +44,19 @@ import '../styles/modules/home.css';
   unused Categories / LatestArticles sections were deleted in V4, once nothing
   imported them.
 */
-/* Featured owns its newest four items; the hero chooses from what remains. */
-const featured = await getHomeFeatured();
-const featuredKeys = new Set((featured?.items ?? []).map(featuredKey));
-const feed = await getHomepageFeed(featuredKeys);
+/* The hero carousel always gets first pick of the newest content across the
+   site (owner, 2026-12-21). Featured fills from what remains after the hero
+   claims. Intel takes leftover articles not already shown in the hero;
+   Watching stays independently newest-first. */
+const feed = await getHomepageFeed();
 const heroImage = feed.hero[0]?.story;
 
-/* Hero and Featured avoid repeats. The Intel and Watching shelves each
-   keep their newest content even when it also appears above. */
 const heroKeys = new Set(
   feed.hero.map(({ story }) => (story.type === 'video' && story.videoId ? `video:${story.videoId}` : story.url)),
 );
+
+const featured = await getHomeFeatured(heroKeys);
+const featuredKeys = new Set((featured?.items ?? []).map(featuredKey));
 
 const taken = new Set([...heroKeys, ...featuredKeys]);
 

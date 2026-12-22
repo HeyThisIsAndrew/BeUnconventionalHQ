@@ -90,26 +90,32 @@ async function runTests() {
       `Dropdown top (${dropdownOpenState.dropTop}) should sit below navbar bottom (${dropdownOpenState.navBottom})`
     );
     assert.ok(
-      dropdownOpenState.dropHeight > 120 && dropdownOpenState.dropHeight < dropdownOpenState.innerHeight * 0.75,
-      `Dropdown height (${dropdownOpenState.dropHeight}) should be compact, not a full-screen overlay (${dropdownOpenState.innerHeight})`
+      /* The menu carries Search and Contents now (8193b091), so it is taller
+         than three quarters of a 667px phone. What must hold is that it ends
+         above the bottom of the screen with a finger's width of page left to
+         tap, which is what makes it a dropdown and not an overlay. */
+      dropdownOpenState.dropHeight > 120 && dropdownOpenState.dropTop + dropdownOpenState.dropHeight <= dropdownOpenState.innerHeight - 44,
+      `Dropdown (${dropdownOpenState.dropTop} + ${dropdownOpenState.dropHeight}) should leave 44px of page to tap, not be a full-screen overlay (${dropdownOpenState.innerHeight})`
     );
     assert.notEqual(dropdownOpenState.bodyPosition, 'fixed', 'Body must not be fixed-locked while mobile dropdown is open');
-    assert.notEqual(dropdownOpenState.htmlOverflow, 'hidden', 'HTML scroll must remain enabled while mobile dropdown is open');
-
-    // Verify page remains scrollable while mobile dropdown is open
-    await page.evaluate(() => {
-      document.documentElement.style.scrollBehavior = 'auto';
-      window.scrollTo(0, 600);
-    });
-    await new Promise(r => setTimeout(r, 200));
-    const scrollWhileOpen = await page.evaluate(() => Math.round(window.scrollY));
-    assert.ok(scrollWhileOpen >= 500, `Page must scroll while mobile dropdown is open (scrollY=${scrollWhileOpen})`);
+    /* The page behind the open menu is inert, so it is held still too
+       (html.nav-drawer-open, 9c9b5397): a wheel over it must not move it,
+       the reader's place is kept, and closing gives the scroll back. */
+    assert.equal(dropdownOpenState.htmlOverflow, 'hidden', 'the page behind the open menu should be held still');
+    const yOpen = await page.evaluate(() => Math.round(window.scrollY));
+    await page.mouse.move(180, dropdownOpenState.innerHeight - 15);
+    await page.mouse.wheel({ deltaY: 500 });
+    await new Promise(r => setTimeout(r, 400));
+    assert.equal(await page.evaluate(() => Math.round(window.scrollY)), yOpen, 'the page scrolled behind the open menu');
 
     // Tap outside navbar closes dropdown
     await page.evaluate(() => document.querySelector('main')?.click());
     await new Promise(r => setTimeout(r, 300));
     const closedAfterOutsideClick = await page.evaluate(() => !document.getElementById('navbar')?.classList.contains('menu-open'));
     assert.ok(closedAfterOutsideClick, 'Clicking outside navbar should close mobile dropdown');
+    await page.mouse.wheel({ deltaY: 500 });
+    await page.waitForFunction((y) => window.scrollY >= y + 300, { timeout: 3000 }, yOpen)
+      .catch(() => assert.fail('the page must scroll again once the menu closes'));
 
     // Re-open, test Escape closes & restores focus
     await page.evaluate(el => el.click(), toggle);
@@ -132,7 +138,9 @@ async function runTests() {
       links[links.length - 1]?.focus();
     });
     let tabs = 0;
-    while (tabs < 8 && await page.evaluate(() => document.getElementById('navbar')?.contains(document.activeElement))) {
+    /* <body> is not a place focus lands: the page is inert behind the menu, so
+       one Tab leaves the document and the next comes back in at the top. */
+    while (tabs < 8 && await page.evaluate(() => document.activeElement === document.body || document.getElementById('navbar')?.contains(document.activeElement))) {
       await page.keyboard.press('Tab');
       tabs += 1;
     }
@@ -144,41 +152,19 @@ async function runTests() {
     assert.ok(afterTabOut.outside, 'Tab should be able to leave the navbar');
     assert.ok(afterTabOut.closed, 'focus leaving the navbar should close the mobile menu (A11Y-011)');
 
-    // Verify Contents button docked in navbar on /feed (no left-edge side rail)
-    const contentsBtn = await page.$('#nav-contents-btn');
-    assert.ok(contentsBtn, '#nav-contents-btn should exist in DOM');
-    const contentsVisible = await page.evaluate((el) => !el.hidden && getComputedStyle(el).display !== 'none', contentsBtn);
-    assert.ok(contentsVisible, '#nav-contents-btn should be visible on /feed');
-    await page.evaluate((el) => el.click(), contentsBtn);
-    await new Promise(r => setTimeout(r, 300));
-    const contentsState = await page.evaluate(() => {
-      const panel = document.getElementById('floating-page-nav');
-      const navRect = document.getElementById('navbar').getBoundingClientRect();
-      const panelRect = panel?.getBoundingClientRect();
-      return {
-        isOpen: Boolean(panel?.classList.contains('is-open')),
-        left: panelRect ? Math.round(panelRect.left) : -1,
-        right: panelRect ? Math.round(panelRect.right) : -1,
-        top: panelRect ? Math.round(panelRect.top) : -1,
-        navBottom: Math.round(navRect.bottom),
-        linksCount: panel?.querySelectorAll('[data-toc-link]').length ?? 0,
-      };
-    });
-    assert.ok(contentsState.isOpen, '#floating-page-nav should open when #nav-contents-btn is clicked');
-    assert.ok(contentsState.top >= contentsState.navBottom, 'Contents dropdown should sit below navbar');
-    assert.ok(contentsState.left > 0, 'Contents dropdown must not be pinned to left viewport edge 0');
-    assert.ok(contentsState.linksCount >= 2, 'Contents dropdown must contain section links');
-
-    // Opening mobile menu closes Contents dropdown (one dropdown at a time)
-    await page.evaluate((el) => el.click(), toggle);
-    await new Promise(r => setTimeout(r, 250));
-    const mutuallyExclusive = await page.evaluate(() => ({
-      menuOpen: document.getElementById('navbar')?.classList.contains('menu-open'),
-      contentsOpen: document.getElementById('floating-page-nav')?.classList.contains('is-open'),
+    // Verify standalone Contents button/panel are removed and Contents lives inside the drawer
+    const drawerContentsState = await page.evaluate(() => ({
+      hasStandaloneBtn: Boolean(document.getElementById('nav-contents-btn')),
+      hasObsoletePanel: Boolean(document.getElementById('floating-page-nav')),
+      linksCount: document.querySelectorAll('#nav-menu-contents-list [data-toc-link]').length,
     }));
-    assert.ok(mutuallyExclusive.menuOpen && !mutuallyExclusive.contentsOpen, 'Opening mobile menu should close Contents dropdown');
+    assert.equal(drawerContentsState.hasStandaloneBtn, false, 'standalone #nav-contents-btn must be removed');
+    assert.equal(drawerContentsState.hasObsoletePanel, false, 'obsolete #floating-page-nav panel must be removed');
+    assert.ok(drawerContentsState.linksCount >= 2, 'drawer #nav-menu-contents-list must contain section links on /feed');
 
-    console.log('Closing mobile menu...');
+    console.log('Opening and closing mobile menu...');
+    await page.evaluate(el => el.click(), toggle);
+    await new Promise(r => setTimeout(r, 250));
     await page.evaluate(el => el.click(), toggle);
     await new Promise(r => setTimeout(r, 300));
 
@@ -192,10 +178,11 @@ async function runTests() {
     await new Promise(r => setTimeout(r, 300)); // wait for IntersectionObserver
 
     const isScrolled = await page.evaluate(() => {
-      const identity = document.getElementById('nav-identity');
-      return identity && window.getComputedStyle(identity).opacity === '1';
+      const bar = document.getElementById('navbar');
+      const r = document.querySelector('#navbar .nav-logo').getBoundingClientRect();
+      return bar.classList.contains('scrolled') && r.top >= 0 && r.width > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('a')?.getAttribute('href') === '/';
     });
-    assert.ok(isScrolled, 'HOME (#nav-identity) must be visible after scrolling down');
+    assert.ok(isScrolled, 'the bar must stay on screen, with its home link pressable, after scrolling down');
 
     // Test landscape phone dropdown
     await page.setViewport({ width: 844, height: 390 });
@@ -204,141 +191,103 @@ async function runTests() {
     await page.evaluate(() => document.querySelector('#navbar .nav-toggle')?.click());
     await new Promise(r => setTimeout(r, 300));
     const landscapeCheck = await page.evaluate(() => {
-      const links = [...document.querySelectorAll('#navbar .nav-list a')];
+      /* The menu's own list: the bar's second row holds the section links too. */
+      const links = [...document.querySelectorAll('#primary-nav-drawer .nav-list a')];
       const rects = links.map((a) => a.getBoundingClientRect());
       return {
         open: document.getElementById('navbar')?.classList.contains('menu-open'),
         count: links.length,
         allVisible: rects.every((r) => r.width > 0 && r.height > 0 && r.bottom <= window.innerHeight),
+        allPressable: rects.every((r, i) => links[i].contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))),
       };
     });
-    assert.ok(landscapeCheck.open && landscapeCheck.count === MENU_COUNT && landscapeCheck.allVisible,
+    assert.ok(landscapeCheck.open && landscapeCheck.count === MENU_COUNT && landscapeCheck.allVisible && landscapeCheck.allPressable,
       `All ${MENU_COUNT} menu links (Home + ${NAV_COUNT}) must fit visibly in landscape dropdown: ${JSON.stringify(landscapeCheck)}`);
 
-    // Mobile portrait footer overlap: #floating-page-nav must paint above footer.site-footer
+    // Mobile portrait footer overlap: #primary-nav-drawer must paint above footer.site-footer
     await page.setViewport({ width: 390, height: 844 });
     await page.goto('http://localhost:4321/feed', { waitUntil: 'networkidle2' });
-    await page.waitForSelector('#nav-contents-btn:not([hidden])', { timeout: 5000 });
+    await page.waitForSelector('#navbar .nav-toggle', { timeout: 5000 });
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await new Promise(r => setTimeout(r, 200));
-    await page.click('#nav-contents-btn');
-    await page.waitForSelector('#floating-page-nav.is-open', { timeout: 3000 });
+    await page.click('#navbar .nav-toggle');
+    await page.waitForFunction(() => document.getElementById('navbar')?.classList.contains('menu-open'), { timeout: 3000 });
     await new Promise(r => setTimeout(r, 300));
     const footerOverlap = await page.evaluate(() => {
-      const panel = document.getElementById('floating-page-nav');
+      const panel = document.getElementById('primary-nav-drawer');
       const footer = document.querySelector('footer.site-footer');
-      const navbar = document.getElementById('navbar');
-      if (!panel || !footer || !navbar) return null;
+      if (!panel || !footer) return null;
       const pr = panel.getBoundingClientRect();
       const fr = footer.getBoundingClientRect();
-      const nr = navbar.getBoundingClientRect();
       const overlapTop = Math.max(pr.top, fr.top);
       const overlapBottom = Math.min(pr.bottom, fr.bottom);
       const overlapX = Math.round(pr.left + pr.width / 2);
       const overlapY = Math.round((overlapTop + overlapBottom) / 2);
-      const overlapHit = document.elementFromPoint(overlapX, overlapY);
-      const links = [...panel.querySelectorAll('[data-toc-link]')];
-      const lastVisible = [...links].reverse().find((a) => {
-        const r = a.getBoundingClientRect();
-        return r.bottom <= pr.bottom && r.top >= pr.top && r.height > 0;
-      });
-      const lr = lastVisible?.getBoundingClientRect();
-      const linkHit = lr ? document.elementFromPoint(Math.round(lr.left + lr.width / 2), Math.round(lr.top + lr.height / 2)) : null;
+      const overlapHit = overlapBottom > overlapTop ? document.elementFromPoint(overlapX, overlapY) : null;
       return {
-        navGap: Math.round(pr.top - nr.bottom),
         overlaps: overlapBottom > overlapTop,
         overlapHitsPanel: Boolean(overlapHit && panel.contains(overlapHit)),
         overlapHitsFooter: Boolean(overlapHit && footer.contains(overlapHit)),
-        lastLinkHitsPanel: Boolean(linkHit && panel.contains(linkHit)),
-        lastLinkHitsFooter: Boolean(linkHit && footer.contains(linkHit)),
       };
     });
+    assert.ok(footerOverlap?.overlaps, `Expected footer to overlap #primary-nav-drawer at page bottom: ${JSON.stringify(footerOverlap)}`);
     assert.ok(
-      footerOverlap && Math.abs(footerOverlap.navGap) <= 1,
-      `Expected #floating-page-nav to sit flush against #navbar bottom, got navGap=${footerOverlap?.navGap}`,
+      footerOverlap.overlapHitsPanel && !footerOverlap.overlapHitsFooter,
+      `Navigation drawer painted beneath footer.site-footer: ${JSON.stringify(footerOverlap)}`,
     );
-    assert.ok(footerOverlap?.overlaps, `Expected footer to overlap #floating-page-nav at page bottom: ${JSON.stringify(footerOverlap)}`);
-    assert.ok(
-      footerOverlap.overlapHitsPanel && !footerOverlap.overlapHitsFooter && footerOverlap.lastLinkHitsPanel && !footerOverlap.lastLinkHitsFooter,
-      `Contents dropdown painted beneath footer.site-footer: ${JSON.stringify(footerOverlap)}`,
-    );
-    await page.click('#nav-contents-btn');
-    await page.waitForFunction(() => !document.getElementById('floating-page-nav')?.classList.contains('is-open'), { timeout: 3000 });
+    await page.click('#navbar .nav-toggle');
+    await page.waitForFunction(() => !document.getElementById('navbar')?.classList.contains('menu-open'), { timeout: 3000 });
 
-    // Test 4K desktop navbar edge alignment: logo far-left, nav links + actions far-right
+    // Test 4K desktop navbar: Subscribe on right, no standalone Contents button, drawer Contents works
     await page.setViewport({ width: 3840, height: 2160 });
     await page.goto('http://localhost:4321/', { waitUntil: 'networkidle2' });
     await page.waitForSelector('#navbar', { timeout: 5000 });
     const alignmentHome4k = await page.evaluate(() => {
-      const logoRect = document.querySelector('#navbar .nav-logo').getBoundingClientRect();
-      const rightRect = document.querySelector('#navbar .nav-right-group').getBoundingClientRect();
-      const contentsBtnEl = document.getElementById('nav-contents-btn');
+      const rightRect = document.querySelector('#navbar .nav-right-actions .nav-subscribe-btn').getBoundingClientRect();
       return {
-        logoLeft: Math.round(logoRect.left),
         rightGap: Math.round(window.innerWidth - rightRect.right),
-        contentsShown: Boolean(contentsBtnEl) && !contentsBtnEl.hidden && contentsBtnEl.getBoundingClientRect().width > 0,
+        hasStandaloneContents: Boolean(document.getElementById('nav-contents-btn')),
       };
     });
-    assert.ok(
-      alignmentHome4k.logoLeft <= 80,
-      `At 3840px, logo should stay on the far left (got left=${alignmentHome4k.logoLeft}px)`
-    );
     assert.ok(
       alignmentHome4k.rightGap <= 80,
-      `At 3840px, nav links + actions should stay on the far right (got rightGap=${alignmentHome4k.rightGap}px)`
+      `At 3840px, Subscribe action should stay on the far right (got rightGap=${alignmentHome4k.rightGap}px)`
     );
-    /* Permanent since 2026-12-14 (owner): every Layout page has a Contents
-       menu, so the header no longer changes shape between pages. */
-    assert.ok(alignmentHome4k.contentsShown, 'Contents button must be visible on / as on every page');
+    assert.equal(alignmentHome4k.hasStandaloneContents, false, 'Standalone Contents button must not exist on /');
 
     await page.goto('http://localhost:4321/feed', { waitUntil: 'networkidle2' });
-    await page.waitForSelector('#nav-contents-btn:not([hidden])', { timeout: 5000 });
-    const alignmentFeed4k = await page.evaluate(() => {
-      const logoRect = document.querySelector('#navbar .nav-logo').getBoundingClientRect();
-      const rightRect = document.querySelector('#navbar .nav-right-group').getBoundingClientRect();
-      return {
-        logoLeft: Math.round(logoRect.left),
-        rightGap: Math.round(window.innerWidth - rightRect.right),
-      };
-    });
-    assert.ok(
-      alignmentFeed4k.logoLeft <= 80 && alignmentFeed4k.rightGap <= 80,
-      `At 3840px on /feed, logo/right alignment must hold (${JSON.stringify(alignmentFeed4k)})`
-    );
+    await page.waitForSelector('#navbar .nav-toggle', { timeout: 5000 });
 
-    // Click Contents entry on /feed at 4K: closes dropdown & scrolls to target section
-    await page.click('#nav-contents-btn');
-    await page.waitForSelector('#floating-page-nav.is-open', { timeout: 3000 });
+    // Click drawer Contents entry on /feed at 4K: closes drawer & scrolls to target section
+    await page.click('#navbar .nav-toggle');
+    await page.waitForFunction(() => document.getElementById('navbar')?.classList.contains('menu-open'), { timeout: 3000 });
     const tocTarget = await page.evaluate(() => {
-      const links = [...document.querySelectorAll('#floating-page-nav [data-toc-link]')];
+      const links = [...document.querySelectorAll('#nav-menu-contents-list [data-toc-link]')];
       const target = links[links.length - 1];
       if (!target) return null;
       const id = target.getAttribute('data-toc-link');
       target.click();
       return id;
     });
-    assert.ok(tocTarget, 'Expected a target section in Contents dropdown');
-    /* Wait for the jump instead of sleeping a fixed 900ms: headless Chromium
-       paints a 3840x2160 frame in 200-800ms, so a smooth scroll that starts
-       correctly can still be at scrollY 0 after 900ms (measured on /feed,
-       with and without the awards-season rail). The assertion below is
-       unchanged; a page that never scrolls still fails after 6s. */
+    assert.ok(tocTarget, 'Expected a target section in drawer Contents');
     await page.waitForFunction(() => window.scrollY > 100, { timeout: 6000 }).catch(() => {});
     const afterTocClick = await page.evaluate(() => ({
-      contentsClosed: !document.getElementById('floating-page-nav')?.classList.contains('is-open'),
+      drawerClosed: !document.getElementById('navbar')?.classList.contains('menu-open'),
       scrollY: Math.round(window.scrollY),
     }));
-    assert.ok(afterTocClick.contentsClosed, 'Clicking Contents entry should close dropdown');
-    assert.ok(afterTocClick.scrollY > 100, `Clicking Contents entry should scroll page (scrollY=${afterTocClick.scrollY})`);
+    assert.ok(afterTocClick.drawerClosed, 'Clicking drawer Contents entry should close drawer');
+    assert.ok(afterTocClick.scrollY > 100, `Clicking drawer Contents entry should scroll page (scrollY=${afterTocClick.scrollY})`);
 
-    // ClientRouter transition from /feed -> /about: the persisted button stays,
-    // and the menu now lists /about's sections, not /feed's (permanent since 2026-12-14).
-    await page.click('#navbar .nav-list a[href="/about"]');
+    // ClientRouter transition from /feed -> /about updates drawer Contents to /about's sections
+    // The jump left the page scrolled, where the second row is retracted, so go through the menu.
+    await page.click('#navbar .nav-toggle');
+    await page.waitForFunction(() => document.getElementById('navbar')?.classList.contains('menu-open'), { timeout: 3000 });
+    await new Promise(r => setTimeout(r, 300));
+    await page.click('#primary-nav-drawer .nav-list a[href="/about"]');
     await page.waitForFunction(() => window.location.pathname === '/about', { timeout: 5000 });
     await page.waitForFunction(() => {
-      const btn = document.getElementById('nav-contents-btn');
-      const labels = [...document.querySelectorAll('#floating-page-nav [data-toc-link]')].map((a) => a.textContent.trim());
-      return btn && !btn.hidden && labels.includes('Masthead') && !labels.includes('Film');
+      const labels = [...document.querySelectorAll('#nav-menu-contents-list [data-toc-link]')].map((a) => a.textContent.trim());
+      return labels.includes('Masthead') && !labels.includes('Film');
     }, { timeout: 3000 });
 
     console.log('✅ Navigation E2E tests passed.');

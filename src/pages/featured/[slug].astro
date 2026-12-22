@@ -3,21 +3,37 @@ import { fitDescription, breadcrumbSchema, jsonLd } from '../../lib/seo-meta.ts'
 import { site as siteForCrumbs } from '../../data/site.js';
 import Layout from '../../layouts/Layout.astro';
 import { getArticleItems } from '../../lib/feed-items';
-import { getVideosUnified } from '../../lib/videos-source';
+import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
 import { getEventsLocal, getFeaturedBrandsLocal, getHubBackdrop, urlFor, HUB_CATEGORY_LABELS, getImageDimensions } from '../../lib/local-content';
 import SubscribeCTA from '../../components/SubscribeCTA.astro';
-import ContentCard from '../../components/ContentCard.astro';
 import EventCard from '../../components/EventCard.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
 import { partitionEvents } from '../../lib/events';
 import InstagramFeed from '../../components/InstagramFeed.astro';
 import { getHubTopicKeywords } from '../../lib/instagram-topic';
 import { parseVideoId } from '../../lib/platforms/youtube';
-import { collectHubCoverage } from '../../lib/hub-coverage';
+import {
+  collectHubCoverage,
+  coverageTimestamp,
+  getHubMatchTags,
+  matchVideosByTags,
+} from '../../lib/hub-coverage';
 import { getCardImageSources } from '../../lib/card-images';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import { pageTitle } from '../../data/content.js';
-import { brandLabelForName } from '../../lib/tags';
+import { getVideoPageMap } from '../../lib/video-pages';
+import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
+import FeaturedDeskBar from '../../components/featured/FeaturedDeskBar.astro';
+import FeaturedLatest from '../../components/featured/FeaturedLatest.astro';
+import FeaturedInFocus from '../../components/featured/FeaturedInFocus.astro';
+import FeaturedShortsRail from '../../components/featured/FeaturedShortsRail.astro';
+import FeaturedExplore from '../../components/featured/FeaturedExplore.astro';
+import FeaturedArchive from '../../components/featured/FeaturedArchive.astro';
+import {
+  buildConnectedHubs,
+  matchTitleClusters,
+  pickInFocusCluster,
+} from '../../components/featured/featured-helpers';
 
 export async function getStaticPaths() {
   // `defined(slug.current)` filtering happens in getFeaturedBrandsLocal, so a
@@ -62,6 +78,23 @@ const allArticles = getArticleItems();
 const longFormVideos = allVideos.filter((v: any) => !v.isShort && !v.isLive);
 const coverage = collectHubCoverage({ hub: event, videos: longFormVideos, articles: allArticles });
 const unifiedContent = coverage.items;
+const showFilters = coverage.showFilters;
+
+/* Shorts stay OUT of collectHubCoverage() so long-form coverage grids and
+   shared event matchers stay pure. Surface vertical Shorts in their own rail. */
+const hubSlug = String(event.slug?.current ?? '').trim();
+const allShorts = await getShortsUnified();
+const hubTaggedShorts = allShorts.filter(
+  (s: any) => hubSlug && Array.isArray(s.hubs) && s.hubs.includes(hubSlug),
+);
+const matchedShorts =
+  hubTaggedShorts.length > 0
+    ? hubTaggedShorts
+    : matchVideosByTags(allShorts, getHubMatchTags(event));
+const totalShortsCount = matchedShorts.length;
+const hubShorts = [...matchedShorts]
+  .sort((a: any, b: any) => coverageTimestamp(b) - coverageTimestamp(a))
+  .slice(0, 18);
 
 /*
   ─── A FILTER FOR CONTENT THE HUB DOES NOT HAVE ────────────────────────────
@@ -83,7 +116,7 @@ const unifiedContent = coverage.items;
   either show everything or hide everything is not a filter, it is the phantom
   "Upcoming Events" button again in a different costume.
 */
-const showFilters = coverage.showFilters;
+
 
 // YouTube IDs are extracted via the shared parseVideoId (src/lib/platforms/youtube).
 
@@ -102,7 +135,7 @@ const showFilters = coverage.showFilters;
 /* Every card on this page names THIS hub as its brand (context branding,
    owner 2026-12-15): a piece filed under two studios reads as the studio
    whose page the reader is on. */
-const hubBrandLabel = brandLabelForName(event.title || event.name);
+
 
 const brandHex: string =
   (typeof event.brandColor === 'string' ? event.brandColor : event.brandColor?.hex) || '#CC0000';
@@ -290,6 +323,45 @@ const preloadMark = !!stageMarkUrl;
 import { getItemHubLinks } from '../../lib/hub-badges';
 import { buildEpisodeGuide } from '../../lib/episode-guide';
 const episodeGuide = buildEpisodeGuide(event as any);
+const videoPageMap = getVideoPageMap();
+/* Every kind of coverage dates the hub, Shorts included (latest-coverage.ts). */
+const latestDate = formatCoverageDay(getLatestCoverageDate([...unifiedContent, ...matchedShorts]));
+const inFocusCluster = pickInFocusCluster(unifiedContent, matchedShorts);
+const exploreProperties = matchTitleClusters(unifiedContent, 2, matchedShorts).slice(0, 6);
+const allBrands = getFeaturedBrandsLocal();
+const hubCounts = new Map<string, number>();
+for (const brand of allBrands) {
+  const slug = String(brand?.slug?.current ?? '').trim();
+  if (!slug) continue;
+  const count =
+    slug === hubSlug
+      ? unifiedContent.length
+      : collectHubCoverage({ hub: brand, videos: longFormVideos, articles: allArticles }).items.length;
+  hubCounts.set(slug, count);
+}
+const connectedHubs = buildConnectedHubs({
+  hubSlug,
+  items: unifiedContent,
+  allBrands,
+  hubCounts,
+  limit: 4,
+});
+const hasExplore = exploreProperties.length > 0 || connectedHubs.length > 0;
+const archiveItems = unifiedContent.length > 4 ? unifiedContent.slice(4) : [];
+const showDeskBar =
+  unifiedContent.length > 0 ||
+  totalShortsCount > 0 ||
+  associatedUpcomingEvents.length > 0 ||
+  !!episodeGuide;
+const deskJumps: Array<{ label: string; href: string }> = [
+  ...(associatedUpcomingEvents.length > 0 ? [{ label: 'Events', href: '#hub-upcoming' }] : []),
+  ...(episodeGuide ? [{ label: 'Episodes', href: '#hub-episodes' }] : []),
+  ...(unifiedContent.length > 0 ? [{ label: 'Latest', href: '#hub-latest' }] : []),
+  ...(inFocusCluster ? [{ label: 'In Focus', href: '#hub-in-focus' }] : []),
+  ...(hubShorts.length > 0 ? [{ label: 'Shorts', href: '#hub-shorts' }] : []),
+  ...(hasExplore ? [{ label: 'Explore', href: '#hub-explore' }] : []),
+  ...(archiveItems.length > 0 ? [{ label: 'Archive', href: '#hub-archive' }] : []),
+];
 /* FYC badge on a stage pane the active season's hub shows (fyc-badge.ts). */
 /* Each pane's hub badges are real links (the linking brief, 2026-12-13),
    minus a badge back to the page the reader is already on. */
@@ -849,7 +921,17 @@ const breadcrumbs = breadcrumbSchema([
       </div>
     </section>
 
-    
+    {showDeskBar && (
+      <FeaturedDeskBar
+        totalLongForm={unifiedContent.length}
+        articleCount={coverage.articleCount}
+        videoCount={coverage.videoCount}
+        shortsCount={totalShortsCount}
+        latestDate={latestDate}
+        jumps={deskJumps}
+      />
+    )}
+
     <div class="container-page content-container">
       {associatedUpcomingEvents.length > 0 && (
         /*
@@ -909,22 +991,16 @@ const breadcrumbs = breadcrumbSchema([
       )}
 
       {unifiedContent.length > 0 ? (
-        <section class="content-section" data-coverage="hub">
-          <h2 class="sr-only" id="hub-coverage" data-contents="Coverage">{`${event.title} coverage`}</h2>
-
-          {showFilters && (
-            <div class="filter-controls ">
-              <button class="filter-btn type-btn" data-filter="article" aria-pressed="false">ARTICLES</button>
-              <button class="filter-btn type-btn" data-filter="video" aria-pressed="false">VIDEOS</button>
-            </div>
-          )}
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full" aria-live="polite">
-            {unifiedContent.map((item, index) => (
-              <ContentCard item={item} index={index} context="hub" brandContext={hubBrandLabel} />
-            ))}
-          </div>
-        </section>
+        <FeaturedLatest
+          items={unifiedContent}
+          totalCount={unifiedContent.length}
+          latestDate={latestDate}
+          videoPageMap={videoPageMap}
+        />
+      ) : episodeGuide || totalShortsCount > 0 ? (
+        <p class="hub-quiet-empty">
+          No long-form {event.title} articles or videos have published yet. Browse the latest coverage in <a href="/intel">the Intel</a> or <a href="/featured">all hubs</a>.
+        </p>
       ) : (
         <div class="empty-state">
           {/*
@@ -944,6 +1020,47 @@ const breadcrumbs = breadcrumbSchema([
         </div>
       )}
     </div>
+
+    {inFocusCluster && (
+      <FeaturedInFocus
+        cluster={inFocusCluster}
+        videoPageMap={videoPageMap}
+      />
+    )}
+
+    {hubShorts.length > 0 && (
+      <FeaturedShortsRail
+        brandTitle={event.title}
+        shorts={hubShorts}
+        totalShortsCount={totalShortsCount}
+      />
+    )}
+
+    {(hasExplore || archiveItems.length > 0) && (
+      <div class="container-page content-container content-container--archive">
+        {hasExplore && (
+          <FeaturedExplore
+            brandTitle={event.title}
+            hubCategory={String(event.hubCategory ?? '')}
+            properties={exploreProperties}
+            connectedHubs={connectedHubs}
+            hasUpcomingEvents={associatedUpcomingEvents.length > 0}
+            hasEpisodeGuide={!!episodeGuide}
+            videoPageMap={videoPageMap}
+          />
+        )}
+
+        {archiveItems.length > 0 && (
+          <section class="content-section" data-coverage="hub">
+            <FeaturedArchive
+              brandTitle={event.title}
+              items={archiveItems}
+              allowFilters={showFilters}
+            />
+          </section>
+        )}
+      </div>
+    )}
     {/* Topic-qualified: this brand's own keywords, not its display title.
         Renders nothing unless enough qualifying tiles exist to fill the
         widest row — HUB_CAROUSEL_MIN_TILES in lib/instagram-topic.ts. */}
@@ -964,6 +1081,7 @@ const breadcrumbs = breadcrumbSchema([
   .event-hero {
     position: relative;
     background-color: #111;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
     /* NO overflow:hidden here. On iOS Safari an overflow:hidden ancestor makes
        a descendant cross-origin (YouTube) iframe render as a black box. The bg
        below is inset:0 and its image clips to its own box, so it can't spill —
@@ -1150,7 +1268,7 @@ const breadcrumbs = breadcrumbSchema([
     backdrop-filter: blur(3px);
     display: flex;
     align-items: center;
-    padding-top: clamp(6rem, 4.5rem + 6vw, 8.5rem);
+    padding-top: calc(var(--nav-h, 116px) + clamp(16px, 1.5vw, 24px));
     padding-bottom: clamp(2.5rem, 2rem + 2.5vw, 4rem);
   }
 
@@ -1353,10 +1471,11 @@ const breadcrumbs = breadcrumbSchema([
     a `transform` for its hover lift, and animating the same property from two
     places means whichever fires last wins and the card jumps.
   */
-  :global(.content-card) {
+  :global([data-archive-cell]) {
     transition: opacity 0.18s ease;
   }
 
+  :global([data-archive-cell].is-filtered-out),
   :global(.content-card.is-filtered-out) {
     opacity: 0;
     pointer-events: none;
@@ -1619,6 +1738,9 @@ const breadcrumbs = breadcrumbSchema([
   /* Playing: video up, mark down but not out — it is the glow behind it. */
   .hub-stage.is-playing .hub-stage-video {
     opacity: 1;
+    /* The player's own edge: a letterboxed trailer's black bars, and any
+       caption in them, otherwise read as page outside the frame. */
+    outline: 1px solid rgba(255, 255, 255, 0.14);
     transform: scale(1);
   }
   .hub-stage.is-playing .hub-stage-mark {
@@ -2149,10 +2271,19 @@ const breadcrumbs = breadcrumbSchema([
 
   /* Content */
   .content-container {
-    padding: 4rem 2rem;
+    padding: clamp(2.5rem, 4vw, 3.5rem) 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .content-container {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+  .content-container--archive {
+    padding-top: 0;
   }
   .content-section {
-    margin-bottom: 5rem;
+    margin-bottom: clamp(2.5rem, 4vw, 3.5rem);
   }
 
   /* Episode guide: one ruled row per air date, the date in a fixed column so
@@ -2310,6 +2441,25 @@ const breadcrumbs = breadcrumbSchema([
     }
   }
   
+  .hub-quiet-empty {
+    margin: 0;
+    padding: 0;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--color-white-muted, #888888);
+    max-width: 62ch;
+  }
+  .hub-quiet-empty a {
+    color: #f0f0f0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .hub-quiet-empty a:hover,
+  .hub-quiet-empty a:focus-visible {
+    color: var(--color-accent-text, #ef4444);
+  }
+
   .empty-state {
     text-align: center;
     padding: clamp(2.5rem, 6vw, 4rem) 1.25rem;
@@ -2369,6 +2519,7 @@ const breadcrumbs = breadcrumbSchema([
 
 <script>
   import { playWhenReady } from '../../lib/youtube-start';
+  import { announcePlayerStart, isEmbedRefusal, onOtherPlayerStart } from '../../lib/inline-player';
 
   /*
     ─── NOTHING ON THIS STAGE STARTS ITSELF ──────────────────────────────────
@@ -2532,6 +2683,7 @@ const breadcrumbs = breadcrumbSchema([
     */
     const arm = (delay: number, withSound: boolean = false) => {
       const execute = () => {
+        announcePlayerStart(stage);
         let isSoundBlocked = false;
         try { isSoundBlocked = sessionStorage.getItem('hub-sound-blocked') === '1'; } catch {}
         
@@ -2622,7 +2774,8 @@ const breadcrumbs = breadcrumbSchema([
     const replay = document.querySelector<HTMLButtonElement>('.hub-stage-replay');
     replay?.addEventListener('click', () => {
       if (stage.classList.contains('is-playing')) return;
-      
+      stage.classList.remove('is-refused');
+
       /*
         The RAIL owns which tile is selected, so the stage asks rather than
         reaching in. Setting the cards from here would put rail state in two
@@ -2962,6 +3115,42 @@ const breadcrumbs = breadcrumbSchema([
        reloaded over the top of it. */
     let playToken = 0;
 
+    /* Take the stage's player down and leave the picture that was behind it. */
+    const clearStage = () => {
+      playToken += 1;
+      stage.dispatchEvent(new CustomEvent('hub:stage-taken'));
+      stopStageStart();
+      if (frame && frame.src !== 'about:blank') frame.src = 'about:blank';
+      stage.classList.remove('is-playing', 'is-chosen-video');
+      if (stage.querySelector('.hub-stage-item.active')) stage.classList.add('is-item');
+      stage.dispatchEvent(new CustomEvent('hub:stage-idle'));
+    };
+
+    if (stage.dataset.playBound !== '1') {
+      stage.dataset.playBound = '1';
+      /* A video started further down the page, in its own box. */
+      const unbindOthers = onOtherPlayerStart(stage, clearStage);
+
+      /*
+        A VIDEO THAT WILL NOT EMBED LEAVES THE POSTER AND A WAY TO WATCH IT.
+        The player says so itself (onError: embedding off, gone, or blocked
+        here), and a black "Video unavailable" box is a dead end. The link is
+        the hero's own "Watch on YouTube", which src/lib/stage-watch-link.ts
+        keeps up for a refused video, the hub's trailer included.
+      */
+      const onRefused = (event: MessageEvent) => {
+        if (!frame || !isEmbedRefusal(event, frame)) return;
+        stage.dataset.refusedVideo = frame.src;
+        stage.classList.add('is-refused');
+        clearStage();
+      };
+      window.addEventListener('message', onRefused);
+      document.addEventListener('astro:before-swap', () => {
+        unbindOthers();
+        window.removeEventListener('message', onRefused);
+      }, { once: true });
+    }
+
     document.querySelectorAll<HTMLElement>('[data-hub-play]').forEach((btn) => {
       /* Bound per element rather than delegated, so this keeps its own guard:
          astro:page-load fires again after every client-side navigation. */
@@ -3041,6 +3230,9 @@ const breadcrumbs = breadcrumbSchema([
         if (!frame) return;
 
         const token = ++playToken;
+        /* One player at a time: Latest, In Focus or a Short comes down. */
+        announcePlayerStart(stage);
+        stage.classList.remove('is-refused');
 
         /* The trailer's timers would blank this video ~42s after the trailer
            began. See 'hub:stage-taken' in initHubStage. */
@@ -3190,92 +3382,174 @@ const breadcrumbs = breadcrumbSchema([
 </script>
 
 <script>
+  import { fillDeferredImage } from '../../lib/deferred-images';
+
   // astro:page-load fires on the initial load AND after every View Transition
-  // navigation, so the filters keep working after client-side nav.
+  // navigation, so the filters and pagination keep working after client-side nav.
   function initEventInteractions() {
-    /*
-      SCOPED TO THE COVERAGE SECTION, deliberately.
-
-      Both of these used to be page-wide `document.querySelectorAll`, which
-      was fine while the coverage grid was the only card grid on the page.
-      The Upcoming Events section broke that assumption twice over:
-
-        - <EventCard /> renders `class="content-card past-event-card"` and
-          carries no `data-type`, so filtering to ARTICLES set
-          `display: none` on every upcoming event above it. A filter for one
-          section silently emptying another.
-        - anything button-shaped that picks up `.filter-btn` gets bound to
-          this handler whether or not it filters anything, which is exactly
-          how the old "Upcoming Events" button wiped the coverage grid.
-
-      `[data-coverage="hub"]` is on the section these controls actually
-      belong to. The VALUE matters as much as the attribute: /events/[slug]
-      now renders its own coverage filters behind `data-coverage="event"`,
-      and ClientRouter keeps both modules alive across a navigation between
-      the two. Naming the scope is what stops each page's handler from
-      finding the other's buttons.
-
-      If it is ever missing the lists come back empty and the filters simply
-      do nothing, which beats hiding content elsewhere on the page.
-    */
     const coverage = document.querySelector('[data-coverage="hub"]');
+    const archiveRoot = coverage?.querySelector<HTMLElement>('#hub-archive');
     const filterBtns = Array.from(coverage?.querySelectorAll('.filter-btn') ?? []);
-    const contentCards = Array.from(coverage?.querySelectorAll('.content-card') ?? []);
+    const contentCards = Array.from(coverage?.querySelectorAll<HTMLElement>('[data-archive-cell]') ?? []);
+    const grid = coverage?.querySelector<HTMLElement>('[data-archive-grid]');
 
-    filterBtns.forEach((btn) => {
-      if ((btn as HTMLElement).dataset.bound === 'true') return;
-      (btn as HTMLElement).dataset.bound = 'true';
-      btn.addEventListener('click', () => {
-        const wasActive = btn.classList.contains('active');
-        filterBtns.forEach((b) => {
-          b.classList.remove('active');
-          b.setAttribute('aria-pressed', 'false');
+    if (coverage && grid && contentCards.length > 0 && grid.dataset.ready !== '1') {
+      /* Three rows, however many columns the CSS lays out. */
+      const columns = () => getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+      let pageSize = columns() * 3;
+      const countEl = coverage.querySelector<HTMLElement>('[data-archive-count]');
+      const pagerEl = coverage.querySelector<HTMLElement>('[data-archive-pager]');
+      const statusEl = coverage.querySelector<HTMLElement>('[data-pager-status]');
+      const prevBtn = coverage.querySelector<HTMLButtonElement>('[data-pager-prev]');
+      const nextBtn = coverage.querySelector<HTMLButtonElement>('[data-pager-next]');
+      const pageBtns = Array.from(coverage.querySelectorAll<HTMLButtonElement>('[data-pager-page]'));
+
+      let activeFilter = 'all';
+      let currentPage = 1;
+
+      const hydrateVisibleImages = (row: Element) => {
+        row.querySelectorAll<HTMLImageElement>('img[data-defer-src]').forEach(fillDeferredImage);
+      };
+
+      const scrollToArchive = () => {
+        if (!archiveRoot) return;
+        const top = archiveRoot.getBoundingClientRect().top;
+        if (top < 96 || top > window.innerHeight * 0.65) {
+          archiveRoot.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+
+      let renderRun = 0;
+      const render = (shouldScroll = false) => {
+        const matched = contentCards.filter((card) => {
+          if (activeFilter === 'all') return true;
+          return card.getAttribute('data-type') === activeFilter;
         });
 
-        let activeFilter = 'all';
-        if (!wasActive) {
-          btn.classList.add('active');
-          btn.setAttribute('aria-pressed', 'true');
-          activeFilter = (btn as HTMLElement).getAttribute('data-filter') || '';
+        const totalPages = Math.max(1, Math.ceil(matched.length / pageSize));
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const start = (currentPage - 1) * pageSize;
+        const end = start + pageSize;
+        const visibleSet = new Set(matched.slice(start, end));
+
+        /* What leaves fades first and what arrives takes its place after, so
+           the grid never holds two pages at once. The first render is only
+           confirming the page the server drew: no fade. */
+        const FADE_MS = grid.dataset.ready === '1' ? 180 : 0;
+        const run = ++renderRun;
+        const leaving = contentCards.filter((el) => !el.hidden && !visibleSet.has(el));
+        leaving.forEach((el) => el.classList.add('is-filtered-out'));
+        const settle = () => {
+          if (run !== renderRun) return; /* a newer press owns the grid */
+          contentCards.forEach((el) => {
+            const show = visibleSet.has(el);
+            if (!show) {
+              el.classList.add('is-filtered-out');
+              if (el.classList.contains('is-filtered-out')) el.style.display = 'none';
+              el.hidden = true;
+              return;
+            }
+            el.hidden = false;
+            el.style.display = '';
+            hydrateVisibleImages(el);
+            requestAnimationFrame(() => el.classList.remove('is-filtered-out'));
+          });
+        };
+        if (leaving.length > 0 && FADE_MS > 0) window.setTimeout(settle, FADE_MS);
+        else settle();
+
+        if (countEl) {
+          const label = matched.length === 1 ? 'Story' : 'Stories';
+          countEl.textContent = `${matched.length} ${label}`;
         }
 
-        /*
-          ─── FADE, DO NOT SNAP ──────────────────────────────────────────────
+        if (pagerEl) {
+          pagerEl.hidden = totalPages <= 1;
+          if (statusEl) statusEl.textContent = `Page ${currentPage} of ${totalPages}`;
+          if (prevBtn) prevBtn.disabled = currentPage <= 1;
+          if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+          pageBtns.forEach((btn) => {
+            const p = Number(btn.dataset.pagerPage || 0);
+            const inRange = p >= 1 && p <= totalPages;
+            btn.hidden = !inRange;
+            const isActive = p === currentPage;
+            btn.classList.toggle('is-active', isActive);
+            if (isActive) btn.setAttribute('aria-current', 'page');
+            else btn.removeAttribute('aria-current');
+          });
+        }
 
-          This set `display` straight away, so the grid reflowed in a single
-          frame and the change read as a glitch rather than as a filter.
+        if (shouldScroll) scrollToArchive();
+      };
 
-          Two steps, because `display` cannot be transitioned. A card being
-          hidden fades first and only leaves the layout once it is invisible; a
-          card being shown is put back into the layout first and fades in on the
-          next frame, since a transition from `display: none` has no starting
-          frame to animate from.
+      const setActiveTab = (filter: string) => {
+        activeFilter = filter;
+        filterBtns.forEach((b) => {
+          const isMatch = (b.getAttribute('data-filter') || 'all') === filter;
+          b.classList.toggle('active', isMatch);
+          b.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+        });
+      };
 
-          The timeout is keyed to FADE_MS, which matches the CSS. If the two
-          drift the card either pops out mid-fade or leaves a gap behind it.
-        */
-        const FADE_MS = 180;
-        contentCards.forEach((card) => {
-          const el = card as HTMLElement;
-          const show = activeFilter === 'all' || el.getAttribute('data-type') === activeFilter;
-
-          if (show) {
-            /* '' restores the stylesheet's own display, whatever the card's
-               variant sets it to. A hardcoded 'flex' pins every card to one
-               layout mode on the way back from a filter. */
-            el.style.display = '';
-            requestAnimationFrame(() => el.classList.remove('is-filtered-out'));
-          } else {
-            el.classList.add('is-filtered-out');
-            window.setTimeout(() => {
-              /* Only if it is still meant to be hidden: a fast second click can
-                 land inside this window and bring the card back. */
-              if (el.classList.contains('is-filtered-out')) el.style.display = 'none';
-            }, FADE_MS);
-          }
+      filterBtns.forEach((btn) => {
+        if ((btn as HTMLElement).dataset.bound === 'true') return;
+        (btn as HTMLElement).dataset.bound = 'true';
+        btn.addEventListener('click', () => {
+          const wasActive = btn.classList.contains('active');
+          const requested = (btn as HTMLElement).getAttribute('data-filter') || 'all';
+          const nextFilter = wasActive && requested !== 'all' ? 'all' : requested;
+          setActiveTab(nextFilter);
+          currentPage = 1;
+          render(true);
         });
       });
-    });
+
+      if (prevBtn && prevBtn.dataset.bound !== 'true') {
+        prevBtn.dataset.bound = 'true';
+        prevBtn.addEventListener('click', () => {
+          if (currentPage <= 1) return;
+          currentPage -= 1;
+          render(true);
+        });
+      }
+
+      if (nextBtn && nextBtn.dataset.bound !== 'true') {
+        nextBtn.dataset.bound = 'true';
+        nextBtn.addEventListener('click', () => {
+          currentPage += 1;
+          render(true);
+        });
+      }
+
+      pageBtns.forEach((btn) => {
+        if (btn.dataset.bound === 'true') return;
+        btn.dataset.bound = 'true';
+        btn.addEventListener('click', () => {
+          const target = Number(btn.dataset.pagerPage || 1);
+          if (!Number.isFinite(target) || target === currentPage) return;
+          currentPage = target;
+          render(true);
+        });
+      });
+
+      /* A turned phone or resized window keeps the reader's first story. */
+      const onResize = () => {
+        if (!grid.isConnected) {
+          window.removeEventListener('resize', onResize);
+          return;
+        }
+        const next = columns() * 3;
+        if (next === pageSize) return;
+        currentPage = Math.floor(((currentPage - 1) * pageSize) / next) + 1;
+        pageSize = next;
+        render();
+      };
+      window.addEventListener('resize', onResize, { passive: true });
+      render();
+      grid.dataset.ready = '1';
+    }
 
     // Keyboard activation for video cards exposed as role="button".
     document.querySelectorAll('[data-action="open-video"]').forEach((card) => {
@@ -3290,6 +3564,7 @@ const breadcrumbs = breadcrumbSchema([
     });
   }
 
+  initEventInteractions();
   document.addEventListener('astro:page-load', initEventInteractions);
 </script>
 

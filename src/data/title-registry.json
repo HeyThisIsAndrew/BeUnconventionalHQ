@@ -1,0 +1,350 @@
+{
+  "_comment": "Lightweight experimental Title Registry keyed by stable slug. Optional fields (releaseYear, releaseDate, artwork, intro, art, logo) are omitted until verified. `art` ({src, credit, kind}) is the picture that stands for the title and `logo` its official wordmark; both are editorial. Never overwritten by automated sync scripts.",
+  "schemaVersion": 1,
+  "titles": {
+    "avengers-doomsday": {
+      "id": "title:avengers-doomsday",
+      "slug": "avengers-doomsday",
+      "displayTitle": "Avengers: Doomsday",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "avengers doomsday"
+      ],
+      "match": "avengers:?\\s*doomsday",
+      "relatedHubs": [],
+      "relatedEvents": [
+        "avengers-doomsday-premiere"
+      ],
+      "status": "draft",
+      "reviewStatus": "needs-review",
+      "logo": {
+        "src": "image-100d4e9628df684750c0cac0be89753df7451781-3000x1196-png",
+        "credit": "Marvel Studios",
+        "kind": "official-logo"
+      }
+    },
+    "clayface": {
+      "id": "title:clayface",
+      "slug": "clayface",
+      "displayTitle": "Clayface",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "clayface"
+      ],
+      "match": "\\bclayface\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "coyote-vs-acme": {
+      "id": "title:coyote-vs-acme",
+      "slug": "coyote-vs-acme",
+      "displayTitle": "Coyote vs. Acme",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [],
+      "match": "coyote\\s*vs\\.?\\s*acme",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "deadpool-and-wolverine": {
+      "id": "title:deadpool-and-wolverine",
+      "slug": "deadpool-and-wolverine",
+      "displayTitle": "Deadpool & Wolverine",
+      "kind": "film",
+      "alternateNames": [
+        "Deadpool and Wolverine"
+      ],
+      "aliases": [
+        "deadpool and wolverine",
+        "deadpool & wolverine"
+      ],
+      "match": "deadpool\\s*(?:&|and|\\+)\\s*wolverine",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "dune-part-three": {
+      "id": "title:dune-part-three",
+      "slug": "dune-part-three",
+      "displayTitle": "Dune: Part Three",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [],
+      "match": "dune:?\\s*part\\s*three",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review",
+      "art": {
+        "src": "https://substackcdn.com/image/youtube/w_728,c_limit/uJqaGLmZpGo",
+        "credit": "Warner Bros. Pictures, Dune: Part Three final trailer",
+        "kind": "article-art"
+      }
+    },
+    "godzilla-minus-zero": {
+      "id": "title:godzilla-minus-zero",
+      "slug": "godzilla-minus-zero",
+      "displayTitle": "Godzilla Minus Zero",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "godzilla minus zero"
+      ],
+      "match": "godzilla\\s*minus\\s*zero",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "grand-theft-auto-vi": {
+      "id": "title:grand-theft-auto-vi",
+      "slug": "grand-theft-auto-vi",
+      "displayTitle": "Grand Theft Auto VI",
+      "kind": "game",
+      "alternateNames": [
+        "GTA VI",
+        "GTA 6"
+      ],
+      "aliases": [
+        "gta vi",
+        "gta 6",
+        "grand theft auto vi"
+      ],
+      "match": "\\bgta\\s*(6|vi)\\b|grand\\s*theft\\s*auto\\s*(6|vi)",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "hexed": {
+      "id": "title:hexed",
+      "slug": "hexed",
+      "displayTitle": "Hexed",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [],
+      "match": "\\bhexed\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "lanterns": {
+      "id": "title:lanterns",
+      "slug": "lanterns",
+      "displayTitle": "Lanterns",
+      "kind": "tv",
+      "alternateNames": [],
+      "aliases": [
+        "lanterns"
+      ],
+      "match": "\\blanterns\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "michael": {
+      "id": "title:michael",
+      "slug": "michael",
+      "displayTitle": "Michael",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "Michael movie",
+        "Michael 2026",
+        "Michael Jackson movie",
+        "Michael Jackson biopic",
+        "Michael FYC screening",
+        "Michael FYC"
+      ],
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "mortal-kombat-2": {
+      "id": "title:mortal-kombat-2",
+      "slug": "mortal-kombat-2",
+      "displayTitle": "Mortal Kombat II",
+      "kind": "film",
+      "alternateNames": [
+        "Mortal Kombat 2"
+      ],
+      "aliases": [
+        "mortal kombat 2",
+        "mortal kombat ii"
+      ],
+      "match": "mortal\\s*kombat\\s*(2|ii)\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "resident-evil": {
+      "id": "title:resident-evil",
+      "slug": "resident-evil",
+      "displayTitle": "Resident Evil",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "resident evil"
+      ],
+      "match": "resident\\s*evil",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "spider-man-beyond-the-spider-verse": {
+      "id": "title:spider-man-beyond-the-spider-verse",
+      "slug": "spider-man-beyond-the-spider-verse",
+      "displayTitle": "Spider-Man: Beyond the Spider-Verse",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "spider-man beyond the spider-verse",
+        "beyond the spider-verse"
+      ],
+      "match": "beyond\\s*the\\s*spider-?\\s*verse",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review",
+      "intro": "There are so many questions I have. Will Miles be able to save his dad? How are they going to end this trilogy? And just how epic is this film going to be, especially since it is the first animated movie filmed for IMAX? Which is incredible. Spider-Man: Beyond the Spider-Verse releases in theaters June 18, 2027, and I can't wait to see it in IMAX.",
+      "art": {
+        "src": "/assets/titles/spider-man-beyond-the-spider-verse-art-1600.webp",
+        "credit": "Sony Pictures Animation, Spider-Man: Beyond the Spider-Verse trailer",
+        "kind": "official-still"
+      },
+      "logo": {
+        "src": "/assets/titles/spider-man-beyond-the-spider-verse-logo-858x340.webp",
+        "credit": "Sony Pictures Animation",
+        "kind": "official-logo"
+      },
+      "releaseDate": "2027-06-18",
+      "trailers": [
+        {
+          "id": "pDFKv81BxFU",
+          "title": "Spider-Man: Beyond the Spider-Verse Official Trailer",
+          "source": "Sony Pictures",
+          "date": "2026-12-07T00:01:15-08:00",
+          "seconds": 182,
+          "note": "The first full trailer, from Sony Pictures."
+        },
+        {
+          "id": "XfoUcZpzOFg",
+          "title": "Official Trailer in IMAX 1.43:1",
+          "source": "Sony Pictures",
+          "date": "2026-12-07T00:01:12-08:00",
+          "seconds": 164,
+          "note": "The trailer in the taller IMAX frame, which shows more of the picture."
+        },
+        {
+          "id": "ngJNVurxa7Y",
+          "title": "Location Found",
+          "source": "Sony Pictures",
+          "date": "2026-12-04T13:06:50-08:00",
+          "seconds": 27,
+          "note": "The teaser Sony posted three days before the trailer."
+        }
+      ],
+      "seoTitle": "Spider-Man: Beyond the Spider-Verse Trailer, Release Date",
+      "seoDescription": "Watch the official Spider-Man: Beyond the Spider-Verse trailers, see the June 18, 2027 countdown, and follow every BE Unconventional HQ video and Short.",
+      "shareImage": "/assets/titles/spider-man-beyond-the-spider-verse-og.jpg",
+      "about": "Spider-Man: Beyond the Spider-Verse is the ending to an epic trilogy of animated films that took us all by surprise. It stars Miles Morales, Gwen Stacy, Miguel, and Prowler Miles, in a story where Spot, a villain who was so unassuming when he was first introduced, has become one of the most dangerous to ever appear in a Spider-Man film. This is going to be an incredible story, and honestly, it's the movie I'm most hyped for in 2027.",
+      "officialSite": "https://beyondthespiderverse.movie/",
+      "stills": [
+        {
+          "src": "/assets/titles/spider-man-beyond-the-spider-verse-miles-1600.webp",
+          "name": "Miles Morales",
+          "focus": "52%"
+        },
+        {
+          "src": "/assets/titles/spider-man-beyond-the-spider-verse-gwen-1600.webp",
+          "name": "Gwen Stacy",
+          "focus": "79%"
+        },
+        {
+          "src": "/assets/titles/spider-man-beyond-the-spider-verse-miguel-1600.webp",
+          "name": "Miguel O'Hara",
+          "focus": "29%"
+        },
+        {
+          "src": "/assets/titles/spider-man-beyond-the-spider-verse-prowler-miles-1600.webp",
+          "name": "Prowler Miles",
+          "focus": "67%"
+        }
+      ]
+    },
+    "spider-man-brand-new-day": {
+      "id": "title:spider-man-brand-new-day",
+      "slug": "spider-man-brand-new-day",
+      "displayTitle": "Spider-Man: Brand New Day",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "spider-man brand new day",
+        "spider-man: brand new day"
+      ],
+      "match": "brand\\s*new\\s*day",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "spider-noir": {
+      "id": "title:spider-noir",
+      "slug": "spider-noir",
+      "displayTitle": "Spider-Noir",
+      "kind": "tv",
+      "alternateNames": [
+        "Spider Noir"
+      ],
+      "aliases": [
+        "spider-noir",
+        "spider noir"
+      ],
+      "match": "spider-?noir",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "superman": {
+      "id": "title:superman",
+      "slug": "superman",
+      "displayTitle": "Superman",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [
+        "superman"
+      ],
+      "match": "\\bsuperman\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    },
+    "the-invite": {
+      "id": "title:the-invite",
+      "slug": "the-invite",
+      "displayTitle": "The Invite",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [],
+      "match": "^the invite\\b|\\bthe invite (movie|film|review)\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review"
+    }
+  }
+}

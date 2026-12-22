@@ -1,0 +1,49 @@
+---
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import HubLogoPanel from '../tiles/HubLogoPanel.astro';
+import type { RelatedHubLink } from './title-hub-helpers';
+
+interface Props {
+  brands: RelatedHubLink[];
+  events: RelatedHubLink[];
+}
+
+const { brands, events } = Astro.props;
+const groups = [
+  { label: 'Franchise & Studios', links: brands },
+  { label: 'Related Events', links: events },
+].filter((group) => group.links.length > 0);
+const metaLine = [
+  brands.length > 0 ? `${brands.length} ${brands.length === 1 ? 'Hub' : 'Hubs'}` : '',
+  events.length > 0 ? `${events.length} ${events.length === 1 ? 'Event' : 'Events'}` : '',
+].filter(Boolean).join(' | ');
+---
+
+{groups.length > 0 && (
+  <section class="title-related" id="title-related" aria-labelledby="title-related-heading" data-contents="Related">
+    <SectionHead id="title-related-heading" title="Related Hubs & Events" meta={metaLine} />
+    <div class="title-related-grid">
+      {groups.map((group) => (
+        <div class="title-related-group" style={`--tiles:${group.links.length}`}>
+          <HubLogoPanel label={group.label} links={group.links} />
+        </div>
+      ))}
+    </div>
+  </section>
+)}
+
+<style>
+  .title-related { margin-top: clamp(3rem, 5vw, 4.5rem); }
+  .title-related-grid { display: flex; flex-wrap: wrap; gap: 20px; }
+  /* Each panel takes room for the logos it holds. */
+  .title-related-group { flex: var(--tiles) 1 260px; min-width: 0; }
+  .title-related-group :global(.logo-panel-list) { grid-auto-rows: minmax(96px, 1fr); }
+  @media (min-width: 900px) {
+    .title-related-group { flex-basis: 320px; }
+    .title-related-group :global(.logo-panel-list) {
+      grid-auto-rows: minmax(136px, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    }
+  }
+</style>

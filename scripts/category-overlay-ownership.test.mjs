@@ -170,15 +170,12 @@ check('the swap cleanup is registered outside the binding guard', () => {
 
 console.log('\nCategory dropdown: mutual exclusion across menus');
 
-check('Navbar, Contents, and Categories dismiss each other', () => {
+check('Navbar and Categories dismiss each other', () => {
   const navbarSrc = code(read('src/components/Navbar.astro'));
-  const fpnSrc = code(read('src/components/FloatingPageNav.astro'));
 
   assert.match(overlay, /hq:close-nav-menu/, 'opening Categories must dismiss Navbar dropdown');
-  assert.match(overlay, /hq:close-contents/, 'opening Categories must dismiss Contents dropdown');
   assert.match(overlay, /hq:close-categories/, 'Categories must listen for dismissal events');
   assert.match(navbarSrc, /hq:close-categories/, 'opening Navbar must dismiss Categories dropdown');
-  assert.match(fpnSrc, /hq:close-categories/, 'opening Contents must dismiss Categories dropdown');
 });
 
 console.log(

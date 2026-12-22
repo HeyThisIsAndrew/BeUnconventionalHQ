@@ -1,5 +1,5 @@
 ---
-import { formatLocation } from '../lib/events';
+import { formatEventDateRange, formatLocation } from '../lib/events';
 
 const { events = [] } = Astro.props;
 
@@ -123,6 +123,8 @@ const sortedYears = Object.keys(groupedEvents).sort((a, b) => Number(a) - Number
           {yearEvents.map((event: any) => {
             const slug = event?.slug?.current ?? '';
             const locationLabel = formatLocation(event?.location);
+            const dateRangeLabel = formatEventDateRange(event?.startDate, event?.endDate, { year: true });
+            const showDateRange = Boolean(dateRangeLabel && dateRangeLabel !== 'Date TBD');
             
             let month = '';
             let day = '';
@@ -144,7 +146,12 @@ const sortedYears = Object.keys(groupedEvents).sort((a, b) => Number(a) - Number
 
                   <div class="uel-body">
                     <h3 class="uel-title">{event.title}</h3>
-                    {locationLabel && <span class="uel-location-pill">{locationLabel}</span>}
+                    {(showDateRange || locationLabel) && (
+                      <div class="uel-meta">
+                        {showDateRange && <span class="uel-date-range">{dateRangeLabel}</span>}
+                        {locationLabel && <span class="uel-location-pill">{locationLabel}</span>}
+                      </div>
+                    )}
                   </div>
 
                   <span class="uel-arrow" aria-hidden="true">&rarr;</span>
@@ -608,6 +615,23 @@ const sortedYears = Object.keys(groupedEvents).sort((a, b) => Number(a) - Number
 
   .uel-link:hover .uel-title {
     color: #fff;
+  }
+
+  .uel-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .uel-date-range {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.78);
+    font-variant-numeric: tabular-nums;
   }
 
   .uel-location-pill {

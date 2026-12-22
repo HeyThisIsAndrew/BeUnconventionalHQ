@@ -187,6 +187,7 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+  white-space: nowrap;
 }
 @media (hover: hover) {
   .newsletter-fineprint a:hover { color: var(--color-white, #fff); }

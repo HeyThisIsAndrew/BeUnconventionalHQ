@@ -248,6 +248,20 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
   }
 
   /*
+    NO GRAY CARD (Andrew, 2026-12-21): the copy sits on the page itself, and an
+    article's picture fades down into it, so the space under a short headline
+    is page rather than an empty box. COLOUR ONLY: no size, position or border
+    width changes here, because the player layer is placed from this card's
+    media box. The colour stays opaque, or the shared player would show
+    through a card that is not hosting it.
+  */
+  .fh-left :global(.content-card) {
+    background: var(--home-bg, #080808);
+    border-color: transparent;
+  }
+  .fh-left .fh-hero-card { box-shadow: none; }
+
+  /*
     SEE-THROUGH WHILE HOSTING. The card is opaque (`.content-card` paints
     the surface colour), which would hide the player behind it. While it
     hosts the player its surface moves to the copy below the media box, and
@@ -260,7 +274,7 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
   }
 
   .fh-left :global(.content-card.has-player .content-card-body) {
-    background: var(--color-surface);
+    background: var(--home-bg, #080808);
   }
 
   .fh-left :global(.content-card.has-player .content-card-media) {

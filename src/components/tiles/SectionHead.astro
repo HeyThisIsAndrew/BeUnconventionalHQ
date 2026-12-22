@@ -1,0 +1,18 @@
+---
+/** The hub and title pages' section heading: red bar, title, rule, a count
+    or link on the right (`meta`, or the default slot for controls). */
+interface Props {
+  id: string;
+  title: string;
+  meta?: string;
+  metaAttrs?: Record<string, string | boolean>;
+}
+const { id, title, meta, metaAttrs = {} } = Astro.props;
+---
+
+<div class="hub-sec-head">
+  <h2 class="hub-sec-title" id={id}>{title}</h2>
+  <span class="hub-sec-rule" aria-hidden="true"></span>
+  {meta && <span class="hub-sec-meta" {...metaAttrs}>{meta}</span>}
+  <slot />
+</div>

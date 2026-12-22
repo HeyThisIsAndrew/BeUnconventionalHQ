@@ -1,0 +1,70 @@
+---
+/**
+ * ─── THE CONDENSED TILE FOR THINGS THAT ARE NOT STORIES ─────────────────────
+ *
+ * A title, or a piece on a title page: the approved tile (`.tile-*`,
+ * modules/home-cards.css) around a link of the caller's choosing. Stories on
+ * hubs and feeds are ContentCards; this is for what a ContentCard cannot
+ * describe. Its width picks its layout, as on an Intel rail tile: under 300px
+ * only the label and metadata stay on the art and the name sits beneath.
+ *
+ * With no art it sets the name in type over the brand gradient, large, which
+ * is the third step of the title art rule (src/lib/title-art.ts).
+ */
+interface Props {
+  title: string;
+  /** Attributes for the link, `href` included. */
+  link: Record<string, any>;
+  as?: 'a' | 'button';
+  art?: { src: string; srcset: string } | null;
+  logo?: { src: string; width: number; height: number } | null;
+  format?: string;
+  meta?: string;
+  foot?: string;
+  sizes: string;
+  eager?: boolean;
+  defer?: boolean;
+  /** Read out before the title: "Play video", say. */
+  verb?: string;
+  /** The tile names a title rather than carrying a headline. */
+  isName?: boolean;
+}
+const {
+  title, link, as: Tag = 'a', art = null, logo = null, format = '', meta = '', foot = '',
+  sizes, eager = false, defer = false, verb = '', isName = false,
+} = Astro.props;
+const src = art?.src || '';
+const srcset = art?.srcset || undefined;
+---
+
+<Tag {...link} class:list={['art-tile', link.class, { 'is-typographic': !src, 'is-name': isName }]}>
+  <span class="art-tile-box">
+    <span class="art-tile-art tile-scrim">
+      {src && (
+        <img
+          src={defer ? undefined : src}
+          srcset={defer ? undefined : srcset}
+          data-defer-src={defer ? src : undefined}
+          data-defer-srcset={defer ? srcset : undefined}
+          sizes={sizes}
+          alt=""
+          width="640"
+          height="360"
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+        />
+      )}
+    </span>
+    {format && <span class="tile-format">{format}</span>}
+    <span class="tile-overlay art-tile-copy">
+      {meta && <span class="tile-meta">{meta}</span>}
+      <span class="tile-title art-tile-title">
+        {verb && <span class="sr-only">{verb}: </span>}
+        {logo
+          ? <img class="art-tile-logo" src={logo.src} alt={title} width={logo.width} height={logo.height} loading={eager ? 'eager' : 'lazy'} decoding="async" />
+          : title}
+      </span>
+      {foot && <span class="tile-meta art-tile-foot">{foot}</span>}
+    </span>
+  </span>
+</Tag>

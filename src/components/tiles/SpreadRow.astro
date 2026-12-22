@@ -1,0 +1,37 @@
+---
+/** One row of a spread's list. A `pick` swaps the big box on a plain click;
+    without it the row is an ordinary link. Either way it is a real link. */
+import type { SpreadItem } from '../featured/featured-helpers';
+
+interface Props {
+  item: SpreadItem;
+  current?: boolean;
+  pick?: boolean;
+  cue?: string;
+  sizes: string;
+}
+const { item, current = false, pick = true, cue, sizes } = Astro.props;
+const external = /^https?:/.test(item.href);
+---
+
+<li>
+  <a
+    class:list={['spread-row', { 'is-current': current }]}
+    href={item.href}
+    target={external ? '_blank' : undefined}
+    rel={external ? 'noopener noreferrer' : undefined}
+    data-spread-row
+    data-spread-pick={pick ? item.key : undefined}
+    aria-current={current ? 'true' : undefined}
+  >
+    <span class="spread-row-art tile-scrim">
+      {item.src && <img src={item.src} srcset={item.srcset || undefined} sizes={sizes} alt="" width="320" height="180" loading="lazy" decoding="async" />}
+      <span class="tile-format">{item.format}</span>
+      {item.date && <span class="spread-row-date">{item.date}</span>}
+    </span>
+    <span class="spread-row-copy">
+      <span class="spread-row-title">{item.title}</span>
+      {cue && <span class="spread-row-cue">{cue}</span>}
+    </span>
+  </a>
+</li>

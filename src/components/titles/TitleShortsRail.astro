@@ -1,0 +1,30 @@
+---
+import '../../styles/modules/hub-tiles.css';
+import ShortsPlayerRail from '../tiles/ShortsPlayerRail.astro';
+import type { TitlePiece } from '../../lib/title-pages';
+import { coverageDay, formatCoverageDay } from '../../lib/latest-coverage';
+import { formatDuration, getTitleThumbSources, getVideoMetaMap, stripHashtags } from './title-hub-helpers';
+
+interface Props {
+  title: string;
+  shorts: TitlePiece[];
+}
+
+const { title, shorts } = Astro.props;
+const videoMeta = getVideoMetaMap();
+const tiles = shorts.filter((s) => s.youtubeId).map((s) => ({
+  youtubeId: s.youtubeId!,
+  title: stripHashtags(s.title) || s.title,
+  date: formatCoverageDay(coverageDay(s)),
+  duration: formatDuration(videoMeta.get(s.youtubeId!)?.durationSeconds),
+  ...getTitleThumbSources(s),
+}));
+---
+
+<ShortsPlayerRail
+  id="title-shorts"
+  heading="Shorts"
+  label={`${title} Shorts`}
+  meta={`${tiles.length} ${tiles.length === 1 ? 'Short' : 'Shorts'}`}
+  shorts={tiles}
+/>

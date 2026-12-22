@@ -1231,6 +1231,64 @@ export function buildEditorialEdition(
 
 const titleSortKey = (t: string) => t.toLowerCase().replace(/^(the|a|an)\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
+/** Bounded responsive page sizes for FYC Film / Series Collections. */
+export const FYC_COLLECTION_PAGE_SIZE = {
+  desktop: 6,
+  tablet: 4,
+  mobile: 3,
+} as const;
+
+/** Page size for the on-page filtered Season Archive ledger. */
+export const FYC_ARCHIVE_PAGE_SIZE = 12;
+
+/** Return the responsive Film / Series Collection page size for a viewport width. */
+export function fycCollectionPageSizeForWidth(width: number): number {
+  if (!Number.isFinite(width) || width >= 1024) return FYC_COLLECTION_PAGE_SIZE.desktop;
+  if (width >= 640) return FYC_COLLECTION_PAGE_SIZE.tablet;
+  return FYC_COLLECTION_PAGE_SIZE.mobile;
+}
+
+/** Initial A-Z jump bucket for a title, ignoring leading articles ("The", "A", "An"). */
+export function fycTitleInitial(title: string): string {
+  const key = titleSortKey(String(title || ''));
+  const first = key.charAt(0).toUpperCase();
+  return /^[A-Z]$/.test(first) ? first : '#';
+}
+
+export interface FycPageSlice<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  start: number;
+  end: number;
+}
+
+/** Pure, clamped pagination helper shared by FYC collections and archives. */
+export function paginateFycList<T>(items: T[], requestedPage: number, requestedPageSize: number): FycPageSlice<T> {
+  const list = Array.isArray(items) ? items : [];
+  const total = list.length;
+  const pageSize = Math.max(1, Math.floor(Number.isFinite(requestedPageSize) ? requestedPageSize : total || 1));
+  const totalPages = total === 0 ? 1 : Math.ceil(total / pageSize);
+  const rawPage = Math.floor(Number.isFinite(requestedPage) ? requestedPage : 1);
+  const page = Math.min(Math.max(1, rawPage), totalPages);
+  if (total === 0) {
+    return { items: [], page: 1, pageSize, total: 0, totalPages: 1, start: 0, end: 0 };
+  }
+  const startIdx = (page - 1) * pageSize;
+  const endIdx = Math.min(total, startIdx + pageSize);
+  return {
+    items: list.slice(startIdx, endIdx),
+    page,
+    pageSize,
+    total,
+    totalPages,
+    start: startIdx + 1,
+    end: endIdx,
+  };
+}
+
 /** A to Z by title, ignoring a leading article; the key breaks ties. */
 export const byTitle = (a: Pick<FycFilmDossier, 'filmTitle' | 'filmKey'>, b: Pick<FycFilmDossier, 'filmTitle' | 'filmKey'>) =>
   titleSortKey(a.filmTitle).localeCompare(titleSortKey(b.filmTitle)) || a.filmKey.localeCompare(b.filmKey);
@@ -1325,6 +1383,9 @@ export function buildFilmCollection(
     })
     .sort(byTitle);
 }
+
+/** Reusable alias for TV/series awards seasons that group shows through the same dossier pipeline. */
+export const buildTitleCollection = buildFilmCollection;
 
 /**
  * The picture a film is shown with when its `titles` entry sets no `image`,

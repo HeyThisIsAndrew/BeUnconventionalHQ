@@ -1,0 +1,365 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { site } from '../../data/site.js';
+import { SOCIAL_ICONS } from '../../data/icons.js';
+import { DEFAULT_BYLINE } from '../../data/sections.js';
+import { getVideoPages, isoDuration, type VideoPageEntry } from '../../lib/video-pages';
+import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
+import { getYouTubeEmbedUrl } from '../../lib/youtube-url';
+import { articleHref } from '../../lib/articles';
+import { findTitleForItem } from '../../lib/title-pages';
+import { isTitlesEnabled } from '../../lib/titles-flag';
+
+export async function getStaticPaths() {
+  return getVideoPages().map((entry) => ({
+    params: { slug: entry.slug },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: VideoPageEntry;
+}
+
+const { entry } = Astro.props;
+
+const canonical = new URL(`/videos/${entry.slug}`, site.url).toString();
+const readableDate = formatPublishDate(entry.publishedAt);
+const publishedIso = toPublishZoneIso(entry.publishedAt);
+const embedUrl = getYouTubeEmbedUrl(entry.youtubeId);
+const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(entry.youtubeId)}`;
+const description = entry.summary[0]?.slice(0, 158) || entry.title;
+const pageTitle = `${entry.title} | ${site.name}`;
+const matchedTitle = isTitlesEnabled()
+  ? findTitleForItem({
+      title: `${entry.title} ${entry.originalTitle}`,
+      youtubeTags: entry.youtubeTags,
+    })
+  : null;
+
+const videoObjectSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'VideoObject',
+  name: entry.title,
+  description: entry.summary.join(' '),
+  thumbnailUrl: entry.thumbnailUrl ? [entry.thumbnailUrl] : undefined,
+  uploadDate: publishedIso,
+  duration: isoDuration(entry.durationSeconds),
+  embedUrl,
+  url: canonical,
+  author: {
+    '@type': 'Person',
+    name: DEFAULT_BYLINE.name,
+    url: new URL('/author/andrew-baxter', site.url).toString(),
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: site.name,
+    url: site.url,
+  },
+};
+
+const breadcrumbItems = [
+  { name: 'Home', path: '/' },
+  { name: 'Videos', path: '/feed/videos' },
+  ...(matchedTitle ? [{ name: matchedTitle.title, path: `/titles/${matchedTitle.slug}` }] : []),
+];
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: breadcrumbItems.map((item, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: item.name,
+    item: new URL(item.path, site.url).toString(),
+  })),
+};
+---
+
+<Layout
+  title={pageTitle}
+  description={description}
+  image={entry.thumbnailUrl || site.image}
+  type="article"
+>
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(videoObjectSchema)} />
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
+
+  <main class="video-page">
+    <div class="container video-page-inner">
+      <nav aria-label="Breadcrumb" class="article-breadcrumbs">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><a href="/feed/videos">Videos</a></li>
+          {matchedTitle && <li><a href={`/titles/${matchedTitle.slug}`}>{matchedTitle.title}</a></li>}
+        </ol>
+      </nav>
+
+      <header class="video-page-header">
+        <div class="video-page-meta">
+          <span class="video-page-tag">Video</span>
+          {readableDate && (
+            <>
+              <span class="dot" aria-hidden="true">&bull;</span>
+              <time datetime={publishedIso}>{readableDate}</time>
+            </>
+          )}
+        </div>
+        <h1 class="video-page-title">{entry.title}</h1>
+        <p class="video-page-byline">
+          By <a href="/author/andrew-baxter">{DEFAULT_BYLINE.name}</a>
+        </p>
+      </header>
+
+      <div class="video-page-player">
+        <iframe
+          src={embedUrl}
+          title={entry.title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+          allowfullscreen
+          loading="eager"
+        ></iframe>
+      </div>
+
+      <div class="video-page-actions">
+        <a href={watchUrl} target="_blank" rel="noopener noreferrer" class="video-page-yt-link">
+          <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} /><span>Watch on YouTube</span>
+        </a>
+      </div>
+
+      <section class="video-page-summary" aria-label="Video summary">
+        {entry.summary.map((paragraph) => (
+          <p>{paragraph}</p>
+        ))}
+        {matchedTitle && (
+          <p class="video-page-hub-bridge">
+            <a
+              href={`/titles/${matchedTitle.slug}?item=${encodeURIComponent(`video:${entry.youtubeId}`)}`}
+              class="video-page-hub-link"
+            >
+              More {matchedTitle.title} coverage &rarr;
+            </a>
+          </p>
+        )}
+      </section>
+
+      {entry.relatedArticles.length > 0 && (
+        <section class="video-page-related" aria-labelledby="video-related-heading">
+          <h2 id="video-related-heading" class="video-page-related-title">Related Reading</h2>
+          <ul class="video-page-related-list">
+            {entry.relatedArticles.map((article) => (
+              <li>
+                <a href={articleHref(article)} class="video-page-related-link">
+                  <span class="video-page-related-item-title">{article.title}</span>
+                  <time datetime={toPublishZoneIso(article.isoDate)}>{formatPublishDate(article.isoDate)}</time>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .video-page {
+    padding: calc(var(--nav-h, 80px) + 2.5rem) 0 5rem;
+  }
+
+  .video-page-inner {
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+  }
+
+  .video-page-header {
+    margin: 1rem 0 1.75rem;
+  }
+
+  .video-page-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--type-ui, var(--font-body));
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #9a9a9a);
+    margin-bottom: 0.75rem;
+  }
+
+  .video-page-tag {
+    color: var(--color-accent-text, #ef4444);
+    font-weight: 700;
+  }
+
+  .video-page-title {
+    font-family: var(--font-story, var(--font-display));
+    font-size: clamp(2rem, 4.2vw, 3.1rem);
+    line-height: 1.08;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--color-white, #f5f5f5);
+    margin: 0 0 0.9rem;
+  }
+
+  .video-page-byline {
+    margin: 0;
+    font-family: var(--type-ui, var(--font-body));
+    font-size: 0.95rem;
+    color: var(--color-white-muted, #b0b0b0);
+  }
+
+  .video-page-byline a {
+    color: var(--color-white, #f5f5f5);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .video-page-byline a:hover {
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  .video-page-player {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+
+  .video-page-player iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .video-page-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0.75rem 0 2rem;
+  }
+
+  .video-page-yt-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--type-ui, var(--font-body));
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-white-muted, #b5b5b5);
+    text-decoration: none;
+  }
+
+  .video-page-yt-link:hover {
+    color: var(--color-accent-text, #ef4444);
+  }
+
+  .video-page-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    font-family: var(--font-body, sans-serif);
+    font-size: 1.06rem;
+    line-height: 1.72;
+    color: rgba(245, 245, 245, 0.92);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 1.75rem;
+  }
+
+  .video-page-summary p {
+    margin: 0;
+  }
+
+  .video-page-hub-bridge {
+    padding-top: 0.5rem;
+  }
+
+  .video-page-hub-link {
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--type-ui, var(--font-body));
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--color-white, #f5f5f5);
+    text-decoration: none;
+    padding-bottom: 4px;
+    border-bottom: 2px solid #e60000;
+    transition: border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .video-page-hub-link:hover,
+  .video-page-hub-link:focus-visible {
+    border-bottom-color: #ffffff;
+    color: #ffffff;
+  }
+
+  .video-page-related {
+    margin-top: 3rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .video-page-related-title {
+    font-family: var(--type-editorial, var(--font-display));
+    font-size: 0.9rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-white, #f5f5f5);
+    margin: 0 0 1rem;
+  }
+
+  .video-page-related-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .video-page-related-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--color-white, #f5f5f5);
+    text-decoration: none;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+  }
+
+  .video-page-related-link:hover {
+    border-color: var(--color-accent, #cc0000);
+    background: rgba(204, 0, 0, 0.08);
+  }
+
+  .video-page-related-item-title {
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .video-page-related-link time {
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    color: var(--color-white-muted, #9a9a9a);
+  }
+
+  @media (max-width: 640px) {
+    .video-page-related-link {
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+  }
+</style>

@@ -1,0 +1,516 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { site } from '../../data/site.js';
+import '../../styles/modules/hub-tiles.css';
+import ArtTile from '../../components/tiles/ArtTile.astro';
+import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
+import { getTitlePages, type TitleKind } from '../../lib/title-pages';
+import {
+  countByType,
+  formatInventoryParts,
+  formatKindLabel,
+  getTitleArt,
+  getTitleLogo,
+  pieceBadge,
+  sanitizeDisplayCopy,
+} from '../../components/titles/title-hub-helpers';
+
+const pages = [...getTitlePages()].sort((a, b) => a.title.localeCompare(b.title));
+
+const KIND_LABELS: Record<TitleKind, string> = {
+  film: 'Film',
+  tv: 'TV',
+  game: 'Games',
+};
+
+const availableKinds = (['film', 'tv', 'game'] as TitleKind[]).filter((kind) =>
+  pages.some((p) => p.kind === kind),
+);
+
+const kindCounts = new Map<TitleKind, number>();
+for (const kind of availableKinds) {
+  kindCounts.set(kind, pages.filter((p) => p.kind === kind).length);
+}
+
+const enrichedPages = pages.map((entry) => {
+  const counts = countByType(entry.pieces);
+  const parts = formatInventoryParts(counts);
+  const latestDate = formatCoverageDay(getLatestCoverageDate(entry.pieces));
+  const art = getTitleArt(entry.slug);
+  return { entry, counts, parts, latestDate, art };
+});
+
+/* What moved last. The grid below is alphabetical, so the hero is the one
+   place that says where the new coverage is. */
+const byLatest = enrichedPages
+  .map((p) => ({ ...p, day: getLatestCoverageDate(p.entry.pieces) }))
+  .filter((p) => p.day)
+  .sort((a, b) => b.day.localeCompare(a.day));
+
+/* The hero's stories: the newest article or video of each title, newest first,
+   one story once even when two titles share it. Chosen by date alone. */
+const seenStories = new Set<string>();
+const stories = byLatest
+  .flatMap(({ entry }) =>
+    entry.pieces
+      .filter((piece) => !piece.isShort && piece.isoDate)
+      .map((piece) => ({ entry, piece })),
+  )
+  .sort((a, b) => b.piece.isoDate.localeCompare(a.piece.isoDate))
+  .filter(({ entry, piece }) => {
+    if (seenStories.has(piece.id) || seenStories.has(entry.slug)) return false;
+    seenStories.add(piece.id).add(entry.slug);
+    return true;
+  })
+  .slice(0, 3)
+  .map(({ entry, piece }) => ({
+    name: entry.title,
+    badge: pieceBadge(piece),
+    date: formatCoverageDay(getLatestCoverageDate([piece])),
+    headline: piece.title,
+    dek: piece.contentType === 'article' ? sanitizeDisplayCopy(piece.description) : '',
+    cta: piece.contentType === 'article' ? 'Read article' : 'Watch video',
+    /* A video with no page of its own plays on its title's page. */
+    href: piece.href.startsWith('/') ? piece.href : `/titles/${entry.slug}`,
+  }));
+const [leadStory, ...moreStories] = stories;
+/* The hero's wall: whole rows of three, nine at most. */
+const wall = byLatest.filter((p) => p.art).slice(0, 9);
+wall.length -= wall.length % 3;
+
+const title = `Browse Titles | ${site.name}`;
+const description =
+  'Every film, series and game BE Unconventional HQ covers in depth, with its reviews, analysis, videos and Shorts in one place.';
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: new URL('/', site.url).toString() },
+    { '@type': 'ListItem', position: 2, name: 'Titles', item: new URL('/titles', site.url).toString() },
+  ],
+};
+---
+
+<Layout title={title} description={description}>
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
+
+  <main class="titles-dir-page">
+    {/* The site's hero with a wall of our own title art, turned in perspective
+        like the FYC studio wall (Andrew, 2026-12-21). Every picture is whole
+        and opens its title. Never a brand banner here: two were tried, and the
+        nav already says whose site this is. */}
+    <section class="titles-hero hub-module" aria-labelledby="titles-dir-heading">
+      <div class="titles-wall" aria-hidden="true">
+        <div class="titles-wall-plane">
+          {wall.map(({ entry, art }) => (
+            <a href={`/titles/${entry.slug}`} tabindex="-1">
+              <img src={art!.src} srcset={art!.srcset || undefined} sizes="(min-width: 900px) min(18vw, 340px), 32vw" alt="" width="1280" height="720" decoding="async" />
+            </a>
+          ))}
+        </div>
+      </div>
+      <div class="container-page titles-hero-inner">
+        <header class="titles-dir-header">
+          <p class="meta-plates titles-dir-eyebrow">
+            <span class="meta-plate meta-plate--lead">{pages.length} {pages.length === 1 ? 'Title' : 'Titles'}</span>
+            {byLatest[0] && <span class="meta-plate">Updated {byLatest[0].latestDate}</span>}
+          </p>
+          {/* A masthead: TITLES in outline, lit red from its left edge, with the
+              stories under it. Drawn in the page's own type, no
+              image (Andrew, 2026-12-21). The plain one-line heading before it
+              is commit 95b9d1e6, his fallback. */}
+          <h1 class="titles-masthead" id="titles-dir-heading">
+            <span class="titles-masthead-browse">Browse</span>
+            <span class="sr-only"> Titles</span>
+            <svg class="titles-masthead-word" viewBox="-14 -340 1056 354" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="titles-edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1030" y2="0">
+                  <stop offset="0" stop-color="#ef4444" />
+                  <stop offset="0.3" stop-color="#cc0000" />
+                  <stop offset="0.62" stop-color="#f0f0f0" stop-opacity="0.5" />
+                  <stop offset="1" stop-color="#f0f0f0" stop-opacity="0.34" />
+                </linearGradient>
+                <linearGradient id="titles-glow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1030" y2="0">
+                  <stop offset="0" stop-color="#cc0000" stop-opacity="0.085" />
+                  <stop offset="0.55" stop-color="#cc0000" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              {[27, 21, 16, 11, 7].map((width) => (
+                <text class="titles-masthead-glow" textLength="1030" lengthAdjust="spacingAndGlyphs" stroke-width={width}>TITLES</text>
+              ))}
+              <text class="titles-masthead-line" textLength="1030" lengthAdjust="spacingAndGlyphs">TITLES</text>
+            </svg>
+          </h1>
+          {leadStory && (
+            <div class="titles-lead">
+              <p class="titles-story-meta"><b>{leadStory.name}</b><span>{leadStory.badge}</span><span>{leadStory.date}</span></p>
+              <h2 class="titles-lead-headline"><a href={leadStory.href}>{leadStory.headline}</a></h2>
+              {leadStory.dek && <p class="titles-lead-dek">{leadStory.dek}</p>}
+              <span class="titles-lead-cta" aria-hidden="true">{leadStory.cta} &rarr;</span>
+            </div>
+          )}
+          {moreStories.length > 0 && (
+            <ul class="titles-more" aria-label="More new coverage">
+              {moreStories.map((story) => (
+                <li>
+                  <p class="titles-story-meta"><b>{story.name}</b><span>{story.date}</span></p>
+                  <a href={story.href}>{story.headline}</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </header>
+      </div>
+    </section>
+
+    <div class="container-page">
+      {availableKinds.length > 1 && (
+        <div class="titles-dir-filters hub-filters" role="group" aria-label="Filter titles by category">
+          {availableKinds.map((kind) => (
+            <button
+              type="button"
+              class="titles-dir-filter"
+              data-title-filter={kind}
+              aria-pressed="false"
+            >
+              {KIND_LABELS[kind]} <span class="titles-dir-filter-n">{kindCounts.get(kind) || 0}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <ul class="tile-grid tile-grid--four titles-dir-grid" id="titles-dir-grid" aria-label="Alphabetical titles directory">
+        {enrichedPages.map(({ entry, parts, latestDate, art }, index) => (
+          <li class="titles-dir-item" data-title-kind={entry.kind}>
+            <ArtTile
+              isName
+              title={entry.title}
+              link={{ href: `/titles/${entry.slug}`, class: 'titles-dir-link' }}
+              art={art}
+              logo={getTitleLogo(entry.slug, 52)}
+              format={formatKindLabel(entry.kind)}
+              meta={latestDate ? `Updated ${latestDate}` : ''}
+              foot={parts.map((part) => part.replace(' ', '\u00a0')).join(' | ')}
+              sizes="(max-width: 899px) 46vw, (max-width: 1279px) 32vw, 24vw"
+              eager={index < 4}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .titles-dir-page {
+    padding: 0 0 72px;
+    background: var(--color-black, #0a0a0a);
+    color: var(--color-white, #f0f0f0);
+  }
+
+  /* `hub-module` keeps the site's section padding off it; the padding on main
+     is what clears the nav on a phone. */
+  .titles-hero {
+    position: relative;
+    margin-bottom: clamp(24px, 2.6vw, 40px);
+    padding: calc(var(--nav-h, 116px) + 24px) 0 0;
+    background: #0a0a0a;
+  }
+  .titles-hero-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: clamp(330px, 104vw, 660px);
+  }
+  .titles-hero .titles-dir-header { margin: auto 0; }
+  .titles-wall { position: relative; padding: 0 16px; }
+  .titles-wall-plane {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .titles-wall a {
+    display: block;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    transition: border-color 150ms ease;
+  }
+  .titles-wall img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  @media (hover: hover) {
+    .titles-wall a:hover { border-color: var(--color-accent, #cc0000); }
+  }
+
+  @media (min-width: 900px), (orientation: landscape) {
+    .titles-hero-inner { min-height: clamp(250px, 34vw, 680px); pointer-events: none; }
+    .titles-hero-inner :is(a, h1, p) { pointer-events: auto; }
+    .titles-wall {
+      position: absolute;
+      top: var(--nav-h, 116px);
+      bottom: 0;
+      right: 0;
+      width: min(52vw, 1040px);
+      padding: 0 24px 0 0;
+      display: flex;
+      align-items: center;
+      perspective: 1400px;
+      perspective-origin: 0% 50%;
+    }
+    .titles-wall-plane {
+      width: 100%;
+      gap: clamp(8px, 0.8vw, 14px);
+      transform: rotateY(-20deg);
+      transform-origin: right center;
+    }
+    .titles-hero .titles-dir-header { width: 47%; }
+  }
+  /* Two rows are enough above the title on a phone. */
+  @media (max-width: 899px) and (orientation: portrait) {
+    .titles-wall a:nth-child(n + 7) { display: none; }
+    .titles-hero .titles-hero-inner { min-height: 0; padding-top: 20px; }
+  }
+
+  .titles-dir-eyebrow { margin: 0 0 clamp(14px, 1.4vw, 20px); }
+
+  /* The left half reads like a front page: the page's name on one line, the
+     newest story as the headline, the next two under it (Andrew, 2026-12-21:
+     giant type alone was boring). */
+  .titles-masthead {
+    position: relative;
+    margin: 0;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+  .titles-masthead-browse {
+    display: block;
+    font-size: clamp(26px, 2.5vw, 42px);
+    letter-spacing: 0.02em;
+  }
+  .titles-masthead-word {
+    display: block;
+    /* The T stands under the B: the glow's room hangs outside the column. */
+    width: 101.6%;
+    max-width: none;
+    height: auto;
+    margin: clamp(6px, 0.7vw, 12px) 0 0 -1.6%;
+    font-family: inherit;
+    font-size: 400px;
+    /* It dims towards the foot but never goes: without the L's foot the word
+       read TITES (Andrew, 2026-12-22). The story sits under it, not over it. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.62) 100%);
+    mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.62) 100%);
+  }
+  .titles-masthead-word text { fill: none; stroke-linejoin: round; }
+  .titles-masthead-glow { stroke: url(#titles-glow); }
+  .titles-masthead-line { stroke: url(#titles-edge); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+
+  .titles-story-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 0;
+    /* Every part carries a divider on its left and the clip hides the one that
+       starts a line, so a wrapped line never opens with a bar. */
+    margin: 0 0 10px -20px;
+    clip-path: inset(0 0 0 20px);
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(240, 240, 240, 0.7);
+  }
+  .titles-story-meta b { font-weight: 700; color: var(--color-accent-text, #ef4444); }
+  .titles-story-meta > *::before {
+    content: '|';
+    display: inline-block;
+    width: 20px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.3);
+  }
+
+  .titles-lead {
+    position: relative;
+    margin-top: clamp(12px, 1.2vw, 22px);
+    padding-left: clamp(16px, 1.5vw, 24px);
+    border-left: 3px solid var(--color-accent, #cc0000);
+  }
+  .titles-lead-headline {
+    margin: 0;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(21px, 1.95vw, 34px);
+    font-weight: 600;
+    line-height: 1.18;
+    text-wrap: balance;
+  }
+  .titles-lead-headline a { color: #ffffff; text-decoration: none; }
+  /* The site's link hover: red words, and the line draws on. */
+  .titles-lead-headline a,
+  .titles-more a {
+    background: linear-gradient(var(--color-accent, #cc0000), var(--color-accent, #cc0000)) no-repeat 0 100% / 0% 2px;
+    transition: color 0.3s ease, background-size 0.3s ease;
+  }
+  .titles-lead-cta { transition: color 0.3s ease, background-size 0.3s ease; }
+  .titles-lead-headline a::after { content: ''; position: absolute; inset: 0; }
+  .titles-lead-dek {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    margin: 10px 0 0;
+    font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
+    font-size: clamp(16px, 1.25vw, 20px);
+    line-height: 1.45;
+    color: rgba(240, 240, 240, 0.86);
+  }
+  .titles-lead-cta {
+    display: inline-block;
+    margin-top: 14px;
+    padding-bottom: 5px;
+    background: linear-gradient(var(--color-accent, #cc0000), var(--color-accent, #cc0000)) no-repeat 0 100% / 0% 2px;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+
+  .titles-more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 clamp(18px, 2vw, 32px);
+    margin: clamp(20px, 2.1vw, 34px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .titles-more li {
+    position: relative;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .titles-more .titles-story-meta { margin-bottom: 6px; }
+  .titles-more a {
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(16px, 1.3vw, 21px);
+    font-weight: 600;
+    line-height: 1.25;
+    color: #ffffff;
+    text-decoration: none;
+  }
+  .titles-more a::after { content: ''; position: absolute; inset: 0; }
+  .titles-hero :is(.titles-lead, .titles-more) a:focus-visible { outline: none; }
+  .titles-hero :is(.titles-lead, .titles-more) a:focus-visible::after { outline: 2px solid #fff; outline-offset: 4px; }
+  @media (hover: hover) {
+    .titles-lead:hover :is(.titles-lead-headline a, .titles-lead-cta),
+    .titles-more li:hover a {
+      color: var(--color-accent-text, #ef4444);
+      background-size: 100% 2px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .titles-more { grid-template-columns: 1fr; gap: 16px; }
+  }
+  /* A phone on its side: name and lead only, so the hero fits the screen. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .titles-dir-eyebrow { margin-bottom: 8px; }
+    .titles-masthead-word { width: 170px; margin-top: 2px; }
+    .titles-lead-dek, .titles-more { display: none; }
+    .titles-lead { margin-top: 8px; }
+    .titles-lead-headline { font-size: 19px; }
+  }
+
+  .titles-dir-filters {
+    margin-bottom: 24px;
+  }
+
+  .titles-dir-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 14px;
+    background: #111111;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0;
+    color: rgba(240, 240, 240, 0.8);
+    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+  }
+
+  .titles-dir-filter-n {
+    color: var(--color-white-muted, #888888);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .titles-dir-filter:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+
+  .titles-dir-filter.is-active {
+    background: #e60000;
+    border-color: #e60000;
+    color: #ffffff;
+  }
+
+  .titles-dir-filter.is-active .titles-dir-filter-n {
+    color: rgba(255, 255, 255, 0.85);
+  }
+
+  @media (max-width: 768px), (pointer: coarse) {
+    .titles-dir-filter {
+      min-height: 44px;
+    }
+  }
+
+  @media (max-width: 899px) and (orientation: portrait), (max-width: 560px) {
+    .titles-dir-page {
+      padding-top: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .titles-dir-filter,
+    .titles-hero :is(.titles-lead, .titles-more) a,
+    .titles-lead-cta {
+      transition: none;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    function bindTitleFilters() {
+      var grid = document.getElementById('titles-dir-grid');
+      if (!grid || grid.dataset.filterBound) return;
+      grid.dataset.filterBound = '1';
+      var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-title-filter]'));
+      var items = Array.prototype.slice.call(grid.querySelectorAll('.titles-dir-item'));
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var wasActive = btn.classList.contains('is-active');
+          var kind = wasActive ? 'all' : btn.getAttribute('data-title-filter');
+          buttons.forEach(function (b) {
+            var active = b === btn && !wasActive;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+          items.forEach(function (item) {
+            var match = kind === 'all' || item.getAttribute('data-title-kind') === kind;
+            item.hidden = !match;
+          });
+        });
+      });
+    }
+    bindTitleFilters();
+    document.addEventListener('astro:page-load', bindTitleFilters);
+  })();
+</script>

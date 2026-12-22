@@ -83,7 +83,7 @@ interface Props {
    */
   hideHero?: boolean;
   hasSpotlightHero?: boolean;
-  /** Visible compact <h1> rendered below a spotlight hero (e.g. /feed/videos). */
+  /** The <h1> under a spotlight hero (/feed/videos), for screen readers and search only: on screen it floated between the hero and the rows (owner, 2026-12-22). */
   spotlightHeading?: string;
   /**
    * Whether to render the filter row above the content.
@@ -141,7 +141,7 @@ const {
         </header>
       )}
       {!hideHero && hasSpotlightHero && spotlightHeading && (
-        <h1 class="page-heading feed-spotlight-heading">{spotlightHeading}</h1>
+        <h1 class="sr-only" data-nav-anchor>{spotlightHeading}</h1>
       )}
       {/*
         A VISIBLE PAGE TITLE, COMPACT (typography brief P0, 2026-12-14). The

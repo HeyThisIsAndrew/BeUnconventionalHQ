@@ -206,12 +206,17 @@ html[data-astro-transition] {
 
 ::view-transition-old(page-main),
 ::view-transition-new(page-main) {
-  /* When filtering, heights change drastically. Preventing the old/new snapshots
-     from stretching to match the transitioning group box stops the 'stretch' effect. */
+  /* Prevent snapshots from stretching and disable browser additive plus-lighter
+     blending so the outgoing page never ghosts over the incoming page. */
   height: 100%;
   width: 100%;
   object-fit: none;
   object-position: top center;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(page-main) {
+  background-color: var(--color-black, #0a0a0a);
 }
 
 ::view-transition-group(page-main) {
@@ -230,67 +235,67 @@ html[data-astro-transition] {
 
 @keyframes page-slide-out-left {
   from { transform: translateX(0); opacity: 1; }
-  to { transform: translateX(-15%); opacity: 0; }
+  to { transform: translateX(-4%); opacity: 0; }
 }
 @keyframes page-slide-in-right {
-  from { transform: translateX(15%); opacity: 0; }
+  from { transform: translateX(4%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 @keyframes page-slide-out-right {
   from { transform: translateX(0); opacity: 1; }
-  to { transform: translateX(15%); opacity: 0; }
+  to { transform: translateX(4%); opacity: 0; }
 }
 @keyframes page-slide-in-left {
-  from { transform: translateX(-15%); opacity: 0; }
+  from { transform: translateX(-4%); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 @keyframes page-dive-out-down {
   from { transform: translateY(0); opacity: 1; }
-  to { transform: translateY(5%); opacity: 0; }
+  to { transform: translateY(2%); opacity: 0; }
 }
 @keyframes page-dive-in-down {
-  from { transform: translateY(-5%); opacity: 0; }
+  from { transform: translateY(-2%); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 @keyframes page-dive-out-up {
   from { transform: translateY(0); opacity: 1; }
-  to { transform: translateY(-5%); opacity: 0; }
+  to { transform: translateY(-2%); opacity: 0; }
 }
 @keyframes page-dive-in-up {
-  from { transform: translateY(5%); opacity: 0; }
+  from { transform: translateY(2%); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 
-/* SLIDE FORWARD (e.g. Feed -> Intel) */
+/* SLIDE FORWARD (e.g. Feed -> Intel): sequential exit then enter, zero overlap/ghosting */
 html[data-page-transition='slide-forward']::view-transition-old(page-main) {
-  animation: page-slide-out-left 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-slide-out-left 90ms ease-out both;
 }
 html[data-page-transition='slide-forward']::view-transition-new(page-main) {
-  animation: page-slide-in-right 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-slide-in-right 140ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* SLIDE BACKWARD (e.g. Intel -> Feed) */
+/* SLIDE BACKWARD (e.g. Intel -> Feed): sequential exit then enter, zero overlap/ghosting */
 html[data-page-transition='slide-backward']::view-transition-old(page-main) {
-  animation: page-slide-out-right 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-slide-out-right 90ms ease-out both;
 }
 html[data-page-transition='slide-backward']::view-transition-new(page-main) {
-  animation: page-slide-in-left 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-slide-in-left 140ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* DIVE DOWN (e.g. Landing on an anchor) */
 html[data-page-transition='dive-down']::view-transition-old(page-main) {
-  animation: page-dive-out-up 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-dive-out-up 90ms ease-out both;
 }
 html[data-page-transition='dive-down']::view-transition-new(page-main) {
-  animation: page-dive-in-up 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-dive-in-up 140ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* DIVE UP (e.g. Leaving an anchor) */
 html[data-page-transition='dive-up']::view-transition-old(page-main) {
-  animation: page-dive-out-down 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-dive-out-down 90ms ease-out both;
 }
 html[data-page-transition='dive-up']::view-transition-new(page-main) {
-  animation: page-dive-in-down 350ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: page-dive-in-down 140ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /*
@@ -388,13 +393,16 @@ html[data-page-transition='page-rows'] [data-rows-target] {
   }
 }
 
-/* An in-page action — a filter, a spotlight swap, a hash on the page you are
-   already on — should crossfade smoothly without changing size or morphing. */
+/* An Intel filter (/intel to /intel/topic/tv) fades in place, with no travel.
+   OUT, THEN IN, like every direction above. Both used to run together over
+   250ms, so two different covers sat on top of each other at half strength
+   and the old headlines read as a ghost over the new ones, after the URL and
+   the title had already changed. */
 html[data-page-transition='none']::view-transition-old(page-main) {
-  animation: page-fade-out 250ms ease-in-out both;
+  animation: page-fade-out 90ms ease-out both;
 }
 html[data-page-transition='none']::view-transition-new(page-main) {
-  animation: page-fade-in 250ms ease-in-out both;
+  animation: page-fade-in 140ms 90ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -551,7 +559,7 @@ body {
   #page-content is lifted while open. Stays at z-index: 95 so #navbar (100/120)
   always remains on top and BrandGlow / PiP are unaffected when closed.
 */
-#page-content:has(#floating-page-nav.is-open, #category-dropdown-menu.is-open) {
+#page-content:has(#category-dropdown-menu.is-open) {
   position: relative;
   z-index: 95;
 }
@@ -577,10 +585,6 @@ body {
   text-transform: uppercase;
   color: #ffffff;
   text-wrap: balance;
-}
-
-.feed-page.has-spotlight-hero .page-heading {
-  margin-top: clamp(1.5rem, 3vw, 2.5rem);
 }
 
 .sr-only {
@@ -640,8 +644,21 @@ body {
    mark is the only cue that the still is playable, so it is drawn at full
    strength (owner brief P5, 2026-12-17: the 35% mark failed contrast). The
    card marks elsewhere keep their quiet 35%. */
-.youtube-tile-overlay .cinematic-play-button svg {
+.youtube-tile-overlay .cinematic-play-button svg,
+.play-button-wrapper--stage .cinematic-play-button svg {
   opacity: 0.95;
+  color: #ffffff;
+  filter: drop-shadow(0 0 14px rgba(204, 0, 0, 0.72)) drop-shadow(0 2px 10px rgba(0, 0, 0, 0.75));
+}
+
+.play-button-wrapper--stage .cinematic-play-button svg {
+  width: 60px;
+  height: 60px;
+}
+
+.play-button-wrapper--compact .cinematic-play-button svg {
+  width: 28px;
+  height: 28px;
 }
 
 @media (max-width: 768px) {
@@ -657,9 +674,17 @@ body {
     height: 36px;
     color: rgba(255, 255, 255, 0.9);
   }
+  .play-button-wrapper--stage .cinematic-play-button svg {
+    width: 48px;
+    height: 48px;
+  }
+  .play-button-wrapper--compact .cinematic-play-button svg {
+    width: 24px;
+    height: 24px;
+  }
 }
 
-/* Global hover and active states when a parent element with data-play-hover is interacted with */
+/* Global hover, focus-visible, and active states when a parent element with data-play-hover is interacted with */
 @media (hover: hover) and (pointer: fine) {
   [data-play-hover]:hover .cinematic-play-button {
     background: transparent !important;
@@ -672,6 +697,18 @@ body {
     opacity: 1;
     filter: drop-shadow(0 0 17px rgba(204, 0, 0, 1)) drop-shadow(0 0 33px rgba(204, 0, 0, 0.9));
   }
+}
+
+[data-play-hover]:focus-visible .cinematic-play-button {
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: scale(1.08);
+}
+
+[data-play-hover]:focus-visible .cinematic-play-button svg {
+  color: #ffffff;
+  opacity: 1;
+  filter: drop-shadow(0 0 17px rgba(204, 0, 0, 1)) drop-shadow(0 0 33px rgba(204, 0, 0, 0.9));
 }
 
 [data-play-hover]:active .cinematic-play-button {

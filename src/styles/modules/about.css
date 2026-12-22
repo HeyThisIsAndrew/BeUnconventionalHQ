@@ -3,7 +3,7 @@
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 .about-page {
-  padding-top: 120px;
+  padding-top: calc(var(--nav-h, 116px) + 24px);
 }
 
 /* GEMINI-CLI CHANGE

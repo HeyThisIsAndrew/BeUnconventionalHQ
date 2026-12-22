@@ -1,0 +1,85 @@
+---
+/**
+ * In Focus: the hub's most covered title as a playlist. The player on the
+ * left plays in place; a video in the list plays there too, an article opens
+ * and says READ. "Explore ... coverage" is the module's one way to the title.
+ */
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import SpreadPanel from '../tiles/SpreadPanel.astro';
+import SpreadRow from '../tiles/SpreadRow.astro';
+import { isTitlesEnabled } from '../../lib/titles-flag';
+import { getTitlePages } from '../../lib/title-pages';
+import { titleKindLabel, toSpreadItem, type TitleCluster } from './featured-helpers';
+
+interface Props {
+  cluster: TitleCluster | null;
+  videoPageMap: Record<string, string>;
+}
+
+const ROWS = 7;
+const { cluster, videoPageMap } = Astro.props;
+const hasTitlePage = Boolean(
+  cluster && isTitlesEnabled() && getTitlePages().some((page) => page.slug === cluster.slug),
+);
+
+/* Stories first, newest first; Shorts only fill what is left of the height.
+   A title with no video at all opens on its newest article. */
+const all = cluster ? [...cluster.items, ...cluster.shorts].map((item) => toSpreadItem(item, videoPageMap)) : [];
+const lead = all.find((item) => item.videoId && item.format !== 'SHORT') ?? all.find((item) => item.videoId) ?? all[0];
+const rows = lead ? [lead, ...all.filter((item) => item !== lead)].slice(0, ROWS) : [];
+const panels = rows.filter((item) => item === lead || item.videoId);
+const metaLine = cluster
+  ? [titleKindLabel(cluster.kind), `${cluster.count} Stories`, cluster.latestDate ? `Updated ${cluster.latestDate}` : ''].filter(Boolean).join(' · ')
+  : '';
+---
+
+{cluster && lead && (
+  <section class="fe-in-focus-band hub-module" id="hub-in-focus" data-contents="In Focus" aria-labelledby="hub-in-focus-heading">
+    <div class="container-page">
+      <SectionHead id="hub-in-focus-heading" title={`In Focus: ${cluster.title}`} meta={metaLine} />
+      <div class:list={['hub-spread', 'hub-spread--focus', { 'is-solo': rows.length === 1 }]} data-spread data-spread-autoplay>
+        {panels.map((item) => (
+          <SpreadPanel item={item} current={item === lead} sizes="(max-width: 699px) 92vw, (max-width: 1699px) 61vw, 1150px">
+            {hasTitlePage && (
+              <a class="hub-text-link" href={`/titles/${cluster.slug}`} data-titles-link="true">
+                Explore {cluster.title} coverage <span aria-hidden="true">&rarr;</span>
+              </a>
+            )}
+          </SpreadPanel>
+        ))}
+        <ul class="spread-list" aria-label={`${cluster.title} coverage`}>
+          {rows.map((item) => (
+            <SpreadRow
+              item={item}
+              current={item === lead}
+              pick={item === lead || Boolean(item.videoId)}
+              cue={item.videoId ? undefined : 'Read'}
+              sizes="(max-width: 699px) 142px, 12vw"
+            />
+          ))}
+        </ul>
+        <span class="sr-only" aria-live="polite" data-spread-live></span>
+      </div>
+    </div>
+  </section>
+)}
+
+<style>
+  .fe-in-focus-band {
+    margin: 0 0 clamp(3rem, 5vw, 4.5rem);
+    padding: clamp(2rem, 3.5vw, 3rem) 0;
+    background:
+      radial-gradient(80% 120% at 0% 0%, rgba(var(--brand-rgb, 204, 0, 0), 0.12), transparent 60%),
+      #0d0d0d;
+    border-block: 1px solid rgba(255, 255, 255, 0.1);
+  }
+</style>
+
+<script>
+  import { initSpreads } from '../../lib/inline-player';
+  /* Now, not only on page-load: that waits for every image, and a press before
+     it would do nothing. Binding twice is guarded inside. */
+  initSpreads();
+  document.addEventListener('astro:page-load', initSpreads);
+</script>

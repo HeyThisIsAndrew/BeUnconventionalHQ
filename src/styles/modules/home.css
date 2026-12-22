@@ -1792,7 +1792,7 @@
      short landscape  the same two columns sized to the HEIGHT, with the
                       safe-area insets and pixel floors on the type
    Square corners, no glow, no frame, no tape, no filter on the photo
-   (hard rule 6: the dissolve is a gradient layer over it). */
+   (hard rule 6: the dissolve is a mask on its link). */
 .home-v4 .inside-hq {
   position: relative;
   overflow-x: clip;
@@ -1828,7 +1828,6 @@
   justify-content: flex-start;
   margin: 0;
   aspect-ratio: 4 / 3;
-  background: var(--home-bg);
 }
 /* The photo is its own link to the author page (a mouse and touch target;
    the name is the keyboard and screen-reader path, so the author is one tab
@@ -1837,6 +1836,15 @@
   position: absolute;
   inset: 0;
   display: block;
+  /* The dissolve is a MASK, not a dark gradient: the photo itself fades out,
+     so the section's red glow carries on underneath it and there is no edge
+     where the two meet (Andrew, 2026-12-21). */
+  --ihq-fade-x: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 14%, #000 38%);
+  --ihq-fade-y: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, 0.3) 22%, #000 50%);
+  -webkit-mask-image: var(--ihq-fade-x), var(--ihq-fade-y);
+  mask-image: var(--ihq-fade-x), var(--ihq-fade-y);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 /* On a phone the 16:9 frame is cut to 4:3 from its LEFT edge, which puts
    the face in the right half and leaves the photo's black left side for
@@ -1847,17 +1855,6 @@
   height: 100%;
   object-fit: cover;
   object-position: 0% 20%;
-}
-/* The dissolve: in from the left edge and up from the foot, where the type
-   sits. The photo's own surround is near the page black, so this is light. */
-.home-v4 .ihq-photo-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(to right, var(--home-bg) 0%, rgba(8, 8, 8, 0) 18%),
-    linear-gradient(to top, var(--home-bg) 0%, rgba(8, 8, 8, 0.7) 22%, rgba(8, 8, 8, 0) 50%);
 }
 .home-v4 .ihq-founder {
   position: relative;
@@ -1951,19 +1948,22 @@
 }
 .home-v4 .ihq-actions {
   grid-area: actions;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  /* Flex, not equal columns: each button is at least as wide as its own label.
+     In two equal 170px columns "Press & Partnerships" ran over its border. */
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   max-width: 420px;
 }
 /* The site's outlined red CTA (buttons.css .cta-button-primary), compact,
    without its hover glow. ABOUT THE HQ is the filled one. */
 .home-v4 .ihq-cta {
+  flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 1.1rem;
+  padding: 0 clamp(10px, 2vw, 1.1rem);
   border: 1px solid var(--color-accent, #cc0000);
   color: #fff;
   font: 600 max(0.72rem, 11px)/1 var(--font-home);
@@ -2017,10 +2017,9 @@
   .home-v4 .ihq-photo {
     object-position: 50% 18%;
   }
-  .home-v4 .ihq-photo-link::after {
-    background:
-      linear-gradient(to right, var(--home-bg) 0%, rgba(8, 8, 8, 0) 16%),
-      linear-gradient(to top, var(--home-bg) 0%, rgba(8, 8, 8, 0.75) 20%, rgba(8, 8, 8, 0) 46%);
+  .home-v4 .ihq-photo-link {
+    --ihq-fade-x: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.3) 16%, #000 42%);
+    --ihq-fade-y: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, 0.25) 20%, #000 46%);
   }
   .home-v4 .ihq-founder {
     max-width: 100%;

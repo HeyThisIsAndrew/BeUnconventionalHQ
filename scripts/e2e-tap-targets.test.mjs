@@ -85,7 +85,7 @@ const CHECKS = [
   { name: 'Featured show logo', route: '/', target: '.fw-logo', at: [0.5, 0.5], expect: ['nav'] },
   { name: 'Featured lead video: image plays', route: '/', target: '.featured-highlights .fh-hero-card.active .content-card-media', at: [0.3, 0.3], expect: ['play'] },
   { name: 'Featured lead video: title plays', route: '/', target: '.featured-highlights .fh-hero-card.active .content-card-title', at: [0.5, 0.5], expect: ['play'] },
-  { name: 'Inside HQ portrait opens the author page', route: '/', target: '.ihq-photo', at: [0.5, 0.5], expect: ['nav'] },
+  { name: 'Inside HQ portrait opens the author page', route: '/', target: '.ihq-photo', allowHidden: true, at: [0.5, 0.5], expect: ['nav'] },
   { name: 'Watching rail card image plays', route: '/', target: '.watching .content-card-media', at: [0.5, 0.5], expect: ['play'] },
   { name: 'Instagram tile opens the post', route: '/', target: '.ig-carousel-tile', at: [0.5, 0.5], expect: ['tab'] },
   // /feed
@@ -186,6 +186,11 @@ async function runCheck(browser, viewport, check) {
       const h = document.elementFromPoint(x, y);
       return h ? h.tagName.toLowerCase() + (typeof h.className === 'string' && h.className ? '.' + h.className.split(' ').filter(Boolean)[0] : '') : 'none';
     }, x, y);
+
+    /* The navbar wordmark's load animation drops its class about a second in.
+       Left running, that lands in the counter below and reads as the card
+       reacting to the tap (it failed the inert /about logo that way). */
+    await page.waitForFunction(() => !document.querySelector('.is-glitch-load'), { timeout: 5000 });
 
     await page.evaluate(() => {
       const w = window;

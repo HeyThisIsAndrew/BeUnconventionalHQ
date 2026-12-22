@@ -9,11 +9,19 @@ import { cacheCloudflare } from '@astrojs/cloudflare/cache';
 import react from '@astrojs/react';
 import googlePreferredSource from '@puralex/astro-google-preferred-source';
 import { createClient } from '@sanity/client';
-import { validateStorePayload, serializeStore, validatePromotionPayload } from './src/lib/local-cms-store.mjs';
+import {
+  validateStorePayload,
+  serializeStore,
+  validatePromotionPayload,
+  validateTitleRegistryPayload,
+  serializeTitleRegistry,
+  validateTitleOverridesPayload,
+  serializeTitleOverrides,
+} from './src/lib/local-cms-store.mjs';
 import { minifyInlineScripts } from './src/lib/minify-inline-scripts.mjs';
 import fycConfig from './src/data/fyc.json' with { type: 'json' };
 import { endedSeasons } from './src/lib/fyc.ts';
-import { previewBuildEnv, labsEnabled, LAB_ROUTES } from './src/lib/preview-origin.mjs';
+import { previewBuildEnv, labsEnabled, LAB_ROUTES, titlesEnabled, TITLE_ROUTES } from './src/lib/preview-origin.mjs';
 
 /*
   FYC season hub (scripts/fyc.md). Decided at BUILD time from
@@ -580,6 +588,95 @@ function localCmsMiddleware() {
         next();
       });
 
+      // Dev-only Titles Registry & Overrides backing store (TITLE-010).
+      // Lives strictly inside configureServer so it never ships in prod dist/.
+      server.middlewares.use('/api/local-cms/titles', /** @param {import('http').IncomingMessage} req @param {import('http').ServerResponse} res @param {Function} next */ (req, res, next) => {
+        const registryPath = path.resolve(process.cwd(), 'src/data/title-registry.json');
+        const overridesPath = path.resolve(process.cwd(), 'src/data/title-overrides.json');
+        res.setHeader('Content-Type', 'application/json');
+        if (req.method === 'GET') {
+          const registry = fs.existsSync(registryPath)
+            ? JSON.parse(fs.readFileSync(registryPath, 'utf-8'))
+            : { schemaVersion: 1, titles: {} };
+          const overrides = fs.existsSync(overridesPath)
+            ? JSON.parse(fs.readFileSync(overridesPath, 'utf-8'))
+            : { schemaVersion: 1, titles: {} };
+          res.end(JSON.stringify({ registry, overrides }));
+          return;
+        }
+        if (req.method === 'POST') {
+          /** @type {Buffer[]} */
+          const chunks = [];
+          let size = 0;
+          req.on('data', /** @param {Buffer} chunk */ (chunk) => {
+            size += chunk.length;
+            if (size > 1024 * 1024) {
+              res.statusCode = 413;
+              res.end(JSON.stringify({ success: false, error: 'Payload Too Large' }));
+              req.destroy();
+              return;
+            }
+            chunks.push(chunk);
+          });
+          req.on('end', () => {
+            if (res.writableEnded) return;
+            /** @type {any} */
+            let payload;
+            try {
+              payload = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
+            } catch {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ success: false, error: 'Invalid JSON. Title files left untouched.' }));
+              return;
+            }
+            if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ success: false, error: 'Expected { registry?, overrides? }. Title files left untouched.' }));
+              return;
+            }
+            const hasRegistry = payload.registry !== undefined;
+            const hasOverrides = payload.overrides !== undefined;
+            if (!hasRegistry && !hasOverrides) {
+              res.statusCode = 400;
+              res.end(JSON.stringify({ success: false, error: 'Missing registry or overrides payload. Title files left untouched.' }));
+              return;
+            }
+            const registryCheck = hasRegistry
+              ? validateTitleRegistryPayload(JSON.stringify(payload.registry))
+              : null;
+            if (registryCheck && !registryCheck.ok) {
+              res.statusCode = registryCheck.status;
+              res.end(JSON.stringify({ success: false, error: registryCheck.error }));
+              return;
+            }
+            const overridesCheck = hasOverrides
+              ? validateTitleOverridesPayload(JSON.stringify(payload.overrides))
+              : null;
+            if (overridesCheck && !overridesCheck.ok) {
+              res.statusCode = overridesCheck.status;
+              res.end(JSON.stringify({ success: false, error: overridesCheck.error }));
+              return;
+            }
+            const written = [];
+            if (registryCheck && registryCheck.ok) {
+              const tmpReg = `${registryPath}.${process.pid}.${Date.now()}.tmp`;
+              fs.writeFileSync(tmpReg, serializeTitleRegistry(registryCheck.parsed), 'utf-8');
+              fs.renameSync(tmpReg, registryPath);
+              written.push('title-registry.json');
+            }
+            if (overridesCheck && overridesCheck.ok) {
+              const tmpOvr = `${overridesPath}.${process.pid}.${Date.now()}.tmp`;
+              fs.writeFileSync(tmpOvr, serializeTitleOverrides(overridesCheck.parsed), 'utf-8');
+              fs.renameSync(tmpOvr, overridesPath);
+              written.push('title-overrides.json');
+            }
+            res.end(JSON.stringify({ success: true, written }));
+          });
+          return;
+        }
+        next();
+      });
+
       server.middlewares.use('/api/local-cms/upload', /** @param {import('http').IncomingMessage} req @param {import('http').ServerResponse} res @param {Function} next */ (req, res, next) => {
         if (req.method === 'POST') {
           /** @type {Buffer[]} */
@@ -665,7 +762,10 @@ if (fycAllowMock && !process.env.PUBLIC_FYC_ALLOW_MOCK) {
 Object.assign(process.env, previewBuildEnv(process.env));
 /* SECURITY-009: decided here, before Vite reads the environment, so
    TypographyLabBoot sees the same answer as the route injection below. */
-process.env.PUBLIC_ENABLE_LABS = labsEnabled(process.env, process.argv.includes('dev') ? 'dev' : 'build') ? 'true' : 'false';
+const isDevCommand = process.argv.includes('dev');
+const titlesAreEnabled = titlesEnabled(process.env, isDevCommand ? 'dev' : 'build');
+process.env.PUBLIC_ENABLE_LABS = labsEnabled(process.env, isDevCommand ? 'dev' : 'build') ? 'true' : 'false';
+process.env.PUBLIC_ENABLE_TITLES = titlesAreEnabled ? 'true' : 'false';
 
 export default defineConfig({
   cache: { provider: cacheCloudflare() },
@@ -1018,6 +1118,7 @@ export default defineConfig({
   vite: {
     define: {
       'import.meta.env.PUBLIC_FYC_ALLOW_MOCK': JSON.stringify(fycAllowMock ? 'true' : 'false'),
+      'import.meta.env.PUBLIC_ENABLE_TITLES': JSON.stringify(titlesAreEnabled ? 'true' : 'false'),
     },
     build: {
       minify: 'esbuild',
@@ -1055,6 +1156,8 @@ export default defineConfig({
              branch-preview only. A production build has no such pages, so
              the URLs 404, and TypographyLabBoot renders nothing. */
           if (labsEnabled(process.env, command)) for (const route of LAB_ROUTES) injectRoute(route);
+          /* Titles: on unless PUBLIC_ENABLE_TITLES=false. */
+          if (titlesEnabled(process.env, command)) for (const route of TITLE_ROUTES) injectRoute(route);
         }
       }
     },

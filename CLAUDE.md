@@ -228,6 +228,14 @@ features unless the owner asks.
    them that way. `scripts/viewport-fit.test.mjs` guards it; `/lab/player-test`
    keeps cover deliberately, as the control that reproduces the bug.
 
+16. **Every video play overlay uses the locked cinematic play icon (`CinematicPlayMark.astro` / `.play-button-wrapper` + `.play-icon`).**
+   Never invent circular badges, red badges, hollow rings, bordered squares,
+   or custom SVG play triangles on video cards, title stages, or rails.
+   Use `src/components/CinematicPlayMark.astro` (`variant="card" | "stage" | "compact"`)
+   with the solid white triangle (`M8 5v14l11-7z`), `0.85` opacity at rest on
+   cards, and full white with red glow (`drop-shadow(0 0 18px var(--color-accent))`)
+   on hover/focus. `scripts/corrective-consolidation.test.mjs` guards this.
+
 ## Data flow
 
 **Architecture pivot (in progress):** video/short/live/event/featuredBrand content
@@ -646,20 +654,72 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `layout="stacked"` (icon above name) on /about, `layout="inline"` (icon
   beside name) on /links. Never a second hand-typed list, and never the
   founder's personal accounts (`scripts/socials.test.mjs`).
-- **The Contents menu is permanent and page-aware (owner, 2026-12-14).**
-  The navbar's `#nav-contents-btn` is never hidden, so the header has the
-  same shape on every Layout page. Layout renders ONE menu shell
-  (`<FloatingPageNav shell />`); its script fills it on every page load from
-  the page's own list (/feed and an article pass `entries`, rendered as JSON),
-  else the page's `data-contents="Label"` section markers in DOM order
-  (hidden, inert and nested markers are skipped; "Back to top" is appended),
-  else "Top of page" and "Footer". To add a section to the menu, put
-  `data-contents` on its real, visible section with a stable `id`; never list
-  a section the page does not render. Jumps keep `history.state` in
-  `replaceState`: a null state broke Back after a jump under ClientRouter.
-  /links hides the site header by design and the print documents have no
-  Layout, so none of the three has the button.
+- **Contents lives in the navigation drawer (owner, 2026-12-21).** There is no
+  standalone `#nav-contents-btn` any more: do not bring it back. The list is
+  `#nav-menu-contents-list` inside `#primary-nav-drawer`, open on desktop and
+  behind a "Contents" toggle on phone portrait. Layout renders ONE controller
+  (`<FloatingPageNav shell />`); its script fills the list on every page load
+  from the page's own entries (/feed and an article pass `entries`, rendered as
+  JSON), else the page's `data-contents="Label"` section markers in DOM order
+  (hidden, inert and nested markers are skipped; "Back to top" is appended). To
+  add a section, put `data-contents` on its real, visible section with a stable
+  `id`; never list a section the page does not render. Jumps keep
+  `history.state` in `replaceState`: a null state broke Back after a jump under
+  ClientRouter. The list is CSS `columns`, never a grid: grid rows are shared,
+  so one long heading opened a gap in the column beside it.
   `scripts/e2e-contents-menu.test.mjs` guards it.
+- **Featured hubs and Titles share one set of tiles and one inline player
+  (owner, 2026-12-21).** Tiles are `src/components/tiles/*` with
+  `styles/modules/hub-tiles.css`: headline and metadata on the art, never a grey
+  box under it. Latest, In Focus and every Shorts rail play in place through
+  `src/lib/inline-player.ts`, never `#video-modal`. A Short plays in the tile
+  that was pressed: never bring back a separate player panel beside the rail (it
+  repeated the first Short, and a hub with one Short showed it twice). On a phone
+  a Short opens in an overlay (`.short-dialog`, top layer) that rises out of the
+  tile and returns to it: NOTHING behind it may move, not the row, not the page
+  (owner, 2026-12-22; growing the tile in the row shifted both and left empty
+  space at the row's ends). X, Escape and a tap outside close it.
+  Every rail's arrows go through `stepScroll()` (`src/lib/step-scroll.ts`), never
+  a smooth `scrollBy`: iPhone Safari let quick taps park a row past its end, on
+  black. `scripts/step-scroll.test.mjs`.
+  On its side the overlay is a centred pair: the video at full height, its
+  headline and link beside it, the X in the screen's corner, the Short's own
+  picture blurred behind. The site says "TV", never "TV Series" (owner). ONE player runs at a time:
+  a player announces its start (`announcePlayerStart`) and the others unload
+  (`onOtherPlayerStart`). A title's picture comes from `art` in
+  `title-registry.json`, else a story naming that title and no other
+  (`src/lib/title-art.ts`), so a "vs." graphic never stands for a film. Every
+  "Updated" or "Latest" date comes from `getLatestCoverageDate()`, Shorts
+  included. `scripts/title-art.test.mjs`, `scripts/e2e-featured-redesign.test.mjs`.
+- **Link hovers and filters (owner, 2026-12-21).** A link has NO line at rest; on
+  hover its words turn red and a red line draws on from the left (nav links,
+  `.hub-text-link`, Read Article). Never a permanent underline. Filters never
+  have an "All" button: nothing pressed is all, and pressing the active one
+  again clears it. Titles and Featured filter rows use `.hub-filters`
+  (hub-tiles.css), which keeps them on ONE row on every phone, every button
+  the same width.
+- **First paint and page changes (2026-12-22).** Never put `animate-on-scroll`
+  on a page's first screen: it is invisible until the bundle runs, which made a
+  cold /featured a black page. Every page transition fades OUT, THEN IN, never
+  both at once (two covers at half strength read as a ghost). Key art whose name
+  runs to its own edge gets a CDN margin through `ART_MARGINS`
+  (`src/lib/local-content.ts`), keyed by the asset, never a re-upload.
+- **Adding a title takes two edits**: the catalog in `src/lib/title-pages.ts`
+  (what the site matches on, and its `intro`) and
+  `src/data/title-registry.json` (its `art` and `logo`). A committed picture is
+  `/assets/titles/<name>-1600.webp` with 480, 760 and 1200 beside it; a
+  committed logo ends in its size (`-857x340.webp`). Official art only.
+  A title the HQ is pushing can also carry `releaseDate` (the hero counts down
+  to it), `trailers` (the studio's own uploads only), `about`, `stills`, `officialSite`, `seoTitle`,
+  `seoDescription` and `shareImage`. Beyond the Spider-Verse is the priority
+  title (owner, 2026-12-22): it gets a premiere event page, as Doomsday has,
+  once Sony announces the date. Never publish a rumored one.
+- **Titles is live in every build (owner, 2026-12-21).** `/titles` and its hubs
+  are indexable and in the sitemap. The one off switch is
+  `PUBLIC_ENABLE_TITLES=false` (`titlesEnabled()` in
+  `src/lib/preview-origin.mjs`), which removes the pages and every link to
+  them; that is why the routes stay in `src/dev-routes/titles/`, never
+  `src/pages`. Guarded both ways by `scripts/titles-isolation.dist.test.mjs`.
 - **The /links spotlight is HomeSpotlightBar `variant="compact"`**, not a
   second promotion system: the same slides, eligibility and CSS clock, drawn
   as a framed 16:9 card. /links asks for `kinds={['event', 'series']}`

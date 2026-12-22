@@ -1,5 +1,6 @@
 /**
- * E2E: the /intel magazine's swappable centre feature.
+ * E2E: the /intel magazine: rails that open their article on the first click
+ * (1e7e3c9f), and a centre a #slug link can set.
  *
  * Serves the built `dist/client` (run `npm run build` first) rather than the
  * dev server, so it exercises exactly what ships.
@@ -82,16 +83,23 @@ try {
       const railTitle = await page.$eval(`${TARGET} .intel-rail-title`, (e) => e.textContent.trim());
       const railHref = await page.$eval(TARGET, (e) => e.getAttribute('href'));
 
-      await page.click(TARGET);
-      await new Promise((r) => setTimeout(r, 500));
+      const railSlug = await page.$eval(TARGET, (e) => e.dataset.slug);
 
+      /* One press opens the article. It used to swap the centre instead, so a
+         reader had to press twice (1e7e3c9f). */
+      ok('the rail tile picked is an article we host', railHref.startsWith('/intel/'));
+      await Promise.all([
+        page.waitForFunction((h) => location.pathname === h, { timeout: 10000 }, railHref).catch(() => {}),
+        page.click(TARGET),
+      ]);
+      ok('one rail click opens that article', (await page.evaluate(() => location.pathname)) === railHref);
+
+      await page.goto(`http://localhost:${port}/intel#${railSlug}`, { waitUntil: 'networkidle0' });
+      await new Promise((r) => setTimeout(r, 500));
       const after = await page.$eval('#intel-feature-title', (e) => e.textContent.trim());
       const afterHref = await page.$eval('#intel-feature-link', (e) => e.getAttribute('href'));
-
-      ok('rail click swaps the centre feature', before !== after && after === railTitle);
-      ok('centre link follows the swap', afterHref === railHref && afterHref !== beforeHref);
-      ok('rail click does not navigate away', (await page.evaluate(() => location.pathname)) === '/intel');
-      ok('selection is recorded in the URL hash', (await page.evaluate(() => location.hash)).length > 1);
+      ok('a #slug link puts that article in the centre', before !== after && after === railTitle);
+      ok('centre link follows the selection', afterHref === railHref && afterHref !== beforeHref);
       ok('exactly one rail item is marked active', (await page.$$eval('.intel-rail-item.active', (e) => e.length)) === 1);
       ok('active rail item exposes aria-current', (await page.$eval('.intel-rail-item.active', (e) => e.getAttribute('aria-current'))) === 'true');
 
@@ -125,11 +133,6 @@ try {
         await page.$$eval('#intel-feature-excerpt p', (els) =>
           els.every((el) => el.children.length === 0 && el.textContent.trim().length > 0)),
       );
-
-      const hash = await page.evaluate(() => location.hash);
-      await page.goto(`http://localhost:${port}/intel${hash}`, { waitUntil: 'networkidle0' });
-      await new Promise((r) => setTimeout(r, 400));
-      ok('hash deep-link restores the selection', (await page.$eval('#intel-feature-title', (e) => e.textContent.trim())) === railTitle);
     }
 
     // Progressive enhancement: the layout must survive without scripting.

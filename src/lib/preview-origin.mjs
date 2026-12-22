@@ -68,3 +68,20 @@ export const LAB_ROUTES = [
   { pattern: '/lab/player-test-standalone', entrypoint: 'src/dev-routes/lab/player-test-standalone.astro' },
   { pattern: '/lab/player-test-standalone-nocover', entrypoint: 'src/dev-routes/lab/player-test-standalone-nocover.astro' },
 ];
+
+/**
+ * Whether this build serves the Titles directory (/titles) and the title hubs
+ * (/titles/[slug]), plus every link, search entry and sitemap line pointing at
+ * them. ON everywhere since 2026-12-21 (Andrew's call to launch).
+ * PUBLIC_ENABLE_TITLES=false is the off switch: that build has no /titles
+ * page and nothing that mentions one.
+ */
+export function titlesEnabled(env, _command) {
+  return env?.PUBLIC_ENABLE_TITLES !== 'false';
+}
+
+/** The Titles routes, served only where titlesEnabled() is true. */
+export const TITLE_ROUTES = [
+  { pattern: '/titles', entrypoint: 'src/dev-routes/titles/index.astro' },
+  { pattern: '/titles/[slug]', entrypoint: 'src/dev-routes/titles/[slug].astro' },
+];

@@ -68,6 +68,23 @@ function observe(rootMargin: string): void {
   images.forEach((img) => observer!.observe(img));
 }
 
+/**
+ * For images inside a sideways-scrolling rail. The margin above does not reach
+ * into a rail, so a card would stay blank until it was already on screen. Once
+ * the page has loaded, every source goes back and the image's own
+ * `loading="lazy"` decides when to fetch, exactly as if it had never waited.
+ */
+export function initDeferredRailImages(selector: string): void {
+  const fillAll = () =>
+    document.querySelectorAll<HTMLImageElement>(`${selector} ${SELECTOR}`).forEach(fillDeferredImage);
+  if (document.readyState === 'complete') {
+    fillAll();
+    return;
+  }
+  observe('0px');
+  window.addEventListener('load', fillAll, { once: true });
+}
+
 export function initDeferredImages(): void {
   if (document.readyState === 'complete') {
     observe('800px 0px');

@@ -3,7 +3,7 @@
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 .events-page {
-  padding-top: 120px;
+  padding-top: calc(var(--nav-h, 116px) + 24px);
   padding-bottom: 2rem;
 }
 

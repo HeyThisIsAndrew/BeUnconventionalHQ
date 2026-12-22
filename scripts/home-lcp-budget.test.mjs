@@ -82,6 +82,15 @@ test('the compact Intel spread defers its images', () => {
   assert.match(mag, /cancelDeferredImage\(/, 'a swap must cancel a pending deferred source');
 });
 
+test('the feed holds the rows under its hero until the page has loaded', () => {
+  const card = code('src/components/ContentCard.astro');
+  assert.match(card, /src=\{defer \? undefined : cardImage\}/, 'a deferred card must not carry a real src');
+  assert.match(card, /data-defer-src=\{defer \? cardImage/, 'a deferred card must hold its src in data-defer-src');
+  const grid = code('src/components/FeedGrid.astro');
+  assert.equal((grid.match(/defer=\{[^}]*< DEFERRED_ROWS\}/g) || []).length, 2, 'collections and rails both defer their opening rows');
+  assert.match(grid, /initDeferredRailImages\('\.feed-row-rail'\)/, 'FeedGrid must give the images back');
+});
+
 test('the deferred loader waits for load before looking ahead', () => {
   const lib = code('src/lib/deferred-images.ts');
   assert.match(lib, /addEventListener\('load'/, 'the look-ahead margin must wait for the load event');
