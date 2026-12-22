@@ -11,6 +11,7 @@
 <script>
   import { lockScroll, unlockScroll } from '../lib/scroll-lock';
   import { turnThenClose } from '../lib/close-x';
+  import { stepScroll } from '../lib/step-scroll';
 
   class SubstackGallery extends HTMLElement {
     constructor() {
@@ -108,12 +109,12 @@
       leftArrow.addEventListener('click', () => {
         const slideWidth = container.querySelector('.substack-gallery-slide')?.clientWidth || 0;
         // Scroll exactly one slide width minus the gap
-        container.scrollBy({ left: -slideWidth, behavior: 'smooth' });
+        stepScroll(container, -slideWidth);
       });
 
       rightArrow.addEventListener('click', () => {
         const slideWidth = container.querySelector('.substack-gallery-slide')?.clientWidth || 0;
-        container.scrollBy({ left: slideWidth, behavior: 'smooth' });
+        stepScroll(container, slideWidth);
       });
     }
   }

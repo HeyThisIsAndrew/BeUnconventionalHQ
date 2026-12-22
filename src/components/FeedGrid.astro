@@ -1576,6 +1576,7 @@ const navItems = [
 
 <script>
   import { initDeferredRailImages } from '../lib/deferred-images';
+  import { stepScroll } from '../lib/step-scroll';
   /* Now, for a card already on screen; again after each client-side navigation. */
   initDeferredRailImages('.feed-row-rail');
   document.addEventListener('astro:page-load', () => initDeferredRailImages('.feed-row-rail'));
@@ -1710,7 +1711,7 @@ const navItems = [
       chevrons.forEach((btn) => {
         btn.addEventListener('click', () => {
           const dir = Number(btn.dataset.dir) || 1;
-          rail.scrollBy({ left: dir * rail.clientWidth * 0.9, behavior: 'smooth' });
+          stepScroll(rail, dir * rail.clientWidth * 0.9);
         });
       });
 

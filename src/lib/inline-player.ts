@@ -18,6 +18,7 @@
  * "Watch on YouTube" link instead of a dead player.
  */
 import { resetX, turnThenClose } from './close-x.ts';
+import { stepScroll } from './step-scroll.ts';
 import { playWhenReady } from './youtube-start.ts';
 import { getYouTubeEmbedUrl } from './youtube-url.ts';
 
@@ -338,10 +339,7 @@ export function initShortsPlayers(): void {
       if (prev) prev.disabled = track.scrollLeft <= 2;
       if (next) next.disabled = track.scrollLeft >= max - 2;
     };
-    const step = (dir: number) => {
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      track.scrollBy({ left: dir * Math.max(220, track.clientWidth * 0.8), behavior: reduce ? 'auto' : 'smooth' });
-    };
+    const step = (dir: number) => stepScroll(track, dir * Math.max(220, track.clientWidth * 0.8));
     prev?.addEventListener('click', () => step(-1));
     next?.addEventListener('click', () => step(1));
     track.addEventListener('scroll', sync, { passive: true });

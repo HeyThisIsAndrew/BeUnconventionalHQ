@@ -678,7 +678,10 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   a Short opens in an overlay (`.short-dialog`, top layer) that rises out of the
   tile and returns to it: NOTHING behind it may move, not the row, not the page
   (owner, 2026-12-22; growing the tile in the row shifted both and left empty
-  space at the row's ends). X, Escape and a tap outside close it. ONE player runs at a time:
+  space at the row's ends). X, Escape and a tap outside close it.
+  Every rail's arrows go through `stepScroll()` (`src/lib/step-scroll.ts`), never
+  a smooth `scrollBy`: iPhone Safari let quick taps park a row past its end, on
+  black. `scripts/step-scroll.test.mjs`. ONE player runs at a time:
   a player announces its start (`announcePlayerStart`) and the others unload
   (`onOtherPlayerStart`). A title's picture comes from `art` in
   `title-registry.json`, else a story naming that title and no other

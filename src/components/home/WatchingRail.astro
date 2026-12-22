@@ -70,6 +70,8 @@ const { items } = Astro.props;
 )}
 
 <script>
+  import { stepScroll } from '../../lib/step-scroll';
+
   const DESKTOP = '(min-width: 768px)';
   let cleanup: (() => void) | null = null;
 
@@ -240,7 +242,9 @@ const { items } = Astro.props;
 
     const page = (dir: 1 | -1) => () => {
       recentre();
-      track.scrollBy({ left: dir * (step || track.clientWidth * 0.9), behavior: reduced() ? 'auto' : 'smooth' });
+      const by = dir * (step || track.clientWidth * 0.9);
+      if (looping) track.scrollBy({ left: by, behavior: reduced() ? 'auto' : 'smooth' });
+      else stepScroll(track, by);
     };
     const onPrev = page(-1);
     const onNext = page(1);
