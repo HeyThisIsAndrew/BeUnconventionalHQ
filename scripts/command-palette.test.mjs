@@ -165,8 +165,17 @@ test('focus returns to whatever opened the palette', () => {
     'openPalette must accept the opener explicitly — activeElement is <body> after a tap');
   assert.match(palette, /palette\.open\(trigger\)/,
     'the [data-action="open-search"] handler must pass the button it matched');
-  assert.match(palette, /lastFocused\.focus\(\{ preventScroll: true \}\)/,
-    'and the close listener must restore it, without scrolling the page to it');
+  assert.match(palette, /const target = resolveFocusFallback\(lastFocused\)/,
+    'the close listener must start from the control that opened it');
+  assert.match(palette, /if \(opener && isFocusableControl\(opener\)\) return opener;/,
+    'and return to that control whenever it can still take focus');
+  assert.match(palette, /target\.focus\(\{ preventScroll: true \}\)/,
+    'without scrolling the page to it');
+  /* The drawer's own search box is hidden once the drawer closes, so it hands
+     over to a control the reader can see, never to <body>. */
+  const fallback = palette.slice(palette.indexOf('const resolveFocusFallback'), palette.indexOf('let lastFocused'));
+  assert.match(fallback, /#navbar \.nav-search-btn/, 'desktop falls back to the Search button');
+  assert.match(fallback, /#navbar \.nav-toggle/, 'mobile falls back to the menu button');
 });
 
 /*
@@ -341,35 +350,40 @@ test('both search triggers are 44px targets, sized from ONE rule', () => {
 });
 
 /*
-  a11y.css expands the hamburger's tap region to its LEFT, into what its own
-  note calls "the empty middle of the bar where nothing else is interactive".
-  The search button was then put in exactly that space, so the band covered it
-  entirely and `.nav-toggle`'s higher z-index won every tap. Reported from a
-  device: the magnifying glass could not be pressed in landscape.
+  Each control's invisible tap band grows to its LEFT. Whichever of the
+  hamburger and Search sits on the right can therefore cover the other: with
+  Search on the left, the hamburger's band once swallowed the magnifying glass
+  whole, and a device in landscape could not press it. The approved bar puts
+  the hamburger first and Search to its right (9c9b5397), so it is Search whose
+  band must stop at the gap, in every orientation.
 */
-test('the toggle\'s tap band stops at the gap and never crosses its neighbour', () => {
-  const a11y = readFileSync(join(ROOT, 'src/styles/modules/a11y.css'), 'utf8');
+test('the tap bands stop at the gap and never cross a neighbour', () => {
+  const a11y = readFileSync(join(ROOT, 'src/styles/modules/a11y.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const navbarCss = readFileSync(join(ROOT, 'src/styles/modules/navbar.css'), 'utf8');
+  const navbar = readFileSync(join(ROOT, 'src/components/Navbar.astro'), 'utf8');
 
   const gap = navbarCss.match(/--nav-control-gap:\s*(\d+)px/);
   assert.ok(gap, 'the gap must be a named token, since two files depend on it');
-  assert.ok(Number(gap[1]) >= 16,
-    `the gap is ${gap[1]}px. Below 16px the toggle's own expansion drops under the ` +
-    '2800px2 minimum that e2e-corner-controls enforces, trading away a fix made for ' +
-    'a real device report.');
+  assert.ok(Number(gap[1]) >= 16, `the gap is ${gap[1]}px, under the 16px the bands are sized for`);
 
-  const bands = a11y.match(/#navbar(\.menu-open)? \.nav-toggle::before \{[\s\S]*?\}/g) || [];
-  assert.ok(bands.length >= 2, 'the toggle band is set in a base rule and a landscape rule');
-  for (const band of bands) {
-    assert.match(band, /left: calc\(-1 \* var\(--nav-control-gap\) \+ 4px\)/,
-      'every toggle band must cap its leftward reach at the gap (minus a buffer for ' +
-      'sub-pixel rounding). A literal -48px or -16px here covers the search button.');
+  const slot = navbar.slice(navbar.indexOf('nav-left-slot'), navbar.indexOf('nav-center-slot'));
+  assert.ok(slot.indexOf('class="nav-toggle"') >= 0 && slot.indexOf('class="nav-toggle"') < slot.indexOf('class="nav-search-btn"'),
+    'the hamburger is first and Search is on its right; if that flips, so must the bands');
+
+  const lefts = (sel) => [...a11y.matchAll(new RegExp(`${sel}::before \\{([^}]*)\\}`, 'g'))]
+    .flatMap((m) => [...m[1].matchAll(/left:\s*([^;]+);/g)].map((l) => l[1].trim()));
+  const search = lefts('\\.nav-search-btn');
+  assert.ok(search.length >= 1, 'Search must cap its own band');
+  for (const left of search) {
+    assert.equal(left, 'calc(-1 * var(--nav-control-gap) + 4px)',
+      'Search\'s band must stop short of the hamburger (the gap minus a buffer for ' +
+      'sub-pixel rounding). A literal -16px or -48px here covers it.');
   }
-
-  assert.match(a11y, /#navbar \.nav-search-btn::before/,
-    'the search button takes the leftward budget instead — the bar to ITS left is empty');
+  for (const left of lefts('\\.nav-toggle')) {
+    assert.equal(left, '-16px', 'the hamburger takes the bar\'s own 16px of padding and no more');
+  }
   assert.match(a11y, /\.nav-search-btn::before,\n\.nav-toggle::before/,
-    'and it must be in the base pseudo-element rule, or it has no region at all');
+    'both must be in the base pseudo-element rule, or they have no region at all');
 });
 
 /*

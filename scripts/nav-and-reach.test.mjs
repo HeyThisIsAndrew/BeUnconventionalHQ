@@ -174,7 +174,10 @@ test('/titles directory, /titles/[slug] breadcrumbs and piece cues, and companio
   assert.match(titleDetail, /data-stage-companion/, 'title hub integrates companion content inside interactive stage');
   assert.match(titleDetail, /companionSummary/, 'title hub wires companion summaries into stage payload');
   assert.match(titleDetail, /companionRelated/, 'title hub wires related reading into stage payload');
-  assert.match(titleDetail, /companionSummaryEl\.textContent = ''/, 'switching stage items clears stale companion summary');
+  /* replaceChildren() with the new item's paragraphs drops the old ones, and
+     drops them all when the new item has none. */
+  assert.match(titleDetail, /companionSummary\?\.replaceChildren\(\s*\.\.\.item\.companionSummary\.map/, 'switching stage items clears stale companion summary');
+  assert.match(titleDetail, /companionList\?\.replaceChildren\(\s*\.\.\.item\.companionRelated\.map/, 'and its stale related reading');
   assert.match(titleDetail, /data-stage-player-slot/, 'title hub plays videos inline in the stage');
   assert.match(titleDetail, /data-stage-read-link/, 'title hub exposes article CTA when an article is selected');
   assert.doesNotMatch(titleDetail, /data-action="open-video"/, 'title hub never hijacks content selection with #video-modal');

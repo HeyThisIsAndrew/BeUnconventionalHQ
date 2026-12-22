@@ -509,6 +509,16 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
         if (next instanceof Node && !navbar.contains(next)) closeMobileMenu(false);
       });
 
+      /* The phone menu makes the page behind it inert, so Tab past the last
+         item leaves the document and comes back in on the skip link, with no
+         relatedTarget for the handler above to read. Landing anywhere outside
+         the navbar closes the menu (A11Y-011). */
+      document.addEventListener('focusin', (e) => {
+        const navbar = document.getElementById('navbar');
+        if (!navbar || !navbar.classList.contains('menu-open')) return;
+        if (e.target instanceof Node && !navbar.contains(e.target)) closeMobileMenu(false);
+      });
+
       window['navbarMobileMenuSetup'] = true;
     }
   })();

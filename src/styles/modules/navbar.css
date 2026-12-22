@@ -502,6 +502,13 @@ html.nav-drawer-open {
   transition-behavior: allow-discrete;
 }
 
+/* The open drawer painted over the last few pixels of the X's hit area
+   (a11y.css), which reaches into the drawer's empty top padding. Nothing
+   visible overlaps: the row is transparent and ends where the drawer starts. */
+#navbar.menu-open .nav-top-row {
+  z-index: 11;
+}
+
 #navbar.menu-open .nav-container {
   display: block;
   opacity: 1;
