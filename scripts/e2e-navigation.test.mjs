@@ -90,26 +90,32 @@ async function runTests() {
       `Dropdown top (${dropdownOpenState.dropTop}) should sit below navbar bottom (${dropdownOpenState.navBottom})`
     );
     assert.ok(
-      dropdownOpenState.dropHeight > 120 && dropdownOpenState.dropHeight < dropdownOpenState.innerHeight * 0.75,
-      `Dropdown height (${dropdownOpenState.dropHeight}) should be compact, not a full-screen overlay (${dropdownOpenState.innerHeight})`
+      /* The menu carries Search and Contents now (8193b091), so it is taller
+         than three quarters of a 667px phone. What must hold is that it ends
+         above the bottom of the screen with a finger's width of page left to
+         tap, which is what makes it a dropdown and not an overlay. */
+      dropdownOpenState.dropHeight > 120 && dropdownOpenState.dropTop + dropdownOpenState.dropHeight <= dropdownOpenState.innerHeight - 44,
+      `Dropdown (${dropdownOpenState.dropTop} + ${dropdownOpenState.dropHeight}) should leave 44px of page to tap, not be a full-screen overlay (${dropdownOpenState.innerHeight})`
     );
     assert.notEqual(dropdownOpenState.bodyPosition, 'fixed', 'Body must not be fixed-locked while mobile dropdown is open');
-    assert.notEqual(dropdownOpenState.htmlOverflow, 'hidden', 'HTML scroll must remain enabled while mobile dropdown is open');
-
-    // Verify page remains scrollable while mobile dropdown is open
-    await page.evaluate(() => {
-      document.documentElement.style.scrollBehavior = 'auto';
-      window.scrollTo(0, 600);
-    });
-    await new Promise(r => setTimeout(r, 200));
-    const scrollWhileOpen = await page.evaluate(() => Math.round(window.scrollY));
-    assert.ok(scrollWhileOpen >= 500, `Page must scroll while mobile dropdown is open (scrollY=${scrollWhileOpen})`);
+    /* The page behind the open menu is inert, so it is held still too
+       (html.nav-drawer-open, 9c9b5397): a wheel over it must not move it,
+       the reader's place is kept, and closing gives the scroll back. */
+    assert.equal(dropdownOpenState.htmlOverflow, 'hidden', 'the page behind the open menu should be held still');
+    const yOpen = await page.evaluate(() => Math.round(window.scrollY));
+    await page.mouse.move(180, dropdownOpenState.innerHeight - 15);
+    await page.mouse.wheel({ deltaY: 500 });
+    await new Promise(r => setTimeout(r, 400));
+    assert.equal(await page.evaluate(() => Math.round(window.scrollY)), yOpen, 'the page scrolled behind the open menu');
 
     // Tap outside navbar closes dropdown
     await page.evaluate(() => document.querySelector('main')?.click());
     await new Promise(r => setTimeout(r, 300));
     const closedAfterOutsideClick = await page.evaluate(() => !document.getElementById('navbar')?.classList.contains('menu-open'));
     assert.ok(closedAfterOutsideClick, 'Clicking outside navbar should close mobile dropdown');
+    await page.mouse.wheel({ deltaY: 500 });
+    await page.waitForFunction((y) => window.scrollY >= y + 300, { timeout: 3000 }, yOpen)
+      .catch(() => assert.fail('the page must scroll again once the menu closes'));
 
     // Re-open, test Escape closes & restores focus
     await page.evaluate(el => el.click(), toggle);
@@ -132,7 +138,9 @@ async function runTests() {
       links[links.length - 1]?.focus();
     });
     let tabs = 0;
-    while (tabs < 8 && await page.evaluate(() => document.getElementById('navbar')?.contains(document.activeElement))) {
+    /* <body> is not a place focus lands: the page is inert behind the menu, so
+       one Tab leaves the document and the next comes back in at the top. */
+    while (tabs < 8 && await page.evaluate(() => document.activeElement === document.body || document.getElementById('navbar')?.contains(document.activeElement))) {
       await page.keyboard.press('Tab');
       tabs += 1;
     }
@@ -170,10 +178,11 @@ async function runTests() {
     await new Promise(r => setTimeout(r, 300)); // wait for IntersectionObserver
 
     const isScrolled = await page.evaluate(() => {
-      const identity = document.getElementById('nav-identity');
-      return identity && window.getComputedStyle(identity).opacity === '1';
+      const bar = document.getElementById('navbar');
+      const r = document.querySelector('#navbar .nav-logo').getBoundingClientRect();
+      return bar.classList.contains('scrolled') && r.top >= 0 && r.width > 0 && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('a')?.getAttribute('href') === '/';
     });
-    assert.ok(isScrolled, 'HOME (#nav-identity) must be visible after scrolling down');
+    assert.ok(isScrolled, 'the bar must stay on screen, with its home link pressable, after scrolling down');
 
     // Test landscape phone dropdown
     await page.setViewport({ width: 844, height: 390 });

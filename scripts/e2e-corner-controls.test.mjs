@@ -480,7 +480,28 @@ async function runTests() {
           caught it: `.click()` does not care about size, and a person has
           nothing to aim at.
         */
-        const search = report.find((c) => /Search/i.test(c.label || ''));
+        let search = report.find((c) => /Search/i.test(c.label || ''));
+        if (vp.height > vp.width) {
+          /* Portrait keeps Search as the first control INSIDE the menu
+             (8193b091), so it is pressed open and held to the same bar: on
+             screen, 44px, and nothing on top of any part of it. */
+          assert.equal(search, undefined, `${vp.label}: portrait shows a second Search in the bar`);
+          await page.click('#navbar .nav-toggle');
+          await new Promise((r) => setTimeout(r, 600));
+          search = await page.evaluate(() => {
+            const el = document.querySelector('#primary-nav-drawer .nav-menu-search-box');
+            if (!el || el.offsetParent === null || getComputedStyle(el).visibility === 'hidden') return undefined;
+            const r = el.getBoundingClientRect();
+            let covered = 0;
+            for (let x = r.left + 2; x < r.right; x += 3) {
+              for (let y = r.top + 2; y < r.bottom; y += 3) {
+                if (!el.contains(document.elementFromPoint(x, y))) covered++;
+              }
+            }
+            return { w: Math.round(r.width), h: Math.round(r.height), covered };
+          });
+          assert.equal(search?.covered, 0, `${vp.label}: ${search?.covered} points of the menu's Search are covered or off screen`);
+        }
         assert.ok(search, `${vp.label}: there is no visible search control in the navbar`);
         assert.ok(
           search.w >= 44 && search.h >= 44,

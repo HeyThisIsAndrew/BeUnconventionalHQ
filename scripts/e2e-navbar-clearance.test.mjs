@@ -266,7 +266,9 @@ try {
 
   // ── NAV-003: Desktop-to-mobile breakpoint transition (900px -> 899px) ──
   await page.goto(BASE + '/newsletter', { waitUntil: 'networkidle0' });
-  await page.setViewport({ width: 900, height: 800 });
+  /* Portrait on both sides, so the WIDTH is what crosses the breakpoint: below
+     900px a landscape window keeps the desktop bar by design (f6b3246e). */
+  await page.setViewport({ width: 900, height: 1200 });
   await waitMs(200);
   const at900 = await getNavMetrics(page, '.follow-yt-card');
   assert.equal(at900.topRowH, 72, 'NAV-003 900px Row 1 height');
@@ -274,7 +276,7 @@ try {
   assert.equal(at900.navBottom, 117, 'NAV-003 900px navBottom');
   assert.equal(at900.navH, 117, 'NAV-003 900px --nav-h');
 
-  await page.setViewport({ width: 899, height: 800 });
+  await page.setViewport({ width: 899, height: 1200 });
   await waitMs(200);
   const at899 = await getNavMetrics(page, '.follow-yt-card');
   assert.equal(at899.topRowH, 64, 'NAV-003 899px Row 1 height');
@@ -288,7 +290,7 @@ try {
   // ── NAV-004: Mobile-to-desktop breakpoint transition (899px -> 900px) & landscape ──
   await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
   await waitMs(200);
-  await page.setViewport({ width: 900, height: 800 });
+  await page.setViewport({ width: 900, height: 1200 });
   await waitMs(250);
   const back900Scrolled = await getNavMetrics(page);
   assert.equal(back900Scrolled.topRowH, 72, 'NAV-004 scrolled 900px Row 1 height');

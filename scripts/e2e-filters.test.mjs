@@ -112,6 +112,16 @@ async function testFilterInteractions(page, contextName) {
   const outsideBefore = await page.$$eval('.content-card', (els, scope) =>
     els.filter(el => !el.closest(scope)).length, SCOPE);
 
+  /* The archive is paginated (602e1c55), so "everything" is the first page plus
+     a pager that says there is more. Both must come back after a filter. */
+  const readUnfiltered = () => page.$eval(SCOPE, (scope) => ({
+    shown: [...scope.querySelectorAll('.content-card')].map((el, i) => (el.getClientRects().length ? i : -1)).filter((i) => i >= 0),
+    pager: Boolean(scope.querySelector('.fe-pager')?.getClientRects().length),
+  }));
+  const unfiltered = await readUnfiltered();
+  assert.ok(unfiltered.shown.length === cards.length || unfiltered.pager,
+    `[${contextName}] ${cards.length - unfiltered.shown.length} card(s) are hidden with no pager to reach them`);
+
   if (cards.length === 0) {
     throw new Error(`[${contextName}] Expected to find .content-card elements, found 0.`);
   }
@@ -172,16 +182,13 @@ async function testFilterInteractions(page, contextName) {
       [...document.querySelectorAll(`${sel} .content-card`)].filter((el) => el.style.display !== 'none').length === total,
     { timeout: 5000 },
     SCOPE,
-    cards.length,
+    unfiltered.shown.length,
   );
 
   isVideoBtnActive = await page.evaluate(el => el.classList.contains('active'), videoBtn);
   assert.equal(isVideoBtnActive, false, `[${contextName}] Video button should toggle off`);
   
-  const visibleCardsAfterToggleOff = await page.$$eval(`${SCOPE} .content-card`, els =>
-    els.filter(el => el.style.display !== 'none').length
-  );
-  assert.equal(visibleCardsAfterToggleOff, cards.length, `[${contextName}] All cards should be visible again`);
+  assert.deepEqual(await readUnfiltered(), unfiltered, `[${contextName}] The unfiltered page should be back, card for card`);
   
   console.log(`  ✓ ${contextName} interactions verified`);
 }

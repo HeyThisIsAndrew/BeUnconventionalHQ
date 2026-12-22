@@ -187,6 +187,11 @@ async function runCheck(browser, viewport, check) {
       return h ? h.tagName.toLowerCase() + (typeof h.className === 'string' && h.className ? '.' + h.className.split(' ').filter(Boolean)[0] : '') : 'none';
     }, x, y);
 
+    /* The navbar wordmark's load animation drops its class about a second in.
+       Left running, that lands in the counter below and reads as the card
+       reacting to the tap (it failed the inert /about logo that way). */
+    await page.waitForFunction(() => !document.querySelector('.is-glitch-load'), { timeout: 5000 });
+
     await page.evaluate(() => {
       const w = window;
       w.__tapNav = null;

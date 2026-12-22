@@ -282,7 +282,7 @@ for (const file of pages) {
        to start itself, as a query string or as an IFrame API player var. */
 for (const file of walk(path.join(DIST, 'assets'), '.js')) {
   const js = fs.readFileSync(file, 'utf8');
-  if (/autoplay=1/.test(js) || /autoplay\s*:\s*1\b/.test(js)) {
+  if (/autoplay=1/.test(js) || /autoplay["']?\s*:\s*["'`]?1\b/.test(js)) {
     fail('4 iframes', `/assets/${path.basename(file)}`, 'a script bundle builds a self-starting YouTube embed (autoplay)');
   }
 }
