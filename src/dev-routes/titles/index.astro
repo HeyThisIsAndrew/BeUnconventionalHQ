@@ -38,16 +38,13 @@ const enrichedPages = pages.map((entry) => {
   return { entry, counts, parts, latestDate, art };
 });
 
-const totalArticles = enrichedPages.reduce((sum, p) => sum + p.counts.articles, 0);
-const totalVideos = enrichedPages.reduce((sum, p) => sum + p.counts.videos, 0);
-const totalShorts = enrichedPages.reduce((sum, p) => sum + p.counts.shorts, 0);
-
-const indexStats = [
-  `${pages.length} ${pages.length === 1 ? 'Title' : 'Titles'}`,
-  totalArticles > 0 ? `${totalArticles} ${totalArticles === 1 ? 'Article' : 'Articles'}` : '',
-  totalVideos > 0 ? `${totalVideos} ${totalVideos === 1 ? 'Video' : 'Videos'}` : '',
-  totalShorts > 0 ? `${totalShorts} ${totalShorts === 1 ? 'Short' : 'Shorts'}` : '',
-].filter(Boolean);
+/* What moved last. The grid below is alphabetical, so the hero is the one
+   place that says where the new coverage is. */
+const byLatest = enrichedPages
+  .map((p) => ({ ...p, day: getLatestCoverageDate(p.entry.pieces) }))
+  .filter((p) => p.day)
+  .sort((a, b) => b.day.localeCompare(a.day));
+const justUpdated = byLatest.slice(0, 3);
 
 const title = `Browse Titles | ${site.name}`;
 const description =
@@ -76,7 +73,7 @@ const breadcrumbSchema = {
         <img
           src="/assets/titles/hq-banner-1200.webp"
           srcset="/assets/titles/hq-banner-720.webp 720w, /assets/titles/hq-banner-1200.webp 1200w, /assets/titles/hq-banner-1800.webp 1800w, /assets/titles/hq-banner-2400.webp 2400w"
-          sizes="(max-width: 899px) and (orientation: portrait) 100vw, min(62vw, 1180px)"
+          sizes="(max-width: 899px) and (orientation: portrait) 100vw, min(62vw, 1080px)"
           alt=""
           width="2400"
           height="1300"
@@ -85,21 +82,25 @@ const breadcrumbSchema = {
         />
       </div>
       <div class="container-page titles-hero-inner">
-        <p class="meta-plates titles-dir-eyebrow"><span class="meta-plate meta-plate--lead">Titles</span><span class="meta-plate">Coverage Index</span></p>
         <header class="titles-dir-header">
-          <h1 class="titles-dir-heading" id="titles-dir-heading">Browse Titles</h1>
-          <p class="titles-dir-sub">
-            Every film, series and game we cover in depth, with its reviews, analysis, videos and Shorts in one place.
+          <p class="meta-plates titles-dir-eyebrow">
+            <span class="meta-plate meta-plate--lead">{pages.length} {pages.length === 1 ? 'Title' : 'Titles'}</span>
+            {byLatest[0] && <span class="meta-plate">Updated {byLatest[0].latestDate}</span>}
           </p>
-  
-          <div class="titles-dir-stats" aria-label="Index totals">
-            {indexStats.map((part, idx) => (
-              <>
-                {idx > 0 && <span class="titles-dir-sep" aria-hidden="true">|</span>}
-                <span>{part}</span>
-              </>
-            ))}
-          </div>
+          <h1 class="titles-dir-heading" id="titles-dir-heading">Browse Titles</h1>
+          <p class="titles-dir-sub">All our coverage, one title at a time.</p>
+          {justUpdated.length > 1 && (
+            <ul class="titles-dir-latest" aria-label="Latest updates">
+              {justUpdated.map(({ entry, latestDate }) => (
+                <li>
+                  <a href={`/titles/${entry.slug}`}>
+                    <span class="titles-dir-latest-name">{entry.title}</span>
+                    <span class="titles-dir-latest-date">{latestDate}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </header>
       </div>
     </section>
@@ -161,7 +162,7 @@ const breadcrumbSchema = {
      is what clears the nav on a phone. */
   .titles-hero {
     position: relative;
-    margin-bottom: 24px;
+    margin-bottom: clamp(24px, 2.6vw, 40px);
     padding: calc(var(--nav-h, 116px) + 24px) 0 0;
     background: #0a0a0a;
   }
@@ -185,12 +186,13 @@ const breadcrumbSchema = {
   .titles-hero-banner img { display: block; width: 100%; height: auto; transform: translateY(6%) scale(1.06); }
 
   @media (min-width: 900px), (orientation: landscape) {
-    .titles-hero-inner { min-height: clamp(250px, 30vw, 480px); }
+    .titles-hero-inner { min-height: clamp(250px, 32vw, 560px); }
     .titles-hero-banner {
-      top: 0;
-      bottom: 0;
+      /* The picture's own shape, so a taller hero never zooms into it and
+         crops the lockup. */
       left: auto;
-      width: min(62vw, 1180px);
+      width: min(62vw, 1080px);
+      aspect-ratio: 2400 / 1300;
       -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 34%);
       mask-image: linear-gradient(to top, transparent 0%, #000 34%);
     }
@@ -204,57 +206,95 @@ const breadcrumbSchema = {
       -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 20%);
       mask-image: linear-gradient(to right, transparent 0%, #000 20%);
     }
-    .titles-hero .titles-dir-heading,
-    .titles-hero .titles-dir-sub { max-width: min(420px, 36vw); }
+    .titles-hero .titles-dir-header { width: 47%; }
   }
 
-  .titles-dir-header {
-    padding-bottom: 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-    margin-bottom: 24px;
-  }
+  .titles-dir-eyebrow { margin: 0 0 clamp(14px, 1.6vw, 22px); }
 
-  .titles-dir-eyebrow {
-    margin: 0 0 18px;
-  }
-
+  /* One word a line: the title is the hero's left half, not a caption in it. */
   .titles-dir-heading {
-    margin: 0;
+    width: min-content;
+    margin: 0 0 0 -0.015em;
     font-family: var(--type-cinematic, 'Oswald', sans-serif);
-    font-size: clamp(36px, 4.6vw, 54px);
-    font-weight: 600;
-    line-height: 1.04;
+    font-size: clamp(76px, 10.4vw, 176px);
+    font-weight: 700;
+    line-height: 0.94;
+    letter-spacing: -0.015em;
     text-transform: uppercase;
     color: #ffffff;
   }
 
   .titles-dir-sub {
-    margin: 12px 0 0;
-    font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
-    font-size: 17px;
-    line-height: 1.55;
-    max-width: 68ch;
-    color: rgba(240, 240, 240, 0.82);
+    margin: clamp(12px, 1.4vw, 20px) 0 0;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: clamp(16px, 1.35vw, 20px);
+    line-height: 1.4;
+    text-wrap: balance;
+    color: rgba(240, 240, 240, 0.86);
   }
 
-  .titles-dir-stats {
+  .titles-dir-latest {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 clamp(14px, 1.6vw, 24px);
+    margin: clamp(18px, 2vw, 30px) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .titles-dir-latest a {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 10px;
-    margin-top: 18px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
+    flex-direction: column;
+    gap: 4px;
+    height: 100%;
+    padding: 12px 0 6px;
+    border-top: 2px solid rgba(255, 255, 255, 0.24);
+    color: #ffffff;
+    text-decoration: none;
+    transition: border-color 150ms ease;
+  }
+  .titles-dir-latest li:first-child a { border-top-color: var(--color-accent, #cc0000); }
+  .titles-dir-latest a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  @media (hover: hover) {
+    .titles-dir-latest a:hover { border-top-color: var(--color-accent, #cc0000); }
+  }
+  .titles-dir-latest-name {
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(16px, 1.35vw, 21px);
+    font-weight: 600;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .titles-dir-latest-date {
+    font-family: var(--type-ui, 'Inter', sans-serif);
     font-size: 11px;
-    letter-spacing: 0.08em;
+    font-weight: 500;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-white-muted, #888888);
+    white-space: nowrap;
+    color: rgba(240, 240, 240, 0.66);
   }
 
-  .titles-dir-sep {
-    color: rgba(255, 255, 255, 0.24);
+  /* Phone: the title on one line, clear of the banner above it, and the
+     updates as rows, name left and date right. */
+  @media (max-width: 600px) {
+    .titles-hero-inner { min-height: 0; }
+    .titles-hero .titles-dir-header { margin-top: 36vw; }
+    .titles-dir-heading { width: auto; font-size: 13.2vw; white-space: nowrap; }
+    .titles-dir-latest { grid-template-columns: 1fr; }
+    .titles-dir-latest a {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+      padding: 8px 0;
+      border-top-width: 1px;
+    }
+  }
+
+  /* A phone on its side: the title takes one line, so the hero still fits. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .titles-dir-heading { width: auto; font-size: clamp(40px, 6.6vw, 60px); white-space: nowrap; }
   }
 
   .titles-dir-filters {
@@ -318,7 +358,8 @@ const breadcrumbSchema = {
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .titles-dir-filter {
+    .titles-dir-filter,
+    .titles-dir-latest a {
       transition: none;
     }
   }
