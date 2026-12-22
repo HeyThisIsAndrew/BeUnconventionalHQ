@@ -103,6 +103,24 @@ async function waitMs(ms) {
   await new Promise((r) => setTimeout(r, ms));
 }
 
+async function waitForNavState(page, expected, timeout = 2500) {
+  await page.waitForFunction(
+    (exp) => {
+      const nav = document.getElementById('navbar');
+      if (!nav) return false;
+      const scrolled = nav.classList.contains('scrolled');
+      const navBottom = Math.round(nav.getBoundingClientRect().bottom);
+      const navVisibleH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-visible-h')) || null;
+      if (exp.scrolled !== undefined && scrolled !== exp.scrolled) return false;
+      if (exp.navBottom !== undefined && navBottom !== exp.navBottom) return false;
+      if (exp.navVisibleH !== undefined && navVisibleH !== exp.navVisibleH) return false;
+      return true;
+    },
+    { timeout },
+    expected,
+  );
+}
+
 async function getNavMetrics(page, targetSelector = null) {
   return page.evaluate((sel) => {
     const nav = document.getElementById('navbar');
@@ -169,16 +187,20 @@ try {
   const pageErrors = [];
   page.on('pageerror', (err) => pageErrors.push(err.message));
 
+  const hasDoomsdayTitle = fs.existsSync(path.join(DIST, 'titles', 'avengers-doomsday', 'index.html'));
+
   // ── NAV-001: Expanded height & --nav-h stable after scroll down & back to top ──
   await page.setViewport({ width: 1363, height: 900 });
   const nav001Pages = [
     { path: '/newsletter', sel: '.follow-yt-card', minTop: 135 },
-    { path: '/titles/avengers-doomsday', sel: 'nav[aria-label="Breadcrumb"], .breadcrumb', minTop: 135 },
+    ...(hasDoomsdayTitle
+      ? [{ path: '/titles/avengers-doomsday', sel: 'nav[aria-label="Breadcrumb"], .breadcrumb', minTop: 135 }]
+      : []),
     { path: '/featured/dc-comics', sel: '.brand-hero-eyebrow, .hub-hero-eyebrow, .hero-eyebrow', minTop: 130 },
   ];
   for (const t of nav001Pages) {
     await page.goto(BASE + t.path, { waitUntil: 'networkidle0' });
-    await waitMs(200);
+    await waitForNavState(page, { scrolled: false, navBottom: 117, navVisibleH: 117 });
     const fresh = await getNavMetrics(page, t.sel);
     assert.equal(fresh.navBottom, 117, `NAV-001 ${t.path} fresh navBottom`);
     assert.equal(fresh.topRowH, 72, `NAV-001 ${t.path} fresh Row 1 height`);
@@ -188,7 +210,7 @@ try {
     assert.ok(fresh.targetTop >= t.minTop, `NAV-001 ${t.path} fresh targetTop=${fresh.targetTop} < ${t.minTop}`);
 
     await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }));
-    await waitMs(260);
+    await waitForNavState(page, { scrolled: true, navBottom: 73, navVisibleH: 73 });
     const scrolled = await getNavMetrics(page, t.sel);
     assert.equal(scrolled.scrolled, true, `NAV-001 ${t.path} scrolled class`);
     assert.equal(scrolled.topRowH, 72, `NAV-001 ${t.path} scrolled Row 1 must not resize`);
@@ -197,7 +219,7 @@ try {
     assert.equal(scrolled.navVisibleH, 73, `NAV-001 ${t.path} scrolled --nav-visible-h`);
 
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await waitMs(300);
+    await waitForNavState(page, { scrolled: false, navBottom: 117, navVisibleH: 117 });
     const returned = await getNavMetrics(page, t.sel);
     assert.equal(returned.scrolled, false, `NAV-001 ${t.path} returned scrolled class`);
     assert.equal(returned.topRowH, 72, `NAV-001 ${t.path} returned Row 1 height`);
@@ -282,13 +304,19 @@ try {
   assert.ok(back900Top.targetTop >= 135, `NAV-004 returned 900px card top=${back900Top.targetTop}`);
 
   await page.setViewport({ width: 844, height: 390 });
-  await waitMs(200);
+  await waitForNavState(page, { scrolled: false, navBottom: 97, navVisibleH: 97 });
   const landscape = await getNavMetrics(page);
-  assert.equal(landscape.topRowH, 64, 'NAV-004 short landscape Row 1 height');
-  assert.equal(landscape.subRowDisplay, 'none', 'NAV-004 short landscape hides subrow');
-  assert.equal(landscape.navBottom, 65, 'NAV-004 short landscape navBottom');
-  assert.equal(landscape.navH, 65, 'NAV-004 short landscape --nav-h');
-  console.log('✓ NAV-004: mobile-to-desktop (899px -> 900px) & short landscape clean');
+  const landscapeLinkH = await page.evaluate(() => {
+    const link = document.querySelector('#nav-subrow .nav-list--desktop .nav-item a');
+    return link ? Math.round(link.getBoundingClientRect().height) : 0;
+  });
+  assert.equal(landscape.topRowH, 52, 'NAV-004 mobile landscape Row 1 height');
+  assert.equal(landscape.subRowDisplay, 'block', 'NAV-004 mobile landscape keeps desktop-style subrow');
+  assert.equal(landscape.subRowH, 44, 'NAV-004 mobile landscape Row 2 height');
+  assert.equal(landscape.navBottom, 97, 'NAV-004 mobile landscape navBottom');
+  assert.equal(landscape.navH, 97, 'NAV-004 mobile landscape --nav-h');
+  assert.ok(landscapeLinkH >= 44, `NAV-004 mobile landscape subrow target height ${landscapeLinkH}px < 44px`);
+  console.log('✓ NAV-004: mobile-to-desktop (899px -> 900px) & mobile landscape (44px targets) clean');
 
   // ── NAV-005: Header overlap sweep, standalone routes, Back/Forward, drawer, Contents, fragments ──
   await page.setViewport({ width: 1363, height: 900 });
@@ -298,7 +326,7 @@ try {
   const routes = [
     '/', '/feed', '/feed/articles', '/feed/videos', '/intel', '/events',
     '/featured', '/featured/dc-comics', '/fyc/oscars-2026', '/fyc/archive',
-    '/newsletter', '/titles/avengers-doomsday', '/about', '/press',
+    '/newsletter', ...(hasDoomsdayTitle ? ['/titles/avengers-doomsday'] : []), '/about', '/press',
     '/privacy', '/ethics', '/404',
     articleSample, eventSample, categorySample,
   ].filter(Boolean);

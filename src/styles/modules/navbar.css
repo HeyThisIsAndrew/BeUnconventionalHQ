@@ -839,9 +839,9 @@ html.nav-drawer-open {
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 561px) {
   :root {
     --nav-top-h: 52px;
-    --nav-sub-h: 36px;
+    --nav-sub-h: 44px;
     --nav-border-h: 1px;
-    --nav-h: 89px;
+    --nav-h: 97px;
     --nav-h: calc(var(--nav-top-h) + var(--nav-sub-h) + var(--nav-border-h));
     --nav-visible-h: var(--nav-h);
   }
@@ -889,13 +889,13 @@ html.nav-drawer-open {
   }
 
   .nav-list--desktop .nav-item a {
-    min-height: 36px;
+    min-height: 44px;
     font-size: 11.5px;
     letter-spacing: 0.12em;
   }
 
   #navbar.scrolled .nav-subrow {
-    transform: translateY(-36px);
+    transform: translateY(-44px);
   }
 
   #navbar .nav-container {
@@ -924,11 +924,12 @@ html.nav-drawer-open {
   }
 
   .nav-list--drawer {
-    grid-template-rows: repeat(4, 38px);
+    grid-template-rows: repeat(4, 44px);
   }
 
   .nav-list--drawer .nav-item a {
-    height: 38px;
+    height: 44px;
+    min-height: 44px;
     font-size: 20px;
   }
 }
