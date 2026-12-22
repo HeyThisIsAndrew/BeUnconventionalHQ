@@ -158,6 +158,8 @@ const breadcrumbSchema = {
     },
   ],
 };
+
+const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: landscape) 54vw, 100vw';
 ---
 
 <Layout title={pageTitle} description={description}>
@@ -165,12 +167,20 @@ const breadcrumbSchema = {
 
   <main class="title-page">
     <section class:list={['title-hero hub-module', { 'has-art': Boolean(titleArt) }]} aria-labelledby="title-heading">
-      {titleArt && (
+      <div class="title-hero-stage">
+      {/* One file drawn twice. In front, the whole picture, never cropped and
+          never faded over: these pictures carry the film's own name, and a
+          fade dissolved the H of HEXED (Andrew, 2026-12-21). Behind it, a
+          blurred copy does the blending into the page. */}
+      {titleArt && (<>
+        <div class="title-hero-glow" aria-hidden="true">
+          <img src={titleArt.src} srcset={titleArt.srcset || undefined} sizes={HERO_ART_SIZES} alt="" width="1280" height="720" decoding="async" />
+        </div>
         <div class="title-hero-art" aria-hidden="true">
           <img
             src={titleArt.src}
             srcset={titleArt.srcset || undefined}
-            sizes="(max-width: 899px) 100vw, 62vw"
+            sizes={HERO_ART_SIZES}
             alt=""
             width="1280"
             height="720"
@@ -178,7 +188,7 @@ const breadcrumbSchema = {
             decoding="async"
           />
         </div>
-      )}
+      </>)}
       <div class="container-page title-hero-inner">
       {/* The feed hero's metadata plates, not a slash trail (Andrew,
           2026-12-21). TITLES is the way back up; the trail itself is in the
@@ -202,7 +212,10 @@ const breadcrumbSchema = {
         {cleanIntro && (
           <p class="title-intro">{cleanIntro}</p>
         )}
-
+      </header>
+      </div>
+      </div>
+      <div class="container-page">
         <div class="title-desk-strip" aria-label="Coverage summary">
           <div class="title-desk-stats">
             {inventoryParts.map((part, i) => (
@@ -226,7 +239,6 @@ const breadcrumbSchema = {
             </nav>
           )}
         </div>
-      </header>
       </div>
     </section>
 
@@ -425,76 +437,62 @@ const breadcrumbSchema = {
     color: var(--color-white, #f0f0f0);
   }
 
-  /* The title's own art behind its name: right of the words on a wide
-     screen, above them on a phone, faded into the page on every side. */
+  /* The title's own art, whole: beside its name on a wide screen, above it
+     on a phone. */
   .title-hero {
     position: relative;
     margin-bottom: 32px;
-    padding: calc(var(--nav-h, 116px) + 24px) 0 0;
+    padding: var(--nav-h, 116px) 0 0;
     background: #0a0a0a;
   }
-
-  .title-hero-art {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-  }
+  .title-hero-stage { position: relative; }
 
   .title-hero-art img {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 30%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
   }
 
-  .title-hero-art::after {
+  /* The blurred copy starts from the picture's own edge, so the colour on both
+     sides of the seam is the same and no line shows. */
+  .title-hero-glow {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .title-hero-glow img {
+    position: absolute;
+    left: 0;
+    top: calc(56.25vw - 48px);
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    filter: blur(26px);
+    transform: scaleY(-1) scaleX(1.1);
+  }
+  .title-hero-glow::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(to top, #0a0a0a 0%, rgba(10, 10, 10, 0.9) 42%, rgba(10, 10, 10, 0.25) 78%, rgba(10, 10, 10, 0.7) 100%);
+    background: linear-gradient(to top, rgba(10, 10, 10, 0.55) 0%, rgba(10, 10, 10, 0.4) 30%, rgba(10, 10, 10, 0) 56%);
   }
+  .title-hero-art img {
+    -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 7%);
+    mask-image: linear-gradient(to top, transparent 0%, #000 7%);
+  }
+  .title-hero-art { position: relative; }
 
   .title-hero-inner {
     position: relative;
     display: flex;
     flex-direction: column;
+    padding-top: 20px;
+    padding-bottom: 24px;
   }
-
-  .title-hero.has-art .title-hero-inner {
-    min-height: clamp(300px, 74vw, 460px);
-  }
-
-  /* A phone on its side: the name has to share the screen with the nav. */
-  @media (orientation: landscape) and (max-height: 500px) {
-    .title-hero-art {
-      left: 38%;
-    }
-
-    .title-hero-art::after {
-      background:
-        linear-gradient(to right, #0a0a0a 0%, rgba(10, 10, 10, 0.55) 32%, rgba(10, 10, 10, 0) 64%),
-        linear-gradient(to top, #0a0a0a 0%, rgba(10, 10, 10, 0.5) 26%, rgba(10, 10, 10, 0) 60%);
-    }
-
-    .title-hero.has-art .title-hero-inner {
-      min-height: 0;
-    }
-
-    .title-hero-logo {
-      max-height: 84px;
-    }
-  }
-
-  .title-plates {
-    margin-bottom: 24px;
-  }
-
-  .title-header {
-    margin-top: auto;
-    padding-bottom: 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  }
+  .title-plates { margin-bottom: 16px; }
 
   .title-hero-logo {
     display: block;
@@ -504,25 +502,49 @@ const breadcrumbSchema = {
     max-height: 120px;
   }
 
-  @media (min-width: 900px) {
+  @media (min-width: 900px), (orientation: landscape) {
+    .title-hero.has-art .title-hero-stage {
+      --art-w: min(54vw, 1100px);
+      display: flex;
+      min-height: calc(var(--art-w) * 9 / 16);
+    }
     .title-hero-art {
-      left: 38%;
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: var(--art-w);
     }
+    /* Beside the picture the copy fills the rest of the hero with the art's
+       own colour. An even dim keeps the name readable; never a fade to black
+       (Andrew, 2026-12-21). */
+    .title-hero-stage { overflow: hidden; }
+    .title-hero-glow { right: calc(var(--art-w) - 60px); }
+    .title-hero-glow img {
+      left: -140px;
+      top: -140px;
+      width: calc(100% + 280px);
+      max-width: none;
+      height: calc(100% + 280px);
+      aspect-ratio: auto;
+      filter: blur(72px) saturate(1.35);
+      transform: scaleX(-1);
+    }
+    .title-hero-glow::after {
+      background: linear-gradient(to left, rgba(10, 10, 10, 0.18) 60px, rgba(10, 10, 10, 0.5) 60%);
+    }
+    /* Three per cent: enough to lose the edge, short of any lettering. */
+    .title-hero-art img {
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 3%);
+    }
+    .title-hero-inner { padding-top: 24px; }
+    .title-header { margin-top: auto; }
+    .title-hero.has-art :is(.title-plates, .title-header) { max-width: calc(100% - var(--art-w)); }
+    .title-hero.has-art .title-hero-logo { max-width: min(92%, 420px); }
+  }
 
-    .title-hero-art::after {
-      background:
-        linear-gradient(to right, #0a0a0a 0%, rgba(10, 10, 10, 0.55) 32%, rgba(10, 10, 10, 0) 64%),
-        linear-gradient(to top, #0a0a0a 0%, rgba(10, 10, 10, 0.5) 26%, rgba(10, 10, 10, 0) 56%, rgba(10, 10, 10, 0.55) 100%);
-    }
-
-    .title-hero.has-art .title-hero-inner {
-      min-height: clamp(260px, 30vw, 520px);
-    }
-
-    .title-heading,
-    .title-intro {
-      max-width: 640px;
-    }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .title-hero-logo { max-height: 84px; }
   }
 
   .title-heading {
@@ -560,9 +582,9 @@ const breadcrumbSchema = {
     align-items: center;
     justify-content: space-between;
     gap: 10px 24px;
-    margin-top: 20px;
-    padding-top: 14px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 16px 0;
+    border: solid rgba(255, 255, 255, 0.14);
+    border-width: 1px 0;
   }
 
   .title-desk-stats {
@@ -1035,7 +1057,7 @@ const breadcrumbSchema = {
     }
 
     .title-hero {
-      padding-top: calc(var(--nav-h, 64px) + 20px);
+      padding-top: var(--nav-h, 64px);
     }
 
     .title-stage-section {

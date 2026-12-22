@@ -45,6 +45,9 @@ const byLatest = enrichedPages
   .filter((p) => p.day)
   .sort((a, b) => b.day.localeCompare(a.day));
 const justUpdated = byLatest.slice(0, 3);
+/* The hero's wall: whole rows of three, nine at most. */
+const wall = byLatest.filter((p) => p.art).slice(0, 9);
+wall.length -= wall.length % 3;
 
 const title = `Browse Titles | ${site.name}`;
 const description =
@@ -64,31 +67,19 @@ const breadcrumbSchema = {
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
 
   <main class="titles-dir-page">
-    {/* The site's hero, with the HQ's own banner where a title page has its
-        film's art: turned in perspective like the FYC studio wall, and no
-        player (Andrew, 2026-12-21). The banner is composited from the real
-        crown and logo files, never generated art. */}
+    {/* The site's hero with a wall of our own title art, turned in perspective
+        like the FYC studio wall (Andrew, 2026-12-21). Every picture is whole
+        and opens its title. Never a brand banner here: two were tried, and the
+        nav already says whose site this is. */}
     <section class="titles-hero hub-module" aria-labelledby="titles-dir-heading">
-      <div class="titles-hero-banner" aria-hidden="true">
-        <picture>
-          <source
-            media="(min-width: 900px), (orientation: landscape)"
-            srcset="/assets/titles/hq-hero-wide-640.webp 640w, /assets/titles/hq-hero-wide-1040.webp 1040w, /assets/titles/hq-hero-wide-1400.webp 1400w, /assets/titles/hq-hero-wide-1760.webp 1760w"
-            sizes="min(56vw, 860px)"
-            width="1760"
-            height="1257"
-          />
-          <img
-            src="/assets/titles/hq-hero-phone-1200.webp"
-            srcset="/assets/titles/hq-hero-phone-720.webp 720w, /assets/titles/hq-hero-phone-1200.webp 1200w, /assets/titles/hq-hero-phone-1800.webp 1800w"
-            sizes="min(100vw, 899px)"
-            alt=""
-            width="1800"
-            height="1050"
-            fetchpriority="high"
-            decoding="async"
-          />
-        </picture>
+      <div class="titles-wall" aria-hidden="true">
+        <div class="titles-wall-plane">
+          {wall.map(({ entry, art }) => (
+            <a href={`/titles/${entry.slug}`} tabindex="-1">
+              <img src={art!.src} srcset={art!.srcset || undefined} sizes="(min-width: 900px) min(18vw, 340px), 32vw" alt="" width="1280" height="720" decoding="async" />
+            </a>
+          ))}
+        </div>
       </div>
       <div class="container-page titles-hero-inner">
         <header class="titles-dir-header">
@@ -182,39 +173,49 @@ const breadcrumbSchema = {
     min-height: clamp(330px, 104vw, 660px);
   }
   .titles-hero .titles-dir-header { margin: auto 0 0; }
-  /* The clip is a layer of its own, behind the copy. Phone: across the top. */
-  .titles-hero-banner {
-    position: absolute;
-    top: var(--nav-h, 116px);
-    left: 0;
-    right: 0;
-    overflow: hidden;
-    -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 22%);
-    mask-image: linear-gradient(to top, transparent 0%, #000 22%);
+  .titles-wall { position: relative; padding: 0 16px; }
+  .titles-wall-plane {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
-  .titles-hero-banner img { display: block; width: 100%; height: auto; }
+  .titles-wall a {
+    display: block;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    transition: border-color 150ms ease;
+  }
+  .titles-wall img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  @media (hover: hover) {
+    .titles-wall a:hover { border-color: var(--color-accent, #cc0000); }
+  }
 
   @media (min-width: 900px), (orientation: landscape) {
-    .titles-hero-inner { min-height: clamp(250px, 32vw, 560px); }
-    /* As tall as the hero under the nav, in the picture's own shape, so the
-       crown and the logo are always whole. */
-    .titles-hero-banner {
+    .titles-hero-inner { min-height: clamp(250px, 32vw, 560px); pointer-events: none; }
+    .titles-hero-inner :is(a, h1, p) { pointer-events: auto; }
+    .titles-wall {
+      position: absolute;
+      top: var(--nav-h, 116px);
       bottom: 0;
-      left: auto;
-      aspect-ratio: 1760 / 1257;
-      -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 12%);
-      mask-image: linear-gradient(to top, transparent 0%, #000 12%);
+      right: 0;
+      width: min(52vw, 1040px);
+      padding: 0 24px 0 0;
+      display: flex;
+      align-items: center;
+      perspective: 1400px;
+      perspective-origin: 0% 50%;
     }
-    /* The left fade is on the PICTURE, so it turns with it: on the frame, the
-       turned picture's own edge showed as a hard line inside the fade. */
-    .titles-hero-banner img {
-      height: 100%;
-      transform: perspective(1100px) rotateY(-20deg) scale(1.1);
+    .titles-wall-plane {
+      width: 100%;
+      gap: clamp(8px, 0.8vw, 14px);
+      transform: rotateY(-20deg);
       transform-origin: right center;
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 14%);
-      mask-image: linear-gradient(to right, transparent 0%, #000 14%);
     }
     .titles-hero .titles-dir-header { width: 47%; }
+  }
+  /* Two rows are enough above the title on a phone. */
+  @media (max-width: 899px) and (orientation: portrait) {
+    .titles-wall a:nth-child(n + 7) { display: none; }
+    .titles-hero .titles-hero-inner { min-height: 0; padding-top: 20px; }
   }
 
   .titles-dir-eyebrow { margin: 0 0 clamp(14px, 1.6vw, 22px); }
@@ -285,8 +286,6 @@ const breadcrumbSchema = {
   /* Phone: the title on one line, clear of the banner above it, and the
      updates as rows, name left and date right. */
   @media (max-width: 600px) {
-    .titles-hero-inner { min-height: 0; }
-    .titles-hero .titles-dir-header { margin-top: 44vw; }
     .titles-dir-heading { width: auto; font-size: 13.2vw; white-space: nowrap; }
     .titles-dir-latest { grid-template-columns: 1fr; }
     .titles-dir-latest a {
