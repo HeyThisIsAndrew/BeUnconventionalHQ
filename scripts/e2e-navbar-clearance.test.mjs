@@ -401,7 +401,9 @@ try {
   assert.equal(afterBack.navVisibleH, afterBack.navBottom, 'NAV-005 Back navigation --nav-visible-h matches navBottom');
   if (afterBack.scrollY > 0) {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await waitMs(260);
+    /* Settle, then measure, as in NAV-004: the row takes about 235ms to open,
+       and 260ms caught it at 111 of 117px on a slow CI runner. */
+    await waitForNavState(page, { scrolled: false, navBottom: 117, navVisibleH: 117 });
     const backTop = await getNavMetrics(page, '.follow-yt-card');
     assert.equal(backTop.navH, 117, 'NAV-005 Back-then-top --nav-h');
     assert.equal(backTop.navBottom, 117, 'NAV-005 Back-then-top navBottom');
