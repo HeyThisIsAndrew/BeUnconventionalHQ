@@ -66,20 +66,29 @@ const breadcrumbSchema = {
   <main class="titles-dir-page">
     {/* The site's hero, with the HQ's own banner where a title page has its
         film's art: turned in perspective like the FYC studio wall, and no
-        player (Andrew, 2026-12-21). Cut from his 5120px master, around the
-        crown and the lockup. */}
+        player (Andrew, 2026-12-21). The banner is composited from the real
+        crown and logo files, never generated art. */}
     <section class="titles-hero hub-module" aria-labelledby="titles-dir-heading">
       <div class="titles-hero-banner" aria-hidden="true">
-        <img
-          src="/assets/titles/hq-banner-1200.webp"
-          srcset="/assets/titles/hq-banner-720.webp 720w, /assets/titles/hq-banner-1200.webp 1200w, /assets/titles/hq-banner-1800.webp 1800w, /assets/titles/hq-banner-2400.webp 2400w"
-          sizes="(max-width: 899px) and (orientation: portrait) 100vw, min(62vw, 1080px)"
-          alt=""
-          width="2400"
-          height="1300"
-          fetchpriority="high"
-          decoding="async"
-        />
+        <picture>
+          <source
+            media="(min-width: 900px), (orientation: landscape)"
+            srcset="/assets/titles/hq-hero-wide-640.webp 640w, /assets/titles/hq-hero-wide-1040.webp 1040w, /assets/titles/hq-hero-wide-1400.webp 1400w, /assets/titles/hq-hero-wide-1760.webp 1760w"
+            sizes="min(56vw, 860px)"
+            width="1760"
+            height="1257"
+          />
+          <img
+            src="/assets/titles/hq-hero-phone-1200.webp"
+            srcset="/assets/titles/hq-hero-phone-720.webp 720w, /assets/titles/hq-hero-phone-1200.webp 1200w, /assets/titles/hq-hero-phone-1800.webp 1800w"
+            sizes="min(100vw, 899px)"
+            alt=""
+            width="1800"
+            height="1050"
+            fetchpriority="high"
+            decoding="async"
+          />
+        </picture>
       </div>
       <div class="container-page titles-hero-inner">
         <header class="titles-dir-header">
@@ -180,31 +189,30 @@ const breadcrumbSchema = {
     left: 0;
     right: 0;
     overflow: hidden;
-    -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 45%, #000 100%);
-    mask-image: linear-gradient(to top, transparent 0%, #000 45%, #000 100%);
+    -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 22%);
+    mask-image: linear-gradient(to top, transparent 0%, #000 22%);
   }
-  .titles-hero-banner img { display: block; width: 100%; height: auto; transform: translateY(6%) scale(1.06); }
+  .titles-hero-banner img { display: block; width: 100%; height: auto; }
 
   @media (min-width: 900px), (orientation: landscape) {
     .titles-hero-inner { min-height: clamp(250px, 32vw, 560px); }
+    /* As tall as the hero under the nav, in the picture's own shape, so the
+       crown and the logo are always whole. */
     .titles-hero-banner {
-      /* The picture's own shape, so a taller hero never zooms into it and
-         crops the lockup. */
+      bottom: 0;
       left: auto;
-      width: min(62vw, 1080px);
-      aspect-ratio: 2400 / 1300;
-      -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 34%);
-      mask-image: linear-gradient(to top, transparent 0%, #000 34%);
+      aspect-ratio: 1760 / 1257;
+      -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 12%);
+      mask-image: linear-gradient(to top, transparent 0%, #000 12%);
     }
     /* The left fade is on the PICTURE, so it turns with it: on the frame, the
        turned picture's own edge showed as a hard line inside the fade. */
     .titles-hero-banner img {
       height: 100%;
-      object-fit: cover;
-      transform: translateY(5%) perspective(1100px) rotateY(-24deg) scale(1.16);
+      transform: perspective(1100px) rotateY(-20deg) scale(1.1);
       transform-origin: right center;
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 20%);
-      mask-image: linear-gradient(to right, transparent 0%, #000 20%);
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 14%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 14%);
     }
     .titles-hero .titles-dir-header { width: 47%; }
   }
@@ -278,7 +286,7 @@ const breadcrumbSchema = {
      updates as rows, name left and date right. */
   @media (max-width: 600px) {
     .titles-hero-inner { min-height: 0; }
-    .titles-hero .titles-dir-header { margin-top: 36vw; }
+    .titles-hero .titles-dir-header { margin-top: 44vw; }
     .titles-dir-heading { width: auto; font-size: 13.2vw; white-space: nowrap; }
     .titles-dir-latest { grid-template-columns: 1fr; }
     .titles-dir-latest a {
