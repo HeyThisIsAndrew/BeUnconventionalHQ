@@ -292,7 +292,27 @@ try {
   check('/titles TV filter works interactively', () => {
     assert.ok(tvVisible >= 1 && tvVisible < slugs.length, `unexpected TV visible count: ${tvVisible}`);
   });
-  await page.click('[data-title-filter="all"]');
+  /* No "All" button on this site: pressing the active filter again clears it. */
+  await page.click('[data-title-filter="tv"]');
+  const cleared = await page.evaluate(() => ({
+    visible: [...document.querySelectorAll('.titles-dir-item')].filter((el) => !el.hidden).length,
+    pressed: document.querySelectorAll('[data-title-filter][aria-pressed="true"]').length,
+    all: document.querySelectorAll('[data-title-filter="all"]').length,
+  }));
+  check('/titles: pressing the active filter again shows every title', () =>
+    assert.deepEqual(cleared, { visible: slugs.length, pressed: 0, all: 0 }));
+
+  const filterRows = [];
+  for (const width of [320, 390, 768]) {
+    await page.setViewport({ width, height: 844 });
+    filterRows.push(await page.$$eval('[data-title-filter]', (els) => ({
+      rows: new Set(els.map((el) => Math.round(el.getBoundingClientRect().top))).size,
+      fits: els.every((el) => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth),
+    })));
+  }
+  check('/titles: the filters stay on one row at 320, 390 and 768', () =>
+    assert.deepEqual(filterRows, Array(3).fill({ rows: 1, fits: true })));
+  await page.setViewport({ width: 1440, height: 900 });
 
   if (CAPTURE_DIR) {
     await page.screenshot({ path: path.join(CAPTURE_DIR, 'titles-dir-1440.png'), fullPage: true });

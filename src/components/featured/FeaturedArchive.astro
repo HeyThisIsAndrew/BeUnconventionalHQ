@@ -41,15 +41,7 @@ const pageNumbers = Array.from({ length: Math.ceil(items.length / 6) }, (_, i) =
     />
 
     {showArchiveFilters && (
-      <div class="fe-filter-bar" role="group" aria-label={`Filter ${brandTitle} archive`}>
-        <button
-          type="button"
-          class="filter-btn fe-filter-tab active"
-          data-filter="all"
-          aria-pressed="true"
-        >
-          ALL ({items.length})
-        </button>
+      <div class="fe-filter-bar hub-filters" role="group" aria-label={`Filter ${brandTitle} archive`}>
         <button
           type="button"
           class="filter-btn fe-filter-tab"
@@ -119,9 +111,6 @@ const pageNumbers = Array.from({ length: Math.ceil(items.length / 6) }, (_, i) =
   }
 
   .fe-filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
     margin-bottom: 16px;
   }
 
@@ -156,17 +145,6 @@ const pageNumbers = Array.from({ length: Math.ceil(items.length / 6) }, (_, i) =
   .fe-filter-tab:focus-visible {
     outline: 2px solid var(--color-accent-text, #ef4444);
     outline-offset: 2px;
-  }
-
-  @media (max-width: 420px) {
-    .fe-filter-bar {
-      gap: 6px;
-    }
-
-    .fe-filter-tab {
-      padding: 8px 10px;
-      letter-spacing: 0.08em;
-    }
   }
 
   @media (min-width: 1600px) {

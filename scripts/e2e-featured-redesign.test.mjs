@@ -359,7 +359,7 @@ async function run() {
       assert.equal(initial.cols, 3, '3 across at 1440');
       assert.equal(initial.visible, 9, 'page 1 must show exactly 9 tiles');
       assert.equal(initial.deferred, true, 'later pages must defer images');
-      assert.equal(initial.tabs, 3, 'Archive must show ALL, ARTICLES, VIDEOS tabs');
+      assert.equal(initial.tabs, 2, 'Archive must show ARTICLES and VIDEOS, and no ALL button');
       const pages = Math.ceil(initial.total / 9);
       assert.match(initial.status, new RegExp(`Page 1 of ${pages}`, 'i'));
       assert.equal(initial.pages, pages);
@@ -389,6 +389,14 @@ async function run() {
         return { count: visible.length, allVideos: visible.every((r) => r.dataset.type === 'video') };
       });
       assert.ok(filtered.count > 0 && filtered.allVideos, 'VIDEOS filter must show only videos on page 1');
+
+      await page.click('[data-coverage="hub"] .filter-btn[data-filter="video"]');
+      await settle(500);
+      const cleared = await page.evaluate(() => ({
+        visible: [...document.querySelectorAll('[data-archive-cell]')].filter((r) => r.offsetParent).length,
+        pressed: document.querySelectorAll('[data-coverage="hub"] .filter-btn[aria-pressed="true"]').length,
+      }));
+      assert.deepEqual(cleared, { visible: initial.visible, pressed: 0 }, 'pressing the active filter again must show everything');
     });
 
     // ── FEATURED-005b: the players answer before the page has finished loading

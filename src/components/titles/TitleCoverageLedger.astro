@@ -32,12 +32,11 @@ const counts = countByType(items);
 const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`;
 
 const filterButtons = [
-  { key: 'all', label: 'All', count: counts.total },
   ...(counts.articles > 0 ? [{ key: 'article', label: 'Articles', count: counts.articles }] : []),
   ...(counts.videos > 0 ? [{ key: 'video', label: 'Videos', count: counts.videos }] : []),
   ...(counts.shorts > 0 ? [{ key: 'short', label: 'Shorts', count: counts.shorts }] : []),
 ];
-const showFilterBar = filterButtons.length > 2;
+const showFilterBar = filterButtons.length > 1;
 ---
 
 {items.length > 0 && (
@@ -51,13 +50,13 @@ const showFilterBar = filterButtons.length > 2;
     <SectionHead id="title-archive-heading" title="All Coverage" meta={countLabel} metaAttrs={{ 'data-ledger-count': true }} />
 
     {showFilterBar && (
-      <div class="title-ledger-filters" role="group" aria-label={`Filter ${title} coverage by format`}>
-        {filterButtons.map((btn, i) => (
+      <div class="title-ledger-filters hub-filters" role="group" aria-label={`Filter ${title} coverage by format`}>
+        {filterButtons.map((btn) => (
           <button
             type="button"
-            class:list={['title-ledger-filter', { 'is-active': i === 0 }]}
+            class="title-ledger-filter"
             data-coverage-filter={btn.key}
-            aria-pressed={i === 0 ? 'true' : 'false'}
+            aria-pressed="false"
           >
             {btn.label} <span class="title-ledger-filter-n">{btn.count}</span>
           </button>
@@ -123,9 +122,6 @@ const showFilterBar = filterButtons.length > 2;
   }
 
   .title-ledger-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
     margin-bottom: 20px;
   }
 
@@ -153,12 +149,7 @@ const showFilterBar = filterButtons.length > 2;
     font-variant-numeric: tabular-nums;
   }
 
-  .title-ledger-filter:hover,
-  .title-ledger-filter:focus-visible {
-    border-color: rgba(255, 255, 255, 0.42);
-    color: #ffffff;
-    outline: none;
-  }
+  .title-ledger-filter:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
   .title-ledger-filter.is-active {
     background: #e60000;
@@ -292,10 +283,11 @@ const showFilterBar = filterButtons.length > 2;
 
         filterBtns.forEach(function (btn) {
           btn.addEventListener('click', function () {
-            activeFilter = btn.getAttribute('data-coverage-filter') || 'all';
+            var wasActive = btn.classList.contains('is-active');
+            activeFilter = wasActive ? 'all' : btn.getAttribute('data-coverage-filter');
             currentPage = 1;
             filterBtns.forEach(function (b) {
-              var active = b === btn;
+              var active = b === btn && !wasActive;
               b.classList.toggle('is-active', active);
               b.setAttribute('aria-pressed', String(active));
             });

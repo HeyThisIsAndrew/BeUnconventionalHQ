@@ -53,14 +53,16 @@
   .hub-sec-rule { display: none; }
 }
 
+/* The site's link: no line at rest; on hover the words turn red and the line
+   draws on from the left (as .press-desk-link and the event pages do). */
 .hub-text-link {
   display: inline-flex;
   align-items: center;
   gap: 0.55em;
   padding: 0 0 3px;
   border: 0;
-  border-bottom: 1px solid var(--color-accent, #cc0000);
-  background: none;
+  background: linear-gradient(var(--color-accent, #cc0000), var(--color-accent, #cc0000)) no-repeat 0 100% / 0% 2px;
+  transition: color 0.3s ease, background-size 0.3s ease;
   font-family: var(--type-ui, 'Inter', sans-serif);
   font-size: 12px;
   font-weight: 700;
@@ -72,11 +74,13 @@
   cursor: pointer;
 }
 .hub-text-link:focus-visible {
+  color: var(--color-accent-text, #ef4444);
+  background-size: 100% 2px;
   outline: 2px solid var(--color-accent-text, #ef4444);
   outline-offset: 3px;
 }
 @media (hover: hover) {
-  .hub-text-link:hover { color: var(--color-accent-text, #ef4444); }
+  .hub-text-link:hover { color: var(--color-accent-text, #ef4444); background-size: 100% 2px; }
 }
 @media (max-width: 899px), (pointer: coarse) {
   /* A 44px target without 44px of underline gap. */
@@ -680,4 +684,28 @@ a.meta-plate:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 767px) {
   .event-dashboard .fe-in-focus-band > .container-page,
   .event-dashboard > .container-page.hub-module { padding-inline: 1.25rem; }
+}
+
+/* ── Filters (Titles directory, a title's coverage, a hub's archive) ─────────
+   No "All" button anywhere on the site: nothing pressed IS all, and pressing
+   the active one again clears it. Always one row, on every phone (Andrew,
+   2026-12-21). */
+.hub-filters { display: flex; flex-wrap: nowrap; gap: 8px; }
+.hub-filters > button { white-space: nowrap; }
+@media (hover: hover) {
+  .hub-filters > button:hover { border-color: var(--color-accent, #cc0000); }
+}
+@media (max-width: 600px) {
+  .hub-filters { gap: 6px; }
+  .hub-filters > button {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 0;
+    gap: 5px;
+    padding-inline: 4px;
+    letter-spacing: 0.04em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hub-text-link { transition: none; }
 }

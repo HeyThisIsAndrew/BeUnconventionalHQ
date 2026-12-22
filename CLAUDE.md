@@ -681,6 +681,12 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   (`src/lib/title-art.ts`), so a "vs." graphic never stands for a film. Every
   "Updated" or "Latest" date comes from `getLatestCoverageDate()`, Shorts
   included. `scripts/title-art.test.mjs`, `scripts/e2e-featured-redesign.test.mjs`.
+- **Link hovers and filters (owner, 2026-12-21).** A link has NO line at rest; on
+  hover its words turn red and a red line draws on from the left (nav links,
+  `.hub-text-link`, Read Article). Never a permanent underline. Filters never
+  have an "All" button: nothing pressed is all, and pressing the active one
+  again clears it. Titles and Featured filter rows use `.hub-filters`
+  (hub-tiles.css), which keeps them on ONE row on every phone.
 - **Titles is live in every build (owner, 2026-12-21).** `/titles` and its hubs
   are indexable and in the sitemap. The one off switch is
   `PUBLIC_ENABLE_TITLES=false` (`titlesEnabled()` in

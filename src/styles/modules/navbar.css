@@ -466,15 +466,20 @@ html.nav-drawer-open {
   height: 2px;
   background: #e60000;
   transform: scaleX(0);
-  transform-origin: center;
-  transition: transform 160ms ease;
+  transform-origin: left;
+  transition: transform 0.3s ease;
 }
 
-.nav-list--desktop .nav-item a:hover,
-.nav-list--desktop .nav-item a:focus-visible,
 .nav-list--desktop .nav-item a.active,
 .nav-list--desktop .nav-item a[aria-current="page"] {
   color: #ffffff;
+}
+
+/* Red words and a line drawn from the left, the site's link hover, as
+   Subscribe does beside them (Andrew, 2026-12-21). */
+.nav-list--desktop .nav-item a:hover,
+.nav-list--desktop .nav-item a:focus-visible {
+  color: var(--color-accent-text, #ef4444);
 }
 
 .nav-list--desktop .nav-item a:hover::after,
