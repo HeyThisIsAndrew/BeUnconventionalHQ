@@ -191,15 +191,17 @@ async function runTests() {
     await page.evaluate(() => document.querySelector('#navbar .nav-toggle')?.click());
     await new Promise(r => setTimeout(r, 300));
     const landscapeCheck = await page.evaluate(() => {
-      const links = [...document.querySelectorAll('#navbar .nav-list a')];
+      /* The menu's own list: the bar's second row holds the section links too. */
+      const links = [...document.querySelectorAll('#primary-nav-drawer .nav-list a')];
       const rects = links.map((a) => a.getBoundingClientRect());
       return {
         open: document.getElementById('navbar')?.classList.contains('menu-open'),
         count: links.length,
         allVisible: rects.every((r) => r.width > 0 && r.height > 0 && r.bottom <= window.innerHeight),
+        allPressable: rects.every((r, i) => links[i].contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))),
       };
     });
-    assert.ok(landscapeCheck.open && landscapeCheck.count === MENU_COUNT && landscapeCheck.allVisible,
+    assert.ok(landscapeCheck.open && landscapeCheck.count === MENU_COUNT && landscapeCheck.allVisible && landscapeCheck.allPressable,
       `All ${MENU_COUNT} menu links (Home + ${NAV_COUNT}) must fit visibly in landscape dropdown: ${JSON.stringify(landscapeCheck)}`);
 
     // Mobile portrait footer overlap: #primary-nav-drawer must paint above footer.site-footer
@@ -241,7 +243,7 @@ async function runTests() {
     await page.goto('http://localhost:4321/', { waitUntil: 'networkidle2' });
     await page.waitForSelector('#navbar', { timeout: 5000 });
     const alignmentHome4k = await page.evaluate(() => {
-      const rightRect = document.querySelector('#navbar .nav-right-group').getBoundingClientRect();
+      const rightRect = document.querySelector('#navbar .nav-right-actions .nav-subscribe-btn').getBoundingClientRect();
       return {
         rightGap: Math.round(window.innerWidth - rightRect.right),
         hasStandaloneContents: Boolean(document.getElementById('nav-contents-btn')),
@@ -277,7 +279,11 @@ async function runTests() {
     assert.ok(afterTocClick.scrollY > 100, `Clicking drawer Contents entry should scroll page (scrollY=${afterTocClick.scrollY})`);
 
     // ClientRouter transition from /feed -> /about updates drawer Contents to /about's sections
-    await page.click('#navbar .nav-list a[href="/about"]');
+    // The jump left the page scrolled, where the second row is retracted, so go through the menu.
+    await page.click('#navbar .nav-toggle');
+    await page.waitForFunction(() => document.getElementById('navbar')?.classList.contains('menu-open'), { timeout: 3000 });
+    await new Promise(r => setTimeout(r, 300));
+    await page.click('#primary-nav-drawer .nav-list a[href="/about"]');
     await page.waitForFunction(() => window.location.pathname === '/about', { timeout: 5000 });
     await page.waitForFunction(() => {
       const labels = [...document.querySelectorAll('#nav-menu-contents-list [data-toc-link]')].map((a) => a.textContent.trim());
