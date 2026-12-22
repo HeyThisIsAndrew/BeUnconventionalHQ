@@ -6,9 +6,9 @@
  * automatic fallback, so selecting a mix cannot silently promote a series.
  * Series mode supplies its logo and accent; mixed mode uses the site styling.
  *
- * Featured chooses first. Its four items are reserved from the hero,
- * so the newest episode cannot be removed by the hero. Intel and Watching
- * independently keep their latest content.
+ * The hero chooses first (owner, 2026-12-21): its stories arrive here as
+ * `excludeKeys`, and Featured fills from what remains. Intel then skips the
+ * hero's articles; Watching independently keeps the latest videos.
  * Items are feed records, the shape FeaturedHighlights renders.
  */
 import { getAllFeedItems } from '../lib/feed-items';

@@ -43,11 +43,15 @@ const mediaFallbackLabel = cluster ? getItemFormatLabel(cluster.lead) : 'STORY';
       <div class="fe-sec-head">
         <h2 class="fe-sec-title" id="hub-in-focus-heading">In Focus</h2>
         <span class="fe-sec-rule" aria-hidden="true"></span>
-        <span class="fe-sec-meta">{titleKindLabel(cluster.kind)} &middot; {cluster.count} Stories</span>
       </div>
 
       <div class="fe-in-focus-grid">
-        <div
+        {/* The art does what the section's button does. A duplicate of that
+            link, so it stays out of the tab order and the a11y tree. */}
+        <a
+          href={ctaHref}
+          aria-hidden="true"
+          tabindex="-1"
           class:list={['fe-if-media', { 'is-empty': !cluster.media.raw }]}
           data-fallback-label={mediaFallbackLabel}
         >
@@ -64,7 +68,7 @@ const mediaFallbackLabel = cluster ? getItemFormatLabel(cluster.lead) : 'STORY';
               decoding="async"
             />
           )}
-        </div>
+        </a>
 
         <div class="fe-if-body">
           <p class="fe-if-kicker">
@@ -165,17 +169,6 @@ const mediaFallbackLabel = cluster ? getItemFormatLabel(cluster.lead) : 'STORY';
     min-width: 24px;
     height: 1px;
     background: rgba(255, 255, 255, 0.18);
-  }
-
-  .fe-sec-meta {
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-white-muted, #888888);
-    white-space: nowrap;
   }
 
   @media (max-width: 639px) {

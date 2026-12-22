@@ -136,10 +136,13 @@ const countLabel = `${totalShortsCount} Vertical ${totalShortsCount === 1 ? 'Cli
       const track = section.querySelector<HTMLElement>('[data-shorts-track]');
       const prevBtn = section.querySelector<HTMLButtonElement>('[data-shorts-dir="prev"]');
       const nextBtn = section.querySelector<HTMLButtonElement>('[data-shorts-dir="next"]');
+      const nav = section.querySelector<HTMLElement>('.fe-shorts-nav');
       if (!track) return;
 
       const updateButtons = () => {
         const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        /* No controls for a rail that already shows everything. */
+        if (nav) nav.hidden = maxScroll <= 2;
         if (prevBtn) prevBtn.disabled = track.scrollLeft <= 2;
         if (nextBtn) nextBtn.disabled = track.scrollLeft >= maxScroll - 2;
       };
@@ -248,6 +251,10 @@ const countLabel = `${totalShortsCount} Vertical ${totalShortsCount === 1 ? 'Cli
     border-color: #cc0000;
     background: #1a1a1a;
     color: #ffffff;
+  }
+
+  .fe-shorts-nav[hidden] {
+    display: none;
   }
 
   .fe-shorts-arrow:disabled {

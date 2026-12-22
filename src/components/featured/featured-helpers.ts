@@ -3,7 +3,7 @@ import { parseEventDate, parseEventDateToLocal } from '../../lib/events';
 import { editorialPreview } from '../../lib/editorial-text';
 import { parseVideoId } from '../../lib/platforms/youtube';
 import { getCardImageSources } from '../../lib/card-images';
-import { normalizeCoverageType } from '../../lib/tags';
+import { getDisplayTagSlots } from '../../lib/tags';
 import { coverageTimestamp, getHubMatchTags, matchArticlesByTags, matchVideosByTags } from '../../lib/hub-coverage';
 import { TITLE_CATALOG, matchesDefinition } from '../../lib/title-pages';
 
@@ -24,6 +24,15 @@ export function getItemRawDate(item: any): string {
   return String(item?.isoDate ?? item?.publishedAt ?? item?.date ?? '').trim();
 }
 
+/*
+  parseEventDate() reads the first ten characters, so it also accepts a full
+  timestamp and returns its UTC day. An article published at 4:52pm in Los
+  Angeles was dated tomorrow on every hub. Only a bare calendar date
+  (YYYY-MM-DD, hard rule 1) takes that path; an instant is shown in the
+  publish time zone, as it is on the article itself.
+*/
+const isCalendarDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && Boolean(parseEventDate(s));
+
 export function formatHubDate(raw: unknown, style: 'short' | 'long' = 'short'): string {
   const s = String(raw ?? '').trim();
   if (!s) return '';
@@ -32,7 +41,7 @@ export function formatHubDate(raw: unknown, style: 'short' | 'long' = 'short'): 
       ? { month: 'long', day: 'numeric', year: 'numeric' }
       : { month: 'short', day: 'numeric', year: 'numeric' };
 
-  if (parseEventDate(s)) {
+  if (isCalendarDate(s)) {
     const local = parseEventDateToLocal(s);
     if (Number.isNaN(local.getTime())) return '';
     return local.toLocaleDateString('en-US', options);
@@ -45,7 +54,7 @@ export function formatHubDate(raw: unknown, style: 'short' | 'long' = 'short'): 
 export function formatShortMonthDay(raw: unknown): string {
   const s = String(raw ?? '').trim();
   if (!s) return '';
-  if (parseEventDate(s)) {
+  if (isCalendarDate(s)) {
     const local = parseEventDateToLocal(s);
     if (Number.isNaN(local.getTime())) return '';
     return local.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -100,8 +109,11 @@ export function getItemFormatLabel(item: any): string {
 }
 
 export function getItemTypePlate(item: any): string {
-  const explicit = normalizeCoverageType(item?.coverageType);
-  if (explicit) return explicit;
+  /* The one place a label is decided, so a review reads REVIEW here as on
+     every other card. Reading only `coverageType` left articles, which have
+     no such field, as ARTICLE. */
+  const type = getDisplayTagSlots(item).type;
+  if (type) return type;
   return item?.contentType === 'video' ? 'VIDEO' : 'ARTICLE';
 }
 
@@ -168,7 +180,12 @@ export interface TitleCluster {
   excerpt: string;
 }
 
-export function matchTitleClusters(items: HubItem[], minClusterCount: number): TitleCluster[] {
+/**
+ * `avoidKey` is a story already on screen just above (the Latest lead). A
+ * cluster that has other headline coverage takes its art and excerpt from
+ * that instead of printing the same picture twice in a row.
+ */
+export function matchTitleClusters(items: HubItem[], minClusterCount: number, avoidKey = ''): TitleCluster[] {
   if (!Array.isArray(items) || items.length === 0) return [];
   const clusters: TitleCluster[] = [];
 
@@ -181,13 +198,17 @@ export function matchTitleClusters(items: HubItem[], minClusterCount: number): T
     const headlineMatches = def.match
       ? sorted.filter((it) => def.match!.test(String(it.title ?? '')))
       : [];
+    const candidates = [...headlineMatches, ...sorted];
+    const fresh = avoidKey
+      ? headlineMatches.find((it) => itemKey(it) !== avoidKey && Boolean(getItemMedia(it).raw) && Boolean(getItemExcerpt(it, 200)))
+      : undefined;
     const withMedia =
-      headlineMatches.find((it) => Boolean(getItemMedia(it).raw)) ||
-      sorted.find((it) => Boolean(getItemMedia(it).raw)) ||
+      fresh ||
+      candidates.find((it) => Boolean(getItemMedia(it).raw)) ||
       lead;
     const excerptSource =
-      headlineMatches.find((it) => Boolean(getItemExcerpt(it, 200))) ||
-      sorted.find((it) => Boolean(getItemExcerpt(it, 200))) ||
+      fresh ||
+      candidates.find((it) => Boolean(getItemExcerpt(it, 200))) ||
       lead;
     const latestMs = coverageTimestamp(lead);
 
@@ -218,7 +239,7 @@ export function matchTitleClusters(items: HubItem[], minClusterCount: number): T
  */
 export function pickInFocusCluster(items: HubItem[]): TitleCluster | null {
   if (!Array.isArray(items) || items.length < 6) return null;
-  const clusters = matchTitleClusters(items, 3);
+  const clusters = matchTitleClusters(items, 3, itemKey(items[0]));
   return clusters[0] ?? null;
 }
 

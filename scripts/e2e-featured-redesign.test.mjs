@@ -363,6 +363,99 @@ async function run() {
       assert.deepEqual(mobile.headCollisions, [], `mobile header overlap: ${mobile.headCollisions.join(', ')}`);
       assert.ok(mobile.cardsVisible >= 1.9 && mobile.cardsVisible <= 2.6, `expected ~2.2 mobile Shorts visible, got ${mobile.cardsVisible.toFixed(2)}`);
     });
+
+    // ── FEATURED-009: every hub's Latest rows carry the article's own date and label
+    const hubDir = path.join(DIST, 'featured');
+    const hubs = fs.readdirSync(hubDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && fs.existsSync(path.join(hubDir, d.name, 'index.html')))
+      .map((d) => d.name);
+    const articles = JSON.parse(fs.readFileSync(path.resolve('src/data/articles.json'), 'utf8'));
+    const laDate = (iso) => new Date(iso).toLocaleDateString('en-US', {
+      timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', year: 'numeric',
+    });
+    const dated = new Map(articles.map((a) => [`/intel/${a.slug}`, laDate(a.isoDate)]));
+    await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+    const seen = [];
+    for (const hub of hubs) {
+      await page.goto(`${baseUrl}/featured/${hub}`, { waitUntil: 'domcontentloaded' });
+      seen.push(await page.evaluate((name) => {
+        const text = (el) => el?.textContent?.replace(/\s+/g, ' ').trim() || '';
+        const block = [...document.querySelectorAll('.fe-lead, .fe-support-row, .fe-archive-row')];
+        const rows = [];
+        for (const el of block) {
+          const link = el.matches('a') ? el : el.querySelector('a[href^="/intel/"]');
+          const href = link?.getAttribute('href') || '';
+          const date = text(el).match(/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4}/i)?.[0];
+          if (href.startsWith('/intel/') && date) rows.push({ href, date });
+        }
+        const nav = document.querySelector('#hub-shorts .fe-shorts-nav');
+        const track = document.querySelector('#hub-shorts [data-shorts-track]');
+        return {
+          name,
+          rows,
+          leadImg: document.querySelector('.fe-lead-media img')?.getAttribute('src') || '',
+          focusImg: document.querySelector('.fe-if-media img')?.getAttribute('src') || '',
+          focusCounts: (text(document.querySelector('#hub-in-focus')).match(/\d+ Stories/gi) || []).length,
+          focusArtHref: document.querySelector('.fe-if-media')?.getAttribute('href') || '',
+          focusCtaHref: document.querySelector('.fe-if-cta')?.getAttribute('href') || '',
+          deadArrows: Boolean(nav && track && nav.offsetParent && track.scrollWidth - track.clientWidth <= 2),
+        };
+      }, hub));
+    }
+    await check('FEATURED-009', 'hub dates are the article\'s Los Angeles publish date', async () => {
+      const rows = seen.flatMap((h) => h.rows.map((r) => ({ hub: h.name, ...r, want: dated.get(r.href) })));
+      assert.ok(rows.length >= 10, `expected dated article rows to compare, got ${rows.length}`);
+      const wrong = rows.filter((r) => r.want && r.want.toLowerCase() !== r.date.toLowerCase());
+      assert.deepEqual(wrong, [], `wrong dates: ${JSON.stringify(wrong.slice(0, 4))}`);
+    });
+    await check('FEATURED-010', 'In Focus never repeats the Latest lead\'s picture, states its count once, and its art is live', async () => {
+      const focus = seen.filter((h) => h.focusCtaHref);
+      assert.ok(focus.length > 0, 'no hub shows In Focus');
+      for (const h of focus) {
+        assert.ok(!h.focusImg || h.focusImg !== h.leadImg, `${h.name}: In Focus repeats the lead art`);
+        assert.equal(h.focusCounts, 1, `${h.name}: the story count is printed ${h.focusCounts} times`);
+        assert.equal(h.focusArtHref, h.focusCtaHref, `${h.name}: the art must do what the button does`);
+      }
+    });
+    await check('FEATURED-011', 'a Shorts rail that fits shows no arrows', async () => {
+      assert.deepEqual(seen.filter((h) => h.deadArrows).map((h) => h.name), []);
+    });
+
+    // ── FEATURED-012: a review is labelled REVIEW, never ARTICLE
+    await check('FEATURED-012', 'a review reads REVIEW on its hub', async () => {
+      await page.goto(`${baseUrl}/featured/dc-comics`, { waitUntil: 'domcontentloaded' });
+      const plates = await page.evaluate(() =>
+        [...document.querySelectorAll('.fe-lead, .fe-support-row, .fe-archive-row')]
+          .filter((el) => /\bReview\b/.test(el.querySelector('.fe-lead-title, .fe-support-title, .fe-row-title')?.textContent || ''))
+          .map((el) => ({ text: el.textContent.replace(/\s+/g, ' ').trim() })));
+      assert.ok(plates.length > 0, 'no review found on the DC hub');
+      for (const p of plates) assert.doesNotMatch(p.text, /\bARTICLE\b/i, p.text.slice(0, 120));
+    });
+
+    // ── FEATURED-013: homepage precedence: the hero picks first, and Featured and
+    // Intel both skip what it took. Intel may share a story with Featured by design
+    // (it fills from the hero's leftovers, newest first: homepage-feed.ts)
+    await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+    await check('FEATURED-013', 'no hero story is repeated in Featured or Intel', async () => {
+      const sets = await page.evaluate(() => {
+        const keys = (root) => {
+          const out = new Set();
+          root?.querySelectorAll('a[href^="/intel/"]').forEach((a) => out.add(a.getAttribute('href').split(/[?#]/)[0]));
+          root?.querySelectorAll('[data-video-id]').forEach((el) => out.add(`video:${el.dataset.videoId}`));
+          root?.querySelectorAll('[data-video-wrapper]').forEach((el) => out.add(`video:${el.dataset.videoWrapper}`));
+          return [...out].filter((k) => k !== 'video:');
+        };
+        return {
+          hero: keys(document.querySelector('#top-stories')),
+          featured: keys(document.querySelector('#home-featured')),
+          intel: keys(document.querySelector('#home-intel')),
+        };
+      });
+      for (const [name, list] of Object.entries(sets)) assert.ok(list.length > 0, `${name} shows no stories`);
+      const both = (a, b) => a.filter((k) => b.includes(k));
+      assert.deepEqual(both(sets.hero, sets.featured), [], 'Featured repeats a hero story');
+      assert.deepEqual(both(sets.hero, sets.intel), [], 'Intel repeats a hero story');
+    });
   } finally {
     await browser.close();
     server.close();

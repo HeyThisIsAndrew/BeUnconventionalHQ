@@ -35,7 +35,7 @@ const leadExcerpt = lead ? getItemExcerpt(lead, 240) : '';
 const leadCategory = lead?.category && lead.category !== 'General' ? String(lead.category) : '';
 const leadCta = lead?.contentType === 'video'
   ? (leadCompanion ? 'Watch & Read' : 'Watch Video')
-  : 'Read Feature';
+  : 'Read Article';
 
 const metaLine = [
   `${totalCount} ${totalCount === 1 ? 'Story' : 'Stories'}`,
@@ -178,7 +178,7 @@ const metaLine = [
               data-title={lead.title}
               data-image={leadMedia.src || ''}
             >
-              Play in Stage
+              Play Video
             </button>
           )}
         </div>
