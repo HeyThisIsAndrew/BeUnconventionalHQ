@@ -643,7 +643,9 @@ a.meta-plate:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   overscroll-behavior: contain;
 }
 .short-dialog[open] { display: grid; place-items: center; }
-.short-dialog::backdrop { background: rgba(0, 0, 0, 0.96); animation: short-fade 240ms ease both; }
+/* The page's own colour: iPhone Safari paints it beside the notch, so black
+   here showed a seam down each side. */
+.short-dialog::backdrop { background: var(--color-black, #0a0a0a); animation: short-fade 240ms ease both; }
 .short-dialog.is-closing::backdrop { opacity: 0; transition: opacity 240ms ease; animation: none; }
 /* iPhone Safari ends every fixed box, the backdrop included, above its floating
    bar, and the page showed through there. Once the backdrop is in, the page
@@ -660,17 +662,37 @@ html.short-open .short-dialog[open] { visibility: visible; }
 .short-dialog-video { position: relative; grid-area: video; aspect-ratio: 9 / 16; background: #000; transform-origin: 0 0; }
 .short-dialog-poster { display: block; width: 100%; height: 100%; object-fit: cover; }
 .short-dialog-watch { grid-area: link; justify-self: center; align-self: center; }
-.short-dialog :is(.short-close, .short-dialog-watch) { transition: color 0.3s ease, transform 0.3s ease, background-size 0.3s ease, opacity 200ms ease; }
-.short-dialog.is-closing :is(.short-close, .short-dialog-watch) { opacity: 0; }
-/* A phone on its side: the height goes to the video, the rest sits beside it. */
+.short-dialog-copy, .short-dialog-glow { display: none; }
+
+.short-dialog :is(.short-close, .short-dialog-watch, .short-dialog-copy, .short-dialog-glow) { transition: color 0.3s ease, transform 0.3s ease, background-size 0.3s ease, opacity 200ms ease; }
+.short-dialog.is-closing :is(.short-close, .short-dialog-watch, .short-dialog-copy, .short-dialog-glow) { opacity: 0; }
+/* A phone on its side: the video takes the height, its headline and link sit
+   beside it as one centred pair, the X is in the screen's own corner, and the
+   Short's picture, blurred, fills what was empty black (Andrew, 2026-12-22). */
 @media (max-height: 599px) and (orientation: landscape) {
   .short-dialog-frame {
-    --short-open-w: calc((100svh - 24px) * 9 / 16);
-    grid-template: 'video x' 44px 'video link' 1fr / var(--short-open-w) auto;
-    gap: 0 14px;
+    --short-open-w: calc((100dvh - 24px) * 9 / 16);
+    grid-template: 'video copy' 1fr 'video link' auto / var(--short-open-w) min(320px, calc(100vw - var(--short-open-w) - 148px));
+    gap: 16px 28px;
   }
-  .short-dialog-watch { align-self: end; justify-self: start; }
-  .short-dialog .short-close { justify-self: start; }
+  .short-dialog-copy { grid-area: copy; align-self: end; display: grid; gap: 8px; }
+  .short-dialog-copy .short-tile-title { font-size: 26px; line-height: 1.12; -webkit-line-clamp: 4; line-clamp: 4; }
+  .short-dialog-watch { align-self: start; justify-self: start; margin-bottom: 25%; }
+  /* No grid area here: Safari placed it against a line this grid lacks, off screen. */
+  .short-dialog .short-close { grid-area: auto; justify-self: auto; position: absolute; top: 12px; right: 12px; }
+  /* A sibling of the player, never an ancestor: it clips (hard rule 3). Its
+     sides fade to the page colour, which is what sits beside the notch. */
+  .short-dialog-glow {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+    animation: short-fade 320ms ease both;
+  }
+  .short-dialog-glow img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; transform: scale(1.2); filter: blur(32px) brightness(0.62) saturate(1.2); }
 }
 /* The site's X (hard rule 14): bare, red on hover, a quarter turn on a tap. */
 .short-close {
@@ -762,16 +784,16 @@ html.short-open .short-dialog[open] { visibility: visible; }
    No "All" button anywhere on the site: nothing pressed IS all, and pressing
    the active one again clears it. Always one row, on every phone (Andrew,
    2026-12-21). */
-.hub-filters { display: flex; flex-wrap: nowrap; gap: 8px; }
-.hub-filters > button { white-space: nowrap; }
+/* One row, every button the same width: the widest label sets it (Andrew,
+   2026-12-22). */
+.hub-filters { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; max-width: 100%; gap: 8px; }
+.hub-filters > button { white-space: nowrap; justify-content: center; }
 @media (hover: hover) {
   .hub-filters > button:hover { border-color: var(--color-accent, #cc0000); }
 }
 @media (max-width: 600px) {
-  .hub-filters { gap: 6px; }
+  .hub-filters { width: 100%; gap: 6px; }
   .hub-filters > button {
-    flex: 1 1 auto;
-    justify-content: center;
     min-width: 0;
     gap: 5px;
     padding-inline: 4px;

@@ -145,7 +145,7 @@ export function getShortThumbSources(raw: unknown) {
 }
 
 export function titleKindLabel(kind: string): string {
-  if (kind === 'tv') return 'TV Series';
+  if (kind === 'tv') return 'TV';
   if (kind === 'game') return 'Game';
   return 'Film';
 }

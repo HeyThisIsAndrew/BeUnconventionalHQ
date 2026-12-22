@@ -210,6 +210,7 @@ check('/titles directory: indexable, Browse Titles, filter controls, omits deadp
   assert.match(html, /data-title-filter="film"/);
   assert.match(html, /data-title-filter="tv"/);
   assert.match(html, /data-title-filter="game"/);
+  assert.doesNotMatch(html, /TV Series/i, 'the site says TV, never TV Series');
   assert.doesNotMatch(html, /\/titles\/deadpool-and-wolverine/);
 });
 
@@ -285,6 +286,8 @@ try {
   check('/titles: 2, 3 and 4 across at 390, 1024 and 1440', () => assert.deepEqual(cols, [2, 3, 4]));
 
   // Test filter button click
+  const filterWidths = await page.$$eval('[data-title-filter]', (els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+  check('/titles: Film, TV and Games are the same size', () => assert.ok(Math.max(...filterWidths) - Math.min(...filterWidths) <= 1, String(filterWidths)));
   await page.click('[data-title-filter="tv"]');
   const tvVisible = await page.evaluate(() => {
     return Array.from(document.querySelectorAll('.titles-dir-item')).filter((el) => !el.hidden).length;

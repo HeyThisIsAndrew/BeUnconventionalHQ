@@ -97,12 +97,6 @@ export function formatCompactViews(count?: number): string {
 }
 
 export function formatKindLabel(kind: TitleKind): string {
-  if (kind === 'tv') return 'TV Series';
-  if (kind === 'game') return 'Game';
-  return 'Film';
-}
-
-export function formatKindShort(kind: TitleKind): string {
   if (kind === 'tv') return 'TV';
   if (kind === 'game') return 'Game';
   return 'Film';

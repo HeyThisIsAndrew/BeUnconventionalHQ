@@ -681,7 +681,10 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   space at the row's ends). X, Escape and a tap outside close it.
   Every rail's arrows go through `stepScroll()` (`src/lib/step-scroll.ts`), never
   a smooth `scrollBy`: iPhone Safari let quick taps park a row past its end, on
-  black. `scripts/step-scroll.test.mjs`. ONE player runs at a time:
+  black. `scripts/step-scroll.test.mjs`.
+  On its side the overlay is a centred pair: the video at full height, its
+  headline and link beside it, the X in the screen's corner, the Short's own
+  picture blurred behind. The site says "TV", never "TV Series" (owner). ONE player runs at a time:
   a player announces its start (`announcePlayerStart`) and the others unload
   (`onOtherPlayerStart`). A title's picture comes from `art` in
   `title-registry.json`, else a story naming that title and no other
@@ -693,7 +696,8 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `.hub-text-link`, Read Article). Never a permanent underline. Filters never
   have an "All" button: nothing pressed is all, and pressing the active one
   again clears it. Titles and Featured filter rows use `.hub-filters`
-  (hub-tiles.css), which keeps them on ONE row on every phone.
+  (hub-tiles.css), which keeps them on ONE row on every phone, every button
+  the same width.
 - **Titles is live in every build (owner, 2026-12-21).** `/titles` and its hubs
   are indexable and in the sitemap. The one off switch is
   `PUBLIC_ENABLE_TITLES=false` (`titlesEnabled()` in

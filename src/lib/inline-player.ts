@@ -224,7 +224,10 @@ export function initShortsPlayers(): void {
 
     const dialog = section.querySelector<HTMLDialogElement>('[data-short-dialog]');
     const stage = section.querySelector<HTMLElement>('[data-short-stage]');
-    const poster = section.querySelector<HTMLImageElement>('[data-short-poster]');
+    /* The player's poster, and the blurred copy behind a phone on its side. */
+    const posters = section.querySelectorAll<HTMLImageElement>('[data-short-poster]');
+    const dialogDate = section.querySelector<HTMLElement>('[data-short-dialog-date]');
+    const dialogTitle = section.querySelector<HTMLElement>('[data-short-dialog-title]');
     const closeX = section.querySelector<HTMLButtonElement>('[data-short-close]');
     const dialogWatch = section.querySelector<HTMLAnchorElement>('[data-short-dialog-watch]');
     let opened: HTMLElement | null = null;
@@ -274,10 +277,12 @@ export function initShortsPlayers(): void {
       if (!dialog || !stage) return;
       opened = tile;
       const art = tile.querySelector('img');
-      if (poster) {
+      posters.forEach((poster) => {
         poster.hidden = !art;
         if (art) poster.src = art.currentSrc || art.src;
-      }
+      });
+      if (dialogDate) dialogDate.textContent = tile.querySelector('.tile-meta')?.textContent || '';
+      if (dialogTitle) dialogTitle.textContent = tile.dataset.shortTitle || '';
       if (dialogWatch) dialogWatch.href = watchUrl(id);
       stage.classList.remove('is-refused');
       resetX(closeX);

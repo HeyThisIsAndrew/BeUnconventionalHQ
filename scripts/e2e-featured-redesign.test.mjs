@@ -609,6 +609,7 @@ async function run() {
               const open = {
                 open: dialog.open, focus: document.activeElement === dialog,
                 video: box(root.querySelector('[data-short-stage]')), x: box(root.querySelector('[data-short-close]')), link: box(root.querySelector('[data-short-dialog-watch]')),
+                copy: box(root.querySelector('.short-dialog-copy')), title: root.querySelector('[data-short-dialog-title]').textContent === tile.dataset.shortTitle,
                 own: !!frame?.closest('[data-short-stage]') && frame.src.includes(tile.dataset.short) && root.querySelector('[data-short-dialog-watch]').href.endsWith(tile.dataset.short),
               };
               const grew = widths.filter((w) => w > widths[0] + 2 && w < widths.at(-1) - 2).length;
@@ -625,6 +626,14 @@ async function run() {
             assert.ok(Math.abs(got.video.h / got.video.w - 16 / 9) < 0.02, `${at}: 9:16`);
             for (const [part, r] of [['video', got.video], ['X', got.x], ['link', got.link]]) {
               assert.ok(r.l >= 0 && r.t >= 0 && r.r <= width && r.b <= height, `${at}: the ${part} is on screen ${JSON.stringify(r)}`);
+            }
+            if (width > height) {
+              /* On its side: the headline beside the video, clear of the X, the
+                 pair centred, and the video as tall as the screen allows. */
+              assert.ok(got.copy.w > 0 && got.copy.l >= got.video.r && got.copy.r <= got.x.l && got.copy.b <= got.link.t, `${at}: the headline sits beside the video ${JSON.stringify(got.copy)}`);
+              assert.ok(Math.abs((got.video.l + got.copy.r) / 2 - width / 2) <= 2, `${at}: the pair is centred`);
+              assert.ok(got.video.h >= height - 30, `${at}: the video takes the height`);
+              assert.ok(got.title, `${at}: the headline is this Short's`);
             }
             assert.ok(got.x.w >= 44 && got.x.h >= 44, 'an X a thumb can hit');
             for (const r of [got.x, got.link]) {
