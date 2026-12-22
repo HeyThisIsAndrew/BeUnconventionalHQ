@@ -117,7 +117,7 @@ const breadcrumbSchema = {
             {byLatest[0] && <span class="meta-plate">Updated {byLatest[0].latestDate}</span>}
           </p>
           {/* A masthead: TITLES in outline, lit red from its left edge, with the
-              stories running over its foot. Drawn in the page's own type, no
+              stories under it. Drawn in the page's own type, no
               image (Andrew, 2026-12-21). The plain one-line heading before it
               is commit 95b9d1e6, his fallback. */}
           <h1 class="titles-masthead" id="titles-dir-heading">
@@ -297,9 +297,10 @@ const breadcrumbSchema = {
     margin: clamp(6px, 0.7vw, 12px) 0 0 -1.6%;
     font-family: inherit;
     font-size: 400px;
-    /* The foot dissolves, so the headline over it stays clean to read. */
-    -webkit-mask-image: linear-gradient(to bottom, #000 36%, rgba(0, 0, 0, 0.16) 69%, transparent 92%);
-    mask-image: linear-gradient(to bottom, #000 36%, rgba(0, 0, 0, 0.16) 69%, transparent 92%);
+    /* It dims towards the foot but never goes: without the L's foot the word
+       read TITES (Andrew, 2026-12-22). The story sits under it, not over it. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.62) 100%);
+    mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.62) 100%);
   }
   .titles-masthead-word text { fill: none; stroke-linejoin: round; }
   .titles-masthead-glow { stroke: url(#titles-glow); }
@@ -334,16 +335,16 @@ const breadcrumbSchema = {
 
   .titles-lead {
     position: relative;
-    margin-top: calc(clamp(56px, 4.6vw, 80px) * -1);
+    margin-top: clamp(12px, 1.2vw, 22px);
     padding-left: clamp(16px, 1.5vw, 24px);
     border-left: 3px solid var(--color-accent, #cc0000);
   }
   .titles-lead-headline {
     margin: 0;
     font-family: var(--type-cinematic, 'Oswald', sans-serif);
-    font-size: clamp(24px, 2.5vw, 42px);
+    font-size: clamp(21px, 1.95vw, 34px);
     font-weight: 600;
-    line-height: 1.14;
+    line-height: 1.18;
     text-wrap: balance;
   }
   .titles-lead-headline a { color: #ffffff; text-decoration: none; }
@@ -413,16 +414,15 @@ const breadcrumbSchema = {
   }
 
   @media (max-width: 600px) {
-    .titles-lead { margin-top: -26px; }
     .titles-more { grid-template-columns: 1fr; gap: 16px; }
   }
   /* A phone on its side: name and lead only, so the hero fits the screen. */
   @media (orientation: landscape) and (max-height: 500px) {
     .titles-dir-eyebrow { margin-bottom: 8px; }
-    .titles-masthead-word { width: 220px; margin-top: 2px; }
+    .titles-masthead-word { width: 170px; margin-top: 2px; }
     .titles-lead-dek, .titles-more { display: none; }
-    .titles-lead { margin-top: -22px; }
-    .titles-lead-headline { font-size: 21px; }
+    .titles-lead { margin-top: 8px; }
+    .titles-lead-headline { font-size: 19px; }
   }
 
   .titles-dir-filters {
