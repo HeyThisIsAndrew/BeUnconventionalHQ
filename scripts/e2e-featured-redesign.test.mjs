@@ -367,7 +367,15 @@ async function run() {
       assert.equal(initial.arrows, false, 'no WATCH / READ arrows');
 
       await page.click('[data-pager-next]');
-      await settle(500);
+      /* The swap (180ms) and the fade end close to 500ms, which a fixed wait
+         missed on a slow CI runner. Wait for the state itself: tiles that
+         never fade in still time out here and fail below. */
+      await page.waitForFunction(() => {
+        const cells = [...document.querySelectorAll('[data-archive-cell]')].filter((r) => r.offsetParent);
+        return /Page 2 of/i.test(document.querySelector('[data-pager-status]')?.textContent || '')
+          && cells.length > 0 && cells.every((r) => getComputedStyle(r).opacity === '1' && !r.classList.contains('is-filtered-out'))
+          && [...document.querySelectorAll('[data-archive-cell]')].slice(0, 9).every((r) => !r.offsetParent);
+      }, { timeout: 4000 }).catch(() => {});
       const page2 = await page.evaluate(() => {
         const visible = [...document.querySelectorAll('[data-archive-cell]')].filter((r) => r.offsetParent);
         return {
