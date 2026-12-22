@@ -654,20 +654,31 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `layout="stacked"` (icon above name) on /about, `layout="inline"` (icon
   beside name) on /links. Never a second hand-typed list, and never the
   founder's personal accounts (`scripts/socials.test.mjs`).
-- **The Contents menu is permanent and page-aware (owner, 2026-12-14).**
-  The navbar's `#nav-contents-btn` is never hidden, so the header has the
-  same shape on every Layout page. Layout renders ONE menu shell
-  (`<FloatingPageNav shell />`); its script fills it on every page load from
-  the page's own list (/feed and an article pass `entries`, rendered as JSON),
-  else the page's `data-contents="Label"` section markers in DOM order
-  (hidden, inert and nested markers are skipped; "Back to top" is appended),
-  else "Top of page" and "Footer". To add a section to the menu, put
-  `data-contents` on its real, visible section with a stable `id`; never list
-  a section the page does not render. Jumps keep `history.state` in
-  `replaceState`: a null state broke Back after a jump under ClientRouter.
-  /links hides the site header by design and the print documents have no
-  Layout, so none of the three has the button.
+- **Contents lives in the navigation drawer (owner, 2026-12-21).** There is no
+  standalone `#nav-contents-btn` any more: do not bring it back. The list is
+  `#nav-menu-contents-list` inside `#primary-nav-drawer`, open on desktop and
+  behind a "Contents" toggle on phone portrait. Layout renders ONE controller
+  (`<FloatingPageNav shell />`); its script fills the list on every page load
+  from the page's own entries (/feed and an article pass `entries`, rendered as
+  JSON), else the page's `data-contents="Label"` section markers in DOM order
+  (hidden, inert and nested markers are skipped; "Back to top" is appended). To
+  add a section, put `data-contents` on its real, visible section with a stable
+  `id`; never list a section the page does not render. Jumps keep
+  `history.state` in `replaceState`: a null state broke Back after a jump under
+  ClientRouter. The list is CSS `columns`, never a grid: grid rows are shared,
+  so one long heading opened a gap in the column beside it.
   `scripts/e2e-contents-menu.test.mjs` guards it.
+- **Featured hubs and Titles share one set of tiles and one inline player
+  (owner, 2026-12-21).** Tiles are `src/components/tiles/*` with
+  `styles/modules/hub-tiles.css`: headline and metadata on the art, never a grey
+  box under it. Latest, In Focus and every Shorts rail play in place through
+  `src/lib/inline-player.ts`, never `#video-modal`. ONE player runs at a time:
+  a player announces its start (`announcePlayerStart`) and the others unload
+  (`onOtherPlayerStart`). A title's picture comes from `art` in
+  `title-registry.json`, else a story naming that title and no other
+  (`src/lib/title-art.ts`), so a "vs." graphic never stands for a film. Every
+  "Updated" or "Latest" date comes from `getLatestCoverageDate()`, Shorts
+  included. `scripts/title-art.test.mjs`, `scripts/e2e-featured-redesign.test.mjs`.
 - **The /links spotlight is HomeSpotlightBar `variant="compact"`**, not a
   second promotion system: the same slides, eligibility and CSS clock, drawn
   as a framed 16:9 card. /links asks for `kinds={['event', 'series']}`
