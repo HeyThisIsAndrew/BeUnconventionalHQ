@@ -506,6 +506,32 @@
   }
 }
 
+/* ─── Metadata plates: the feed hero's own tags (.hero-meta-tag) ───────── */
+.meta-plates { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.meta-plate {
+  position: relative;
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: max(0.68rem, 10.5px);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.72);
+}
+.meta-plate--lead { border-left: 2px solid var(--color-accent, #cc0000); color: rgba(255, 255, 255, 0.9); }
+/* A thumb-sized target round a plate that is a link. */
+a.meta-plate::after { content: ''; position: absolute; inset: -9px 0; }
+a.meta-plate:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (hover: hover) {
+  a.meta-plate:hover { color: #fff; border-color: var(--color-accent, #cc0000); }
+}
+
 /* ─── The Shorts player ────────────────────────────────────────────────── */
 .shorts-player { margin-bottom: clamp(3rem, 5vw, 4.5rem); }
 .shorts-player-nav { display: inline-flex; gap: 6px; }
@@ -532,8 +558,6 @@
   .shorts-player-nav { margin-left: auto; }
 }
 
-.shorts-player-stage { display: none; }
-.shorts-player-poster,
 .short-tile-art {
   position: absolute;
   inset: 0;
@@ -541,24 +565,18 @@
   background: #121212;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
-.shorts-player-poster::after,
 .short-tile-art::after {
   content: '';
   position: absolute;
   inset: 0;
   background: linear-gradient(to top, rgba(5, 5, 5, 0.94) 0%, rgba(5, 5, 5, 0.7) 24%, rgba(5, 5, 5, 0) 48%);
 }
-.shorts-player-poster img,
 .short-tile-art img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.shorts-player-poster img[hidden] { display: none; }
-.shorts-player-hit { position: absolute; inset: 0; z-index: 3; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
-.shorts-player-hit:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
-.shorts-player-caption,
 .short-tile-title {
   font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
   font-weight: 600;
@@ -570,7 +588,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.shorts-player-caption { position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 2; font-size: 24px; }
 
 /* A corner badge, so it never covers the captions burned into a Short. */
 .play-button-wrapper.is-corner {
@@ -628,19 +645,19 @@
 .short-tile-title { font-size: 16px; }
 .shorts-player-foot { display: flex; flex-wrap: wrap; gap: 14px 24px; margin: 16px 0 0; }
 
+/* Desktop: the tile is the player. It is already big enough to watch and always
+   fits the screen, so a press moves nothing. */
 @media (min-width: 900px) and (min-height: 600px) {
-  .shorts-player-grid {
-    display: grid;
-    grid-template-columns: 360px minmax(0, 1fr);
-    gap: 24px;
-  }
-  .shorts-player-stage { display: block; position: relative; height: 640px; }
-  .shorts-player-stage .is-corner { inset: 14px auto auto 14px; width: 40px; height: 40px; }
-  .shorts-player-stage .is-corner .cinematic-play-button svg { width: 24px; height: 24px; }
-  .shorts-player-track { height: 640px; grid-template-rows: minmax(0, 1fr); grid-auto-columns: max-content; gap: 16px; }
-  .shorts-player-track.is-two-rows { grid-template-rows: repeat(2, minmax(0, 1fr)); }
-  .short-tile { height: 640px; width: 360px; }
-  .is-two-rows .short-tile { height: 312px; width: 175.5px; }
+  .shorts-player-track,
+  .shorts-player-track:has(.is-expanded) { grid-auto-columns: clamp(200px, calc((100svh - var(--nav-h, 116px) - 150px) * 9 / 16), 270px); gap: 16px; }
+  .short-tile.is-expanded,
+  .shorts-player-track:has(.is-expanded) .short-tile:not(.is-expanded) { width: auto; }
+  .short-tile.is-expanded { scroll-snap-align: start; }
+  .short-tile-copy { left: 14px; right: 14px; bottom: 14px; }
+  .short-tile-copy .tile-meta { font-size: 11.5px; }
+  .short-tile-title { font-size: 20px; }
+  .short-tile .is-corner { width: 36px; height: 36px; }
+  .short-tile .is-corner .cinematic-play-button svg { width: 22px; height: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

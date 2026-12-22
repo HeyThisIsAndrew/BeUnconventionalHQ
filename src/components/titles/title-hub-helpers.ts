@@ -18,6 +18,7 @@ export interface RelatedHubLink {
   title: string;
   href: string;
   kind: 'brand' | 'event';
+  logo: { src: string; width: number; height: number } | null;
 }
 
 export interface TitleCounts {
@@ -247,6 +248,14 @@ export function pieceMayStandFor(piece: TitlePiece, slug: string): boolean {
  * Automatically derive related parent franchise/studio hubs and event links
  * from matched pieces, video hub tags, and explicit titleHubs configuration.
  */
+/** A hub or event's own logo, sized for a logo tile. */
+export function getHubLogo(doc: any): { src: string; width: number; height: number } | null {
+  const logo = doc?.logo;
+  if (!logo) return null;
+  const ratio = getImageDimensions(logo)?.aspectRatio || 3;
+  return { src: urlFor(logo).height(176).auto('format').url(), width: Math.round(88 * ratio), height: 88 };
+}
+
 export function getTitleRelatedLinks(
   entry: TitlePageEntry,
   catalogDef?: TitleDefinition,
@@ -272,13 +281,13 @@ export function getTitleRelatedLinks(
       const href = `/featured/${slug}`;
       const existing = brandHits.get(href);
       if (existing) existing.count += weight;
-      else brandHits.set(href, { link: { title: String(b.title), href, kind: 'brand' }, count: weight });
+      else brandHits.set(href, { link: { title: String(b.title), href, kind: 'brand', logo: getHubLogo(b) }, count: weight });
     } else if (eventsBySlug.has(slug)) {
       const e = eventsBySlug.get(slug);
       const href = `/events/${slug}`;
       const existing = eventHits.get(href);
       if (existing) existing.count += weight;
-      else eventHits.set(href, { link: { title: String(e.title), href, kind: 'event' }, count: weight });
+      else eventHits.set(href, { link: { title: String(e.title), href, kind: 'event', logo: getHubLogo(e) }, count: weight });
     }
   };
 

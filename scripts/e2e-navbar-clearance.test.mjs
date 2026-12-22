@@ -229,6 +229,34 @@ try {
     assert.equal(returned.navVisibleH, 117, `NAV-001 ${t.path} returned --nav-visible-h must restore to 117px`);
     assert.equal(returned.targetTop, fresh.targetTop, `NAV-001 ${t.path} targetTop shifted after scroll cycle`);
   }
+
+  /* The links ride down with the row. They used to stay hidden behind the
+     masthead for half the animation and then appear in a few frames. */
+  for (const [width, height] of [[1440, 900], [844, 390]]) {
+    await page.setViewport({ width, height });
+    await page.goto(BASE + '/about', { waitUntil: 'networkidle0' });
+    const frames = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      window.scrollTo({ top: 900, behavior: 'instant' });
+      await wait(700);
+      const row = document.getElementById('nav-subrow');
+      const top = document.querySelector('.nav-top-row');
+      const seen = [];
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      const start = performance.now();
+      while (performance.now() - start < 600) {
+        await new Promise(requestAnimationFrame);
+        const r = row.getBoundingClientRect();
+        seen.push({ height: r.height, visible: Math.max(0, r.bottom - top.getBoundingClientRect().bottom) });
+      }
+      return seen;
+    });
+    const hidden = frames.filter((f) => f.height > 4 && f.visible < f.height - 2);
+    assert.deepEqual(hidden, [], `NAV-001 ${width}px: the link row is covered while it opens`);
+    assert.equal(Math.round(frames.at(-1).visible), 44, `NAV-001 ${width}px: the link row ends fully open`);
+  }
+  await page.setViewport({ width: 1363, height: 900 });
+
   console.log('✓ NAV-001: expanded height & --nav-h stable across scroll cycles');
 
   // ── NAV-002: Astro ClientRouter navigation from scrolled pages ──

@@ -2,12 +2,10 @@
  * Real-browser & HTML verification suite for Title Hubs (/titles & /titles/[slug]).
  *
  * Environment-aware via `titlesEnabled(process.env, 'build')`:
- *   - Preview build (`WORKERS_CI_BRANCH=feat/nav-and-reach` or `PUBLIC_ENABLE_TITLES=true`):
- *     verifies `/titles`, every generated `/titles/[slug]`, the integrated Hexed stage,
- *     and standalone `/videos/[slug]` pages.
- *   - Production build (`GITHUB_REF_NAME=main` or unset branch):
- *     verifies zero `/titles` routes, links, search entries, sitemaps, or local-cms
- *     references while confirming standalone `/videos/[slug]` pages remain intact.
+ *   - Titles on (the default): verifies `/titles`, every generated
+ *     `/titles/[slug]`, the integrated Hexed stage, and `/videos/[slug]` pages.
+ *   - PUBLIC_ENABLE_TITLES=false: verifies zero `/titles` routes, links, search
+ *     entries, sitemaps, or local-cms references, with `/videos/[slug]` intact.
  *
  * Optionally pass `CAPTURE_DIR=/abs/path` to save 1440px and 390px screenshots
  * outside the repository workspace.
@@ -90,7 +88,7 @@ function check(label, fn) {
 
 // ── PRODUCTION ISOLATION MODE ────────────────────────────────────────────────
 if (!EXPECT_TITLES) {
-  console.log('\nTitles E2E mode: PRODUCTION (titlesEnabled=false)');
+  console.log('\nTitles E2E mode: OFF (titlesEnabled=false)');
 
   check('dist/client/titles directory does not exist in production', () => {
     assert.equal(fs.existsSync(TITLES_DIR), false, `unexpected /titles directory in production build: ${TITLES_DIR}`);
@@ -179,7 +177,7 @@ if (!fs.existsSync(TITLES_DIR)) {
 }
 
 const slugs = listBuiltTitleSlugs();
-console.log(`\nTitles E2E mode: PREVIEW (titlesEnabled=true) — ${slugs.length} hubs: ${slugs.join(', ')}`);
+console.log(`\nTitles E2E mode: ON (titlesEnabled=true) — ${slugs.length} hubs: ${slugs.join(', ')}`);
 
 assert.ok(slugs.length >= 4, 'expected built title hubs');
 for (const required of ['avengers-doomsday', 'hexed', 'lanterns', 'grand-theft-auto-vi']) {
@@ -231,7 +229,7 @@ try {
 
   const dirCheck = await page.evaluate(() => {
     const main = document.querySelector('main.titles-dir-page');
-    const crumb = document.querySelector('nav[aria-label="Breadcrumb"]');
+    const crumb = document.querySelector('.titles-dir-eyebrow');
     const allCards = document.querySelectorAll('.titles-dir-item');
     const hasEmDash = /\u2014/.test(main?.innerText || '');
     const rounded = [];
@@ -321,7 +319,7 @@ try {
       const shortTitles = shorts.map((el) => el.querySelector('.short-tile-title')?.textContent?.trim() || '');
       const ledgerLinks = Array.from(document.querySelectorAll('.title-ledger-link'));
       const highlightLinks = Array.from(document.querySelectorAll('.title-highlight-card'));
-      const relatedLinks = Array.from(document.querySelectorAll('.title-related-link')).map((a) => ({
+      const relatedLinks = Array.from(document.querySelectorAll('#title-related .logo-panel-tile')).map((a) => ({
         text: a.textContent?.replace(/\s*→\s*$/, '').trim(),
         href: a.getAttribute('href'),
       }));

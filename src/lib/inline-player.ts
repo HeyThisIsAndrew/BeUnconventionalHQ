@@ -196,10 +196,8 @@ export function initSpreads(): void {
 /**
  * ─── THE SHORTS PLAYER ─────────────────────────────────────────────────────
  *
- * Desktop: a 9:16 panel at the head of the rail; picking a Short loads it
- * there. Phone: the panel is not shown and the tapped tile grows into the
- * player where it stands. Which one is decided by whether the panel is on
- * screen, so CSS owns the breakpoint and this never repeats it.
+ * The pressed tile is the player, at every width. CSS decides whether it also
+ * grows (a phone's tiles are too small to watch; a desktop's are not).
  */
 export function initShortsPlayers(): void {
   initInlinePlayer();
@@ -207,52 +205,30 @@ export function initShortsPlayers(): void {
     if (section.dataset.shortsBound === '1') return;
     section.dataset.shortsBound = '1';
 
-    const stage = section.querySelector<HTMLElement>('[data-shorts-stage]');
     const track = section.querySelector<HTMLElement>('[data-shorts-track]');
     const tiles = Array.from(section.querySelectorAll<HTMLElement>('[data-short]'));
-    const poster = stage?.querySelector<HTMLImageElement>('[data-shorts-poster]');
-    const caption = stage?.querySelector<HTMLElement>('[data-shorts-caption]');
     const watch = section.querySelector<HTMLAnchorElement>('[data-shorts-watch]');
-    const posterButton = stage?.querySelector<HTMLButtonElement>('[data-shorts-play]');
     if (!track) return;
 
-    const collapse = () => tiles.forEach((t) => t.classList.remove('is-expanded'));
+    const release = (tile: HTMLElement) => {
+      tile.classList.remove('is-expanded', 'is-current');
+      tile.querySelector('[data-short-link]')?.removeAttribute('aria-current');
+    };
 
     const load = (tile: HTMLElement) => {
       const id = tile.dataset.short || '';
-      const title = tile.dataset.shortTitle || '';
-      const img = tile.querySelector<HTMLImageElement>('img');
-      tiles.forEach((t) => {
-        const on = t === tile;
-        t.classList.toggle('is-current', on);
-        const a = t.querySelector('[data-short-link]');
-        if (on) a?.setAttribute('aria-current', 'true');
-        else a?.removeAttribute('aria-current');
-      });
+      stopInline();
+      tiles.forEach(release);
+      tile.classList.add('is-expanded', 'is-current');
+      tile.querySelector('[data-short-link]')?.setAttribute('aria-current', 'true');
       if (watch) watch.href = `https://www.youtube.com/shorts/${encodeURIComponent(id)}`;
-      if (stage && stage.offsetParent !== null) {
-        collapse();
-        if (poster) {
-          poster.hidden = !img;
-          if (img) {
-            poster.srcset = img.srcset;
-            poster.src = img.src;
-          }
-        }
-        if (caption) caption.textContent = title;
-        posterButton?.setAttribute('aria-label', `Play Short: ${title}`);
-        if (posterButton) posterButton.dataset.shortsPlay = id;
-        playInline(stage, id, title);
-      } else {
-        stopInline();
-        collapse();
-        tile.classList.add('is-expanded');
-        playInline(tile, id, title);
-        /* Growing the tile can push its right edge past the rail's. Moved
-           sideways only: the page itself never jumps. */
-        const box = tile.getBoundingClientRect();
-        const rail = track.getBoundingClientRect();
-        track.scrollLeft += box.left - rail.left - (rail.width - box.width) / 2;
+      playInline(tile, id, tile.dataset.shortTitle || '');
+      /* A tile that grew, or one half off the edge, is brought fully into the
+         rail. Moved sideways only: the page itself never jumps. */
+      const box = tile.getBoundingClientRect();
+      const rail = track.getBoundingClientRect();
+      if (box.left < rail.left || box.right > rail.right) {
+        track.scrollLeft += box.left - rail.left - Math.max(0, (rail.width - box.width) / 2);
       }
     };
 
@@ -262,11 +238,7 @@ export function initShortsPlayers(): void {
         event.preventDefault();
         load(tile);
       });
-      tile.addEventListener('inline:stopped', () => tile.classList.remove('is-expanded'));
-    });
-    posterButton?.addEventListener('click', () => {
-      const tile = tiles.find((t) => t.dataset.short === posterButton.dataset.shortsPlay) ?? tiles[0];
-      if (tile) load(tile);
+      tile.addEventListener('inline:stopped', () => release(tile));
     });
 
     const prev = section.querySelector<HTMLButtonElement>('[data-shorts-dir="prev"]');

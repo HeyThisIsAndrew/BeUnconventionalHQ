@@ -2,8 +2,10 @@
 /**
  * ─── THE INLINE SHORTS PLAYER, on hubs and title pages ──────────────────────
  *
- * Desktop: a 360px 9:16 player at the head of the rail, the Shorts running on
- * to its right. Phone: the tapped tile grows into the player inside the rail.
+ * The Short you press plays where it is, at every width. There is no separate
+ * player: a panel at the head of the rail repeated the first tile, and a press
+ * on one tile changed another (Andrew, 2026-12-21). On desktop the tile is
+ * already player-sized, so nothing moves; on a phone it grows inside the rail.
  * Never the video modal, and never a trip to YouTube unless the reader opens
  * the tile's own link in a new tab. Behaviour: src/lib/inline-player.ts.
  *
@@ -32,13 +34,8 @@ interface Props {
 }
 const { id, heading, label, meta, shorts, allHref } = Astro.props;
 const first = shorts[0];
-/* Two short rows fill the player's height once there are enough to fill
-   them; a handful run as one row of full-height tiles. */
-const twoRows = shorts.length >= 10;
 const watchHref = (yt: string) => `https://www.youtube.com/shorts/${encodeURIComponent(yt)}`;
-const TILE_SIZES = twoRows
-  ? '(max-width: 899px) 62vw, 190px'
-  : '(max-width: 899px) 62vw, 360px';
+const TILE_SIZES = '(max-width: 899px) 62vw, 270px';
 ---
 
 {first && (
@@ -54,74 +51,47 @@ const TILE_SIZES = twoRows
       </span>
     </SectionHead>
 
-    <div class="shorts-player-grid">
-      <div class="shorts-player-stage" data-shorts-stage data-inline-host>
-        <div class="shorts-player-poster">
-          {/* Lazy: a phone never lays this panel out, so it never fetches the
-              picture for it. */}
-          <img
-            data-shorts-poster
-            src={first.src || undefined}
-            srcset={first.srcset || undefined}
-            sizes="360px"
-            alt=""
-            width="360"
-            height="640"
-            loading="lazy"
-            decoding="async"
-            hidden={!first.src || undefined}
-          />
-        </div>
-        <span class="shorts-player-caption" data-shorts-caption>{first.title}</span>
-        <button type="button" class="shorts-player-hit" data-shorts-play={first.youtubeId} data-play-hover aria-label={`Play Short: ${first.title}`}>
-          <CinematicPlayMark variant="compact" class="is-corner" />
-        </button>
-        <div class="inline-player-mount" data-inline-mount hidden></div>
-      </div>
-
-      <ul
-        class:list={['shorts-player-track', { 'is-two-rows': twoRows }]}
-        data-shorts-track
-        tabindex="0"
-        aria-label={label}
-      >
-        {shorts.map((short, i) => (
-          <li class:list={['short-tile', { 'is-current': i === 0 }]} data-short={short.youtubeId} data-short-title={short.title} data-inline-host>
-            <a
-              class="short-tile-link"
-              href={watchHref(short.youtubeId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              data-short-link
-              data-play-hover
-              aria-current={i === 0 ? 'true' : undefined}
-            >
-              <span class="short-tile-art">
-                {short.src && (
-                  <img
-                    src={short.src}
-                    srcset={short.srcset || undefined}
-                    sizes={TILE_SIZES}
-                    alt=""
-                    width="360"
-                    height="640"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                )}
-              </span>
-              <CinematicPlayMark variant="compact" class="is-corner" />
-              {short.duration && <span class="short-tile-duration">{short.duration}</span>}
-              <span class="short-tile-copy">
-                {short.date && <span class="tile-meta">{short.date}</span>}
-                <span class="short-tile-title"><span class="sr-only">Play Short: </span>{short.title}</span>
-              </span>
-            </a>
-            <div class="inline-player-mount" data-inline-mount hidden></div>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <ul
+      class="shorts-player-track"
+      data-shorts-track
+      tabindex="0"
+      aria-label={label}
+    >
+      {shorts.map((short) => (
+        <li class="short-tile" data-short={short.youtubeId} data-short-title={short.title} data-inline-host>
+          <a
+            class="short-tile-link"
+            href={watchHref(short.youtubeId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-short-link
+            data-play-hover
+          >
+            <span class="short-tile-art">
+              {short.src && (
+                <img
+                  src={short.src}
+                  srcset={short.srcset || undefined}
+                  sizes={TILE_SIZES}
+                  alt=""
+                  width="360"
+                  height="640"
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+            </span>
+            <CinematicPlayMark variant="compact" class="is-corner" />
+            {short.duration && <span class="short-tile-duration">{short.duration}</span>}
+            <span class="short-tile-copy">
+              {short.date && <span class="tile-meta">{short.date}</span>}
+              <span class="short-tile-title"><span class="sr-only">Play Short: </span>{short.title}</span>
+            </span>
+          </a>
+          <div class="inline-player-mount" data-inline-mount hidden></div>
+        </li>
+      ))}
+    </ul>
 
     <p class="shorts-player-foot">
       <a class="hub-text-link" href={watchHref(first.youtubeId)} target="_blank" rel="noopener noreferrer" data-shorts-watch>

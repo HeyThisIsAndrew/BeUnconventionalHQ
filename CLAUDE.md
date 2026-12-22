@@ -672,7 +672,9 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   (owner, 2026-12-21).** Tiles are `src/components/tiles/*` with
   `styles/modules/hub-tiles.css`: headline and metadata on the art, never a grey
   box under it. Latest, In Focus and every Shorts rail play in place through
-  `src/lib/inline-player.ts`, never `#video-modal`. ONE player runs at a time:
+  `src/lib/inline-player.ts`, never `#video-modal`. A Short plays in the tile
+  that was pressed: never bring back a separate player panel beside the rail (it
+  repeated the first Short, and a hub with one Short showed it twice). ONE player runs at a time:
   a player announces its start (`announcePlayerStart`) and the others unload
   (`onOtherPlayerStart`). A title's picture comes from `art` in
   `title-registry.json`, else a story naming that title and no other

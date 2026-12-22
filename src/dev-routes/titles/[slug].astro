@@ -180,16 +180,17 @@ const breadcrumbSchema = {
         </div>
       )}
       <div class="container-page title-hero-inner">
-      <nav aria-label="Breadcrumb" class="article-breadcrumbs title-breadcrumbs">
-        <ol>
-          <li><a href="/">Home</a></li>
-          <li><a href="/titles">Titles</a></li>
-          <li aria-current="page">{entry.title}</li>
-        </ol>
-      </nav>
+      {/* The feed hero's metadata plates, not a slash trail (Andrew,
+          2026-12-21). TITLES is the way back up; the trail itself is in the
+          BreadcrumbList above. */}
+      <div class="meta-plates title-plates">
+        <nav aria-label="Breadcrumb">
+          <a class="meta-plate meta-plate--lead" href="/titles">Titles</a>
+        </nav>
+        <span class="meta-plate">{kindLabel}</span>
+      </div>
 
       <header class="title-header">
-        <p class="title-eyebrow">{kindLabel}</p>
         <h1 class="title-heading" id="title-heading">
           {titleLogo
             ? <img class="title-hero-logo" src={titleLogo.src} width={titleLogo.width} height={titleLogo.height} alt={entry.title} decoding="async" />
@@ -206,13 +207,13 @@ const breadcrumbSchema = {
           <div class="title-desk-stats">
             {inventoryParts.map((part, i) => (
               <>
-                {i > 0 && <span class="title-desk-sep" aria-hidden="true">/</span>}
+                {i > 0 && <span class="title-desk-sep" aria-hidden="true">|</span>}
                 <span>{part}</span>
               </>
             ))}
             {latestReadable && (
               <>
-                <span class="title-desk-sep" aria-hidden="true">/</span>
+                <span class="title-desk-sep" aria-hidden="true">|</span>
                 <span>Updated {latestReadable}</span>
               </>
             )}
@@ -485,7 +486,7 @@ const breadcrumbSchema = {
     }
   }
 
-  .title-breadcrumbs {
+  .title-plates {
     margin-bottom: 24px;
   }
 
@@ -522,16 +523,6 @@ const breadcrumbSchema = {
     .title-intro {
       max-width: 640px;
     }
-  }
-
-  .title-eyebrow {
-    margin: 0 0 10px;
-    font-family: var(--type-ui, 'Inter', sans-serif);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--color-accent-text, #ef4444);
   }
 
   .title-heading {

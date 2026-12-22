@@ -67,31 +67,44 @@ const breadcrumbSchema = {
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
 
   <main class="titles-dir-page">
+    {/* The site's hero, with the HQ's own banner where a title page has its
+        film's art: turned in perspective like the FYC studio wall, and no
+        player (Andrew, 2026-12-21). Cut from his 5120px master, around the
+        crown and the lockup. */}
+    <section class="titles-hero hub-module" aria-labelledby="titles-dir-heading">
+      <div class="titles-hero-banner" aria-hidden="true">
+        <img
+          src="/assets/titles/hq-banner-1200.webp"
+          srcset="/assets/titles/hq-banner-720.webp 720w, /assets/titles/hq-banner-1200.webp 1200w, /assets/titles/hq-banner-1800.webp 1800w, /assets/titles/hq-banner-2400.webp 2400w"
+          sizes="(max-width: 899px) and (orientation: portrait) 100vw, min(62vw, 1180px)"
+          alt=""
+          width="2400"
+          height="1300"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </div>
+      <div class="container-page titles-hero-inner">
+        <p class="meta-plates titles-dir-eyebrow"><span class="meta-plate meta-plate--lead">Titles</span><span class="meta-plate">Coverage Index</span></p>
+        <header class="titles-dir-header">
+          <h1 class="titles-dir-heading" id="titles-dir-heading">Browse Titles</h1>
+          <p class="titles-dir-sub">
+            Every film, series and game we cover in depth, with its reviews, analysis, videos and Shorts in one place.
+          </p>
+  
+          <div class="titles-dir-stats" aria-label="Index totals">
+            {indexStats.map((part, idx) => (
+              <>
+                {idx > 0 && <span class="titles-dir-sep" aria-hidden="true">|</span>}
+                <span>{part}</span>
+              </>
+            ))}
+          </div>
+        </header>
+      </div>
+    </section>
+
     <div class="container-page">
-      <nav aria-label="Breadcrumb" class="article-breadcrumbs titles-dir-breadcrumbs">
-        <ol>
-          <li><a href="/">Home</a></li>
-          <li aria-current="page">Titles</li>
-        </ol>
-      </nav>
-
-      <header class="titles-dir-header">
-        <p class="titles-dir-eyebrow">Coverage Index</p>
-        <h1 class="titles-dir-heading">Browse Titles</h1>
-        <p class="titles-dir-sub">
-          Every film, series and game we cover in depth, with its reviews, analysis, videos and Shorts in one place.
-        </p>
-
-        <div class="titles-dir-stats" aria-label="Index totals">
-          {indexStats.map((part, idx) => (
-            <>
-              {idx > 0 && <span class="titles-dir-sep" aria-hidden="true">/</span>}
-              <span>{part}</span>
-            </>
-          ))}
-        </div>
-      </header>
-
       {availableKinds.length > 1 && (
         <div class="titles-dir-filters" role="group" aria-label="Filter titles by category">
           <button
@@ -139,13 +152,60 @@ const breadcrumbSchema = {
 
 <style>
   .titles-dir-page {
-    padding: calc(var(--nav-h, 116px) + 24px) 0 72px;
+    padding: 0 0 72px;
     background: var(--color-black, #0a0a0a);
     color: var(--color-white, #f0f0f0);
   }
 
-  .titles-dir-breadcrumbs {
+  /* `hub-module` keeps the site's section padding off it; the padding on main
+     is what clears the nav on a phone. */
+  .titles-hero {
+    position: relative;
     margin-bottom: 24px;
+    padding: calc(var(--nav-h, 116px) + 24px) 0 0;
+    background: #0a0a0a;
+  }
+  .titles-hero-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: clamp(330px, 104vw, 660px);
+  }
+  .titles-hero .titles-dir-header { margin: auto 0 0; }
+  /* The clip is a layer of its own, behind the copy. Phone: across the top. */
+  .titles-hero-banner {
+    position: absolute;
+    top: var(--nav-h, 116px);
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 45%, #000 100%);
+    mask-image: linear-gradient(to top, transparent 0%, #000 45%, #000 100%);
+  }
+  .titles-hero-banner img { display: block; width: 100%; height: auto; transform: translateY(6%) scale(1.06); }
+
+  @media (min-width: 900px), (orientation: landscape) {
+    .titles-hero-inner { min-height: clamp(250px, 30vw, 480px); }
+    .titles-hero-banner {
+      top: 0;
+      bottom: 0;
+      left: auto;
+      width: min(62vw, 1180px);
+      -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 34%);
+      mask-image: linear-gradient(to top, transparent 0%, #000 34%);
+    }
+    /* The left fade is on the PICTURE, so it turns with it: on the frame, the
+       turned picture's own edge showed as a hard line inside the fade. */
+    .titles-hero-banner img {
+      height: 100%;
+      object-fit: cover;
+      transform: translateY(5%) perspective(1100px) rotateY(-24deg) scale(1.16);
+      transform-origin: right center;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 20%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 20%);
+    }
+    .titles-hero .titles-dir-heading,
+    .titles-hero .titles-dir-sub { max-width: min(420px, 36vw); }
   }
 
   .titles-dir-header {
@@ -155,13 +215,7 @@ const breadcrumbSchema = {
   }
 
   .titles-dir-eyebrow {
-    margin: 0 0 10px;
-    font-family: var(--type-ui, 'Inter', sans-serif);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--color-accent-text, #ef4444);
+    margin: 0 0 18px;
   }
 
   .titles-dir-heading {
@@ -259,7 +313,7 @@ const breadcrumbSchema = {
 
   @media (max-width: 899px) and (orientation: portrait), (max-width: 560px) {
     .titles-dir-page {
-      padding: calc(var(--nav-h, 64px) + 20px) 0 56px;
+      padding-top: 0;
     }
   }
 

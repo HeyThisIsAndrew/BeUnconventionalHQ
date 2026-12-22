@@ -172,7 +172,7 @@ async function run() {
       assert.equal(after.lead, before.rows[1], 'the picked story takes the tile');
       assert.deepEqual(after.current, [null, 'true', null, null], 'and its row says so');
       assert.equal(after.path, before.path, 'no navigation');
-      assert.equal(after.y, before.y, 'no scroll');
+      assert.equal(after.y, before.y, `no scroll (page ${before.y} to ${after.y}, tile ${before.top} to ${after.top})`);
       assert.ok(Math.abs(after.top - before.top) < 1, 'nothing moves');
       assert.equal(after.stagePlaying, false, 'the hero stage is not involved');
     });
@@ -284,7 +284,6 @@ async function run() {
         const root = document.querySelector('#hub-shorts');
         const cards = [...root.querySelectorAll('[data-short]')];
         const rect = cards[0].getBoundingClientRect();
-        const stage = root.querySelector('[data-shorts-stage]').getBoundingClientRect();
         const mark = cards[0].querySelector('.play-button-wrapper').getBoundingClientRect();
         return {
           count: cards.length,
@@ -295,7 +294,10 @@ async function run() {
           viewAll: !!root.querySelector('a[href$="/shorts"]'),
           ratio: rect.height / rect.width,
           radius: getComputedStyle(cards[0]).borderRadius,
-          stage: [Math.round(stage.width), Math.round(stage.height)],
+          extraPlayers: root.querySelectorAll('[data-inline-host]:not([data-short])').length,
+          width: Math.round(rect.width),
+          fits: rect.height <= innerHeight - document.getElementById('navbar').getBoundingClientRect().height,
+          preselected: root.querySelectorAll('.is-current, [aria-current]').length,
           corner: mark.width < 48 && mark.bottom < rect.top + 60 && mark.right < rect.left + 60,
           iframes: root.querySelectorAll('iframe').length,
         };
@@ -308,7 +310,30 @@ async function run() {
       assert.equal(info.iframes, 0, 'no player before a press');
       assert.ok(info.ratio > 1.65 && info.ratio < 1.9, `expected ~9:16, got ${info.ratio.toFixed(2)}`);
       assert.equal(info.radius, '0px', 'square');
-      assert.deepEqual(info.stage, [360, 640], 'the desktop player panel');
+      assert.equal(info.extraPlayers, 0, 'the tiles are the only players: no separate panel repeats one');
+      assert.equal(info.preselected, 0, 'nothing is marked as playing before a press');
+      assert.ok(info.width >= 200 && info.fits, `a tile is big enough to watch and fits the screen (${info.width}px wide)`);
+
+      /* The Short you press is the one that plays, where it is. */
+      const pressed = await page.evaluate(async () => {
+        const root = document.querySelector('#hub-shorts');
+        const tile = root.querySelectorAll('[data-short]')[2];
+        const at = () => { const r = tile.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); };
+        const before = { at: at(), y: scrollY, height: root.offsetHeight };
+        tile.querySelector('[data-short-link]').click();
+        await new Promise((r) => setTimeout(r, 300));
+        const frame = root.querySelector('iframe');
+        return {
+          before, after: { at: at(), y: scrollY, height: root.offsetHeight },
+          own: frame?.closest('[data-short]') === tile && frame.src.includes(tile.dataset.short),
+          current: [...root.querySelectorAll('.is-current')].map((el) => el.dataset.short === tile.dataset.short),
+          watch: root.querySelector('[data-shorts-watch]').href.endsWith(tile.dataset.short),
+        };
+      });
+      assert.equal(pressed.own, true, 'the pressed tile holds its own Short');
+      assert.deepEqual(pressed.current, [true], 'and only it is marked');
+      assert.equal(pressed.watch, true, 'the YouTube link follows it');
+      assert.deepEqual(pressed.after, pressed.before, 'nothing on the page moves');
       assert.equal(info.corner, true, 'the play mark is a corner badge, off the captions');
       assert.equal(info.viewAll, true, 'DC Comics (>18 Shorts) must link to all of them');
     });
