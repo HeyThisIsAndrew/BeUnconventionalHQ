@@ -168,7 +168,7 @@ export function validatePromotionPayload(raw) {
 */
 const TITLE_KINDS = new Set(['film', 'tv', 'game']);
 const TITLE_STATUSES = new Set(['draft', 'approved']);
-const TITLE_ART_KINDS = new Set(['official-key-art', 'official-logo', 'article-art']);
+const TITLE_ART_KINDS = new Set(['official-key-art', 'official-still', 'official-logo', 'article-art']);
 const TITLE_REVIEW_STATUSES = new Set(['draft', 'eligible', 'needs-review', 'approved', 'rejected']);
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

@@ -99,3 +99,27 @@ test('every place that dates a hub or title reads the one helper', () => {
   }
   assert.match(read('src/pages/featured/[slug].astro'), /getLatestCoverageDate\(\[\.\.\.unifiedContent, \.\.\.matchedShorts\]\)/);
 });
+
+test('a pushed title states its date, trailers and search copy in full', () => {
+  for (const [slug, t] of Object.entries(registry)) {
+    if (t.releaseDate) assert.match(t.releaseDate, /^\d{4}-\d{2}-\d{2}$/, slug);
+    if (t.seoTitle) assert.ok(t.seoTitle.length <= 60, `${slug}: seoTitle is cut short in search`);
+    if (t.seoDescription) assert.ok(t.seoDescription.length >= 120 && t.seoDescription.length <= 160, `${slug}: seoDescription length`);
+    if (t.shareImage) assert.ok(fs.existsSync(`public${t.shareImage}`), `${slug}: ${t.shareImage} is missing`);
+    for (const v of t.trailers ?? []) {
+      assert.match(v.id, /^[\w-]{11}$/, `${slug}: trailer id`);
+      assert.match(v.date, /T.*[+-]\d{2}:\d{2}$/, `${slug}: ${v.id} needs its posting time and offset`);
+      assert.ok(v.title && v.source && v.note && v.seconds > 0, `${slug}: ${v.id} is incomplete`);
+    }
+  }
+});
+
+test('the release countdown is counted in the browser, never baked into the page', () => {
+  const page = read('src/dev-routes/titles/[slug].astro');
+  assert.match(page, /<strong data-release-days hidden><\/strong>/);
+  assert.match(page, /if \(!\(left > 0\)\) return;/, 'no number on or after opening day');
+});
+
+test('/feed/videos keeps its h1 off the screen', () => {
+  assert.match(read('src/layouts/FeedLayout.astro'), /<h1 class="sr-only"[^>]*>\{spotlightHeading\}/);
+});

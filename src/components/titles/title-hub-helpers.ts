@@ -198,8 +198,34 @@ export interface ResolvedTitleArt extends CardImageSources {
   credit: string;
 }
 
+/** A studio's own upload. `date` is when it was posted, with its offset. */
+export interface TitleTrailer {
+  id: string;
+  title: string;
+  source: string;
+  date: string;
+  seconds: number;
+  note: string;
+}
+
+interface RegistryEntry {
+  art?: RegistryArt;
+  logo?: RegistryArt;
+  releaseDate?: string;
+  trailers?: TitleTrailer[];
+  seoTitle?: string;
+  seoDescription?: string;
+  shareImage?: string;
+}
+
 const registryEntry = (slug: string) =>
-  (titleRegistry as { titles: Record<string, { art?: RegistryArt; logo?: RegistryArt }> }).titles[slug];
+  (titleRegistry as unknown as { titles: Record<string, RegistryEntry> }).titles[slug];
+
+/** The registry's optional extras for a title the HQ is pushing. */
+export function getTitleExtras(slug: string) {
+  const { releaseDate = '', trailers = [], seoTitle = '', seoDescription = '', shareImage = '' } = registryEntry(slug) ?? {};
+  return { releaseDate, trailers, seoTitle, seoDescription, shareImage };
+}
 
 const ART_WIDTHS = [480, 760, 1200, 1600];
 function artSources(raw: string): CardImageSources {

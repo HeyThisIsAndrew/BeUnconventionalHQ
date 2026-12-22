@@ -9,6 +9,9 @@ import { articleHref } from '../../lib/articles';
 import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
 import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
 import '../../styles/modules/hub-tiles.css';
+import TitleTrailers from '../../components/titles/TitleTrailers.astro';
+import { formatEventDateRange } from '../../lib/events';
+import { pageTitle as composePageTitle } from '../../data/content.js';
 import TitleShortsRail from '../../components/titles/TitleShortsRail.astro';
 import TitleCoverageLedger from '../../components/titles/TitleCoverageLedger.astro';
 import TitleRelatedLinks from '../../components/titles/TitleRelatedLinks.astro';
@@ -19,6 +22,7 @@ import {
   formatKindLabel,
   getLeadPiece,
   getTitleArt,
+  getTitleExtras,
   getTitleLogo,
   pieceMayStandFor,
   getTitleRelatedLinks,
@@ -52,6 +56,8 @@ const latestReadable = formatCoverageDay(getLatestCoverageDate(entry.pieces));
    and the stage's opening picture. */
 const titleArt = getTitleArt(entry.slug);
 const titleLogo = getTitleLogo(entry.slug, 120);
+const extras = getTitleExtras(entry.slug);
+const releaseLabel = formatEventDateRange(extras.releaseDate);
 const verifiedMeta = getVerifiedTitleMeta(entry.slug);
 const videoMeta = getVideoMetaMap();
 
@@ -139,9 +145,10 @@ const initialIsVideo = Boolean(initialItem && initialItem.contentType !== 'artic
 const initialIsShort = initialItem?.contentType === 'short';
 
 const cleanIntro = entry.intro ? sanitizeDisplayCopy(entry.intro) : '';
-const pageTitle = `${entry.title} Coverage | ${site.name}`;
+const pageTitle = extras.seoTitle ? composePageTitle(extras.seoTitle) : `${entry.title} Coverage | ${site.name}`;
 /* A full intro is for the reader; a search result shows about 160 characters. */
 const description =
+  extras.seoDescription ||
   (cleanIntro.length <= 160 && cleanIntro) ||
   `Every BE Unconventional HQ article, video, and Short covering ${entry.title}, newest first.`;
 
@@ -160,14 +167,41 @@ const breadcrumbSchema = {
   ],
 };
 
+/* The film itself, for search: only what the registry states. */
+const shareImage = extras.shareImage ? new URL(extras.shareImage, site.url).toString() : '';
+const movieSchema = entry.kind === 'film' && extras.releaseDate && shareImage
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'Movie',
+      name: entry.title,
+      url: new URL(`/titles/${entry.slug}`, site.url).toString(),
+      image: shareImage,
+      datePublished: extras.releaseDate,
+      trailer: extras.trailers.map((t) => ({
+        '@type': 'VideoObject',
+        name: t.title,
+        description: t.note,
+        thumbnailUrl: `https://i.ytimg.com/vi/${t.id}/maxresdefault.jpg`,
+        uploadDate: t.date,
+        duration: `PT${t.seconds}S`,
+        embedUrl: `https://www.youtube.com/embed/${t.id}`,
+      })),
+    }
+  : null;
+
 const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: landscape) 54vw, 100vw';
 ---
 
-<Layout title={pageTitle} description={description}>
+<Layout
+  title={pageTitle}
+  description={description}
+  {...(shareImage ? { image: shareImage, imageWidth: 1200, imageHeight: 630, imageAlt: entry.title } : {})}
+>
+  {movieSchema && <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(movieSchema)} />}
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
 
   <main class="title-page">
-    <section class:list={['title-hero hub-module', { 'has-art': Boolean(titleArt), 'has-intro': Boolean(cleanIntro) }]} aria-labelledby="title-heading">
+    <section class:list={['title-hero hub-module', { 'has-art': Boolean(titleArt), 'has-intro': Boolean(cleanIntro), 'has-still': titleArt?.kind === 'official-still' }]} aria-labelledby="title-heading">
       <div class="title-hero-stage">
       {/* One file drawn twice. In front, the whole picture, never cropped and
           never faded over: these pictures carry the film's own name, and a
@@ -210,6 +244,14 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
         {verifiedMeta && (
           <p class="title-release-line">{verifiedMeta.line}</p>
         )}
+        {releaseLabel && (
+          /* The date is the server's; the days are counted in the browser, so
+             a page built last week never shows last week's number. */
+          <p class="title-release" data-release={extras.releaseDate}>
+            <strong data-release-days hidden></strong>{' '}
+            <span><span data-release-label>In theaters</span>{' '}<time datetime={extras.releaseDate}>{releaseLabel}</time></span>
+          </p>
+        )}
         {cleanIntro && (
           <p class="title-intro">{cleanIntro}</p>
         )}
@@ -234,6 +276,7 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
           </div>
           {(shorts.length > 0 || allPieces.length > 0 || hasRelated) && (
             <nav class="title-desk-jumps" aria-label="Jump to section">
+              {extras.trailers.length > 0 && <a href="#title-trailers">Trailers</a>}
               {shorts.length > 0 && <a href="#title-shorts">Shorts</a>}
               {allPieces.length > 0 && <a href="#title-archive">All Coverage</a>}
               {hasRelated && <a href="#title-related">Related</a>}
@@ -244,6 +287,8 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
     </section>
 
     <div class="container-page">
+      <TitleTrailers trailers={extras.trailers} />
+
       {initialItem && (
         <section
           class="title-stage-section"
@@ -533,12 +578,10 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
     .title-hero-glow::after {
       background: linear-gradient(to left, rgba(10, 10, 10, 0.18) 60px, rgba(10, 10, 10, 0.5) 60%);
     }
-    /* A written intro can stand taller than the picture: the colour then runs
-       under it too, so no black corner opens below the art. */
-    .title-hero.has-intro .title-hero-glow { right: 0; }
-    .title-hero.has-intro .title-hero-glow::after {
-      background: linear-gradient(to right, rgba(10, 10, 10, 0.5) 30%, rgba(10, 10, 10, 0.18) calc(100% - var(--art-w)));
-    }
+    /* A film still has no lettering to protect, so it fills its side of the
+       hero however tall the copy stands. Key art is still shown whole. */
+    .title-hero.has-still .title-hero-art { bottom: 0; }
+    .title-hero.has-still .title-hero-art img { height: 100%; aspect-ratio: auto; object-fit: cover; }
     /* Three per cent: enough to lose the edge, short of any lettering. */
     .title-hero-art img {
       -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%);
@@ -551,7 +594,7 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
   }
 
   @media (min-width: 1200px) {
-    .title-hero.has-intro .title-hero-logo { height: 166px; max-height: none; }
+    .title-hero.has-intro .title-hero-logo { height: 150px; max-height: none; }
   }
 
   @media (orientation: landscape) and (max-height: 500px) {
@@ -584,6 +627,33 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
     font-size: 18px;
     font-weight: 400;
     line-height: 1.6;
+    color: rgba(240, 240, 240, 0.88);
+  }
+
+  .title-release {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    margin: 14px 0 0;
+    text-transform: uppercase;
+  }
+  .title-release strong {
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: 44px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: #ffffff;
+  }
+  .title-release > span {
+    display: grid;
+    gap: 4px;
+    font-family: var(--type-ui, 'Inter', sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.1em;
     color: rgba(240, 240, 240, 0.88);
   }
 
@@ -1089,6 +1159,24 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
 
 <script>
   import { playWhenReady } from '../../lib/youtube-start';
+  /* Whole calendar days, from the reader's own date. No Date parsing of the
+     YYYY-MM-DD string (hard rule 1). */
+  const countDown = () => {
+    const el = document.querySelector<HTMLElement>('[data-release]');
+    const days = el?.querySelector<HTMLElement>('[data-release-days]');
+    const label = el?.querySelector<HTMLElement>('[data-release-label]');
+    if (!el || !days || !label) return;
+    const [y, m, d] = (el.dataset.release || '').split('-').map(Number);
+    const now = new Date();
+    const left = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    if (!(left > 0)) return;
+    days.textContent = String(left);
+    days.hidden = false;
+    label.textContent = left === 1 ? 'Day until theaters' : 'Days until theaters';
+  };
+  countDown();
+  document.addEventListener('astro:page-load', countDown);
+
   import { getYouTubeEmbedUrl } from '../../lib/youtube-url';
   import { announcePlayerStart, isEmbedRefusal, onOtherPlayerStart } from '../../lib/inline-player';
 

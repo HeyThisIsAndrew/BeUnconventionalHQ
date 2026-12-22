@@ -1,0 +1,66 @@
+---
+/**
+ * A title's official trailers (`trailers` in title-registry.json), in the same
+ * box the hubs use for Latest: one player, the other cuts beside it. Only the
+ * studio's own uploads belong here, never a fan or trailer channel's copy.
+ */
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import SpreadPanel from '../tiles/SpreadPanel.astro';
+import SpreadRow from '../tiles/SpreadRow.astro';
+import type { SpreadItem } from '../featured/featured-helpers';
+import { formatCoverageDay } from '../../lib/latest-coverage';
+import { formatDuration, getTitleThumbSources, type TitleTrailer } from './title-hub-helpers';
+
+interface Props {
+  trailers: TitleTrailer[];
+}
+
+const { trailers } = Astro.props;
+const items: SpreadItem[] = trailers.map((t) => {
+  const watchHref = `https://www.youtube.com/watch?v=${encodeURIComponent(t.id)}`;
+  const date = formatCoverageDay(t.date);
+  return {
+    key: t.id,
+    title: t.title,
+    format: 'TRAILER',
+    date,
+    meta: [t.source, date, formatDuration(t.seconds)].filter(Boolean).join(' | '),
+    excerpt: t.note,
+    ...getTitleThumbSources({ thumbnail: `https://i.ytimg.com/vi/${t.id}/maxresdefault.jpg` }),
+    href: watchHref,
+    videoId: t.id,
+    pageHref: '',
+    watchHref,
+  };
+});
+---
+
+{items.length > 0 && (
+  <section class="title-trailers hub-module" id="title-trailers" data-contents="Trailers" aria-labelledby="title-trailers-heading">
+    <SectionHead id="title-trailers-heading" title="Official Trailers" />
+    <div class:list={['hub-spread', { 'is-solo': items.length === 1 }]} data-spread>
+      {items.map((item, i) => (
+        <SpreadPanel item={item} current={i === 0} sizes="(max-width: 699px) 92vw, (max-width: 1699px) 64vw, 1200px" />
+      ))}
+      {items.length > 1 && (
+        <ul class="spread-list" aria-label="Trailers">
+          {items.map((item, i) => (
+            <SpreadRow item={item} current={i === 0} sizes="(max-width: 699px) 142px, 16vw" />
+          ))}
+        </ul>
+      )}
+      <span class="sr-only" aria-live="polite" data-spread-live></span>
+    </div>
+  </section>
+)}
+
+<style>
+  .title-trailers { margin-bottom: clamp(2.5rem, 4vw, 3.75rem); }
+</style>
+
+<script>
+  import { initSpreads } from '../../lib/inline-player';
+  initSpreads();
+  document.addEventListener('astro:page-load', initSpreads);
+</script>

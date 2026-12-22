@@ -20,7 +20,7 @@
  * padded out to 16:9, which is a picture of the channel and not of the film.
  */
 
-export type TitleArtKind = 'official-key-art' | 'official-logo' | 'article-art';
+export type TitleArtKind = 'official-key-art' | 'official-still' | 'official-logo' | 'article-art';
 
 /** The registry's editorial `art` (and `logo`) field. */
 export interface RegistryArt {

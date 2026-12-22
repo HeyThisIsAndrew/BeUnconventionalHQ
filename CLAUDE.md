@@ -709,6 +709,11 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `src/data/title-registry.json` (its `art` and `logo`). A committed picture is
   `/assets/titles/<name>-1600.webp` with 480, 760 and 1200 beside it; a
   committed logo ends in its size (`-857x340.webp`). Official art only.
+  A title the HQ is pushing can also carry `releaseDate` (the hero counts down
+  to it), `trailers` (the studio's own uploads only), `seoTitle`,
+  `seoDescription` and `shareImage`. Beyond the Spider-Verse is the priority
+  title (owner, 2026-12-22): it gets a premiere event page, as Doomsday has,
+  once Sony announces the date. Never publish a rumored one.
 - **Titles is live in every build (owner, 2026-12-21).** `/titles` and its hubs
   are indexable and in the sitemap. The one off switch is
   `PUBLIC_ENABLE_TITLES=false` (`titlesEnabled()` in

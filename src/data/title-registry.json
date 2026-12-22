@@ -222,13 +222,43 @@
       "art": {
         "src": "/assets/titles/spider-man-beyond-the-spider-verse-art-1600.webp",
         "credit": "Sony Pictures Animation, Spider-Man: Beyond the Spider-Verse trailer",
-        "kind": "official-key-art"
+        "kind": "official-still"
       },
       "logo": {
         "src": "/assets/titles/spider-man-beyond-the-spider-verse-logo-858x340.webp",
         "credit": "Sony Pictures Animation",
         "kind": "official-logo"
-      }
+      },
+      "releaseDate": "2027-06-18",
+      "trailers": [
+        {
+          "id": "pDFKv81BxFU",
+          "title": "Spider-Man: Beyond the Spider-Verse Official Trailer",
+          "source": "Sony Pictures",
+          "date": "2026-12-07T00:01:15-08:00",
+          "seconds": 182,
+          "note": "The first full trailer, from Sony Pictures."
+        },
+        {
+          "id": "XfoUcZpzOFg",
+          "title": "Official Trailer in IMAX 1.43:1",
+          "source": "Sony Pictures",
+          "date": "2026-12-07T00:01:12-08:00",
+          "seconds": 164,
+          "note": "The trailer in the taller IMAX frame, which shows more of the picture."
+        },
+        {
+          "id": "ngJNVurxa7Y",
+          "title": "Location Found",
+          "source": "Sony Pictures",
+          "date": "2026-12-04T13:06:50-08:00",
+          "seconds": 27,
+          "note": "The teaser Sony posted three days before the trailer."
+        }
+      ],
+      "seoTitle": "Spider-Man: Beyond the Spider-Verse Trailer, Release Date",
+      "seoDescription": "Watch the official Spider-Man: Beyond the Spider-Verse trailers, see the June 18, 2027 countdown, and follow every BE Unconventional HQ video and Short.",
+      "shareImage": "/assets/titles/spider-man-beyond-the-spider-verse-og.jpg"
     },
     "spider-man-brand-new-day": {
       "id": "title:spider-man-brand-new-day",
