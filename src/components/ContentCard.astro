@@ -50,6 +50,12 @@ export interface Props {
    */
   lcp?: boolean;
   /**
+   * Hold this card's images until the page has loaded (or the card is on
+   * screen), so they do not compete with the page's LCP image. For a card just
+   * below a hero; the page must start src/lib/deferred-images.ts.
+   */
+  defer?: boolean;
+  /**
    * Which surface this card is on, and therefore what clicking it does.
    *
    *   'feed'    promotes the item into <FeedSpotlightHero /> above it
@@ -81,7 +87,7 @@ export interface Props {
   brandOverride?: { logo?: string; hero?: string; title?: string } | null;
 }
 
-const { item, index = 0, variant = 'default', context = 'default', brandOverride = null, brandContext = null, imageSizes, lcp } = Astro.props;
+const { item, index = 0, variant = 'default', context = 'default', brandOverride = null, brandContext = null, imageSizes, lcp, defer = false } = Astro.props;
 
 // Determine if this is the Largest Contentful Paint (LCP) element
 const isLCP = lcp ?? (variant === 'hero' && index === 0);
@@ -651,8 +657,10 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
     {cardImage ? (
       <img width="1600" height="900"
         class="content-card-img"
-        src={cardImage}
-        srcset={cardImageSrcset || undefined}
+        src={defer ? undefined : cardImage}
+        srcset={defer ? undefined : cardImageSrcset || undefined}
+        data-defer-src={defer ? cardImage : undefined}
+        data-defer-srcset={defer ? cardImageSrcset || undefined : undefined}
         sizes={cardImageSrcset ? (imageSizes ?? CARD_SIZES_FOR_VARIANT[variant]) : undefined}
         alt={item.title}
         loading={isLCP ? 'eager' : 'lazy'}
@@ -677,7 +685,8 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
     {isVideo && (
       <span class="video-watermark" aria-hidden="true">
         <img 
-          src={watermark.src} 
+          src={defer ? undefined : watermark.src}
+          data-defer-src={defer ? watermark.src : undefined}
           width={Math.round(watermark.attributes.width / 2)}
           height={Math.round(watermark.attributes.height / 2)}
           alt="" 
@@ -954,6 +963,11 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
 
   :global(.variant-hero) .video-watermark .video-watermark-logo {
     height: 36px;
+  }
+
+  /* No source yet: without this the browser prints the alt text in its place. */
+  .content-card-img[data-defer-src] {
+    color: transparent;
   }
 
   /* Only show watermark when video is actively playing inline */

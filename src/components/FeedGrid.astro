@@ -237,6 +237,10 @@ function spreadByArtwork(items: any[]): any[] {
    it, through src/data/promotion.json (src/lib/promotion.ts). With no
    collection the page simply has no row: the code below already renders
    nothing for an empty list, no banner, heading or anchor. */
+/* The rows a phone reaches within Chrome's lazy-loading distance of the hero.
+   Their images wait for the page to load, so they do not race the hero art
+   (src/lib/deferred-images.ts). Rows further down are natively lazy. */
+const DEFERRED_ROWS = 6;
 const collections = featuredCollections(safeAllItems, promotion).map((chosen) => {
   const members = safeAllItems.filter((item) => inSeries(item, chosen.name)).sort(byNewest);
   const hub = members.reduce<ReturnType<typeof resolveEntity>>(
@@ -1381,7 +1385,7 @@ const navItems = [
         the `featured` size. One per flagged series, so a second show can have
         one without touching this file.
       */}
-      {collections.map((collection) => (
+      {collections.map((collection, row) => (
         <section
           class="feed-row feed-row--prestige feed-row--accented"
           id={collection.id}
@@ -1470,6 +1474,7 @@ const navItems = [
                   context="feed"
                   variant="featured"
                   brandOverride={collectionBrands.get(collection.id) ?? null}
+                  defer={row < DEFERRED_ROWS}
                 />
               </li>
             ))}
@@ -1496,7 +1501,7 @@ const navItems = [
         Same `.feed-row` markup as the collections above, so the rail, the
         snapping and the chevrons are one implementation.
       */}
-      {rails.map((rail) => (
+      {rails.map((rail, row) => (
         <section class="feed-row feed-rail" id={rail.anchor ?? rail.id} data-row={rail.id}>
           <div class="feed-row-head">
             <h2 class="feed-row-title feed-rail-title">{rail.title}</h2>
@@ -1529,7 +1534,7 @@ const navItems = [
           <ul class="feed-row-rail" data-rail>
             {rail.items.map((item: any, index: number) => (
               <li class="feed-row-item">
-                <ContentCard item={item} index={index} context="feed" />
+                <ContentCard item={item} index={index} context="feed" defer={collections.length + row < DEFERRED_ROWS} />
               </li>
             ))}
           </ul>
@@ -1570,6 +1575,11 @@ const navItems = [
 */}
 
 <script>
+  import { initDeferredRailImages } from '../lib/deferred-images';
+  /* Now, for a card already on screen; again after each client-side navigation. */
+  initDeferredRailImages('.feed-row-rail');
+  document.addEventListener('astro:page-load', () => initDeferredRailImages('.feed-row-rail'));
+
   /*
     ─── THE CLIENT-SIDE HASH FILTER IS GONE ──────────────────────────────────
 
