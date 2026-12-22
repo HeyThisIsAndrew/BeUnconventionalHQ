@@ -295,3 +295,17 @@ test('TITLE-010: dev-only /api/local-cms/titles middleware is strictly inside co
   const titlesRouteIdx = astroConfig.indexOf('/api/local-cms/titles');
   assert.ok(cfgServerIdx > 0 && titlesRouteIdx > cfgServerIdx, '/api/local-cms/titles must live inside configureServer');
 });
+
+test('title art and logos need a source, a credit and a known kind', () => {
+  const store = () => JSON.parse(fs.readFileSync(path.join(process.cwd(), 'src/data/title-registry.json'), 'utf8'));
+  const withArt = (field, value) => {
+    const next = store();
+    next.titles['hexed'][field] = value;
+    return validateTitleRegistryPayload(JSON.stringify(next)).ok;
+  };
+  const good = { src: 'image-abc-1600x900-jpg', credit: 'Disney', kind: 'official-key-art' };
+  assert.equal(withArt('art', good), true);
+  assert.equal(withArt('art', { ...good, kind: 'fan-art' }), false);
+  assert.equal(withArt('art', { ...good, src: '' }), false);
+  assert.equal(withArt('logo', { ...good, credit: '' }), false);
+});

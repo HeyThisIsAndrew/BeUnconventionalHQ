@@ -962,12 +962,17 @@ html.nav-drawer-open {
     max-height: calc(100dvh - 64px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    background: rgba(8, 8, 8, 0.97);
+    /* Opaque: at 97% bright art and headlines still read through the links. */
+    background: #080808;
     border-top: 1px solid rgba(255, 255, 255, 0.12);
     border-bottom: 1px solid rgba(204, 0, 0, 0.45);
+    /* The last shadow dims the page behind the open menu; the clip keeps it
+       off the masthead row above. */
     box-shadow:
       0 24px 48px rgba(0, 0, 0, 0.88),
-      0 4px 24px rgba(204, 0, 0, 0.16);
+      0 4px 24px rgba(204, 0, 0, 0.16),
+      0 0 0 200vmax rgba(0, 0, 0, 0.72);
+    clip-path: inset(0 0 -200vmax);
   }
 
   .nav-drawer-inner {

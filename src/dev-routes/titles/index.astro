@@ -1,14 +1,16 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import { site } from '../../data/site.js';
+import '../../styles/modules/hub-tiles.css';
+import ArtTile from '../../components/tiles/ArtTile.astro';
+import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
 import { getTitlePages, type TitleKind } from '../../lib/title-pages';
 import {
   countByType,
   formatInventoryParts,
-  formatKindShort,
-  getArtPiece,
-  getTitleThumbSources,
-  isShortRowMeta,
+  formatKindLabel,
+  getTitleArt,
+  getTitleLogo,
 } from '../../components/titles/title-hub-helpers';
 
 const pages = [...getTitlePages()].sort((a, b) => a.title.localeCompare(b.title));
@@ -31,9 +33,8 @@ for (const kind of availableKinds) {
 const enrichedPages = pages.map((entry) => {
   const counts = countByType(entry.pieces);
   const parts = formatInventoryParts(counts);
-  const latestDate = entry.pieces[0]?.isoDate ? isShortRowMeta(entry.pieces[0].isoDate) : '';
-  const artPiece = getArtPiece(entry);
-  const art = artPiece ? getTitleThumbSources(artPiece) : { src: '', srcset: '' };
+  const latestDate = formatCoverageDay(getLatestCoverageDate(entry.pieces));
+  const art = getTitleArt(entry.slug);
   return { entry, counts, parts, latestDate, art };
 });
 
@@ -66,7 +67,7 @@ const breadcrumbSchema = {
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
 
   <main class="titles-dir-page">
-    <div class="titles-dir-inner">
+    <div class="container-page">
       <nav aria-label="Breadcrumb" class="article-breadcrumbs titles-dir-breadcrumbs">
         <ol>
           <li><a href="/">Home</a></li>
@@ -114,42 +115,23 @@ const breadcrumbSchema = {
         </div>
       )}
 
-      <ul class="titles-dir-grid" id="titles-dir-grid" aria-label="Alphabetical titles directory">
-        {enrichedPages.map(({ entry, parts, latestDate, art }, index) => {
-          const kindLabel = formatKindShort(entry.kind);
-          return (
-            <li class="titles-dir-item" data-title-kind={entry.kind}>
-              <a href={`/titles/${entry.slug}`} class="titles-dir-link">
-                <span class="titles-dir-art">
-                  {art.src && (
-                    <img
-                      src={art.src}
-                      srcset={art.srcset || undefined}
-                      sizes="(max-width: 599px) 120px, (max-width: 959px) 50vw, 340px"
-                      alt=""
-                      width="640"
-                      height="360"
-                      loading={index < 3 ? 'eager' : 'lazy'}
-                      decoding="async"
-                    />
-                  )}
-                </span>
-                <span class="titles-dir-body">
-                  <span class="titles-dir-meta">
-                    <span class="titles-dir-kind">{kindLabel}</span>
-                    {latestDate && <span class="titles-dir-date">Updated {latestDate}</span>}
-                  </span>
-                  <span class="titles-dir-name">{entry.title}</span>
-                  <span class="titles-dir-breakdown">
-                    {parts.map((part, i) => (
-                      <span>{part}{i < parts.length - 1 ? ' /' : ''}</span>
-                    ))}
-                  </span>
-                </span>
-              </a>
-            </li>
-          );
-        })}
+      <ul class="tile-grid tile-grid--four titles-dir-grid" id="titles-dir-grid" aria-label="Alphabetical titles directory">
+        {enrichedPages.map(({ entry, parts, latestDate, art }, index) => (
+          <li class="titles-dir-item" data-title-kind={entry.kind}>
+            <ArtTile
+              isName
+              title={entry.title}
+              link={{ href: `/titles/${entry.slug}`, class: 'titles-dir-link' }}
+              art={art}
+              logo={getTitleLogo(entry.slug, 52)}
+              format={formatKindLabel(entry.kind)}
+              meta={latestDate ? `Updated ${latestDate}` : ''}
+              foot={parts.map((part) => part.replace(' ', '\u00a0')).join(' | ')}
+              sizes="(max-width: 899px) 46vw, (max-width: 1279px) 32vw, 24vw"
+              eager={index < 4}
+            />
+          </li>
+        ))}
       </ul>
     </div>
   </main>
@@ -160,13 +142,6 @@ const breadcrumbSchema = {
     padding: calc(var(--nav-h, 116px) + 24px) 0 72px;
     background: var(--color-black, #0a0a0a);
     color: var(--color-white, #f0f0f0);
-  }
-
-  .titles-dir-inner {
-    width: 100%;
-    max-width: 1088px;
-    margin: 0 auto;
-    padding: 0 24px;
   }
 
   .titles-dir-breadcrumbs {
@@ -204,6 +179,7 @@ const breadcrumbSchema = {
     font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
     font-size: 17px;
     line-height: 1.55;
+    max-width: 68ch;
     color: rgba(240, 240, 240, 0.82);
   }
 
@@ -275,157 +251,6 @@ const breadcrumbSchema = {
     color: rgba(255, 255, 255, 0.85);
   }
 
-  .titles-dir-grid {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  @media (min-width: 600px) {
-    .titles-dir-grid {
-      gap: 20px;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 960px) {
-    .titles-dir-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  .titles-dir-item[hidden] {
-    display: none;
-  }
-
-  /* Phones get a row (art beside the words) so ten titles stay a short
-     scroll; from 600px each is a card with its art across the top. */
-  .titles-dir-link {
-    display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
-    align-items: center;
-    height: 100%;
-    background: #111111;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 0;
-    color: #f0f0f0;
-    text-decoration: none;
-    transition: border-color 160ms ease, background-color 160ms ease;
-  }
-
-  .titles-dir-link:hover,
-  .titles-dir-link:focus-visible {
-    border-color: var(--color-accent, #cc0000);
-    background: #161616;
-    outline: none;
-  }
-
-  .titles-dir-link:focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: 2px;
-  }
-
-  .titles-dir-art {
-    display: block;
-    align-self: stretch;
-    min-height: 88px;
-    overflow: hidden;
-    background: #0a0a0a;
-  }
-
-  .titles-dir-art img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 320ms ease;
-  }
-
-  .titles-dir-body {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-    padding: 12px 14px;
-  }
-
-  @media (min-width: 600px) {
-    .titles-dir-link {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-    }
-
-    .titles-dir-art {
-      flex: none;
-      min-height: 0;
-      aspect-ratio: 16 / 9;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
-    .titles-dir-body {
-      gap: 10px;
-      padding: 16px 18px 18px;
-    }
-  }
-
-  @media (hover: hover) {
-    .titles-dir-link:hover .titles-dir-art img {
-      transform: scale(1.03);
-    }
-  }
-
-  .titles-dir-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .titles-dir-kind {
-    color: var(--color-accent-text, #ef4444);
-    font-weight: 700;
-  }
-
-  .titles-dir-date {
-    color: var(--color-white-muted, #888888);
-  }
-
-  .titles-dir-name {
-    font-family: var(--type-cinematic, 'Oswald', sans-serif);
-    font-size: clamp(19px, 1.7vw, 24px);
-    font-weight: 600;
-    line-height: 1.12;
-    text-transform: uppercase;
-    color: #ffffff;
-  }
-
-  .titles-dir-breakdown {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px 6px;
-    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
-    font-size: 11px;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: rgba(240, 240, 240, 0.72);
-  }
-
-  /* A count and its noun stay on one line. */
-  .titles-dir-breakdown span {
-    white-space: nowrap;
-  }
-
   @media (max-width: 768px), (pointer: coarse) {
     .titles-dir-filter {
       min-height: 44px;
@@ -436,21 +261,11 @@ const breadcrumbSchema = {
     .titles-dir-page {
       padding: calc(var(--nav-h, 64px) + 20px) 0 56px;
     }
-
-    .titles-dir-inner {
-      padding: 0 18px;
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .titles-dir-filter,
-    .titles-dir-link,
-    .titles-dir-art img {
+    .titles-dir-filter {
       transition: none;
-    }
-
-    .titles-dir-link:hover .titles-dir-art img {
-      transform: none;
     }
   }
 </style>

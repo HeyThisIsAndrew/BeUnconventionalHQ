@@ -65,6 +65,9 @@ function linkFor(stage: Element): HTMLAnchorElement | null {
 
 /** The id of the video the stage is showing, or null (nothing, an article, or the trailer). */
 function shownVideoId(stage: HTMLElement): string | null {
+  /* The player refused to embed this one, so the poster is back and the link
+     is the only way to watch it: the trailer too. */
+  if (stage.classList.contains('is-refused')) return parseVideoId(stage.dataset.refusedVideo ?? null);
   let videoId: string | null;
   if (stage.classList.contains('is-item')) {
     const pane = stage.querySelector<HTMLElement>('.hub-stage-item.active');

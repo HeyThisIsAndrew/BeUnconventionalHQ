@@ -7,6 +7,8 @@ import { TITLE_CATALOG, getTitlePages, type TitlePageEntry } from '../../lib/tit
 import { getVideoPages } from '../../lib/video-pages';
 import { articleHref } from '../../lib/articles';
 import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
+import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
+import '../../styles/modules/hub-tiles.css';
 import TitleShortsRail from '../../components/titles/TitleShortsRail.astro';
 import TitleCoverageLedger from '../../components/titles/TitleCoverageLedger.astro';
 import TitleRelatedLinks from '../../components/titles/TitleRelatedLinks.astro';
@@ -16,6 +18,9 @@ import {
   formatInventoryParts,
   formatKindLabel,
   getLeadPiece,
+  getTitleArt,
+  getTitleLogo,
+  pieceMayStandFor,
   getTitleRelatedLinks,
   getVerifiedTitleMeta,
   getTitleThumbSources,
@@ -42,8 +47,11 @@ const catalogDef = TITLE_CATALOG.find((d) => d.slug === entry.slug);
 const kindLabel = formatKindLabel(entry.kind);
 const counts = countByType(entry.pieces);
 const inventoryParts = formatInventoryParts(counts);
-const latestIso = entry.pieces[0]?.isoDate || '';
-const latestReadable = latestIso ? formatPublishDate(latestIso) : '';
+const latestReadable = formatCoverageDay(getLatestCoverageDate(entry.pieces));
+/* What may stand for this title (src/lib/title-art.ts): the hero's backdrop,
+   and the stage's opening picture. */
+const titleArt = getTitleArt(entry.slug);
+const titleLogo = getTitleLogo(entry.slug, 120);
 const verifiedMeta = getVerifiedTitleMeta(entry.slug);
 const videoMeta = getVideoMetaMap();
 
@@ -120,6 +128,13 @@ const stageItems: StageItemPayload[] = allPieces.map((piece) => {
 });
 
 const initialItem = stageItems.find((s) => s.id === leadPiece?.id) ?? stageItems[0] ?? null;
+/* The stage opens on the newest story, but never under a picture the title art
+   rule refuses (a comparison shows two films): then the title's own art, or
+   its name in type, takes the frame until the reader picks something. */
+if (initialItem && leadPiece && !pieceMayStandFor(leadPiece, entry.slug)) {
+  initialItem.thumb = titleArt?.src ?? '';
+  initialItem.thumbSrcset = titleArt?.srcset ?? '';
+}
 const initialIsVideo = Boolean(initialItem && initialItem.contentType !== 'article' && initialItem.youtubeId);
 const initialIsShort = initialItem?.contentType === 'short';
 
@@ -149,7 +164,22 @@ const breadcrumbSchema = {
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbSchema)} />
 
   <main class="title-page">
-    <div class="title-page-inner">
+    <section class:list={['title-hero hub-module', { 'has-art': Boolean(titleArt) }]} aria-labelledby="title-heading">
+      {titleArt && (
+        <div class="title-hero-art" aria-hidden="true">
+          <img
+            src={titleArt.src}
+            srcset={titleArt.srcset || undefined}
+            sizes="(max-width: 899px) 100vw, 62vw"
+            alt=""
+            width="1280"
+            height="720"
+            fetchpriority="high"
+            decoding="async"
+          />
+        </div>
+      )}
+      <div class="container-page title-hero-inner">
       <nav aria-label="Breadcrumb" class="article-breadcrumbs title-breadcrumbs">
         <ol>
           <li><a href="/">Home</a></li>
@@ -160,7 +190,11 @@ const breadcrumbSchema = {
 
       <header class="title-header">
         <p class="title-eyebrow">{kindLabel}</p>
-        <h1 class="title-heading">{entry.title}</h1>
+        <h1 class="title-heading" id="title-heading">
+          {titleLogo
+            ? <img class="title-hero-logo" src={titleLogo.src} width={titleLogo.width} height={titleLogo.height} alt={entry.title} decoding="async" />
+            : entry.title}
+        </h1>
         {verifiedMeta && (
           <p class="title-release-line">{verifiedMeta.line}</p>
         )}
@@ -192,7 +226,10 @@ const breadcrumbSchema = {
           )}
         </div>
       </header>
+      </div>
+    </section>
 
+    <div class="container-page">
       {initialItem && (
         <section
           class="title-stage-section"
@@ -212,30 +249,30 @@ const breadcrumbSchema = {
               data-stage-media
               data-thumb-container
             >
-              <div
-                class="title-stage-short-backdrop"
-                data-stage-short-bg
-                style={initialItem.thumb ? `background-image:url("${initialItem.thumb}")` : undefined}
-                aria-hidden="true"
-              ></div>
+              {/* HARD RULE 3: the blur is clipped here, never on the stage itself. */}
+              <div class="title-stage-short-clip" aria-hidden="true">
+                <div
+                  class="title-stage-short-backdrop"
+                  data-stage-short-bg
+                  style={initialItem.thumb ? `background-image:url("${initialItem.thumb}")` : undefined}
+                ></div>
+              </div>
 
               <div class="title-stage-frame" data-stage-frame>
-                {initialItem.thumb && (
                   <img
-                    src={initialItem.thumb}
+                    src={initialItem.thumb || undefined}
+                    hidden={!initialItem.thumb || undefined}
                     srcset={initialItem.thumbSrcset || undefined}
-                    sizes={initialItem.thumbSrcset ? '(max-width: 899px) 94vw, 620px' : undefined}
+                    sizes={initialItem.thumbSrcset ? '(max-width: 899px) 94vw, 58vw' : undefined}
                     alt={initialItem.title}
                     width="1280"
                     height="720"
-                    loading="eager"
+                    loading="lazy"
                     decoding="async"
-                    fetchpriority="high"
                     class="title-stage-img"
                     data-stage-img
                     data-hq-thumb
                   />
-                )}
                 <div class="title-stage-fallback" aria-hidden="true">
                   <span class="title-stage-fallback-kind">{kindLabel}</span>
                   <span class="title-stage-fallback-title">{entry.title}</span>
@@ -382,16 +419,70 @@ const breadcrumbSchema = {
 
 <style>
   .title-page {
-    padding: calc(var(--nav-h, 116px) + 24px) 0 72px;
+    padding: 0 0 72px;
     background: var(--color-black, #0a0a0a);
     color: var(--color-white, #f0f0f0);
   }
 
-  .title-page-inner {
+  /* The title's own art behind its name: right of the words on a wide
+     screen, above them on a phone, faded into the page on every side. */
+  .title-hero {
+    position: relative;
+    margin-bottom: 32px;
+    padding: calc(var(--nav-h, 116px) + 24px) 0 0;
+    background: #0a0a0a;
+  }
+
+  .title-hero-art {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .title-hero-art img {
+    display: block;
     width: 100%;
-    max-width: 1088px;
-    margin: 0 auto;
-    padding: 0 24px;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+
+  .title-hero-art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, #0a0a0a 0%, rgba(10, 10, 10, 0.9) 42%, rgba(10, 10, 10, 0.25) 78%, rgba(10, 10, 10, 0.7) 100%);
+  }
+
+  .title-hero-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .title-hero.has-art .title-hero-inner {
+    min-height: clamp(300px, 74vw, 460px);
+  }
+
+  /* A phone on its side: the name has to share the screen with the nav. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    .title-hero-art {
+      left: 38%;
+    }
+
+    .title-hero-art::after {
+      background:
+        linear-gradient(to right, #0a0a0a 0%, rgba(10, 10, 10, 0.55) 32%, rgba(10, 10, 10, 0) 64%),
+        linear-gradient(to top, #0a0a0a 0%, rgba(10, 10, 10, 0.5) 26%, rgba(10, 10, 10, 0) 60%);
+    }
+
+    .title-hero.has-art .title-hero-inner {
+      min-height: 0;
+    }
+
+    .title-hero-logo {
+      max-height: 84px;
+    }
   }
 
   .title-breadcrumbs {
@@ -399,9 +490,38 @@ const breadcrumbSchema = {
   }
 
   .title-header {
+    margin-top: auto;
     padding-bottom: 20px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-    margin-bottom: 28px;
+  }
+
+  .title-hero-logo {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: min(100%, 420px);
+    max-height: 120px;
+  }
+
+  @media (min-width: 900px) {
+    .title-hero-art {
+      left: 38%;
+    }
+
+    .title-hero-art::after {
+      background:
+        linear-gradient(to right, #0a0a0a 0%, rgba(10, 10, 10, 0.55) 32%, rgba(10, 10, 10, 0) 64%),
+        linear-gradient(to top, #0a0a0a 0%, rgba(10, 10, 10, 0.5) 26%, rgba(10, 10, 10, 0) 56%, rgba(10, 10, 10, 0.55) 100%);
+    }
+
+    .title-hero.has-art .title-hero-inner {
+      min-height: clamp(260px, 30vw, 520px);
+    }
+
+    .title-heading,
+    .title-intro {
+      max-width: 640px;
+    }
   }
 
   .title-eyebrow {
@@ -417,7 +537,7 @@ const breadcrumbSchema = {
   .title-heading {
     margin: 0;
     font-family: var(--type-cinematic, 'Oswald', sans-serif);
-    font-size: clamp(36px, 4.8vw, 58px);
+    font-size: clamp(38px, 5.4vw, 76px);
     font-weight: 600;
     line-height: 1.04;
     letter-spacing: 0.01em;
@@ -472,7 +592,7 @@ const breadcrumbSchema = {
   }
 
   .title-desk-jumps {
-    display: none;
+    display: inline-flex;
     align-items: center;
     gap: 18px;
     font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
@@ -496,13 +616,16 @@ const breadcrumbSchema = {
     outline: none;
   }
 
-  @media (min-width: 900px) {
-    .title-desk-jumps {
+  @media (max-width: 899px), (pointer: coarse) {
+    .title-desk-jumps a {
       display: inline-flex;
+      align-items: center;
+      min-height: 44px;
     }
   }
 
   .title-stage-section {
+    margin-bottom: clamp(3rem, 5vw, 4.5rem);
     scroll-margin-top: calc(var(--nav-h, 116px) + 18px);
   }
 
@@ -528,10 +651,16 @@ const breadcrumbSchema = {
     background: #111111;
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 0;
-    overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .title-stage-short-clip {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
   }
 
   .title-stage-short-backdrop {
@@ -579,6 +708,10 @@ const breadcrumbSchema = {
     height: 100%;
     object-fit: cover;
     object-position: center;
+  }
+
+  .title-stage-img[hidden] {
+    display: none;
   }
 
   .title-stage-fallback {
@@ -907,11 +1040,11 @@ const breadcrumbSchema = {
 
   @media (max-width: 899px) and (orientation: portrait), (max-width: 560px) {
     .title-page {
-      padding: calc(var(--nav-h, 64px) + 20px) 0 56px;
+      padding: 0 0 56px;
     }
 
-    .title-page-inner {
-      padding: 0 18px;
+    .title-hero {
+      padding-top: calc(var(--nav-h, 64px) + 20px);
     }
 
     .title-stage-section {
@@ -933,6 +1066,7 @@ const breadcrumbSchema = {
 <script>
   import { playWhenReady } from '../../lib/youtube-start';
   import { getYouTubeEmbedUrl } from '../../lib/youtube-url';
+  import { announcePlayerStart, isEmbedRefusal, onOtherPlayerStart } from '../../lib/inline-player';
 
   interface StageItem {
     id: string;
@@ -1021,6 +1155,8 @@ const breadcrumbSchema = {
       const item = byId.get(activeId);
       if (!slot || !item || !isVideo(item)) return;
       stop();
+      /* One player at a time: a Short playing in the rail comes down. */
+      announcePlayerStart(stage);
       const frame = document.createElement('iframe');
       frame.title = item.title;
       frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
@@ -1029,7 +1165,17 @@ const breadcrumbSchema = {
       slot.appendChild(frame);
       setPlaying(true);
       /* Hard rule 11: the URL never asks YouTube to start itself. */
-      cancelStart = playWhenReady(frame, { onReady: () => slot.classList.add('is-ready') });
+      const cancel = playWhenReady(frame, { onReady: () => slot.classList.add('is-ready') });
+      /* A video that refuses to embed gives the poster back; the Watch on
+         YouTube link beside it is always there. */
+      const onRefused = (event: MessageEvent) => {
+        if (isEmbedRefusal(event, frame)) stop();
+      };
+      window.addEventListener('message', onRefused);
+      cancelStart = () => {
+        cancel();
+        window.removeEventListener('message', onRefused);
+      };
     };
 
     const renderCompanion = (item: StageItem) => {
@@ -1075,7 +1221,7 @@ const breadcrumbSchema = {
         img.hidden = !item.thumb;
         if (item.thumb) {
           if (item.thumbSrcset) {
-            img.sizes = '(max-width: 899px) 94vw, 620px';
+            img.sizes = '(max-width: 899px) 94vw, 58vw';
             img.srcset = item.thumbSrcset;
           } else {
             img.removeAttribute('srcset');
@@ -1120,7 +1266,7 @@ const breadcrumbSchema = {
       }
       renderCompanion(item);
 
-      document.querySelectorAll<HTMLElement>('.title-ledger-link, .title-short-card').forEach((el) => {
+      document.querySelectorAll<HTMLElement>('.title-ledger-link').forEach((el) => {
         const active = el.dataset.stageSelect === id;
         el.classList.toggle('is-active', active);
         if (active) el.setAttribute('aria-current', 'true');
@@ -1157,7 +1303,13 @@ const breadcrumbSchema = {
       });
     });
 
-    document.addEventListener('astro:before-preparation', stop, { once: true });
+    const unbindOthers = onOtherPlayerStart(stage, () => {
+      if (slot?.querySelector('iframe')) stop();
+    });
+    document.addEventListener('astro:before-preparation', () => {
+      stop();
+      unbindOthers();
+    }, { once: true });
 
     const requested = new URLSearchParams(window.location.search).get('item');
     if (requested && requested !== activeId) select(requested);
@@ -1187,6 +1339,8 @@ const breadcrumbSchema = {
     });
   }
 
+  /* Before every image is in, so an early press is not lost. */
+  initTitleStage();
   document.addEventListener('astro:page-load', () => {
     initTitleStage();
     scanThumbs();

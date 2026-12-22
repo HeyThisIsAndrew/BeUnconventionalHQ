@@ -1,0 +1,666 @@
+/* ===========================================================================
+   HUBS AND TITLE PAGES: ONE SET OF TILES
+   ---------------------------------------------------------------------------
+   Loaded only by the components that use it (src/components/tiles, featured,
+   titles), never by global.css: every page inlines global.css.
+
+   The tile itself is `.tile-*` in modules/home-cards.css. What is here is how
+   hubs and title pages arrange it: the section head, the spread (Latest and
+   In Focus), the art tile, the Shorts player and the grids.
+   ========================================================================== */
+
+/* Tile headlines are Barlow Condensed, set by typo-e.css through
+   `--lab-tile-out`; the rows here match them. The big tile's headline is a
+   story headline at hero size, so it takes the cinematic face. */
+
+/* ─── Section head ─────────────────────────────────────────────────────── */
+.hub-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: clamp(1.25rem, 2.2vw, 1.75rem);
+}
+.hub-sec-title {
+  margin: 0;
+  padding-left: 0.65rem;
+  border-left: 3px solid var(--color-accent, #cc0000);
+  font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.hub-sec-rule {
+  flex: 1 1 40px;
+  min-width: 24px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.18);
+}
+.hub-sec-meta {
+  font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-white-muted, #888);
+}
+@media (max-width: 639px) {
+  .hub-sec-title { flex: 1 1 100%; }
+  .hub-sec-rule { display: none; }
+}
+
+.hub-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0 0 3px;
+  border: 0;
+  border-bottom: 1px solid var(--color-accent, #cc0000);
+  background: none;
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hub-text-link:focus-visible {
+  outline: 2px solid var(--color-accent-text, #ef4444);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .hub-text-link:hover { color: var(--color-accent-text, #ef4444); }
+}
+@media (max-width: 899px), (pointer: coarse) {
+  /* A 44px target without 44px of underline gap. */
+  .hub-text-link { position: relative; }
+  .hub-text-link::after { content: ''; position: absolute; inset: -12px -4px; }
+}
+
+/* ─── The inline player ────────────────────────────────────────────────────
+   HARD RULE 3: nothing that clips may hold the mount. The poster clips, and
+   the poster is its sibling. */
+.inline-player-mount {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+}
+.inline-player-mount[hidden] { display: none; }
+.is-live > .inline-player-mount {
+  opacity: 1;
+  pointer-events: auto;
+  background: #000;
+}
+.inline-player-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #050505;
+  color-scheme: dark;
+}
+.is-starting .cinematic-play-button { opacity: 0.45; }
+
+/* ─── The spread: a big tile and the list that swaps it ─────────────────── */
+.hub-spread {
+  display: grid;
+  grid-template-areas: 'tile' 'foot' 'list';
+  gap: 14px 24px;
+}
+.hub-spread.is-solo {
+  grid-template-areas: 'tile' 'foot';
+  max-width: 960px;
+}
+.spread-panel { display: contents; }
+.spread-panel[hidden] { display: none; }
+
+.spread-stage {
+  grid-area: tile;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0c0c0c;
+}
+.spread-poster {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.spread-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.spread-stage .spread-copy { padding: 0 clamp(0.9rem, 1.8vw, 1.75rem) clamp(0.8rem, 1.5vw, 1.4rem); }
+.spread-title {
+  margin: 0;
+  max-width: 26ch;
+  font-family: var(--type-cinematic, 'Oswald', sans-serif);
+  font-size: clamp(20px, 2.7vw, 44px);
+  font-weight: 600;
+  line-height: 1.1;
+  /* Room for descenders inside the clamp's clip. */
+  padding-bottom: 0.12em;
+  letter-spacing: 0.005em;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.spread-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.spread-hit:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+/* The mark sits in the clear upper half, off the headline. */
+.spread-hit .play-button-wrapper { bottom: 22%; }
+@media (hover: hover) {
+  .spread-stage:hover .spread-poster { border-color: var(--color-accent, #cc0000); }
+  .spread-stage:hover .spread-poster img { transform: scale(1.02); }
+}
+
+/* Fixed heights, so swapping a story never moves the page under the reader. */
+.spread-foot {
+  grid-area: foot;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.spread-standfirst {
+  margin: 0;
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 14px;
+  line-height: 1.5;
+  height: 3em;
+  color: rgba(240, 240, 240, 0.8);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.spread-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  min-height: 24px;
+}
+
+.spread-list {
+  grid-area: list;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.spread-list > li { min-width: 0; }
+.spread-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 142px minmax(0, 1fr);
+  gap: 14px;
+  height: 100%;
+  background: #0f0f0f;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #f0f0f0;
+  text-decoration: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.spread-row-art {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #151515;
+}
+.spread-row-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.spread-row .tile-format {
+  top: 0.35rem;
+  left: 0.35rem;
+  padding: 1px 6px;
+  font-size: 9.5px;
+}
+.spread-row-date {
+  position: absolute;
+  left: 0.4rem;
+  right: 0.4rem;
+  bottom: 0.35rem;
+  z-index: 2;
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.spread-row-copy {
+  align-self: center;
+  min-width: 0;
+  padding: 6px 12px 6px 0;
+}
+.spread-row-title {
+  font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.spread-row-cue {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--type-ui, 'Inter', sans-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-accent-text, #ef4444);
+}
+.spread-row.is-current {
+  background: #1a1010;
+  border-color: var(--color-accent, #cc0000);
+  box-shadow: inset 3px 0 0 var(--color-accent, #cc0000);
+}
+.spread-row:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .spread-row:hover { border-color: var(--color-accent, #cc0000); }
+}
+
+@media (min-width: 700px) {
+  .hub-spread:not(.is-solo) {
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+    grid-template-areas: 'tile list' 'foot .';
+  }
+  .hub-spread--focus:not(.is-solo) { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+  /* The list is exactly the tile's height: it offers no height of its own
+     to the row, then fills the one the tile makes. */
+  .spread-list {
+    height: 0;
+    min-height: 100%;
+    grid-auto-rows: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .spread-list > li { min-height: 0; }
+  .spread-row {
+    grid-template-columns: 44% minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .spread-row-art { aspect-ratio: auto; height: 100%; min-height: 0; }
+  .spread-row-title { font-size: clamp(14px, 1.45vw, 23px); }
+  .hub-spread--focus .spread-row { grid-template-columns: 30% minmax(0, 1fr); }
+  .hub-spread--focus .spread-row-title { font-size: clamp(14px, 1.2vw, 19px); -webkit-line-clamp: 2; line-clamp: 2; }
+  .hub-spread--focus .spread-row-copy { padding-block: 0; }
+  .spread-standfirst { height: 1.5em; -webkit-line-clamp: 1; line-clamp: 1; }
+}
+/* As many rows as stay readable at the player's height. */
+@media (min-width: 700px) and (max-width: 1279px) {
+  .hub-spread--focus .spread-list > li:nth-child(n + 6) { display: none; }
+}
+@media (min-width: 700px) and (max-width: 1023px) {
+  .hub-spread--focus .spread-list > li:nth-child(n + 5) { display: none; }
+  .hub-spread { column-gap: 14px; }
+  .spread-row { gap: 10px; }
+  .spread-row-title,
+  .hub-spread--focus .spread-row-title { -webkit-line-clamp: 2; line-clamp: 2; }
+  .spread-row-date { display: none; }
+  .spread-row-copy { padding: 0 8px 0 0; }
+  .spread-row-cue { margin-top: 1px; }
+}
+
+/* ─── The art tile ─────────────────────────────────────────────────────── */
+.art-tile {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  container: art-tile / inline-size;
+}
+.art-tile-box {
+  position: relative;
+  display: grid;
+  grid-template-areas: 'art';
+}
+.art-tile-art {
+  grid-area: art;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #121212;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: border-color 0.2s ease;
+}
+.art-tile-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.art-tile-logo {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(78%, 260px);
+  max-height: calc(var(--cc-lines, 2) * 1.15em);
+  object-fit: contain;
+  object-position: left bottom;
+}
+/* A name is one line far more often than two: reserve nothing, so it sits on
+   its count. (Important, because typo-e.css reserves the lines at 0,5,2.) */
+.art-tile.is-name .art-tile-title { min-height: 0 !important; }
+.art-tile .art-tile-title:has(.art-tile-logo) {
+  display: flex;
+  align-items: flex-end;
+}
+/* No picture may stand for this title: its name does, on the hub's colour. */
+.art-tile.is-typographic .art-tile-art {
+  background: linear-gradient(135deg, rgba(var(--brand-rgb, 204, 0, 0), 0.5), rgba(var(--brand-rgb, 204, 0, 0), 0.08) 60%, #0c0c0c);
+}
+.art-tile.is-typographic .art-tile-title {
+  --lab-tile-out: 34px;
+  --cc-lines: 3;
+}
+.art-tile:focus-visible { outline: none; }
+.art-tile:focus-visible .art-tile-art {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.art-tile.is-active .art-tile-art { border-color: var(--color-accent, #cc0000); box-shadow: inset 0 0 0 1px var(--color-accent, #cc0000); }
+@media (hover: hover) {
+  .art-tile:hover .art-tile-art { border-color: var(--color-accent, #cc0000); }
+  .art-tile:hover .art-tile-art img { transform: scale(1.03); }
+}
+/* A small tile keeps its picture: only the metadata stays on it and the name
+   sits beneath, as an Intel rail tile does (intel.css, "THE RAIL TILE"). */
+@container art-tile (max-width: 299px) {
+  .art-tile-box:has(img) {
+    grid-template-areas: 'art' 'title' 'foot';
+  }
+  .art-tile-box:has(img) .art-tile-art { --tile-scrim-top: 30%; }
+  .art-tile-box:has(img) .art-tile-copy { display: contents; }
+  .art-tile-box:has(img) .art-tile-copy > .tile-meta:not(.art-tile-foot) {
+    grid-area: art;
+    align-self: end;
+    position: relative;
+    z-index: 2;
+    padding: 0 0.55rem 0.45rem;
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+  }
+  .art-tile-box:has(img) .art-tile-title {
+    grid-area: title;
+    margin-top: 8px;
+    --lab-tile-out: 17px;
+    --cc-lines: 3;
+    min-height: 0 !important;
+  }
+  .art-tile-box:has(img) .art-tile-foot {
+    grid-area: foot;
+    margin-top: 4px;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    color: var(--color-white-muted, #888);
+  }
+  .art-tile-box:has(img) .art-tile-logo { max-height: 40px; }
+  .is-typographic .art-tile-title { --lab-tile-out: 20px; }
+}
+
+/* ─── Grids of tiles ───────────────────────────────────────────────────── */
+.tile-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 12px;
+}
+.tile-grid > [hidden] { display: none; }
+@media (min-width: 900px) {
+  .tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+}
+@media (min-width: 1280px) {
+  .tile-grid--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Square, with the tile's own hairline. */
+.hub-card-cell .content-card.content-card--condensed.content-card--cinematic { border-radius: 0; }
+.hub-card-cell .content-card.content-card--condensed.content-card--cinematic:not(:hover, :focus-within) { border-color: rgba(255, 255, 255, 0.1); }
+
+/* A ContentCard two-up on a phone takes the small tile's layout too. */
+.hub-card-cell { container: hub-card / inline-size; min-width: 0; }
+@container hub-card (max-width: 299px) {
+  .content-card.content-card--condensed.content-card--cinematic {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    height: auto;
+    display: grid;
+    grid-template-areas: 'art' 'title';
+  }
+  .content-card.content-card--condensed .content-card-media {
+    grid-area: art;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .content-card.content-card--condensed .content-card-media::after { top: 30%; }
+  .content-card.content-card--condensed .content-card-body,
+  .content-card.content-card--condensed .content-card-title-wrapper { display: contents; }
+  .content-card.content-card--condensed .content-card-dynamic-tags {
+    grid-area: art;
+    align-self: end;
+    z-index: 1;
+    padding: 0 0.55rem 0.45rem;
+    font-size: 10.5px;
+    letter-spacing: 0.01em;
+  }
+  .content-card.content-card--condensed .content-card-title {
+    grid-area: title;
+    margin-top: 8px;
+    --cc-lines: 3;
+    --lab-tile-out: 17px;
+    min-height: 0 !important;
+  }
+}
+
+/* ─── The Shorts player ────────────────────────────────────────────────── */
+.shorts-player { margin-bottom: clamp(3rem, 5vw, 4.5rem); }
+.shorts-player-nav { display: inline-flex; gap: 6px; }
+.shorts-player-nav[hidden] { display: none; }
+.shorts-player-arrow {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #111;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f0f0f0;
+  cursor: pointer;
+}
+.shorts-player-arrow svg { width: 16px; height: 16px; }
+.shorts-player-arrow:disabled { opacity: 0.35; cursor: default; }
+.shorts-player-arrow:focus-visible { outline: 2px solid var(--color-accent-text, #ef4444); outline-offset: 2px; }
+@media (max-width: 899px), (pointer: coarse) {
+  .shorts-player-arrow { width: 44px; height: 44px; }
+}
+@media (max-width: 639px) {
+  .shorts-player-nav { margin-left: auto; }
+}
+
+.shorts-player-stage { display: none; }
+.shorts-player-poster,
+.short-tile-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #121212;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.shorts-player-poster::after,
+.short-tile-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(5, 5, 5, 0.94) 0%, rgba(5, 5, 5, 0.7) 24%, rgba(5, 5, 5, 0) 48%);
+}
+.shorts-player-poster img,
+.short-tile-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shorts-player-poster img[hidden] { display: none; }
+.shorts-player-hit { position: absolute; inset: 0; z-index: 3; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
+.shorts-player-hit:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.shorts-player-caption,
+.short-tile-title {
+  font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
+  font-weight: 600;
+  line-height: 1.18;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.shorts-player-caption { position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 2; font-size: 24px; }
+
+/* A corner badge, so it never covers the captions burned into a Short. */
+.play-button-wrapper.is-corner {
+  inset: 8px auto auto 8px;
+  width: 30px;
+  height: 30px;
+  background: rgba(0, 0, 0, 0.62);
+}
+.play-button-wrapper.is-corner .cinematic-play-button svg { width: 18px; height: 18px; opacity: 0.95; color: #fff; }
+
+.shorts-player-track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 44%;
+  align-items: start;
+  gap: 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.shorts-player-track::-webkit-scrollbar { display: none; }
+.shorts-player-track:focus-visible { outline: 2px solid var(--color-accent-text, #ef4444); outline-offset: 4px; }
+.short-tile { position: relative; aspect-ratio: 9 / 16; scroll-snap-align: start; }
+/* The tapped tile becomes the player: as tall as fits under the nav. */
+.short-tile.is-expanded {
+  width: max(200px, min(78vw, calc((100svh - var(--nav-h, 64px) - 24px) * 9 / 16)));
+  scroll-snap-align: center;
+}
+.shorts-player-track:has(.is-expanded) { grid-auto-columns: max-content; }
+.shorts-player-track:has(.is-expanded) .short-tile:not(.is-expanded) { width: 40vw; }
+.short-tile-link { position: absolute; inset: 0; color: #fff; text-decoration: none; }
+.short-tile-link:focus-visible { outline: 2px solid #fff; outline-offset: -3px; z-index: 2; }
+.short-tile.is-current .short-tile-art { border-color: var(--color-accent, #cc0000); }
+@media (hover: hover) {
+  .short-tile-link:hover .short-tile-art { border-color: var(--color-accent, #cc0000); }
+}
+.short-tile-duration {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.7);
+  font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fff;
+}
+.short-tile-copy { position: absolute; left: 10px; right: 10px; bottom: 10px; display: grid; gap: 4px; }
+.short-tile-copy .tile-meta { font-size: 10.5px; letter-spacing: 0.06em; }
+.short-tile-title { font-size: 16px; }
+.shorts-player-foot { display: flex; flex-wrap: wrap; gap: 14px 24px; margin: 16px 0 0; }
+
+@media (min-width: 900px) and (min-height: 600px) {
+  .shorts-player-grid {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 24px;
+  }
+  .shorts-player-stage { display: block; position: relative; height: 640px; }
+  .shorts-player-stage .is-corner { inset: 14px auto auto 14px; width: 40px; height: 40px; }
+  .shorts-player-stage .is-corner .cinematic-play-button svg { width: 24px; height: 24px; }
+  .shorts-player-track { height: 640px; grid-template-rows: minmax(0, 1fr); grid-auto-columns: max-content; gap: 16px; }
+  .shorts-player-track.is-two-rows { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .short-tile { height: 640px; width: 360px; }
+  .is-two-rows .short-tile { height: 312px; width: 175.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spread-poster img,
+  .art-tile-art img,
+  .art-tile-art,
+  .spread-row { transition: none; }
+  .art-tile:hover .art-tile-art img,
+  .spread-stage:hover .spread-poster img { transform: none; }
+}
+
+/* A phone on its side: a Short has to fit the screen it is on. */
+@media (max-height: 599px) and (min-width: 640px) {
+  .shorts-player-track { grid-auto-columns: max(130px, calc((100svh - var(--nav-h, 96px) - 96px) * 9 / 16)); }
+  .shorts-player-track:has(.is-expanded) .short-tile:not(.is-expanded) { width: max(130px, calc((100svh - var(--nav-h, 96px) - 96px) * 9 / 16)); }
+}
+
+/* The hub's bands line up with the sections between them, which sit in
+   /featured/[slug]'s own 20px phone gutter. */
+@media (max-width: 767px) {
+  .event-dashboard .fe-in-focus-band > .container-page,
+  .event-dashboard > .container-page.hub-module { padding-inline: 1.25rem; }
+}

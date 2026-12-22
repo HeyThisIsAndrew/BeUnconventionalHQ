@@ -1,9 +1,11 @@
 import fycConfig from '../../data/fyc.json';
 import videosSnapshot from '../../data/videos.json';
-import { getFeaturedBrandsLocal, getEventsLocal } from '../../lib/local-content';
 import { localArticleImage } from '../../lib/article-images';
 import { getCardImageSources, type CardImageSources } from '../../lib/card-images';
-import type { TitleDefinition, TitleKind, TitlePageEntry, TitlePiece } from '../../lib/title-pages';
+import { TITLE_CATALOG, getTitlePages, type TitleDefinition, type TitleKind, type TitlePageEntry, type TitlePiece } from '../../lib/title-pages';
+import { mayStandFor, pickArtPiece, type RegistryArt, type TitleArtKind } from '../../lib/title-art';
+import { getFeaturedBrandsLocal, getEventsLocal, urlFor, getImageDimensions, isSanityImageRef } from '../../lib/local-content';
+import titleRegistry from '../../data/title-registry.json';
 
 export interface VideoExtraMeta {
   durationSeconds?: number;
@@ -196,19 +198,49 @@ export function getLeadPiece(pieces: readonly TitlePiece[]): TitlePiece | null {
   return pieces.find((p) => !p.isShort && p.contentType !== 'short') ?? pieces[0] ?? null;
 }
 
+export interface ResolvedTitleArt extends CardImageSources {
+  kind: TitleArtKind;
+  credit: string;
+}
+
+const registryEntry = (slug: string) =>
+  (titleRegistry as { titles: Record<string, { art?: RegistryArt; logo?: RegistryArt }> }).titles[slug];
+
+const ART_WIDTHS = [480, 760, 1200, 1600];
+function artSources(raw: string): CardImageSources {
+  if (isSanityImageRef(raw)) {
+    const at = (w: number) => urlFor(raw).width(w).auto('format').url();
+    return { src: at(760), srcset: ART_WIDTHS.map((w) => `${at(w)} ${w}w`).join(', ') };
+  }
+  return getTitleThumbSources({ thumbnail: raw });
+}
+
 /**
- * The piece whose art stands for the title in the directory: the newest long
- * piece whose headline OPENS with the title's name. A piece that only mentions
- * the title is led by somebody else's art (a preview of The Game Awards stood
- * for GTA VI). Falls back to the piece the title opens on.
+ * The picture that stands for a title, by the rule in src/lib/title-art.ts:
+ * the registry's own `art`, else a piece about this title alone, else null
+ * and the caller sets the name in type.
  */
-export function getArtPiece(entry: Pick<TitlePageEntry, 'title' | 'pieces'>): TitlePiece | null {
-  const words = (raw: string) => raw.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const name = words(entry.title);
-  const named = entry.pieces.find(
-    (p) => !p.isShort && p.contentType !== 'short' && p.thumbnail && `${words(p.title)} `.startsWith(`${name} `),
-  );
-  return named ?? getLeadPiece(entry.pieces);
+export function getTitleArt(slug: string): ResolvedTitleArt | null {
+  const own = registryEntry(slug)?.art;
+  if (own?.src) return { ...artSources(own.src), kind: own.kind, credit: own.credit };
+  const def = TITLE_CATALOG.find((d) => d.slug === slug);
+  const page = getTitlePages().find((p) => p.slug === slug);
+  const piece = def && page ? pickArtPiece(page.pieces, def, TITLE_CATALOG) : null;
+  return piece ? { ...getTitleThumbSources(piece), kind: 'article-art', credit: '' } : null;
+}
+
+/** The title's official wordmark, sized for `height` CSS px at 2x, or null. */
+export function getTitleLogo(slug: string, height: number): { src: string; width: number; height: number } | null {
+  const raw = registryEntry(slug)?.logo?.src;
+  if (!raw) return null;
+  const ratio = getImageDimensions(raw)?.aspectRatio ?? 3;
+  return { src: urlFor(raw).height(height * 2).auto('format').url(), width: Math.round(height * ratio), height };
+}
+
+/** Whether this piece's own picture may open the title's stage. */
+export function pieceMayStandFor(piece: TitlePiece, slug: string): boolean {
+  const def = TITLE_CATALOG.find((d) => d.slug === slug);
+  return Boolean(def && mayStandFor(piece, def, TITLE_CATALOG));
 }
 
 /**
@@ -289,7 +321,7 @@ export function getTitleRelatedLinks(
  * and falls back to getCardImageSources() so raw Substack S3 or Sanity
  * originals never ship unresized into title stages or thumbnails.
  */
-export function getTitleThumbSources(piece: TitlePiece): CardImageSources {
+export function getTitleThumbSources(piece: Pick<TitlePiece, 'thumbnail' | 'youtubeId'>): CardImageSources {
   const raw = String(piece.thumbnail ?? '').trim();
   if (raw) {
     const local = localArticleImage(raw);
@@ -303,15 +335,4 @@ export function getTitleThumbSources(piece: TitlePiece): CardImageSources {
     };
   }
   return { src: '', srcset: '' };
-}
-
-export function isShortRowMeta(isoDate: string): string {
-  const d = new Date(isoDate);
-  if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-US', {
-    timeZone: 'America/Los_Angeles',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
 }

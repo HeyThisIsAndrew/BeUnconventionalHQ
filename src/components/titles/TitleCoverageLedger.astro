@@ -1,7 +1,9 @@
 ---
-import CinematicPlayMark from '../CinematicPlayMark.astro';
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import ArtTile from '../tiles/ArtTile.astro';
 import type { TitlePiece } from '../../lib/title-pages';
-import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
+import { coverageDay, formatCoverageDay } from '../../lib/latest-coverage';
 import {
   countByType,
   formatDuration,
@@ -40,17 +42,13 @@ const showFilterBar = filterButtons.length > 2;
 
 {items.length > 0 && (
   <section
-    class="title-ledger"
+    class="title-ledger hub-module"
     id="title-archive"
     aria-labelledby="title-archive-heading"
     data-contents="All Coverage"
     data-ledger-page-size={pageSize}
   >
-    <div class="title-sec-head">
-      <h2 id="title-archive-heading" class="title-sec-title">All Coverage</h2>
-      <span class="title-sec-rule" aria-hidden="true"></span>
-      <span class="title-sec-meta" data-ledger-count>{countLabel}</span>
-    </div>
+    <SectionHead id="title-archive-heading" title="All Coverage" meta={countLabel} metaAttrs={{ 'data-ledger-count': true }} />
 
     {showFilterBar && (
       <div class="title-ledger-filters" role="group" aria-label={`Filter ${title} coverage by format`}>
@@ -67,81 +65,39 @@ const showFilterBar = filterButtons.length > 2;
       </div>
     )}
 
-    <ul class="title-ledger-list" aria-label={`All ${title} coverage entries`}>
+    <ul class="tile-grid tile-grid--four" aria-label={`All ${title} coverage entries`}>
       {items.map((piece, idx) => {
-        const readableDate = formatPublishDate(piece.isoDate);
         const isVideo = piece.kind === 'video';
         const isShort = piece.isShort || piece.contentType === 'short';
-        const formatType = isShort ? 'short' : (isVideo ? 'video' : 'article');
-        const badgeText = pieceBadge(piece);
         const isActive = Boolean(initialSelectedId && piece.id === initialSelectedId);
-        const thumbSources = getTitleThumbSources(piece);
-        const thumbUrl = thumbSources.src;
-        const meta = piece.youtubeId ? videoMeta.get(piece.youtubeId) : undefined;
-        const durationText = isVideo ? formatDuration(meta?.durationSeconds) : '';
-        const displayTitle = isShort ? (stripHashtags(piece.title) || piece.title) : piece.title;
-        const hiddenInitial = idx >= pageSize;
+        const thumb = getTitleThumbSources(piece);
+        const duration = isVideo && piece.youtubeId ? formatDuration(videoMeta.get(piece.youtubeId)?.durationSeconds) : '';
+        /* A real link either way: an article opens the article, a video plays
+           on the stage (the script takes the plain click). Opening in a new
+           tab, and no JS at all, still reach the piece. */
+        const link = {
+          href: piece.href,
+          class: `title-ledger-link${isActive ? ' is-active' : ''}`,
+          'data-play-hover': isVideo ? '' : undefined,
+          'data-stage-select': isVideo ? piece.id : undefined,
+          'aria-current': isActive ? 'true' : undefined,
+        };
 
         return (
           <li
-            class="title-ledger-item"
             data-ledger-item
-            data-coverage-type={formatType}
-            hidden={hiddenInitial || undefined}
+            data-coverage-type={isShort ? 'short' : piece.kind}
+            hidden={idx >= pageSize || undefined}
           >
-            {/* A real link either way: an article opens the article, a video
-                plays on the stage (the script takes the plain click). Opening
-                in a new tab, and no JS at all, still reach the piece. */}
-            <a
-              href={piece.href}
-              class:list={['title-ledger-link', { 'is-active': isActive }]}
-              data-play-hover={isVideo ? '' : undefined}
-              data-stage-select={isVideo ? piece.id : undefined}
-              aria-current={isActive ? 'true' : undefined}
-            >
-              <span
-                class:list={['title-ledger-thumb', { 'is-fallback-only': !thumbUrl, 'is-short': isShort }]}
-                aria-hidden="true"
-                data-thumb-container
-              >
-                {thumbUrl && (
-                  <img
-                    src={thumbUrl}
-                    srcset={thumbSources.srcset || undefined}
-                    sizes={thumbSources.srcset ? '(max-width: 639px) 92px, 112px' : undefined}
-                    alt=""
-                    width="112"
-                    height="63"
-                    loading="lazy"
-                    decoding="async"
-                    data-hq-thumb
-                  />
-                )}
-                <span class="title-ledger-thumb-fallback">
-                  {badgeText.toUpperCase()}
-                </span>
-                {isVideo && <CinematicPlayMark variant="compact" />}
-              </span>
-
-              <span class="title-ledger-body">
-                <span class="title-ledger-meta">
-                  <span class:list={['title-ledger-plate', isVideo ? 'is-video' : 'is-article']}>
-                    {badgeText}
-                  </span>
-                  {readableDate && (
-                    <time datetime={toPublishZoneIso(piece.isoDate)}>{readableDate}</time>
-                  )}
-                  {durationText && (
-                    <span class="title-ledger-duration">{durationText}</span>
-                  )}
-                </span>
-                <span class="title-ledger-title">{displayTitle}</span>
-              </span>
-
-              <span class="title-ledger-cue" aria-hidden="true">
-                {isVideo ? 'Watch' : 'Read'} &rarr;
-              </span>
-            </a>
+            <ArtTile
+              title={isShort ? stripHashtags(piece.title) || piece.title : piece.title}
+              link={link}
+              art={thumb.src ? thumb : null}
+              format={pieceBadge(piece)}
+              meta={[formatCoverageDay(coverageDay(piece)), duration].filter(Boolean).join(' | ')}
+              verb={isVideo ? 'Play' : ''}
+              sizes="(max-width: 899px) 46vw, (max-width: 1279px) 32vw, 24vw"
+            />
           </li>
         );
       })}
@@ -166,48 +122,11 @@ const showFilterBar = filterButtons.length > 2;
     border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
 
-  .title-sec-head {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 14px;
-  }
-
-  .title-sec-title {
-    margin: 0;
-    font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
-    font-size: clamp(22px, 2.2vw, 28px);
-    font-weight: 700;
-    line-height: 1.05;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #f0f0f0;
-    border-left: 3px solid var(--color-accent, #cc0000);
-    padding-left: 10px;
-    white-space: nowrap;
-  }
-
-  .title-sec-rule {
-    flex: 1 1 24px;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.18);
-  }
-
-  .title-sec-meta {
-    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
-    font-size: 11px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
   .title-ledger-filters {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 16px;
+    margin-bottom: 20px;
   }
 
   .title-ledger-filter {
@@ -249,165 +168,6 @@ const showFilterBar = filterButtons.length > 2;
 
   .title-ledger-filter.is-active .title-ledger-filter-n {
     color: rgba(255, 255, 255, 0.85);
-  }
-
-  .title-ledger-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .title-ledger-item[hidden] {
-    display: none;
-  }
-
-  .title-ledger-link {
-    display: grid;
-    grid-template-columns: 112px minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 18px;
-    width: 100%;
-    padding: 15px 10px 15px 12px;
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    border-left: 2px solid transparent;
-    border-radius: 0;
-    color: #f0f0f0;
-    text-align: left;
-    text-decoration: none;
-    font: inherit;
-    transition: background-color 160ms ease, border-left-color 160ms ease;
-  }
-
-  .title-ledger-link:hover,
-  .title-ledger-link:focus-visible {
-    background: rgba(255, 255, 255, 0.03);
-    border-left-color: var(--color-accent, #cc0000);
-    outline: none;
-  }
-
-  .title-ledger-link:focus-visible {
-    outline: 2px solid #ffffff;
-    outline-offset: -2px;
-  }
-
-  .title-ledger-link.is-active {
-    background: rgba(204, 0, 0, 0.09);
-    border-left-color: var(--color-accent, #cc0000);
-  }
-
-  .title-ledger-thumb {
-    position: relative;
-    display: block;
-    width: 112px;
-    aspect-ratio: 16 / 9;
-    background: #111111;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 0;
-    overflow: hidden;
-  }
-
-  .title-ledger-thumb img {
-    position: relative;
-    z-index: 1;
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-  }
-
-  .title-ledger-thumb-fallback {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #111111;
-    border-left: 2px solid var(--color-accent, #cc0000);
-    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
-    font-size: 9.5px;
-    letter-spacing: 0.12em;
-    color: var(--color-white-muted, #888888);
-  }
-
-  .title-ledger-thumb.is-fallback-only .title-ledger-thumb-fallback,
-  .title-ledger-thumb.is-thumb-broken .title-ledger-thumb-fallback {
-    z-index: 2;
-  }
-
-  .title-ledger-thumb.is-thumb-broken img {
-    opacity: 0;
-  }
-
-  .title-ledger-body {
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .title-ledger-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 10px;
-    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-white-muted, #888888);
-  }
-
-  .title-ledger-plate {
-    display: inline-block;
-    padding: 2px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.24);
-    border-radius: 0;
-    font-family: var(--type-ui, 'Inter', sans-serif);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #f0f0f0;
-    line-height: 1.3;
-  }
-
-  .title-ledger-plate.is-video {
-    border-color: rgba(204, 0, 0, 0.72);
-    color: var(--color-accent-text, #ef4444);
-  }
-
-  .title-ledger-duration {
-    color: rgba(240, 240, 240, 0.65);
-  }
-
-  .title-ledger-title {
-    font-family: var(--type-cinematic, 'Oswald', sans-serif);
-    font-size: clamp(17px, 1.8vw, 20px);
-    font-weight: 600;
-    line-height: 1.18;
-    color: #f0f0f0;
-  }
-
-  .title-ledger-cue {
-    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: rgba(240, 240, 240, 0.65);
-    white-space: nowrap;
-  }
-
-  .title-ledger-link:hover .title-ledger-cue,
-  .title-ledger-link:focus-visible .title-ledger-cue,
-  .title-ledger-link.is-active .title-ledger-cue {
-    color: var(--color-accent-text, #ef4444);
   }
 
   .title-ledger-pager {
@@ -466,36 +226,6 @@ const showFilterBar = filterButtons.length > 2;
     cursor: default;
   }
 
-  @media (max-width: 639px) {
-    .title-sec-head {
-      flex-wrap: wrap;
-      row-gap: 8px;
-    }
-
-    .title-sec-title {
-      flex: 1 1 100%;
-      white-space: normal;
-    }
-
-    .title-sec-rule {
-      display: none;
-    }
-
-    .title-ledger-link {
-      grid-template-columns: 92px minmax(0, 1fr);
-      gap: 12px;
-      padding: 12px 6px 12px 8px;
-    }
-
-    .title-ledger-thumb {
-      width: 92px;
-    }
-
-    .title-ledger-cue {
-      display: none;
-    }
-  }
-
   @media (max-width: 768px), (pointer: coarse) {
     .title-pager-btn,
     .title-ledger-filter {
@@ -504,7 +234,6 @@ const showFilterBar = filterButtons.length > 2;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .title-ledger-link,
     .title-pager-btn,
     .title-ledger-filter {
       transition: none;

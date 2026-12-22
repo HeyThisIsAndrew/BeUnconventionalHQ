@@ -13,7 +13,11 @@ test('navbar.css fixes mobile drawer width, production transparency, masthead sc
   assert.match(css, /--nav-h:\s*64px/, 'mobile --nav-h default must match 64px');
   assert.match(css, /align-items:\s*stretch/, 'mobile .nav-drawer-columns must stretch children to full width');
   assert.match(css, /background:\s*rgba\(0,\s*0,\s*0,\s*0\.94\)/, 'mobile navbar restores production transparency');
-  assert.match(css, /background:\s*rgba\(8,\s*8,\s*8,\s*0\.97\)/, 'mobile drawer restores production transparency');
+  /* Owner, 2026-12-21: the open drawer let hero art and card text through its
+     links, so the drawer is opaque and the page behind it is dimmed. The bar
+     itself keeps its transparency (above). */
+  assert.match(css, /#navbar \.nav-container \{\s*top: 64px;[^}]*background:\s*#080808;/, 'the open phone drawer must be opaque');
+  assert.match(css, /0 0 0 200vmax rgba\(0,\s*0,\s*0,\s*0\.72\)/, 'the page behind the open drawer must be dimmed');
   assert.match(css, /\.nav-logo-crown svg\s*\{[^}]*height:\s*clamp\(24px,\s*1\.8vw,\s*28px\)/s, 'desktop crown height is restrained to 24-28px');
   assert.match(css, /\.nav-logo-text\s*\{[^}]*font-size:\s*clamp\(20px,\s*1\.55vw,\s*24px\)/s, 'desktop wordmark is restrained to 20-24px');
   assert.match(css, /height:\s*clamp\(17\.5px,\s*4\.7vw,\s*20px\)/, 'mobile crown height is restrained to 17.5-20px');

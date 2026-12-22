@@ -1,123 +1,65 @@
 ---
+/**
+ * In Focus: the hub's most covered title as a playlist. The player on the
+ * left plays in place; a video in the list plays there too, an article opens
+ * and says READ. "Explore ... coverage" is the module's one way to the title.
+ */
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import SpreadPanel from '../tiles/SpreadPanel.astro';
+import SpreadRow from '../tiles/SpreadRow.astro';
 import { isTitlesEnabled } from '../../lib/titles-flag';
 import { getTitlePages } from '../../lib/title-pages';
-import {
-  formatHubDate,
-  getItemFormatLabel,
-  getItemPrimaryHref,
-  getItemRawDate,
-  getPlayableVideoId,
-  titleKindLabel,
-  type TitleCluster,
-} from './featured-helpers';
+import { titleKindLabel, toSpreadItem, type TitleCluster } from './featured-helpers';
 
 interface Props {
   cluster: TitleCluster | null;
-  hasArchive: boolean;
   videoPageMap: Record<string, string>;
 }
 
-const { cluster, hasArchive, videoPageMap } = Astro.props;
-const titlesEnabled = isTitlesEnabled();
-const builtTitleSlugs = titlesEnabled
-  ? new Set(getTitlePages().map((page) => page.slug))
-  : new Set<string>();
-const hasTitlePage = Boolean(cluster && titlesEnabled && builtTitleSlugs.has(cluster.slug));
+const ROWS = 7;
+const { cluster, videoPageMap } = Astro.props;
+const hasTitlePage = Boolean(
+  cluster && isTitlesEnabled() && getTitlePages().some((page) => page.slug === cluster.slug),
+);
 
-const leadHref = cluster ? getItemPrimaryHref(cluster.lead, videoPageMap) : '#';
-const ctaHref = cluster
-  ? (hasTitlePage ? `/titles/${cluster.slug}` : (hasArchive ? '#hub-archive' : leadHref))
-  : '#';
-const ctaIsModalVideo = false;
-const mediaFallbackLabel = cluster ? getItemFormatLabel(cluster.lead) : 'STORY';
+/* Stories first, newest first; Shorts only fill what is left of the height.
+   A title with no video at all opens on its newest article. */
+const all = cluster ? [...cluster.items, ...cluster.shorts].map((item) => toSpreadItem(item, videoPageMap)) : [];
+const lead = all.find((item) => item.videoId && item.format !== 'SHORT') ?? all.find((item) => item.videoId) ?? all[0];
+const rows = lead ? [lead, ...all.filter((item) => item !== lead)].slice(0, ROWS) : [];
+const panels = rows.filter((item) => item === lead || item.videoId);
+const metaLine = cluster
+  ? [titleKindLabel(cluster.kind), `${cluster.count} Stories`, cluster.latestDate ? `Updated ${cluster.latestDate}` : ''].filter(Boolean).join(' · ')
+  : '';
 ---
 
-{cluster && (
-  <section
-    class="fe-in-focus-band"
-    id="hub-in-focus"
-    data-contents="In Focus"
-    aria-labelledby="hub-in-focus-heading"
-  >
-    <div class="container-page fe-in-focus-inner">
-      <div class="fe-sec-head">
-        <h2 class="fe-sec-title" id="hub-in-focus-heading">In Focus</h2>
-        <span class="fe-sec-rule" aria-hidden="true"></span>
-      </div>
-
-      <div class="fe-in-focus-grid">
-        {/* The art does what the section's button does. A duplicate of that
-            link, so it stays out of the tab order and the a11y tree. */}
-        <a
-          href={ctaHref}
-          aria-hidden="true"
-          tabindex="-1"
-          class:list={['fe-if-media', { 'is-empty': !cluster.media.raw }]}
-          data-fallback-label={mediaFallbackLabel}
-        >
-          {cluster.media.raw && (
-            <img
-              src={cluster.media.src}
-              srcset={cluster.media.srcset || undefined}
-              sizes="(max-width: 899px) 100vw, 680px"
-              alt=""
-              width="1280"
-              height="720"
-              class="fe-if-img"
-              loading="lazy"
-              decoding="async"
+{cluster && lead && (
+  <section class="fe-in-focus-band hub-module" id="hub-in-focus" data-contents="In Focus" aria-labelledby="hub-in-focus-heading">
+    <div class="container-page">
+      <SectionHead id="hub-in-focus-heading" title={`In Focus: ${cluster.title}`} meta={metaLine} />
+      <div class:list={['hub-spread', 'hub-spread--focus', { 'is-solo': rows.length === 1 }]} data-spread data-spread-autoplay>
+        {panels.map((item) => (
+          <SpreadPanel item={item} current={item === lead} sizes="(max-width: 699px) 92vw, (max-width: 1699px) 61vw, 1150px">
+            {hasTitlePage && (
+              <a class="hub-text-link" href={`/titles/${cluster.slug}`} data-titles-link="true">
+                Explore {cluster.title} coverage <span aria-hidden="true">&rarr;</span>
+              </a>
+            )}
+          </SpreadPanel>
+        ))}
+        <ul class="spread-list" aria-label={`${cluster.title} coverage`}>
+          {rows.map((item) => (
+            <SpreadRow
+              item={item}
+              current={item === lead}
+              pick={item === lead || Boolean(item.videoId)}
+              cue={item.videoId ? undefined : 'Read'}
+              sizes="(max-width: 699px) 142px, 12vw"
             />
-          )}
-        </a>
-
-        <div class="fe-if-body">
-          <p class="fe-if-kicker">
-            {titleKindLabel(cluster.kind)} &middot; {cluster.count} Stories{cluster.latestDate ? ` · Updated ${cluster.latestDate}` : ''}
-          </p>
-          <h3 class="fe-if-title">{cluster.title}</h3>
-          {cluster.excerpt && <p class="fe-if-excerpt">{cluster.excerpt}</p>}
-
-          <a
-            class="fe-if-cta"
-            href={ctaHref}
-            data-titles-link={hasTitlePage ? 'true' : undefined}
-            data-cta-modal={ctaIsModalVideo ? 'true' : undefined}
-          >
-            Explore {cluster.title} Coverage <span aria-hidden="true">&rarr;</span>
-          </a>
-
-          {cluster.supporting.length > 0 && (
-            <ul class="fe-if-links" role="list">
-              {cluster.supporting.map((item) => {
-                const vid = getPlayableVideoId(item);
-                const href = getItemPrimaryHref(item, videoPageMap);
-                const date = formatHubDate(getItemRawDate(item), 'short');
-                const companion = vid ? videoPageMap[vid] : null;
-                return (
-                  <li class="fe-if-link-row">
-                    {vid && !companion ? (
-                      <button
-                        type="button"
-                        class="fe-if-quicklink fe-if-quickbtn"
-                        data-hub-play={vid}
-                        data-type="video"
-                        data-title={item.title}
-                      >
-                        <span class="fe-if-quick-title">{item.title}</span>
-                        {date && <span class="fe-if-quick-date">{date}</span>}
-                      </button>
-                    ) : (
-                      <a href={href} class="fe-if-quicklink">
-                        <span class="fe-if-quick-title">{item.title}</span>
-                        {date && <span class="fe-if-quick-date">{date}</span>}
-                      </a>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
+          ))}
+        </ul>
+        <span class="sr-only" aria-live="polite" data-spread-live></span>
       </div>
     </div>
   </section>
@@ -125,244 +67,19 @@ const mediaFallbackLabel = cluster ? getItemFormatLabel(cluster.lead) : 'STORY';
 
 <style>
   .fe-in-focus-band {
-    width: 100%;
-    background: #111111;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     margin: 0 0 clamp(3rem, 5vw, 4.5rem);
-  }
-
-  .fe-in-focus-inner {
-    padding: clamp(2.5rem, 4vw, 3.5rem) 1.25rem;
-  }
-
-  @media (min-width: 768px) {
-    .fe-in-focus-inner {
-      padding-left: 2rem;
-      padding-right: 2rem;
-    }
-  }
-
-  .fe-sec-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 16px;
-    margin-bottom: clamp(1.5rem, 2.5vw, 2rem);
-  }
-
-  .fe-sec-title {
-    margin: 0;
-    padding-left: 0.65rem;
-    border-left: 3px solid var(--color-accent, #cc0000);
-    font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
-    font-size: clamp(1.5rem, 2.2vw, 2rem);
-    font-weight: 700;
-    line-height: 1.02;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #ffffff;
-  }
-
-  .fe-sec-rule {
-    flex: 1 1 40px;
-    min-width: 24px;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.18);
-  }
-
-  @media (max-width: 639px) {
-    .fe-sec-title {
-      flex: 1 1 100%;
-    }
-    .fe-sec-rule {
-      display: none;
-    }
-  }
-
-  .fe-in-focus-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 24px;
-    align-items: start;
-  }
-
-  @media (min-width: 900px) {
-    .fe-in-focus-grid {
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-      gap: 36px;
-    }
-  }
-
-  .fe-if-media {
-    position: relative;
-    aspect-ratio: 16 / 9;
-    background: #0a0a0a;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 0;
-    overflow: hidden;
-  }
-
-  .fe-if-img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-    display: block;
-  }
-
-  .fe-if-media.is-empty,
-  .fe-if-media[data-img-failed="true"] {
-    border-left: 2px solid #cc0000;
-  }
-
-  .fe-if-media[data-img-failed="true"] .fe-if-img {
-    opacity: 0 !important;
-  }
-
-  .fe-if-media.is-empty::after,
-  .fe-if-media[data-img-failed="true"]::after {
-    content: attr(data-fallback-label);
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: rgba(240, 240, 240, 0.56);
-    pointer-events: none;
-  }
-
-  .fe-if-kicker {
-    margin: 0;
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-accent-text, #ef4444);
-  }
-
-  .fe-if-title {
-    margin: 10px 0 0;
-    font-family: var(--type-cinematic, 'Oswald', 'Arial Narrow', sans-serif);
-    font-size: clamp(1.75rem, 2.5vw, 2.3rem);
-    font-weight: 600;
-    line-height: 1.06;
-    text-transform: uppercase;
-    color: #ffffff;
-  }
-
-  .fe-if-excerpt {
-    margin: 12px 0 0;
-    font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
-    font-size: 1rem;
-    line-height: 1.55;
-    color: rgba(240, 240, 240, 0.82);
-  }
-
-  .fe-if-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 18px;
-    padding: 0 0 4px;
-    border-bottom: 2px solid #cc0000;
-    border-radius: 0;
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #ffffff;
-    text-decoration: none;
-    transition: color 0.18s ease, border-color 0.18s ease;
-  }
-
-  .fe-if-cta:hover,
-  .fe-if-cta:focus-visible {
-    color: var(--color-accent-text, #ef4444);
-    border-bottom-color: var(--color-accent-text, #ef4444);
-  }
-
-  .fe-if-cta:focus-visible {
-    outline: 2px solid var(--color-accent-text, #ef4444);
-    outline-offset: 4px;
-  }
-
-  .fe-if-links {
-    list-style: none;
-    margin: 22px 0 0;
-    padding: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .fe-if-link-row {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .fe-if-quicklink {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-    width: 100%;
-    padding: 11px 0;
-    color: rgba(240, 240, 240, 0.88);
-    text-decoration: none;
-    text-align: left;
-    transition: color 0.18s ease;
-  }
-
-  .fe-if-quickbtn {
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-    font: inherit;
-  }
-
-  .fe-if-quicklink:hover,
-  .fe-if-quicklink:focus-visible {
-    color: var(--color-accent-text, #ef4444);
-  }
-
-  .fe-if-quicklink:focus-visible {
-    outline: 2px solid var(--color-accent-text, #ef4444);
-    outline-offset: 2px;
-  }
-
-  .fe-if-quick-title {
-    font-family: var(--type-ui, 'Inter', sans-serif);
-    font-size: 13.5px;
-    font-weight: 600;
-    line-height: 1.35;
-    display: -webkit-box;
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .fe-if-quick-date {
-    flex-shrink: 0;
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
-    font-size: 10.5px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-white-muted, #888888);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .fe-if-cta,
-    .fe-if-quicklink {
-      transition: none;
-    }
+    padding: clamp(2rem, 3.5vw, 3rem) 0;
+    background:
+      radial-gradient(80% 120% at 0% 0%, rgba(var(--brand-rgb, 204, 0, 0), 0.12), transparent 60%),
+      #0d0d0d;
+    border-block: 1px solid rgba(255, 255, 255, 0.1);
   }
 </style>
+
+<script>
+  import { initSpreads } from '../../lib/inline-player';
+  /* Now, not only on page-load: that waits for every image, and a press before
+     it would do nothing. Binding twice is guarded inside. */
+  initSpreads();
+  document.addEventListener('astro:page-load', initSpreads);
+</script>

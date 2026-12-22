@@ -1,6 +1,16 @@
 ---
+/**
+ * Explore the Franchise: the hub's titles as art tiles, and the hubs it shares
+ * coverage with as logo chips in the space the last row leaves, so a row is
+ * never half empty.
+ */
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import ArtTile from '../tiles/ArtTile.astro';
 import { isTitlesEnabled } from '../../lib/titles-flag';
 import { getTitlePages } from '../../lib/title-pages';
+import { getFeaturedBrandsLocal, getImageDimensions, urlFor } from '../../lib/local-content';
+import { getTitleLogo } from '../titles/title-hub-helpers';
 import {
   getItemPrimaryHref,
   getPlayableVideoId,
@@ -19,125 +29,92 @@ interface Props {
   videoPageMap: Record<string, string>;
 }
 
-const {
-  brandTitle,
-  hubCategory,
-  properties,
-  connectedHubs,
-  hasUpcomingEvents,
-  hasEpisodeGuide,
-  videoPageMap,
-} = Astro.props;
+const { brandTitle, hubCategory, properties, connectedHubs, hasUpcomingEvents, hasEpisodeGuide, videoPageMap } = Astro.props;
 
-const titlesEnabled = isTitlesEnabled();
-const builtTitleSlugs = titlesEnabled
-  ? new Set(getTitlePages().map((page) => page.slug))
-  : new Set<string>();
-const sectionTitle = hubCategory === 'universes'
-  ? 'Explore the Franchise'
-  : `Explore ${brandTitle}`;
+const builtTitleSlugs = isTitlesEnabled() ? new Set(getTitlePages().map((page) => page.slug)) : new Set<string>();
+const sectionTitle = hubCategory === 'universes' ? 'Explore the Franchise' : `Explore ${brandTitle}`;
+const metaLine = [
+  properties.length > 0 ? `${properties.length} ${properties.length === 1 ? 'Title' : 'Titles'}` : '',
+  connectedHubs.length > 0 ? `${connectedHubs.length} Connected ${connectedHubs.length === 1 ? 'Hub' : 'Hubs'}` : '',
+].filter(Boolean).join(' · ');
 
-const hasPointers = hasUpcomingEvents || hasEpisodeGuide;
-const shouldRender = properties.length > 0 || connectedHubs.length > 0;
-const countParts: string[] = [];
-if (properties.length > 0) countParts.push(`${properties.length} ${properties.length === 1 ? 'Property' : 'Properties'}`);
-if (connectedHubs.length > 0) countParts.push(`${connectedHubs.length} Connected ${connectedHubs.length === 1 ? 'Hub' : 'Hubs'}`);
+const brands = new Map(getFeaturedBrandsLocal().map((b: any) => [b?.slug?.current, b]));
+const hubChips = connectedHubs.map((hub) => {
+  const logo = (brands.get(hub.slug) as any)?.logo;
+  const ratio = (logo && getImageDimensions(logo)?.aspectRatio) || 3;
+  return { ...hub, logo: logo ? { src: urlFor(logo).height(176).auto('format').url(), width: Math.round(88 * ratio), height: 88 } : null };
+});
+
+const pointers = [
+  ...(hasUpcomingEvents ? [{ label: 'Upcoming Events', href: '#hub-upcoming' }] : []),
+  ...(hasEpisodeGuide ? [{ label: 'Episode Guide', href: '#hub-episodes' }] : []),
+];
+
+/* The hubs' cell takes whatever the last row has left, at each width. */
+const n = properties.length;
+const wide = n > 0 && n < 4 ? n + (hubChips.length ? 1 : 0) : n === 6 && !hubChips.length ? 3 : 4;
+const rest = (cols: number) => cols - (n % cols);
+const lastSpan = (cols: number) => (hubChips.length || n % cols === 0 ? 1 : rest(cols) + 1);
+const gridVars = [
+  `--cols-wide:${wide}`,
+  `--hubs-2:${rest(2)}`, `--hubs-3:${rest(3)}`, `--hubs-wide:${rest(wide)}`,
+  `--last-2:${lastSpan(2)}`, `--last-3:${lastSpan(3)}`, `--last-wide:${lastSpan(wide)}`,
+].join(';');
+
+const tiles = properties.map((prop) => {
+  const videoId = getPlayableVideoId(prop.lead);
+  const hasTitlePage = builtTitleSlugs.has(prop.slug);
+  const playsOnStage = !hasTitlePage && Boolean(videoId) && !videoPageMap[videoId!];
+  return {
+    prop,
+    as: playsOnStage ? ('button' as const) : ('a' as const),
+    link: playsOnStage
+      ? { type: 'button', 'data-hub-play': videoId, 'data-type': 'video', 'data-title': prop.lead.title }
+      : { href: hasTitlePage ? `/titles/${prop.slug}` : getItemPrimaryHref(prop.lead, videoPageMap) },
+  };
+});
 ---
 
-{shouldRender && (
-  <section
-    class="fe-explore"
-    id="hub-explore"
-    data-contents="Explore"
-    aria-labelledby="hub-explore-heading"
-  >
-    <div class="fe-sec-head">
-      <h2 class="fe-sec-title" id="hub-explore-heading">{sectionTitle}</h2>
-      <span class="fe-sec-rule" aria-hidden="true"></span>
-      <span class="fe-sec-meta">{countParts.join(' · ')}</span>
+{(n > 0 || hubChips.length > 0) && (
+  <section class="fe-explore hub-module" id="hub-explore" data-contents="Explore" aria-labelledby="hub-explore-heading">
+    <SectionHead id="hub-explore-heading" title={sectionTitle} meta={metaLine} />
+    <div class="fe-explore-grid" style={gridVars}>
+      {tiles.map(({ prop, as, link }) => (
+        <div class="fe-explore-cell">
+          <ArtTile
+              isName
+            title={prop.title}
+            as={as}
+            link={link}
+            art={prop.art}
+            logo={getTitleLogo(prop.slug, 52)}
+            format={titleKindLabel(prop.kind)}
+            meta={`${prop.count} ${prop.count === 1 ? 'Story' : 'Stories'}${prop.latestDate ? ` | Latest ${prop.latestDate}` : ''}`}
+            sizes="(max-width: 899px) 46vw, (max-width: 1279px) 32vw, 34vw"
+          />
+        </div>
+      ))}
+      {hubChips.length > 0 && (
+        <div class="fe-hubs">
+          <h3 class="fe-hubs-label">Connected Hubs</h3>
+          <ul class="fe-hubs-list">
+            {hubChips.map((hub) => (
+              <li>
+                <a class="fe-hub-chip" href={`/featured/${hub.slug}`}>
+                  {hub.logo
+                    ? <img src={hub.logo.src} width={hub.logo.width} height={hub.logo.height} alt={hub.title} loading="lazy" decoding="async" />
+                    : <span class="fe-hub-name">{hub.title}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
-
-    {properties.length > 0 && (
-      <div class="fe-spoke-grid">
-        {properties.map((prop) => {
-          const leadVideoId = getPlayableVideoId(prop.lead);
-          const leadCompanion = leadVideoId ? videoPageMap[leadVideoId] : null;
-          const fallbackHref = getItemPrimaryHref(prop.lead, videoPageMap);
-          const hasTitlePage = titlesEnabled && builtTitleSlugs.has(prop.slug);
-          const useStagePlay = !hasTitlePage && Boolean(leadVideoId) && !leadCompanion;
-          const href = hasTitlePage ? `/titles/${prop.slug}` : fallbackHref;
-
-          return useStagePlay ? (
-            <button
-              type="button"
-              class="fe-spoke-card fe-spoke-btn"
-              data-hub-play={leadVideoId!}
-              data-type="video"
-              data-title={prop.lead.title}
-            >
-              <span class="fe-spoke-kicker">
-                {titleKindLabel(prop.kind)} &middot; {prop.count} {prop.count === 1 ? 'Story' : 'Stories'}
-              </span>
-              <span class="fe-spoke-title">{prop.title}</span>
-              <span class="fe-spoke-meta">
-                {prop.latestDate ? `Latest: ${prop.latestDate}` : 'Watch latest coverage'}
-              </span>
-              <span class="fe-spoke-cta">Watch latest <span aria-hidden="true">&rarr;</span></span>
-            </button>
-          ) : (
-            <a class="fe-spoke-card" href={href}>
-              <span class="fe-spoke-kicker">
-                {titleKindLabel(prop.kind)} &middot; {prop.count} {prop.count === 1 ? 'Story' : 'Stories'}
-              </span>
-              <span class="fe-spoke-title">{prop.title}</span>
-              <span class="fe-spoke-meta">
-                {prop.latestDate ? `Latest: ${prop.latestDate}` : 'View coverage'}
-              </span>
-              <span class="fe-spoke-cta">
-                {hasTitlePage ? 'Explore title' : 'Read latest'} <span aria-hidden="true">&rarr;</span>
-              </span>
-            </a>
-          );
-        })}
-      </div>
-    )}
-
-    {(connectedHubs.length > 0 || hasPointers) && (
-      <div class="fe-connected-strip">
-        {connectedHubs.length > 0 && (
-          <div class="fe-connected-group">
-            <span class="fe-connected-label">Connected Hubs</span>
-            <div class="fe-connected-links">
-              {connectedHubs.map((hub) => (
-                <a class="fe-connected-link" href={`/featured/${hub.slug}`}>
-                  <span class="fe-connected-name">{hub.title}</span>
-                  <span class="fe-connected-count">{hub.totalCount} {hub.totalCount === 1 ? 'story' : 'stories'}</span>
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {hasPointers && (
-          <div class="fe-connected-group">
-            <span class="fe-connected-label">On This Hub</span>
-            <div class="fe-connected-links">
-              {hasUpcomingEvents && (
-                <a class="fe-connected-link" href="#hub-upcoming">
-                  <span class="fe-connected-name">Upcoming Events</span>
-                  <span class="fe-connected-count">Jump &uarr;</span>
-                </a>
-              )}
-              {hasEpisodeGuide && (
-                <a class="fe-connected-link" href="#hub-episodes">
-                  <span class="fe-connected-name">Episode Guide</span>
-                  <span class="fe-connected-count">Jump &uarr;</span>
-                </a>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+    {pointers.length > 0 && (
+      <p class="fe-explore-pointers">
+        {pointers.map((p) => <a class="hub-text-link" href={p.href}>{p.label} <span aria-hidden="true">&uarr;</span></a>)}
+      </p>
     )}
   </section>
 )}
@@ -146,234 +123,94 @@ if (connectedHubs.length > 0) countParts.push(`${connectedHubs.length} Connected
   .fe-explore {
     margin-bottom: clamp(3rem, 5vw, 4.5rem);
   }
-
-  .fe-sec-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 16px;
-    margin-bottom: clamp(1.25rem, 2.2vw, 1.75rem);
-  }
-
-  .fe-sec-title {
-    margin: 0;
-    padding-left: 0.65rem;
-    border-left: 3px solid var(--color-accent, #cc0000);
-    font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
-    font-size: clamp(1.5rem, 2.2vw, 2rem);
-    font-weight: 700;
-    line-height: 1.02;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #ffffff;
-  }
-
-  .fe-sec-rule {
-    flex: 1 1 40px;
-    min-width: 24px;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.18);
-  }
-
-  .fe-sec-meta {
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
-    font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-white-muted, #888888);
-    white-space: nowrap;
-  }
-
-  @media (max-width: 639px) {
-    .fe-sec-title {
-      flex: 1 1 100%;
-    }
-    .fe-sec-rule {
-      display: none;
-    }
-  }
-
-  .fe-spoke-grid {
+  .fe-explore-grid {
     display: grid;
-    grid-template-columns: 1fr;
-    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
   }
-
-  @media (min-width: 640px) {
-    .fe-spoke-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .fe-spoke-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  .fe-spoke-card {
+  .fe-explore-cell { min-width: 0; }
+  .fe-explore-cell:last-child { grid-column: span var(--last-2); }
+  .fe-hubs {
+    grid-column: span var(--hubs-2);
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 20px;
-    background: #111111;
+    gap: 12px;
+    min-width: 0;
+    padding: 14px;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-top: 2px solid var(--color-accent, #cc0000);
-    border-radius: 0;
-    text-decoration: none;
-    text-align: left;
-    color: #ffffff;
-    transition: border-color 0.2s ease, background-color 0.2s ease;
+    background: radial-gradient(120% 120% at 100% 0%, rgba(var(--brand-rgb, 204, 0, 0), 0.14), transparent 65%), #0e0e0e;
   }
-
-  .fe-spoke-btn {
-    width: 100%;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .fe-spoke-card:hover,
-  .fe-spoke-card:focus-visible {
-    background: #161616;
-    border-color: rgba(255, 255, 255, 0.28);
-    border-top-color: #e60000;
-  }
-
-  .fe-spoke-card:focus-visible {
-    outline: 2px solid var(--color-accent-text, #ef4444);
-    outline-offset: 2px;
-  }
-
-  .fe-spoke-kicker {
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
-    font-size: 10.5px;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-accent-text, #ef4444);
-  }
-
-  .fe-spoke-title {
-    font-family: var(--type-cinematic, 'Oswald', 'Arial Narrow', sans-serif);
-    font-size: 1.35rem;
-    font-weight: 600;
-    line-height: 1.1;
-    text-transform: uppercase;
-    color: #ffffff;
-  }
-
-  .fe-spoke-meta {
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
+  .fe-hubs-label {
+    margin: 0;
+    font-family: var(--type-ui, 'Inter', sans-serif);
     font-size: 11px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-white-muted, #888888);
-  }
-
-  .fe-spoke-cta {
-    margin-top: auto;
-    padding-top: 6px;
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
-    font-size: 10.5px;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: rgba(240, 240, 240, 0.85);
+    color: rgba(240, 240, 240, 0.72);
   }
-
-  .fe-spoke-card:hover .fe-spoke-cta {
-    color: var(--color-accent-text, #ef4444);
+  .fe-hubs-list {
+    flex: 1;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    grid-auto-rows: minmax(56px, 1fr);
+    gap: 8px;
   }
-
-  .fe-connected-strip {
+  .fe-hub-chip {
     display: flex;
-    flex-wrap: wrap;
-    gap: 20px 32px;
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .fe-spoke-grid:empty + .fe-connected-strip,
-  .fe-sec-head + .fe-connected-strip {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .fe-connected-group {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .fe-connected-label {
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
-  }
-
-  .fe-connected-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
-  .fe-connected-link {
-    display: inline-flex;
     align-items: center;
-    gap: 10px;
+    justify-content: center;
+    height: 100%;
     padding: 8px 14px;
-    background: #111111;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 0;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #fff;
+    text-align: center;
     text-decoration: none;
-    color: #f0f0f0;
-    transition: border-color 0.18s ease, background-color 0.18s ease;
   }
-
-  .fe-connected-link:hover,
-  .fe-connected-link:focus-visible {
-    background: #1a1a1a;
-    border-color: #cc0000;
+  .fe-hub-chip img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 40px;
+    object-fit: contain;
   }
-
-  .fe-connected-link:focus-visible {
-    outline: 2px solid var(--color-accent-text, #ef4444);
-    outline-offset: 2px;
-  }
-
-  .fe-connected-name {
+  .fe-hub-name {
     font-family: var(--type-ui, 'Inter', sans-serif);
     font-size: 12.5px;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-
-  .fe-connected-count {
-    font-family: var(--type-trade-data, 'JetBrains Mono', ui-monospace, monospace);
-    font-size: 10.5px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: var(--color-white-muted, #888888);
+  .fe-hub-chip:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .fe-spoke-card,
-    .fe-connected-link {
-      transition: none;
+  @media (hover: hover) {
+    .fe-hub-chip:hover {
+      border-color: var(--color-accent, #cc0000);
+      background: rgba(255, 255, 255, 0.08);
     }
+  }
+  .fe-explore-pointers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    margin: 18px 0 0;
+  }
+  @media (min-width: 900px) {
+    .fe-hub-chip img { max-height: 84px; }
+    .fe-explore-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .fe-explore-cell:last-child { grid-column: span var(--last-3); }
+    .fe-hubs { grid-column: span var(--hubs-3); }
+  }
+  @media (min-width: 1280px) {
+    .fe-explore-grid { grid-template-columns: repeat(var(--cols-wide), minmax(0, 1fr)); }
+    .fe-explore-cell:last-child { grid-column: span var(--last-wide); }
+    .fe-hubs { grid-column: span var(--hubs-wide); }
   }
 </style>

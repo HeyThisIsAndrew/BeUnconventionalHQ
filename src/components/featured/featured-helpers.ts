@@ -6,6 +6,8 @@ import { getCardImageSources } from '../../lib/card-images';
 import { getDisplayTagSlots } from '../../lib/tags';
 import { coverageTimestamp, getHubMatchTags, matchArticlesByTags, matchVideosByTags } from '../../lib/hub-coverage';
 import { TITLE_CATALOG, matchesDefinition } from '../../lib/title-pages';
+import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
+import { getTitleArt, type ResolvedTitleArt } from '../titles/title-hub-helpers';
 
 export type HubItem = Record<string, any> & { contentType: 'article' | 'video' };
 
@@ -174,56 +176,43 @@ export interface TitleCluster {
   latestMs: number;
   latestDate: string;
   items: HubItem[];
+  /** The Shorts about this title, newest first (never counted as stories). */
+  shorts: any[];
   lead: HubItem;
-  supporting: HubItem[];
-  media: { raw: string; src: string; srcset: string };
-  excerpt: string;
+  /** What may stand for the title (src/lib/title-art.ts), or null for type. */
+  art: ResolvedTitleArt | null;
 }
 
 /**
- * `avoidKey` is a story already on screen just above (the Latest lead). A
- * cluster that has other headline coverage takes its art and excerpt from
- * that instead of printing the same picture twice in a row.
+ * A hub's titles, each with the hub's stories about it. `shorts` is the hub's
+ * Shorts: they date a title and can fill In Focus, but never make a cluster.
  */
-export function matchTitleClusters(items: HubItem[], minClusterCount: number, avoidKey = ''): TitleCluster[] {
+export function matchTitleClusters(items: HubItem[], minClusterCount: number, shorts: any[] = []): TitleCluster[] {
   if (!Array.isArray(items) || items.length === 0) return [];
   const clusters: TitleCluster[] = [];
+  const byNewest = (a: any, b: any) => coverageTimestamp(b) - coverageTimestamp(a);
 
   for (const def of TITLE_CATALOG) {
     const matched = items.filter((item) => matchesDefinition(def, toMatchCandidate(item)));
     if (matched.length < minClusterCount) continue;
 
-    const sorted = [...matched].sort((a, b) => coverageTimestamp(b) - coverageTimestamp(a));
-    const lead = sorted[0];
-    const headlineMatches = def.match
-      ? sorted.filter((it) => def.match!.test(String(it.title ?? '')))
-      : [];
-    const candidates = [...headlineMatches, ...sorted];
-    const fresh = avoidKey
-      ? headlineMatches.find((it) => itemKey(it) !== avoidKey && Boolean(getItemMedia(it).raw) && Boolean(getItemExcerpt(it, 200)))
-      : undefined;
-    const withMedia =
-      fresh ||
-      candidates.find((it) => Boolean(getItemMedia(it).raw)) ||
-      lead;
-    const excerptSource =
-      fresh ||
-      candidates.find((it) => Boolean(getItemExcerpt(it, 200))) ||
-      lead;
-    const latestMs = coverageTimestamp(lead);
+    const sorted = [...matched].sort(byNewest);
+    const ownShorts = shorts
+      .map((s) => ({ ...s, contentType: 'video' }))
+      .filter((s) => matchesDefinition(def, toMatchCandidate(s)))
+      .sort(byNewest);
 
     clusters.push({
       slug: def.slug,
       title: def.title,
       kind: def.kind,
       count: sorted.length,
-      latestMs,
-      latestDate: formatHubDate(getItemRawDate(lead), 'short'),
+      latestMs: coverageTimestamp(sorted[0]),
+      latestDate: formatCoverageDay(getLatestCoverageDate([...sorted, ...ownShorts])),
       items: sorted,
-      lead,
-      supporting: sorted.slice(1, 4),
-      media: getItemMedia(withMedia),
-      excerpt: getItemExcerpt(excerptSource, 190),
+      shorts: ownShorts,
+      lead: sorted[0],
+      art: getTitleArt(def.slug),
     });
   }
 
@@ -237,10 +226,54 @@ export function matchTitleClusters(items: HubItem[], minClusterCount: number, av
  * - Hub must have >= 6 total long-form items
  * - Winning title cluster must have >= 3 matching items
  */
-export function pickInFocusCluster(items: HubItem[]): TitleCluster | null {
+export function pickInFocusCluster(items: HubItem[], shorts: any[] = []): TitleCluster | null {
   if (!Array.isArray(items) || items.length < 6) return null;
-  const clusters = matchTitleClusters(items, 3, itemKey(items[0]));
-  return clusters[0] ?? null;
+  return matchTitleClusters(items, 3, shorts)[0] ?? null;
+}
+
+/** One story as a spread draws it (src/components/tiles/Spread*.astro). */
+export interface SpreadItem {
+  key: string;
+  title: string;
+  /** REVIEW, VIDEO, SHORT ...: the label at the art's top left. */
+  format: string;
+  date: string;
+  /** The line on the big tile: date, category, running time. */
+  meta: string;
+  excerpt: string;
+  src: string;
+  srcset: string;
+  /** The row's own link: the piece on this site, or on YouTube. */
+  href: string;
+  videoId: string;
+  pageHref: string;
+  watchHref: string;
+}
+
+export function toSpreadItem(item: any, videoPageMap: Record<string, string>): SpreadItem {
+  const videoId = getPlayableVideoId(item) || '';
+  const media = getItemMedia(item);
+  const date = formatHubDate(getItemRawDate(item), 'short');
+  const pageHref = getItemCompanionHref(item, videoPageMap) || '';
+  const watchHref = videoId
+    ? `https://www.youtube.com/${item.isShort ? 'shorts/' : 'watch?v='}${encodeURIComponent(videoId)}`
+    : '';
+  const category = item.category && item.category !== 'General' ? String(item.category) : '';
+  const duration = videoId ? formatDuration(item.durationSeconds) : '';
+  return {
+    key: itemKey(item),
+    title: item.isShort ? cleanShortTitle(item.title) : String(item.title ?? ''),
+    format: item.isShort ? 'SHORT' : getItemTypePlate(item),
+    date,
+    meta: [date, category, duration].filter(Boolean).join(' | '),
+    excerpt: getItemExcerpt(item, 170),
+    src: media.src,
+    srcset: media.srcset,
+    href: videoId ? pageHref || watchHref : String(item.link || '#'),
+    videoId,
+    pageHref,
+    watchHref,
+  };
 }
 
 export interface ConnectedHub {

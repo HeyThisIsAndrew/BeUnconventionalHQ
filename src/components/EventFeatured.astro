@@ -2766,6 +2766,9 @@ const breadcrumbs = breadcrumbSchema([
   /* Playing: video up, mark down but not out — it is the glow behind it. */
   .hub-stage.is-playing .hub-stage-video {
     opacity: 1;
+    /* The player's own edge: a letterboxed trailer's black bars, and any
+       caption in them, otherwise read as page outside the frame. */
+    outline: 1px solid rgba(255, 255, 255, 0.14);
     transform: scale(1);
   }
   .hub-stage.is-playing .hub-stage-mark {

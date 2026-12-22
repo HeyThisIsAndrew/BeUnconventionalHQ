@@ -71,6 +71,9 @@ const SCOPE = '[data-coverage="hub"]';
   a guaranteed failure rather than a flaky one, which is why CI had been red on
   this suite across every run including a docs-only commit.
 
+  Visibility is read off the LAYOUT (client rects), not off the card's own
+  style: the hub archive hides the grid cell around the card.
+
   Waiting on the CONDITION instead of on a duration fixes it for good and
   decouples the test from FADE_MS: retune the animation and this still passes.
 */
@@ -79,7 +82,7 @@ async function waitForFilter(page, scope, expectedType) {
     (sel, type) => {
       const cards = [...document.querySelectorAll(`${sel} .content-card`)];
       if (cards.length === 0) return false;
-      const visible = cards.filter((el) => el.style.display !== 'none');
+      const visible = cards.filter((el) => el.getClientRects().length > 0);
       /* Settled means: every visible card matches, and the ones that do not
          have actually left the layout rather than merely started fading. */
       return visible.length > 0 && visible.every((el) => el.getAttribute('data-type') === type);
@@ -110,7 +113,7 @@ async function testFilterInteractions(page, contextName) {
     Upcoming Events lives here. The filter must not move this number.
   */
   const outsideBefore = await page.$$eval('.content-card', (els, scope) =>
-    els.filter(el => !el.closest(scope)).length, SCOPE);
+    els.filter(el => !el.closest(scope) && el.getClientRects().length > 0).length, SCOPE);
 
   /* The archive is paginated (602e1c55), so "everything" is the first page plus
      a pager that says there is more. Both must come back after a filter. */
@@ -142,7 +145,7 @@ async function testFilterInteractions(page, contextName) {
   
   // Verify visibility
   const visibleCardsAfterArticleClick = await page.$$eval(`${SCOPE} .content-card`, els =>
-    els.filter(el => el.style.display !== 'none').map(el => el.getAttribute('data-type'))
+    els.filter(el => el.getClientRects().length > 0).map(el => el.getAttribute('data-type'))
   );
   
   const hasInvalidArticleTypes = visibleCardsAfterArticleClick.some(t => t !== 'article');
@@ -157,7 +160,7 @@ async function testFilterInteractions(page, contextName) {
   
   // Verify visibility
   const visibleCardsAfterVideoClick = await page.$$eval(`${SCOPE} .content-card`, els =>
-    els.filter(el => el.style.display !== 'none').map(el => el.getAttribute('data-type'))
+    els.filter(el => el.getClientRects().length > 0).map(el => el.getAttribute('data-type'))
   );
 
   /*
@@ -165,7 +168,7 @@ async function testFilterInteractions(page, contextName) {
     that had nothing to do with it.
   */
   const outsideDuring = await page.$$eval('.content-card', (els, scope) =>
-    els.filter(el => !el.closest(scope) && el.style.display !== 'none').length, SCOPE);
+    els.filter(el => !el.closest(scope) && el.getClientRects().length > 0).length, SCOPE);
   assert.equal(outsideDuring, outsideBefore,
     `[${contextName}] the filter hid ${outsideBefore - outsideDuring} card(s) outside the coverage section`);
   
@@ -177,12 +180,15 @@ async function testFilterInteractions(page, contextName) {
   /* Showing is the faster path — `display` is restored immediately and the
      fade-in happens on the next frame — but it is still not synchronous, so
      this waits for the count rather than assuming a frame has passed. */
+  /* The same CARDS, not the same number of them: when both filters fill a page,
+     a count is already right while the old page is still fading out. */
   await page.waitForFunction(
-    (sel, total) =>
-      [...document.querySelectorAll(`${sel} .content-card`)].filter((el) => el.style.display !== 'none').length === total,
+    (sel, want) =>
+      JSON.stringify([...document.querySelectorAll(`${sel} .content-card`)]
+        .map((el, i) => (el.getClientRects().length ? i : -1)).filter((i) => i >= 0)) === want,
     { timeout: 5000 },
     SCOPE,
-    unfiltered.shown.length,
+    JSON.stringify(unfiltered.shown),
   );
 
   isVideoBtnActive = await page.evaluate(el => el.classList.contains('active'), videoBtn);

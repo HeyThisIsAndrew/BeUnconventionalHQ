@@ -22,6 +22,7 @@ import { getCardImageSources } from '../../lib/card-images';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import { pageTitle } from '../../data/content.js';
 import { getVideoPageMap } from '../../lib/video-pages';
+import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
 import FeaturedDeskBar from '../../components/featured/FeaturedDeskBar.astro';
 import FeaturedLatest from '../../components/featured/FeaturedLatest.astro';
 import FeaturedInFocus from '../../components/featured/FeaturedInFocus.astro';
@@ -30,8 +31,6 @@ import FeaturedExplore from '../../components/featured/FeaturedExplore.astro';
 import FeaturedArchive from '../../components/featured/FeaturedArchive.astro';
 import {
   buildConnectedHubs,
-  formatHubDate,
-  getItemRawDate,
   matchTitleClusters,
   pickInFocusCluster,
 } from '../../components/featured/featured-helpers';
@@ -325,9 +324,10 @@ import { getItemHubLinks } from '../../lib/hub-badges';
 import { buildEpisodeGuide } from '../../lib/episode-guide';
 const episodeGuide = buildEpisodeGuide(event as any);
 const videoPageMap = getVideoPageMap();
-const latestDate = unifiedContent.length > 0 ? formatHubDate(getItemRawDate(unifiedContent[0]), 'short') : '';
-const inFocusCluster = pickInFocusCluster(unifiedContent);
-const exploreProperties = matchTitleClusters(unifiedContent, 2).slice(0, 6);
+/* Every kind of coverage dates the hub, Shorts included (latest-coverage.ts). */
+const latestDate = formatCoverageDay(getLatestCoverageDate([...unifiedContent, ...matchedShorts]));
+const inFocusCluster = pickInFocusCluster(unifiedContent, matchedShorts);
+const exploreProperties = matchTitleClusters(unifiedContent, 2, matchedShorts).slice(0, 6);
 const allBrands = getFeaturedBrandsLocal();
 const hubCounts = new Map<string, number>();
 for (const brand of allBrands) {
@@ -1024,7 +1024,6 @@ const breadcrumbs = breadcrumbSchema([
     {inFocusCluster && (
       <FeaturedInFocus
         cluster={inFocusCluster}
-        hasArchive={archiveItems.length > 0}
         videoPageMap={videoPageMap}
       />
     )}
@@ -1056,7 +1055,6 @@ const breadcrumbs = breadcrumbSchema([
             <FeaturedArchive
               brandTitle={event.title}
               items={archiveItems}
-              videoPageMap={videoPageMap}
               allowFilters={showFilters}
             />
           </section>
@@ -1473,10 +1471,11 @@ const breadcrumbs = breadcrumbSchema([
     a `transform` for its hover lift, and animating the same property from two
     places means whichever fires last wins and the card jumps.
   */
-  :global(.content-card) {
+  :global([data-archive-cell]) {
     transition: opacity 0.18s ease;
   }
 
+  :global([data-archive-cell].is-filtered-out),
   :global(.content-card.is-filtered-out) {
     opacity: 0;
     pointer-events: none;
@@ -1739,6 +1738,9 @@ const breadcrumbs = breadcrumbSchema([
   /* Playing: video up, mark down but not out — it is the glow behind it. */
   .hub-stage.is-playing .hub-stage-video {
     opacity: 1;
+    /* The player's own edge: a letterboxed trailer's black bars, and any
+       caption in them, otherwise read as page outside the frame. */
+    outline: 1px solid rgba(255, 255, 255, 0.14);
     transform: scale(1);
   }
   .hub-stage.is-playing .hub-stage-mark {
@@ -2517,6 +2519,7 @@ const breadcrumbs = breadcrumbSchema([
 
 <script>
   import { playWhenReady } from '../../lib/youtube-start';
+  import { announcePlayerStart, isEmbedRefusal, onOtherPlayerStart } from '../../lib/inline-player';
 
   /*
     ─── NOTHING ON THIS STAGE STARTS ITSELF ──────────────────────────────────
@@ -2680,6 +2683,7 @@ const breadcrumbs = breadcrumbSchema([
     */
     const arm = (delay: number, withSound: boolean = false) => {
       const execute = () => {
+        announcePlayerStart(stage);
         let isSoundBlocked = false;
         try { isSoundBlocked = sessionStorage.getItem('hub-sound-blocked') === '1'; } catch {}
         
@@ -2770,7 +2774,8 @@ const breadcrumbs = breadcrumbSchema([
     const replay = document.querySelector<HTMLButtonElement>('.hub-stage-replay');
     replay?.addEventListener('click', () => {
       if (stage.classList.contains('is-playing')) return;
-      
+      stage.classList.remove('is-refused');
+
       /*
         The RAIL owns which tile is selected, so the stage asks rather than
         reaching in. Setting the cards from here would put rail state in two
@@ -3110,6 +3115,42 @@ const breadcrumbs = breadcrumbSchema([
        reloaded over the top of it. */
     let playToken = 0;
 
+    /* Take the stage's player down and leave the picture that was behind it. */
+    const clearStage = () => {
+      playToken += 1;
+      stage.dispatchEvent(new CustomEvent('hub:stage-taken'));
+      stopStageStart();
+      if (frame && frame.src !== 'about:blank') frame.src = 'about:blank';
+      stage.classList.remove('is-playing', 'is-chosen-video');
+      if (stage.querySelector('.hub-stage-item.active')) stage.classList.add('is-item');
+      stage.dispatchEvent(new CustomEvent('hub:stage-idle'));
+    };
+
+    if (stage.dataset.playBound !== '1') {
+      stage.dataset.playBound = '1';
+      /* A video started further down the page, in its own box. */
+      const unbindOthers = onOtherPlayerStart(stage, clearStage);
+
+      /*
+        A VIDEO THAT WILL NOT EMBED LEAVES THE POSTER AND A WAY TO WATCH IT.
+        The player says so itself (onError: embedding off, gone, or blocked
+        here), and a black "Video unavailable" box is a dead end. The link is
+        the hero's own "Watch on YouTube", which src/lib/stage-watch-link.ts
+        keeps up for a refused video, the hub's trailer included.
+      */
+      const onRefused = (event: MessageEvent) => {
+        if (!frame || !isEmbedRefusal(event, frame)) return;
+        stage.dataset.refusedVideo = frame.src;
+        stage.classList.add('is-refused');
+        clearStage();
+      };
+      window.addEventListener('message', onRefused);
+      document.addEventListener('astro:before-swap', () => {
+        unbindOthers();
+        window.removeEventListener('message', onRefused);
+      }, { once: true });
+    }
+
     document.querySelectorAll<HTMLElement>('[data-hub-play]').forEach((btn) => {
       /* Bound per element rather than delegated, so this keeps its own guard:
          astro:page-load fires again after every client-side navigation. */
@@ -3189,6 +3230,9 @@ const breadcrumbs = breadcrumbSchema([
         if (!frame) return;
 
         const token = ++playToken;
+        /* One player at a time: Latest, In Focus or a Short comes down. */
+        announcePlayerStart(stage);
+        stage.classList.remove('is-refused');
 
         /* The trailer's timers would blank this video ~42s after the trailer
            began. See 'hub:stage-taken' in initHubStage. */
@@ -3346,10 +3390,13 @@ const breadcrumbs = breadcrumbSchema([
     const coverage = document.querySelector('[data-coverage="hub"]');
     const archiveRoot = coverage?.querySelector<HTMLElement>('#hub-archive');
     const filterBtns = Array.from(coverage?.querySelectorAll('.filter-btn') ?? []);
-    const contentCards = Array.from(coverage?.querySelectorAll('.content-card') ?? []);
+    const contentCards = Array.from(coverage?.querySelectorAll<HTMLElement>('[data-archive-cell]') ?? []);
+    const grid = coverage?.querySelector<HTMLElement>('[data-archive-grid]');
 
-    if (coverage && contentCards.length > 0) {
-      const pageSize = Number(archiveRoot?.dataset.pageSize || 12) || 12;
+    if (coverage && grid && contentCards.length > 0 && grid.dataset.ready !== '1') {
+      /* Three rows, however many columns the CSS lays out. */
+      const columns = () => getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+      let pageSize = columns() * 3;
       const countEl = coverage.querySelector<HTMLElement>('[data-archive-count]');
       const pagerEl = coverage.querySelector<HTMLElement>('[data-archive-pager]');
       const statusEl = coverage.querySelector<HTMLElement>('[data-pager-status]');
@@ -3372,6 +3419,7 @@ const breadcrumbs = breadcrumbSchema([
         }
       };
 
+      let renderRun = 0;
       const render = (shouldScroll = false) => {
         const matched = contentCards.filter((card) => {
           if (activeFilter === 'all') return true;
@@ -3386,23 +3434,31 @@ const breadcrumbs = breadcrumbSchema([
         const end = start + pageSize;
         const visibleSet = new Set(matched.slice(start, end));
 
-        const FADE_MS = 180;
-        contentCards.forEach((card) => {
-          const el = card as HTMLElement;
-          const show = visibleSet.has(card);
-          if (show) {
+        /* What leaves fades first and what arrives takes its place after, so
+           the grid never holds two pages at once. The first render is only
+           confirming the page the server drew: no fade. */
+        const FADE_MS = grid.dataset.ready === '1' ? 180 : 0;
+        const run = ++renderRun;
+        const leaving = contentCards.filter((el) => !el.hidden && !visibleSet.has(el));
+        leaving.forEach((el) => el.classList.add('is-filtered-out'));
+        const settle = () => {
+          if (run !== renderRun) return; /* a newer press owns the grid */
+          contentCards.forEach((el) => {
+            const show = visibleSet.has(el);
+            if (!show) {
+              el.classList.add('is-filtered-out');
+              if (el.classList.contains('is-filtered-out')) el.style.display = 'none';
+              el.hidden = true;
+              return;
+            }
             el.hidden = false;
             el.style.display = '';
-            requestAnimationFrame(() => el.classList.remove('is-filtered-out'));
             hydrateVisibleImages(el);
-          } else {
-            el.classList.add('is-filtered-out');
-            window.setTimeout(() => {
-              if (el.classList.contains('is-filtered-out')) el.style.display = 'none';
-              if (el.classList.contains('is-filtered-out')) el.hidden = true;
-            }, FADE_MS);
-          }
-        });
+            requestAnimationFrame(() => el.classList.remove('is-filtered-out'));
+          });
+        };
+        if (leaving.length > 0 && FADE_MS > 0) window.setTimeout(settle, FADE_MS);
+        else settle();
 
         if (countEl) {
           const label = matched.length === 1 ? 'Story' : 'Stories';
@@ -3477,6 +3533,22 @@ const breadcrumbs = breadcrumbSchema([
           render(true);
         });
       });
+
+      /* A turned phone or resized window keeps the reader's first story. */
+      const onResize = () => {
+        if (!grid.isConnected) {
+          window.removeEventListener('resize', onResize);
+          return;
+        }
+        const next = columns() * 3;
+        if (next === pageSize) return;
+        currentPage = Math.floor(((currentPage - 1) * pageSize) / next) + 1;
+        pageSize = next;
+        render();
+      };
+      window.addEventListener('resize', onResize, { passive: true });
+      render();
+      grid.dataset.ready = '1';
     }
 
     // Keyboard activation for video cards exposed as role="button".

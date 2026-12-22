@@ -1,5 +1,5 @@
 {
-  "_comment": "Lightweight experimental Title Registry keyed by stable slug. Optional fields (releaseYear, releaseDate, artwork, intro) are omitted until verified. Never overwritten by automated sync scripts.",
+  "_comment": "Lightweight experimental Title Registry keyed by stable slug. Optional fields (releaseYear, releaseDate, artwork, intro, art, logo) are omitted until verified. `art` ({src, credit, kind}) is the picture that stands for the title and `logo` its official wordmark; both are editorial. Never overwritten by automated sync scripts.",
   "schemaVersion": 1,
   "titles": {
     "avengers-doomsday": {
@@ -17,7 +17,12 @@
         "avengers-doomsday-premiere"
       ],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "logo": {
+        "src": "image-100d4e9628df684750c0cac0be89753df7451781-3000x1196-png",
+        "credit": "Marvel Studios",
+        "kind": "official-logo"
+      }
     },
     "clayface": {
       "id": "title:clayface",
@@ -76,7 +81,12 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "art": {
+        "src": "https://substackcdn.com/image/youtube/w_728,c_limit/uJqaGLmZpGo",
+        "credit": "Warner Bros. Pictures, Dune: Part Three final trailer",
+        "kind": "article-art"
+      }
     },
     "godzilla-minus-zero": {
       "id": "title:godzilla-minus-zero",

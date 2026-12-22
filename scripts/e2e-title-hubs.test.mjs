@@ -265,7 +265,7 @@ try {
 
   const dirArt = await page.evaluate(async () => {
     const out = [];
-    for (const img of document.querySelectorAll('.titles-dir-art img')) {
+    for (const img of document.querySelectorAll('.art-tile-art img')) {
       img.loading = 'eager';
       out.push({ href: img.closest('a').getAttribute('href'), src: img.getAttribute('src') });
     }
@@ -275,6 +275,16 @@ try {
     assert.equal(dirArt.length, slugs.length, 'a title card has no art');
     assert.equal(new Set(dirArt.map((a) => a.src)).size, dirArt.length, `shared art: ${JSON.stringify(dirArt)}`);
   });
+
+  const dirDates = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.titles-dir-item a')].map((a) => [
+    a.getAttribute('href').split('/').pop(), a.textContent.match(/Updated ([A-Z][a-z]{2} \d{1,2}, \d{4})/i)?.[1] || '',
+  ])));
+  const columns = async (width) => {
+    await page.setViewport({ width, height: 900 });
+    return page.$eval('#titles-dir-grid', (g) => getComputedStyle(g).gridTemplateColumns.split(' ').length);
+  };
+  const cols = [await columns(390), await columns(1024), await columns(1440)];
+  check('/titles: 2, 3 and 4 across at 390, 1024 and 1440', () => assert.deepEqual(cols, [2, 3, 4]));
 
   // Test filter button click
   await page.click('[data-title-filter="tv"]');
@@ -306,9 +316,9 @@ try {
       const main = document.querySelector('main.title-page');
       const crumb = document.querySelector('nav[aria-label="Breadcrumb"]');
       const h1 = document.querySelector('h1.title-heading');
-      const container = document.querySelector('.title-page-inner');
-      const shorts = Array.from(document.querySelectorAll('.title-short-card'));
-      const shortTitles = shorts.map((el) => el.querySelector('.title-short-title')?.textContent?.trim() || '');
+      const container = document.querySelector('#title-archive');
+      const shorts = Array.from(document.querySelectorAll('#title-shorts [data-short]'));
+      const shortTitles = shorts.map((el) => el.querySelector('.short-tile-title')?.textContent?.trim() || '');
       const ledgerLinks = Array.from(document.querySelectorAll('.title-ledger-link'));
       const highlightLinks = Array.from(document.querySelectorAll('.title-highlight-card'));
       const relatedLinks = Array.from(document.querySelectorAll('.title-related-link')).map((a) => ({
@@ -344,7 +354,11 @@ try {
         return false;
       });
       return {
-        title: h1?.textContent?.trim(),
+        title: h1?.textContent?.trim() || h1?.querySelector('img')?.alt,
+        heroArt: Boolean(document.querySelector('.title-hero-art img')),
+        highImages: document.querySelectorAll('main img[fetchpriority="high"]').length,
+        gutter: container ? Math.round(container.getBoundingClientRect().left) : 0,
+        updated: document.querySelector('.title-desk-stats')?.textContent.match(/Updated ([A-Z][a-z]{2} \d{1,2}, \d{4})/i)?.[1] || '',
         crumbTop: crumb ? crumb.getBoundingClientRect().top : 0,
         maxWidthPx,
         hasEmDash,
@@ -377,9 +391,12 @@ try {
       related: desktop.relatedLinks.length,
     });
 
-    check(`${slug} (1440px): clearance, <=1088px dossier, zero em dashes, square edges, no Cinzel, no overflow`, () => {
+    check(`${slug} (1440px): clearance, full-width gutters, hero, zero em dashes, square edges, no Cinzel, no overflow`, () => {
       assert.ok(desktop.crumbTop >= 135, `crumbTop=${desktop.crumbTop}`);
-      assert.ok(desktop.maxWidthPx <= 1089, `expected container <= 1088px, got ${desktop.maxWidthPx}`);
+      assert.ok(desktop.gutter >= 20 && desktop.gutter <= 34, `content runs to about 24px from the edge, got ${desktop.gutter}`);
+      assert.ok(desktop.title, 'the hero names the title, in type or by its logo\'s alt');
+      assert.ok(desktop.highImages <= 1, 'one high-priority image');
+      assert.equal(desktop.updated, dirDates[slug], 'the hub and the directory show one date');
       assert.equal(desktop.hasEmDash, false, `em dash in ${slug}`);
       assert.deepEqual(desktop.rounded, [], `rounded in ${slug}: ${JSON.stringify(desktop.rounded)}`);
       assert.deepEqual(desktop.cinzel, [], `Cinzel in ${slug}: ${JSON.stringify(desktop.cinzel)}`);
@@ -543,6 +560,18 @@ try {
   check('hexed: Close Player removes the player', () => {
     assert.equal(stopped.frames.length, 0);
     assert.equal(stopped.closeHidden, true);
+  });
+
+  // 2c. A Short plays in the rail's own player, and takes over from the stage.
+  await page.click(`.title-ledger-link[data-stage-select="${target.id}"]`);
+  await page.$eval('#title-shorts [data-short-link]', (a) => a.click());
+  await new Promise((r) => setTimeout(r, 250));
+  const oneAtATime = await page.evaluate(() => ({
+    path: location.pathname,
+    where: [...document.querySelectorAll('main iframe')].map((f) => f.closest('#title-shorts') ? 'shorts' : 'stage'),
+  }));
+  check('hexed: a Short plays inline and the stage gives way', () => {
+    assert.deepEqual(oneAtATime, { path: '/titles/hexed', where: ['shorts'] });
   });
 
   // 3. Verify standalone /videos/[slug] companion page remains intact alongside Title Hubs

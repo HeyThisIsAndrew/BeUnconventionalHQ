@@ -168,6 +168,7 @@ export function validatePromotionPayload(raw) {
 */
 const TITLE_KINDS = new Set(['film', 'tv', 'game']);
 const TITLE_STATUSES = new Set(['draft', 'approved']);
+const TITLE_ART_KINDS = new Set(['official-key-art', 'official-logo', 'article-art']);
 const TITLE_REVIEW_STATUSES = new Set(['draft', 'eligible', 'needs-review', 'approved', 'rejected']);
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -234,6 +235,14 @@ export function validateTitleRegistryPayload(raw) {
       if (entry[field] !== undefined && typeof entry[field] !== 'string') {
         return bad(`Title "${key}" ${field} must be a string.`);
       }
+    }
+    for (const field of ['art', 'logo']) {
+      const value = entry[field];
+      if (value === undefined) continue;
+      if (!isPlainObject(value) || typeof value.src !== 'string' || !value.src.trim() || typeof value.credit !== 'string' || !value.credit.trim()) {
+        return bad(`Title "${key}" ${field} must be {src, credit, kind}.`);
+      }
+      if (!TITLE_ART_KINDS.has(value.kind)) return bad(`Title "${key}" ${field} has invalid kind "${value.kind}".`);
     }
     if (entry.match !== undefined && entry.match !== '') {
       if (typeof entry.match !== 'string') return bad(`Title "${key}" match must be a regex pattern string.`);

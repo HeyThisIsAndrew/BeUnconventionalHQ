@@ -391,6 +391,8 @@ const IFRAME_FILES = [
   'src/components/FeaturedHighlights.astro',
   'src/pages/videos/[slug].astro',
   'src/dev-routes/titles/[slug].astro',
+  // The hub's Latest and In Focus boxes and every Shorts rail.
+  'src/lib/inline-player.ts',
 ];
 for (const rel of IFRAME_FILES) {
   test(`${rel}: every iframe allows fullscreen`, () => {
@@ -446,6 +448,27 @@ test('every /fyc section that plays carries the stage escape link and note', () 
 test('no /fyc section uses the #video-modal lightbox', () => {
   for (const rel of fs.readdirSync(path.join(ROOT, 'src/components/fyc')).map((f) => `src/components/fyc/${f}`).concat('src/pages/fyc/[season].astro')) {
     assert.ok(!/data-action="open-video"/.test(code(read(rel))), `${rel} still opens the lightbox`);
+  }
+});
+
+/* One module plays Latest, In Focus and the Shorts rails, and two components
+   carry its way out: rendered always, never on a detected failure. */
+test('every inline player has a Watch on YouTube link, a refusal path and one player at a time', () => {
+  for (const rel of ['src/components/tiles/SpreadPanel.astro', 'src/components/tiles/ShortsPlayerRail.astro']) {
+    const SRC = code(read(rel));
+    assert.match(SRC, /class="yt-mark"[^>]*set:html=\{SOCIAL_ICONS\.YouTube\}[\s\S]{0,60}Watch on YouTube/, `${rel}: no way out to YouTube`);
+    assert.match(SRC, /CinematicPlayMark/, `${rel}: the play mark is the shared one`);
+    assert.doesNotMatch(SRC, /data-action="open-video"/, `${rel}: never the lightbox`);
+  }
+  const PLAYER = code(read('src/lib/inline-player.ts'));
+  assert.match(PLAYER, /playWhenReady\(frame/);
+  assert.doesNotMatch(PLAYER, /autoplay=1/);
+  assert.match(PLAYER, /if \(!isEmbedRefusal\(event, frame\)\) return;/, 'a refused video gives its poster back');
+  for (const rel of ['src/pages/featured/[slug].astro', 'src/dev-routes/titles/[slug].astro']) {
+    const SRC = code(read(rel));
+    assert.match(SRC, /announcePlayerStart\(stage\)/, `${rel}: starting its stage must stop the others`);
+    assert.match(SRC, /onOtherPlayerStart\(stage/, `${rel}: its stage must stop when another player starts`);
+    assert.match(SRC, /isEmbedRefusal\(event, frame\)/, `${rel}: a refused video must not leave a dead player`);
   }
 });
 

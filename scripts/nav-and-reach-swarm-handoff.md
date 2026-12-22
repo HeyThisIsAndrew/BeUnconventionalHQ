@@ -19,4 +19,5 @@ See `feat/nav-and-reach` commit history for exact verified SHAs. Preview branch 
   - `0403b9cf` — Preview-only `1088px` editorial Title Hub template (`src/dev-routes/titles/*`) anchored to the approved Hexed video companion page (9 built hubs, `deadpool-and-wolverine` cleanly omitted below `MIN_PIECES=3`).
   - `746d4fa0` / `b85c3720` — `prefers-reduced-motion` across all 6 Title Hub files + `FycAwardsDesk.astro`, `44px` mobile/touch targets on Featured & Title Hub controls, `TitleLeadMedia` label-mismatch fix.
   - Test wiring in `package.json`: `title-matching.test.mjs`, `cms-titles-persistence.test.mjs`, and `titles-isolation.dist.test.mjs`.
+- **To launch Titles on production, two switches:** set `PUBLIC_ENABLE_TITLES` (read by `titlesEnabled()`, `src/lib/preview-origin.mjs`) and remove the `/titles` line from the sitemap `filter` in `astro.config.mjs`.
 - **Owner Decisions Still Required:** Physical iPhone Safari test; approval of Featured Hybrid A+C before merging; Titles production release decision (currently safely isolated); review-queue triage in `/local-cms` -> `Titles` tab.

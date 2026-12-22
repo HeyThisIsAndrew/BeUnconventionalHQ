@@ -128,140 +128,286 @@ async function run() {
       assert.ok(info.deskJumps.includes('#hub-shorts'), 'desk jump links must include #hub-shorts');
     });
 
-    // ── FEATURED-002: Latest Coverage 61/39 spread, uncollided art, deduped against Archive
-    await check('FEATURED-002', 'Latest Coverage lead + 3 supporting rows deduped against Archive', async () => {
-      const data = await page.evaluate(() => {
-        const leadTitle = document.querySelector('.fe-lead-title')?.textContent?.trim() || '';
-        const supportTitles = Array.from(document.querySelectorAll('.fe-support-title')).map((el) => el.textContent?.trim());
-        const archiveTitles = Array.from(document.querySelectorAll('.fe-archive-row .fe-row-title')).map((el) => el.textContent?.trim());
-        const leadOverlay = document.querySelector('.fe-lead-media .fe-lead-title');
-        const deckText = document.querySelector('.fe-lead-deck')?.textContent?.trim() || '';
-        const latestGrid = document.querySelector('.fe-latest-grid');
-        const cols = latestGrid ? getComputedStyle(latestGrid).gridTemplateColumns.split(' ').length : 0;
-        return { leadTitle, supportTitles, archiveTitles, leadOverlay: !!leadOverlay, deckText, cols };
+    // ── FEATURED-002: Latest Coverage is a spread: a pick swaps the tile in place
+    const settle = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+    await check('FEATURED-002', 'Latest Coverage swaps in place, headline on the art, deduped against Archive', async () => {
+      const read = () => page.evaluate(() => {
+        const root = document.querySelector('#hub-latest');
+        const panel = [...root.querySelectorAll('[data-spread-panel]')].find((p) => !p.hidden);
+        const stage = panel.querySelector('.spread-stage').getBoundingClientRect();
+        const title = panel.querySelector('.spread-title').getBoundingClientRect();
+        const list = root.querySelector('.spread-list').getBoundingClientRect();
+        const last = [...root.querySelectorAll('.spread-row')].pop().getBoundingClientRect();
+        return {
+          lead: panel.querySelector('.spread-title').textContent.trim(),
+          rows: [...root.querySelectorAll('.spread-row-title')].map((el) => el.textContent.trim()),
+          current: [...root.querySelectorAll('.spread-row')].map((el) => el.getAttribute('aria-current')),
+          archive: [...document.querySelectorAll('[data-archive-cell] .content-card-title')].map((el) => el.textContent.trim()),
+          cols: getComputedStyle(root.querySelector('.hub-spread')).gridTemplateColumns.split(' ').length,
+          titleOnArt: title.top >= stage.top && title.bottom <= stage.bottom,
+          standfirst: panel.querySelector('.spread-standfirst').textContent.trim(),
+          listGap: Math.abs(stage.bottom - last.bottom) + Math.abs(list.top - stage.top),
+          top: stage.top,
+          y: scrollY,
+          path: location.pathname + location.search + location.hash,
+          stagePlaying: document.querySelector('.hub-stage').classList.contains('is-chosen-video'),
+        };
       });
-      assert.equal(data.cols, 2, 'desktop Latest Coverage must be 2-column split');
-      assert.equal(data.supportTitles.length, 3, 'DC Comics must render 3 supporting rows');
-      assert.equal(data.leadOverlay, false, 'headline must never overlay lead image');
-      assert.ok(data.leadTitle.length > 0 && data.deckText.length > 0, 'lead headline and serif deck expected');
-      const latestSet = new Set([data.leadTitle, ...data.supportTitles]);
-      const dupes = data.archiveTitles.filter((t) => latestSet.has(t));
-      assert.deepEqual(dupes, [], `Archive duplicated Latest items: ${dupes.join(' | ')}`);
+      await page.$eval('#hub-latest', (el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      const before = await read();
+      assert.equal(before.cols, 2, 'desktop Latest Coverage must be a 2-column split');
+      assert.equal(before.rows.length, 4, 'the lead and its three neighbours');
+      assert.deepEqual(before.current, ['true', null, null, null], 'the server marks the first row');
+      assert.equal(before.lead, before.rows[0]);
+      assert.equal(before.titleOnArt, true, 'the headline sits on the art, never in a box under it');
+      assert.ok(before.standfirst.length > 0, 'a one-line standfirst');
+      assert.ok(before.listGap <= 2, `the list must be exactly the tile's height (${before.listGap}px out)`);
+      assert.deepEqual(before.archive.filter((t) => before.rows.includes(t)), [], 'Archive repeats a Latest story');
+
+      await page.focus('#hub-latest .spread-row');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await settle();
+      const after = await read();
+      assert.equal(after.lead, before.rows[1], 'the picked story takes the tile');
+      assert.deepEqual(after.current, [null, 'true', null, null], 'and its row says so');
+      assert.equal(after.path, before.path, 'no navigation');
+      assert.equal(after.y, before.y, 'no scroll');
+      assert.ok(Math.abs(after.top - before.top) < 1, 'nothing moves');
+      assert.equal(after.stagePlaying, false, 'the hero stage is not involved');
     });
 
-    // ── FEATURED-003: In Focus auto-selection threshold (DC >= 6 & cluster >= 3)
-    await check('FEATURED-003', 'In Focus renders on DC Comics and hides on thin hubs', async () => {
-      const dcFocus = await page.evaluate(() => ({
-        present: !!document.querySelector('#hub-in-focus'),
-        title: document.querySelector('.fe-if-title')?.textContent?.trim() || '',
-        quickLinks: document.querySelectorAll('.fe-if-quicklink').length,
-      }));
-      assert.ok(dcFocus.present, 'DC Comics must show In Focus spotlight');
-      assert.ok(dcFocus.title.length > 0, 'In Focus must have a title');
-      assert.ok(dcFocus.quickLinks >= 1, 'In Focus should list supporting quick-links');
+    // ── FEATURED-002b: one press plays a video in its own box; one player on the page
+    await check('FEATURED-002b', 'Latest, In Focus, Shorts and the hero stage play one at a time, in place', async () => {
+      const players = () => page.evaluate(() => [...document.querySelectorAll('main iframe')]
+        .filter((f) => f.src && f.src !== 'about:blank')
+        .map((f) => ({
+          where: f.closest('#hub-latest, #hub-in-focus, #hub-shorts, .hub-stage')?.id || 'stage',
+          src: f.src,
+          full: f.allowFullscreen,
+          clipped: (() => { for (let p = f.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (/hidden|clip/.test(o.overflowY) && p !== document.body && p !== document.documentElement) return p.className; } return ''; })(),
+        })));
+      const press = async (selector) => { await page.$eval(selector, (el) => el.click()); await settle(); };
+
+      await press('#hub-latest .spread-panel:not([hidden]) [data-inline-play]');
+      let now = await players();
+      assert.deepEqual(now.map((p) => p.where), ['hub-latest'], 'pressing play in Latest');
+      assert.match(now[0].src, /^https:\/\/www\.youtube-nocookie\.com\/embed\//);
+      assert.doesNotMatch(now[0].src, /autoplay=1/);
+      assert.equal(now[0].full, true);
+      assert.equal(now[0].clipped, '', 'hard rule 3');
+
+      await press('#hub-in-focus .spread-panel:not([hidden]) [data-inline-play]');
+      now = await players();
+      assert.deepEqual(now.map((p) => p.where), ['hub-in-focus'], 'In Focus takes over from Latest');
+      assert.equal(now[0].clipped, '', 'hard rule 3');
+      const second = await page.$$eval('#hub-in-focus [data-spread-pick]', (els) => { els[1].click(); return els[1].dataset.spreadPick; });
+      await settle();
+      now = await players();
+      assert.equal(now.length, 1, 'the playlist swaps its player');
+      assert.ok(second.toLowerCase().includes(new URL(now[0].src).pathname.split('/').pop().toLowerCase()), 'to the picked video');
+
+      await press('#hub-shorts [data-short-link]');
+      now = await players();
+      assert.deepEqual(now.map((p) => p.where), ['hub-shorts'], 'a Short takes over from In Focus');
+      assert.equal(await page.$eval('#video-modal', (m) => m.getAttribute('aria-hidden')), 'true', 'never the lightbox');
+
+      await press('[data-archive-cell][data-type="video"] .content-card[data-hub-play], [data-archive-cell][data-type="video"] [data-hub-play]');
+      await settle(900);
+      now = await players();
+      assert.deepEqual(now.map((p) => p.where), ['stage'], 'an archive video plays on the hero stage, alone');
+
+      await press('#hub-in-focus .spread-panel:not([hidden]) [data-inline-play]');
+      now = await players();
+      assert.deepEqual(now.map((p) => p.where), ['hub-in-focus'], 'and the stage gives way again');
+      assert.equal(await page.$eval('.hub-stage', (el) => el.classList.contains('is-playing')), false);
     });
 
-    // ── FEATURED-004: Dedicated 9:16 Shorts rail (capped at 18, hashtag-free, lazy, modal trigger, YT fallback)
-    await check('FEATURED-004', 'Shorts rail capped at 18 with 9:16 cards, lazy imgs, clean titles & modal hook', async () => {
+    // ── FEATURED-002c: a video YouTube will not embed leaves a poster and a door
+    await check('FEATURED-002c', 'a refused embed gives the poster back with Watch on YouTube', async () => {
+      const state = await page.evaluate(async () => {
+        const panel = document.querySelector('#hub-in-focus .spread-panel:not([hidden])');
+        const frame = panel.querySelector('iframe');
+        window.dispatchEvent(new MessageEvent('message', {
+          source: frame.contentWindow, origin: 'https://www.youtube-nocookie.com', data: JSON.stringify({ event: 'onError', info: 150 }),
+        }));
+        await new Promise((r) => setTimeout(r, 50));
+        return { frames: panel.querySelectorAll('iframe').length, door: panel.querySelector('a[href^="https://www.youtube.com/watch"]')?.offsetParent !== null };
+      });
+      assert.deepEqual(state, { frames: 0, door: true });
+
+      await page.goto(`${baseUrl}/featured/dc-comics`, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => document.querySelector('.hub-stage-iframe').src.includes('/embed/'), { timeout: 15000 });
+      const stage = await page.evaluate(async () => {
+        const frame = document.querySelector('.hub-stage-iframe');
+        const id = new URL(frame.src).pathname.split('/').pop();
+        window.dispatchEvent(new MessageEvent('message', {
+          source: frame.contentWindow, origin: 'https://www.youtube-nocookie.com', data: JSON.stringify({ event: 'onError', info: 150 }),
+        }));
+        await new Promise((r) => setTimeout(r, 400));
+        const link = document.querySelector('.hub-stage-watch');
+        return { src: frame.src, id, hidden: link.hidden, href: link.href };
+      });
+      assert.equal(stage.src, 'about:blank', 'no dead player on the hero');
+      assert.equal(stage.hidden, false, 'the trailer that refused still has a way to be watched');
+      assert.ok(stage.href.includes(stage.id), stage.href);
+    });
+
+    // ── FEATURED-003: In Focus is a full-height playlist with one way off
+    await check('FEATURED-003', 'In Focus: seven rows at the player\'s height, articles marked READ, one link to the title', async () => {
+      const dc = await page.evaluate(() => {
+        const root = document.querySelector('#hub-in-focus');
+        const panel = root.querySelector('.spread-panel:not([hidden])');
+        const stage = panel.querySelector('.spread-stage').getBoundingClientRect();
+        const rows = [...root.querySelectorAll('.spread-row')].filter((r) => r.offsetParent);
+        return {
+          rows: rows.length,
+          gap: Math.abs(rows.at(-1).getBoundingClientRect().bottom - stage.bottom),
+          unmarked: rows.filter((r) => r.getAttribute('href').startsWith('/intel/') && !/read/i.test(r.querySelector('.spread-row-cue')?.textContent || '')).length,
+          titleLinks: [...panel.querySelectorAll('a[href^="/titles/"]')].map((a) => a.textContent.trim()),
+          artLinks: panel.querySelectorAll('.spread-stage a[href^="/titles/"]').length,
+          crushed: rows.filter((r) => r.querySelector('.spread-row-copy').scrollHeight > r.clientHeight + 1).length,
+        };
+      });
+      assert.equal(dc.rows, 7, 'six to eight rows at 1440');
+      assert.ok(dc.gap <= 2, `the list must end with the player (${dc.gap}px out)`);
+      assert.equal(dc.unmarked, 0, 'an article row says READ');
+      assert.equal(dc.artLinks, 0, 'the art never leaves the page');
+      assert.equal(dc.titleLinks.length, 1);
+      assert.match(dc.titleLinks[0], /^Explore .+ coverage/);
+      assert.equal(dc.crushed, 0, 'no row clips its headline');
+    });
+
+    // ── FEATURED-004: the Shorts player (capped at 18, hashtag-free, lazy, plays here)
+    await check('FEATURED-004', 'Shorts rail capped at 18 with 9:16 tiles, lazy imgs, clean titles and its own player', async () => {
       const info = await page.evaluate(() => {
-        const cards = Array.from(document.querySelectorAll('.fe-short-card'));
-        const imgs = Array.from(document.querySelectorAll('.fe-short-img'));
-        const titles = Array.from(document.querySelectorAll('.fe-short-title')).map((el) => el.textContent?.trim() || '');
-        const allLink = document.querySelector('.fe-shorts-all-link');
-        const firstCard = cards[0];
-        const rect = firstCard?.getBoundingClientRect();
-        const ratio = rect ? rect.height / rect.width : 0;
-        const radius = firstCard ? getComputedStyle(firstCard).borderRadius : '';
+        const root = document.querySelector('#hub-shorts');
+        const cards = [...root.querySelectorAll('[data-short]')];
+        const rect = cards[0].getBoundingClientRect();
+        const stage = root.querySelector('[data-shorts-stage]').getBoundingClientRect();
+        const mark = cards[0].querySelector('.play-button-wrapper').getBoundingClientRect();
         return {
           count: cards.length,
-          allLazy: imgs.every((img) => img.getAttribute('loading') === 'lazy'),
-          anyHash: titles.some((t) => /#[a-z0-9_]+/i.test(t)),
-          hasAction: cards.every((c) => c.getAttribute('data-action') === 'open-video' && c.getAttribute('data-video-id')),
-          hasFallbackHref: cards.every((c) => /^https:\/\/www\.youtube\.com\/shorts\//.test(c.getAttribute('href') || '')),
-          hasViewAll: !!allLink,
-          ratio,
-          radius,
-          iframesInShorts: document.querySelectorAll('#hub-shorts iframe').length,
+          allLazy: [...root.querySelectorAll('.short-tile img')].every((img) => img.getAttribute('loading') === 'lazy'),
+          anyHash: [...root.querySelectorAll('.short-tile-title')].some((el) => /#[a-z0-9_]+/i.test(el.textContent)),
+          modal: root.querySelectorAll('[data-action="open-video"]').length,
+          hrefs: cards.every((c) => /^https:\/\/www\.youtube\.com\/shorts\//.test(c.querySelector('[data-short-link]').getAttribute('href'))),
+          viewAll: !!root.querySelector('a[href$="/shorts"]'),
+          ratio: rect.height / rect.width,
+          radius: getComputedStyle(cards[0]).borderRadius,
+          stage: [Math.round(stage.width), Math.round(stage.height)],
+          corner: mark.width < 48 && mark.bottom < rect.top + 60 && mark.right < rect.left + 60,
+          iframes: root.querySelectorAll('iframe').length,
         };
       });
       assert.ok(info.count > 0 && info.count <= 18, `expected 1..18 Shorts, got ${info.count}`);
       assert.equal(info.allLazy, true, 'all Shorts images must be loading="lazy"');
       assert.equal(info.anyHash, false, 'Shorts titles must have hashtags stripped');
-      assert.equal(info.hasAction, true, 'Shorts cards must trigger open-video modal');
-      assert.equal(info.hasFallbackHref, true, 'Shorts cards must have YouTube Shorts fallback href');
-      assert.equal(info.iframesInShorts, 0, 'Shorts rail must never embed iframes on load');
-      assert.ok(info.ratio > 1.65 && info.ratio < 1.9, `expected ~9:16 ratio (~1.78), got ${info.ratio.toFixed(2)}`);
-      assert.equal(info.radius, '0px', 'Shorts cards must use border-radius: 0');
-      assert.equal(info.hasViewAll, true, 'DC Comics (>18 Shorts) must show View all Shorts on YouTube link');
+      assert.equal(info.modal, 0, 'Shorts never open the lightbox');
+      assert.equal(info.hrefs, true, 'each tile is a real link to its Short');
+      assert.equal(info.iframes, 0, 'no player before a press');
+      assert.ok(info.ratio > 1.65 && info.ratio < 1.9, `expected ~9:16, got ${info.ratio.toFixed(2)}`);
+      assert.equal(info.radius, '0px', 'square');
+      assert.deepEqual(info.stage, [360, 640], 'the desktop player panel');
+      assert.equal(info.corner, true, 'the play mark is a corner badge, off the captions');
+      assert.equal(info.viewAll, true, 'DC Comics (>18 Shorts) must link to all of them');
     });
 
-    // ── FEATURED-005: Archive scoping, tabs, 12/page pagination, deferred lazy images
-    await check('FEATURED-005', 'Archive filters + 12/page pagination + deferred page-2 images', async () => {
+    // ── FEATURED-005: Archive scoping, tabs, three rows a page, deferred images
+    await check('FEATURED-005', 'Archive filters + 9/page pagination + deferred page-2 images', async () => {
       const initial = await page.evaluate(() => {
-        const rows = Array.from(document.querySelectorAll('.fe-archive-row'));
-        const visible = rows.filter((r) => !r.hidden);
-        const hidden = rows.filter((r) => r.hidden);
-        const deferredOnHidden = hidden.every((r) => {
-          const img = r.querySelector('img');
-          return !img || img.hasAttribute('data-defer-src');
-        });
-        const tabs = Array.from(document.querySelectorAll('[data-coverage="hub"] .filter-btn')).map((b) => b.textContent?.trim());
-        const status = document.querySelector('[data-pager-status]')?.textContent?.trim() || '';
-        return { total: rows.length, visible: visible.length, deferredOnHidden, tabs, status };
+        const cells = [...document.querySelectorAll('[data-archive-cell]')];
+        const beyond = cells.slice(12);
+        return {
+          total: cells.length,
+          visible: cells.filter((r) => r.offsetParent).length,
+          cols: getComputedStyle(document.querySelector('[data-archive-grid]')).gridTemplateColumns.split(' ').length,
+          deferred: beyond.every((r) => [...r.querySelectorAll('.content-card-img')].every((i) => i.hasAttribute('data-defer-src'))),
+          tabs: document.querySelectorAll('[data-coverage="hub"] .filter-btn').length,
+          status: document.querySelector('[data-pager-status]')?.textContent?.trim() || '',
+          pages: [...document.querySelectorAll('[data-pager-page]')].filter((b) => !b.hidden).length,
+          plain: cells.filter((c) => !c.querySelector('.content-card--condensed')).length,
+          arrows: /(WATCH|READ)\s*→/i.test(document.querySelector('#hub-archive').textContent),
+        };
       });
       assert.ok(initial.total > 12, `expected DC archive > 12 items, got ${initial.total}`);
-      assert.equal(initial.visible, 12, 'page 1 must show exactly 12 archive rows');
-      assert.equal(initial.deferredOnHidden, true, 'hidden page rows must defer images');
-      assert.equal(initial.tabs.length, 3, 'Archive must show ALL, ARTICLES, VIDEOS tabs');
-      assert.match(initial.status, /Page 1 of 2/i, `expected Page 1 of 2, got "${initial.status}"`);
+      assert.equal(initial.cols, 3, '3 across at 1440');
+      assert.equal(initial.visible, 9, 'page 1 must show exactly 9 tiles');
+      assert.equal(initial.deferred, true, 'later pages must defer images');
+      assert.equal(initial.tabs, 3, 'Archive must show ALL, ARTICLES, VIDEOS tabs');
+      const pages = Math.ceil(initial.total / 9);
+      assert.match(initial.status, new RegExp(`Page 1 of ${pages}`, 'i'));
+      assert.equal(initial.pages, pages);
+      assert.equal(initial.plain, 0, 'every archive tile is the condensed card');
+      assert.equal(initial.arrows, false, 'no WATCH / READ arrows');
 
-      // Click Next page and verify hydration
       await page.click('[data-pager-next]');
-      await new Promise((r) => setTimeout(r, 250));
+      await settle(500);
       const page2 = await page.evaluate(() => {
-        const visible = Array.from(document.querySelectorAll('.fe-archive-row')).filter((r) => !r.hidden);
-        const hydrated = visible.every((r) => {
-          const img = r.querySelector('img');
-          return !img || (!img.hasAttribute('data-defer-src') && !!img.getAttribute('src'));
-        });
-        const status = document.querySelector('[data-pager-status]')?.textContent?.trim() || '';
-        return { visible: visible.length, hydrated, status };
+        const visible = [...document.querySelectorAll('[data-archive-cell]')].filter((r) => r.offsetParent);
+        return {
+          visible: visible.length,
+          shown: visible.every((r) => getComputedStyle(r).opacity === '1'),
+          hydrated: visible.every((r) => [...r.querySelectorAll('.content-card-img')].every((i) => !i.hasAttribute('data-defer-src') && i.getAttribute('src'))),
+          status: document.querySelector('[data-pager-status]')?.textContent?.trim() || '',
+        };
       });
-      assert.equal(page2.visible, initial.total - 12, 'page 2 must show remaining rows');
+      assert.equal(page2.visible, Math.min(9, initial.total - 9), 'page 2 must show the next tiles');
       assert.equal(page2.hydrated, true, 'page 2 images must hydrate when visible');
-      assert.match(page2.status, /Page 2 of 2/i, `expected Page 2 of 2, got "${page2.status}"`);
+      assert.equal(page2.shown, true, 'and be faded in');
+      assert.match(page2.status, new RegExp(`Page 2 of ${pages}`, 'i'));
 
-      // Filter to VIDEOS and verify reset to Page 1
       await page.click('[data-coverage="hub"] .filter-btn[data-filter="video"]');
-      await new Promise((r) => setTimeout(r, 250));
+      await settle(500);
       const filtered = await page.evaluate(() => {
-        const visible = Array.from(document.querySelectorAll('.fe-archive-row')).filter((r) => !r.hidden);
-        const allVideos = visible.every((r) => r.getAttribute('data-type') === 'video');
-        return { count: visible.length, allVideos };
+        const visible = [...document.querySelectorAll('[data-archive-cell]')].filter((r) => r.offsetParent);
+        return { count: visible.length, allVideos: visible.every((r) => r.dataset.type === 'video') };
       });
       assert.ok(filtered.count > 0 && filtered.allVideos, 'VIDEOS filter must show only videos on page 1');
+    });
+
+    // ── FEATURED-005b: the players answer before the page has finished loading
+    await check('FEATURED-005b', 'the boxes and the Shorts rail are live while images are still loading', async () => {
+      const slow = await browser.newPage();
+      await slow.setRequestInterception(true);
+      const held = [];
+      slow.on('request', (r) => { if (r.resourceType() === 'image') held.push(r); else r.continue(); });
+      await slow.goto(`${baseUrl}/featured/dc-comics`, { waitUntil: 'domcontentloaded' });
+      const state = await slow.evaluate(() => ({
+        loading: document.readyState !== 'complete',
+        bound: [...document.querySelectorAll('[data-spread], [data-shorts-player]')].map((el) => el.dataset.spreadBound || el.dataset.shortsBound || ''),
+      }));
+      held.forEach((r) => r.abort().catch(() => {}));
+      await slow.close();
+      assert.equal(state.loading, true, 'the check only means something before load');
+      assert.deepEqual(state.bound, ['1', '1', '1']);
     });
 
     // ── FEATURED-006: Zero em dashes & border-radius: 0 & Explore section present
     await check('FEATURED-006', 'Explore spokes + connected hubs + square geometry + zero UI em dashes', async () => {
       const info = await page.evaluate(() => {
         const explore = document.querySelector('#hub-explore');
-        const spokes = document.querySelectorAll('.fe-spoke-card').length;
-        const connected = document.querySelectorAll('.fe-connected-link').length;
-        const newEls = Array.from(document.querySelectorAll('.fe-spoke-card, .fe-connected-link, .fe-filter-tab, .fe-pager-btn, .fe-shorts-arrow, .fe-short-card, .fe-media, .fe-row-media, .fe-plate, .fe-row-plate'));
+        const spokes = document.querySelectorAll('#hub-explore .art-tile').length;
+        const connected = document.querySelectorAll('.fe-hub-chip').length;
+        const newEls = Array.from(document.querySelectorAll('.art-tile-art, .fe-hub-chip, .fe-filter-tab, .fe-pager-btn, .shorts-player-arrow, .short-tile, .spread-stage, .spread-poster, .spread-row, .hub-module .tile-format, [data-archive-cell] .content-card'));
         const rounded = newEls.filter((el) => getComputedStyle(el).borderRadius !== '0px').length;
         const uiText = [
           document.querySelector('#hub-summary')?.textContent || '',
-          document.querySelector('#hub-latest .fe-sec-head')?.textContent || '',
-          document.querySelector('#hub-in-focus .fe-sec-head')?.textContent || '',
-          document.querySelector('#hub-shorts .fe-shorts-head')?.textContent || '',
-          document.querySelector('#hub-explore .fe-sec-head')?.textContent || '',
-          document.querySelector('#hub-archive .fe-sec-head')?.textContent || '',
+          document.querySelector('#hub-latest .hub-sec-head')?.textContent || '',
+          document.querySelector('#hub-in-focus .hub-sec-head')?.textContent || '',
+          document.querySelector('#hub-shorts .hub-sec-head')?.textContent || '',
+          document.querySelector('#hub-explore .hub-sec-head')?.textContent || '',
+          document.querySelector('#hub-archive .hub-sec-head')?.textContent || '',
         ].join(' ');
+        const cells = [...document.querySelector('.fe-explore-grid').children].map((c) => c.getBoundingClientRect());
+        const grid = document.querySelector('.fe-explore-grid').getBoundingClientRect();
+        const rowEnd = Math.max(...cells.filter((c) => c.bottom > cells.at(-1).top).map((c) => c.right));
+        const lastRowGap = Math.round(grid.right - rowEnd);
         const hasTitlePageReady = /title page ready/i.test(document.body.innerText);
-        return { explore: !!explore, spokes, connected, rounded, hasEmDash: uiText.includes('\u2014'), hasTitlePageReady };
+        return { explore: !!explore, spokes, connected, rounded, hasEmDash: uiText.includes('\u2014'), hasTitlePageReady, lastRowGap };
       });
       assert.ok(info.explore && info.spokes > 0 && info.connected > 0, 'DC Comics Explore must show spokes and connected hubs');
+      assert.ok(info.lastRowGap <= 2, `Explore leaves ${info.lastRowGap}px of its last row empty`);
       assert.equal(info.rounded, 0, `found ${info.rounded} new UI elements with non-zero border-radius`);
       assert.equal(info.hasEmDash, false, 'new UI headings/labels must contain zero em dashes');
       assert.equal(info.hasTitlePageReady, false, 'must never expose "Title Page Ready" copy');
@@ -272,8 +418,8 @@ async function run() {
       // disney-plus: 1 video -> solo lead, no archive, no In Focus
       await page.goto(`${baseUrl}/featured/disney-plus`, { waitUntil: 'domcontentloaded' });
       const dp = await page.evaluate(() => ({
-        isSolo: !!document.querySelector('.fe-latest-grid.is-solo'),
-        supportCount: document.querySelectorAll('.fe-support-row').length,
+        isSolo: !!document.querySelector('#hub-latest .hub-spread.is-solo'),
+        supportCount: Math.max(0, document.querySelectorAll('#hub-latest .spread-row').length - 1),
         hasArchive: !!document.querySelector('#hub-archive'),
         hasInFocus: !!document.querySelector('#hub-in-focus'),
       }));
@@ -285,8 +431,8 @@ async function run() {
       // a24: 1A + 1V -> 2-up pair, no archive
       await page.goto(`${baseUrl}/featured/a24`, { waitUntil: 'domcontentloaded' });
       const a24 = await page.evaluate(() => ({
-        isPair: !!document.querySelector('.fe-latest-grid.is-pair'),
-        supportCount: document.querySelectorAll('.fe-support-row').length,
+        isPair: document.querySelectorAll('#hub-latest .spread-row').length === 2,
+        supportCount: Math.max(0, document.querySelectorAll('#hub-latest .spread-row').length - 1),
         hasArchive: !!document.querySelector('#hub-archive'),
       }));
       assert.equal(a24.isPair, true, 'a24 (2 items) must render 2-up pair');
@@ -296,7 +442,7 @@ async function run() {
       // xbox: 2A, 0V -> 2-up pair, no archive, 2 Articles
       await page.goto(`${baseUrl}/featured/xbox`, { waitUntil: 'domcontentloaded' });
       const xbox = await page.evaluate(() => ({
-        isPair: !!document.querySelector('.fe-latest-grid.is-pair'),
+        isPair: document.querySelectorAll('#hub-latest .spread-row').length === 2,
         deskText: document.querySelector('#hub-summary')?.textContent?.replace(/\s+/g, ' ').trim() || '',
         hasArchive: !!document.querySelector('#hub-archive'),
         hasFilters: !!document.querySelector('[data-coverage="hub"] .filter-btn'),
@@ -345,23 +491,43 @@ async function run() {
       const mobile = await page.evaluate(() => {
         const docOverflow = document.documentElement.scrollWidth > window.innerWidth + 1;
         const headCollisions = [];
-        document.querySelectorAll('.fe-sec-head, .fe-shorts-head').forEach((head) => {
+        document.querySelectorAll('.hub-sec-head').forEach((head) => {
           const title = head.querySelector('h2')?.getBoundingClientRect();
-          const meta = head.querySelector('.fe-sec-meta, .fe-shorts-meta')?.getBoundingClientRect();
+          const meta = head.querySelector('.hub-sec-meta')?.getBoundingClientRect();
           if (title && meta) {
             const overlapX = title.left < meta.right && title.right > meta.left;
             const overlapY = title.top < meta.bottom && title.bottom > meta.top;
             if (overlapX && overlapY) headCollisions.push(head.textContent?.trim().slice(0, 40));
           }
         });
-        const cardRect = document.querySelector('.fe-short-card')?.getBoundingClientRect();
-        const trackRect = document.querySelector('.fe-shorts-track')?.getBoundingClientRect();
+        const cardRect = document.querySelector('.short-tile')?.getBoundingClientRect();
+        const trackRect = document.querySelector('.shorts-player-track')?.getBoundingClientRect();
         const cardsVisible = cardRect && trackRect ? trackRect.width / cardRect.width : 0;
         return { docOverflow, headCollisions, cardsVisible };
       });
       assert.equal(mobile.docOverflow, false, 'mobile 390px must not horizontally overflow document');
       assert.deepEqual(mobile.headCollisions, [], `mobile header overlap: ${mobile.headCollisions.join(', ')}`);
       assert.ok(mobile.cardsVisible >= 1.9 && mobile.cardsVisible <= 2.6, `expected ~2.2 mobile Shorts visible, got ${mobile.cardsVisible.toFixed(2)}`);
+
+      /* On a phone the tapped tile itself becomes the player. */
+      const grown = await page.evaluate(async () => {
+        const tile = document.querySelectorAll('#hub-shorts [data-short]')[1];
+        const before = { w: tile.getBoundingClientRect().width, y: scrollY };
+        tile.querySelector('[data-short-link]').click();
+        await new Promise((r) => setTimeout(r, 300));
+        const box = tile.getBoundingClientRect();
+        const mount = tile.querySelector('iframe')?.getBoundingClientRect();
+        return {
+          before, after: box.width, ratio: box.height / box.width, fits: box.height <= innerHeight,
+          inRail: box.left >= -1 && box.right <= innerWidth + 1, y: scrollY,
+          fills: mount && Math.abs(mount.width - box.width) < 2 && Math.abs(mount.height - box.height) < 2,
+          pageOverflow: document.documentElement.scrollWidth > innerWidth + 1,
+        };
+      });
+      assert.ok(grown.after > grown.before.w * 1.5, `the tile grows (${grown.before.w} to ${grown.after})`);
+      assert.ok(Math.abs(grown.ratio - 16 / 9) < 0.03 && grown.fits && grown.inRail && grown.fills, JSON.stringify(grown));
+      assert.equal(grown.y, grown.before.y, 'the page does not jump');
+      assert.equal(grown.pageOverflow, false);
     });
 
     // ── FEATURED-009: every hub's Latest rows carry the article's own date and label
@@ -380,7 +546,7 @@ async function run() {
       await page.goto(`${baseUrl}/featured/${hub}`, { waitUntil: 'domcontentloaded' });
       seen.push(await page.evaluate((name) => {
         const text = (el) => el?.textContent?.replace(/\s+/g, ' ').trim() || '';
-        const block = [...document.querySelectorAll('.fe-lead, .fe-support-row, .fe-archive-row')];
+        const block = [...document.querySelectorAll('#hub-latest .spread-panel, #hub-latest .spread-row, #hub-in-focus .spread-row, [data-archive-cell]')];
         const rows = [];
         for (const el of block) {
           const link = el.matches('a') ? el : el.querySelector('a[href^="/intel/"]');
@@ -388,16 +554,21 @@ async function run() {
           const date = text(el).match(/(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{4}/i)?.[0];
           if (href.startsWith('/intel/') && date) rows.push({ href, date });
         }
-        const nav = document.querySelector('#hub-shorts .fe-shorts-nav');
+        const nav = document.querySelector('#hub-shorts .shorts-player-nav');
         const track = document.querySelector('#hub-shorts [data-shorts-track]');
         return {
           name,
           rows,
-          leadImg: document.querySelector('.fe-lead-media img')?.getAttribute('src') || '',
-          focusImg: document.querySelector('.fe-if-media img')?.getAttribute('src') || '',
+          leadImg: document.querySelector('#hub-latest .spread-poster img')?.getAttribute('src') || '',
+          focusImg: document.querySelector('#hub-in-focus .spread-poster img')?.getAttribute('src') || '',
           focusCounts: (text(document.querySelector('#hub-in-focus')).match(/\d+ Stories/gi) || []).length,
-          focusArtHref: document.querySelector('.fe-if-media')?.getAttribute('href') || '',
-          focusCtaHref: document.querySelector('.fe-if-cta')?.getAttribute('href') || '',
+          hasFocus: Boolean(document.querySelector('#hub-in-focus')),
+          focusArtIsLive: Boolean(document.querySelector('#hub-in-focus .spread-panel:not([hidden]) .spread-stage .spread-hit')),
+          focusLeaves: document.querySelectorAll('#hub-in-focus .spread-stage a[href^="/titles/"], #hub-in-focus .spread-stage a[href^="#"]').length,
+          /* Every place that dates the hub agrees (latest-coverage.ts). */
+          deskDate: text(document.querySelector('#hub-summary')).match(/Latest: ([A-Z][a-z]{2} \d{1,2}, \d{4})/i)?.[1] || '',
+          latestDate: text(document.querySelector('#hub-latest .hub-sec-meta')).match(/Updated ([A-Z][a-z]{2} \d{1,2}, \d{4})/i)?.[1] || '',
+          titleDates: [...document.querySelectorAll('#hub-explore .art-tile')].map((a) => [a.getAttribute('href') || '', text(a).match(/Latest ([A-Z][a-z]{2} \d{1,2}, \d{4})/i)?.[1] || '']),
           deadArrows: Boolean(nav && track && nav.offsetParent && track.scrollWidth - track.clientWidth <= 2),
         };
       }, hub));
@@ -408,14 +579,19 @@ async function run() {
       const wrong = rows.filter((r) => r.want && r.want.toLowerCase() !== r.date.toLowerCase());
       assert.deepEqual(wrong, [], `wrong dates: ${JSON.stringify(wrong.slice(0, 4))}`);
     });
-    await check('FEATURED-010', 'In Focus never repeats the Latest lead\'s picture, states its count once, and its art is live', async () => {
-      const focus = seen.filter((h) => h.focusCtaHref);
+    await check('FEATURED-010', 'In Focus states its count once, its art is live, and it never leaves the page', async () => {
+      const focus = seen.filter((h) => h.hasFocus);
       assert.ok(focus.length > 0, 'no hub shows In Focus');
       for (const h of focus) {
-        assert.ok(!h.focusImg || h.focusImg !== h.leadImg, `${h.name}: In Focus repeats the lead art`);
         assert.equal(h.focusCounts, 1, `${h.name}: the story count is printed ${h.focusCounts} times`);
-        assert.equal(h.focusArtHref, h.focusCtaHref, `${h.name}: the art must do what the button does`);
+        assert.equal(h.focusArtIsLive, true, `${h.name}: dead art`);
+        assert.equal(h.focusLeaves, 0, `${h.name}: the art links away`);
       }
+    });
+    await check('FEATURED-014', 'the summary bar and Latest Coverage show one date', async () => {
+      const both = seen.filter((h) => h.deskDate && h.latestDate);
+      assert.ok(both.length > 0);
+      for (const h of both) assert.equal(h.deskDate, h.latestDate, h.name);
     });
     await check('FEATURED-011', 'a Shorts rail that fits shows no arrows', async () => {
       assert.deepEqual(seen.filter((h) => h.deadArrows).map((h) => h.name), []);
@@ -425,8 +601,8 @@ async function run() {
     await check('FEATURED-012', 'a review reads REVIEW on its hub', async () => {
       await page.goto(`${baseUrl}/featured/dc-comics`, { waitUntil: 'domcontentloaded' });
       const plates = await page.evaluate(() =>
-        [...document.querySelectorAll('.fe-lead, .fe-support-row, .fe-archive-row')]
-          .filter((el) => /\bReview\b/.test(el.querySelector('.fe-lead-title, .fe-support-title, .fe-row-title')?.textContent || ''))
+        [...document.querySelectorAll('#hub-latest .spread-row, #hub-in-focus .spread-row')]
+          .filter((el) => /\bReview\b/.test(el.querySelector('.spread-row-title')?.textContent || ''))
           .map((el) => ({ text: el.textContent.replace(/\s+/g, ' ').trim() })));
       assert.ok(plates.length > 0, 'no review found on the DC hub');
       for (const p of plates) assert.doesNotMatch(p.text, /\bARTICLE\b/i, p.text.slice(0, 120));

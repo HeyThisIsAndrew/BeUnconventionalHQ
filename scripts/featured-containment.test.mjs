@@ -1838,11 +1838,13 @@ test('a coverage card plays in the stage, not over it', () => {
     if (file === join('src', 'pages', 'featured', '[slug].astro')) {
       assert.match(code, /<FeaturedLatest\b/, `${file}: must render FeaturedLatest editorial coverage`);
       assert.match(code, /<FeaturedArchive\b/, `${file}: must render FeaturedArchive coverage ledger`);
-      for (const comp of ['FeaturedLatest.astro', 'FeaturedArchive.astro']) {
+      /* Latest plays in its own box since 2026-12-21 (owner: a pick there must
+         not jump to the hero); the archive's cards still drive the stage. */
+      for (const [comp, plays] of [['../tiles/SpreadPanel.astro', /data-inline-play=/], ['FeaturedArchive.astro', /<ContentCard[\s\S]*?context=\{item\.contentType === 'video' \? 'hub' : 'default'\}/]]) {
         const compCode = readFileSync(join(here, '..', 'src', 'components', 'featured', comp), 'utf8')
           .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
           .replace(/\/\*[\s\S]*?\*\//g, '');
-        assert.match(compCode, /data-hub-play=/, `${comp}: long-form video triggers must drive the stage`);
+        assert.match(compCode, plays, `${comp}: a long-form video must play on this page`);
         assert.ok(!/data-action=["']open-video["']/.test(compCode), `${comp}: long-form coverage must never trigger the site-wide modal`);
       }
     } else {
