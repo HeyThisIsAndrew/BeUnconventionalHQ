@@ -553,10 +553,16 @@ async function run() {
       /* On a phone the tapped tile itself becomes the player. */
       const grown = await page.evaluate(async () => {
         const tile = document.querySelectorAll('#hub-shorts [data-short]')[1];
+        /* Where a reader taps it: on screen, with room for it to grow. */
+        window.scrollTo({ top: scrollY + tile.getBoundingClientRect().top - 140, behavior: 'instant' });
+        await new Promise((r) => setTimeout(r, 500));
+        window.scrollTo({ top: scrollY + tile.getBoundingClientRect().top - 140, behavior: 'instant' });
+        await new Promise((r) => setTimeout(r, 100));
         const before = { w: tile.getBoundingClientRect().width, y: scrollY };
         tile.querySelector('[data-short-link]').click();
-        await new Promise((r) => setTimeout(r, 300));
-        const box = tile.getBoundingClientRect();
+        await new Promise((r) => setTimeout(r, 800)); /* the grow is 360ms */
+        /* The picture: the tile's own box also holds the X's strip above it. */
+        const box = tile.querySelector('[data-short-link]').getBoundingClientRect();
         const mount = tile.querySelector('iframe')?.getBoundingClientRect();
         return {
           before, after: box.width, ratio: box.height / box.width, fits: box.height <= innerHeight,
@@ -570,6 +576,99 @@ async function run() {
       assert.equal(grown.y, grown.before.y, 'the page does not jump');
       assert.equal(grown.pageOverflow, false);
     });
+
+    // ── FEATURED-015: a phone's larger Short always has a way back
+    for (const [name, width, height] of [['portrait', 390, 844], ['small portrait', 320, 640], ['landscape', 844, 390]]) {
+      await check('FEATURED-015', `${name}: a Short grows smoothly, closes by X and by swipe, and leaves no gap`, async () => {
+        const phone = await browser.newPage();
+        try {
+          await phone.setViewport({ width, height, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+          await phone.goto(`${baseUrl}/featured/dc-comics`, { waitUntil: 'domcontentloaded' });
+          await phone.waitForSelector('[data-shorts-player][data-shorts-bound="1"]');
+          await phone.$eval('#hub-shorts', (el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+          await settle(500);
+          const state = () => phone.evaluate(() => {
+            const root = document.querySelector('#hub-shorts');
+            const track = root.querySelector('[data-shorts-track]');
+            const tile = root.querySelectorAll('[data-short]')[2];
+            const box = (el) => { const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; };
+            const x = root.querySelector('[data-short-close]');
+            const foot = [...root.querySelectorAll('.shorts-player-foot a')].map(box);
+            return {
+              tile: box(tile), track: box(track), x: x.hidden ? null : box(x), foot,
+              picture: box(tile.querySelector('[data-short-link]')),
+              open: root.querySelectorAll('.is-expanded').length, frames: root.querySelectorAll('iframe').length,
+              nav: Math.round(document.getElementById('navbar').getBoundingClientRect().bottom),
+              overflow: document.documentElement.scrollWidth - innerWidth,
+            };
+          });
+          const press = () => phone.evaluate(async () => {
+            const tile = document.querySelectorAll('#hub-shorts [data-short]')[2];
+            const widths = [tile.getBoundingClientRect().width];
+            tile.querySelector('[data-short-link]').click();
+            const until = performance.now() + 700;
+            while (performance.now() < until) {
+              await new Promise(requestAnimationFrame);
+              widths.push(tile.getBoundingClientRect().width);
+            }
+            return widths;
+          });
+
+          const rest = await state();
+          assert.equal(rest.x, null, 'no X before a press');
+          assert.ok(Math.abs(rest.foot[0].l - rest.track.l) <= 1, 'Watch on YouTube sits on the left edge');
+          assert.ok(Math.abs(rest.foot[1].r - rest.track.r) <= 1, 'All Shorts sits on the right edge');
+          assert.ok(Math.abs(rest.foot[0].t - rest.foot[1].t) <= 4, 'on one row');
+
+          const widths = await press();
+          const between = widths.filter((w) => w > widths[0] + 2 && w < widths.at(-1) - 2);
+          assert.ok(between.length >= 3, `it grows through the sizes between, never a pop (${between.length} frames)`);
+          const open = await state();
+          assert.ok(open.tile.w > rest.tile.w + 30, 'the tile grew');
+          assert.ok(Math.abs(open.picture.h / open.picture.w - 16 / 9) < 0.03, 'and the video is still 9:16');
+          assert.ok(open.x && open.x.w >= 44 && open.x.h >= 44, 'an X a thumb can hit');
+          assert.ok(open.x.t >= open.nav && open.x.b <= height && open.x.l >= 0 && open.x.r <= width, `the X is on screen: ${JSON.stringify(open.x)}`);
+          assert.ok(open.x.b <= open.picture.t + 1 || open.x.l >= open.picture.r - 1, 'and never over the video');
+          assert.ok(open.overflow <= 0, 'the page does not widen');
+          assert.ok(open.tile.l >= open.track.l - 1 && open.tile.r <= open.track.r + 1, 'the whole tile is in the rail');
+
+          await phone.tap('[data-short-close]');
+          await settle(1000);
+          const closed = await state();
+          assert.deepEqual([closed.open, closed.frames, closed.x], [0, 0, null], 'the X closes it and stops the video');
+          assert.equal(closed.tile.w, rest.tile.w, 'back to the size it was');
+          assert.equal(closed.track.h, rest.track.h, 'and so is the row');
+
+          await press();
+          await phone.$eval('#hub-shorts [data-shorts-dir="next"]', (b) => b.click());
+          await settle(1200);
+          const stepped = await state();
+          assert.deepEqual([stepped.open, stepped.frames, stepped.x], [0, 0, null], 'the arrow moves past it and closes it');
+
+          await press();
+          await phone.$eval('#hub-shorts [data-shorts-track]', (t) => {
+            const nextTile = t.querySelectorAll('[data-short]')[4];
+            t.scrollTo({ left: t.scrollLeft + nextTile.getBoundingClientRect().left - t.getBoundingClientRect().left, behavior: 'smooth' });
+          });
+          await settle(1800);
+          const swiped = await state();
+          assert.deepEqual([swiped.open, swiped.frames, swiped.x], [0, 0, null], 'swiping on closes it');
+          assert.equal(swiped.foot[0].t - swiped.track.b, rest.foot[0].t - rest.track.b, 'no gap over the links');
+          assert.equal(swiped.track.h, rest.track.h, 'the row is its own height again');
+
+          await phone.$eval('#hub-shorts [data-shorts-track]', (t) => { t.scrollLeft = 0; });
+          await settle(400);
+          await press();
+          await phone.setViewport({ width: height, height: width, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+          await settle(1600);
+          const turned = await state();
+          assert.ok(turned.tile.l >= turned.track.l - 1 && turned.tile.r <= turned.track.r + 1, 'turning the phone keeps the open Short in the rail');
+          assert.ok(turned.x && turned.x.t >= turned.nav && turned.x.b <= width, `and its X on screen: ${JSON.stringify(turned.x)} nav ${turned.nav}`);
+        } finally {
+          await phone.close();
+        }
+      });
+    }
 
     // ── FEATURED-009: every hub's Latest rows carry the article's own date and label
     const hubDir = path.join(DIST, 'featured');

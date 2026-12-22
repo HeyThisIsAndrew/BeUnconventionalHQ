@@ -674,7 +674,11 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   box under it. Latest, In Focus and every Shorts rail play in place through
   `src/lib/inline-player.ts`, never `#video-modal`. A Short plays in the tile
   that was pressed: never bring back a separate player panel beside the rail (it
-  repeated the first Short, and a hub with one Short showed it twice). ONE player runs at a time:
+  repeated the first Short, and a hub with one Short showed it twice). On a phone
+  the tile GROWS into the player and must always have a way back (owner,
+  2026-12-22): its X in a strip beside the video, never over it, Escape, an
+  arrow, or being swiped away. Left open off screen it held the row at its
+  height. It grows and shrinks over 360ms, never a pop. ONE player runs at a time:
   a player announces its start (`announcePlayerStart`) and the others unload
   (`onOtherPlayerStart`). A title's picture comes from `art` in
   `title-registry.json`, else a story naming that title and no other

@@ -5,7 +5,8 @@
  * The Short you press plays where it is, at every width. There is no separate
  * player: a panel at the head of the rail repeated the first tile, and a press
  * on one tile changed another (Andrew, 2026-12-21). On desktop the tile is
- * already player-sized, so nothing moves; on a phone it grows inside the rail.
+ * already player-sized, so nothing moves; on a phone it grows inside the rail,
+ * and the X beside it, a swipe away or Escape puts it back.
  * Never the video modal, and never a trip to YouTube unless the reader opens
  * the tile's own link in a new tab. Behaviour: src/lib/inline-player.ts.
  *
@@ -92,6 +93,9 @@ const TILE_SIZES = '(max-width: 899px) 62vw, 270px';
         </li>
       ))}
     </ul>
+    {/* One X for the rail: the script seats it in the tile that is open. In
+        a strip of its own, so it never covers YouTube's controls. */}
+    <button type="button" class="short-close" data-short-close aria-label="Close Short" hidden>&times;</button>
 
     <p class="shorts-player-foot">
       <a class="hub-text-link" href={watchHref(first.youtubeId)} target="_blank" rel="noopener noreferrer" data-shorts-watch>

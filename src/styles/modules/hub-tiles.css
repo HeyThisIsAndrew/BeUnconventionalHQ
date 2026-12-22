@@ -608,25 +608,76 @@ a.meta-plate:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   padding: 0;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 44%;
+  grid-auto-columns: max-content;
   align-items: start;
   gap: 12px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
+  /* A resting tile, the same tile as the player (as tall as fits under the
+     nav), and the strip the X sits in: above the video, or beside it on a
+     phone held sideways, where height is what is short. */
+  --short-w: 40vw;
+  --short-open-w: max(200px, min(78vw, calc((100svh - var(--nav-h, 64px) - 68px) * 9 / 16)));
+  --short-bar-top: 44px;
+  --short-bar-side: 0px;
 }
+/* The script is moving the rail: snapping would fight it. */
+.shorts-player-track.is-moving { scroll-snap-type: none; }
 .shorts-player-track::-webkit-scrollbar { display: none; }
 .shorts-player-track:focus-visible { outline: 2px solid var(--color-accent-text, #ef4444); outline-offset: 4px; }
-.short-tile { position: relative; aspect-ratio: 9 / 16; scroll-snap-align: start; }
-/* The tapped tile becomes the player: as tall as fits under the nav. */
+.short-tile {
+  position: relative;
+  box-sizing: content-box; /* the 9:16 is the picture's; the X's strip is extra */
+  width: var(--short-w);
+  aspect-ratio: 9 / 16;
+  scroll-snap-align: start;
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1), padding 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* The tapped tile becomes the player, and grows into it. */
 .short-tile.is-expanded {
-  width: max(200px, min(78vw, calc((100svh - var(--nav-h, 64px) - 24px) * 9 / 16)));
+  width: var(--short-open-w);
+  padding: var(--short-bar-top) var(--short-bar-side) 0 0;
   scroll-snap-align: center;
 }
-.shorts-player-track:has(.is-expanded) { grid-auto-columns: max-content; }
-.shorts-player-track:has(.is-expanded) .short-tile:not(.is-expanded) { width: 40vw; }
+.shorts-player-track.is-measuring .short-tile { transition: none; }
 .short-tile-link { position: absolute; inset: 0; color: #fff; text-decoration: none; }
+.short-tile > .short-tile-link,
+.short-tile > .inline-player-mount {
+  transition: inset 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+.short-tile.is-expanded > .short-tile-link,
+.short-tile.is-expanded > .inline-player-mount { inset: var(--short-bar-top) var(--short-bar-side) 0 0; }
+/* The site's X (hard rule 14): bare, red on hover, a quarter turn on a tap. */
+.short-close {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  color: #fff;
+  font-size: 2.25rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+.short-close[hidden] { display: none; }
+@media (hover: hover) {
+  .short-close:hover { color: var(--color-accent-text, #ef4444); }
+}
+.short-close.is-turning { color: var(--color-accent-text, #ef4444); transform: rotate(90deg); }
+.short-close:focus-visible { outline: 1px solid #fff; outline-offset: -6px; }
 .short-tile-link:focus-visible { outline: 2px solid #fff; outline-offset: -3px; z-index: 2; }
 .short-tile.is-current .short-tile-art { border-color: var(--color-accent, #cc0000); }
 @media (hover: hover) {
@@ -647,16 +698,21 @@ a.meta-plate:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .short-tile-copy { position: absolute; left: 10px; right: 10px; bottom: 10px; display: grid; gap: 4px; }
 .short-tile-copy .tile-meta { font-size: 10.5px; letter-spacing: 0.06em; }
 .short-tile-title { font-size: 16px; }
-.shorts-player-foot { display: flex; flex-wrap: wrap; gap: 14px 24px; margin: 16px 0 0; }
+/* Two links, one at each edge of the rail. */
+.shorts-player-foot { display: flex; justify-content: space-between; gap: 14px 24px; margin: 16px 0 0; }
 
 /* Desktop: the tile is the player. It is already big enough to watch and always
    fits the screen, so a press moves nothing. */
 @media (min-width: 900px) and (min-height: 600px) {
-  .shorts-player-track,
-  .shorts-player-track:has(.is-expanded) { grid-auto-columns: clamp(200px, calc((100svh - var(--nav-h, 116px) - 150px) * 9 / 16), 270px); gap: 16px; }
-  .short-tile.is-expanded,
-  .shorts-player-track:has(.is-expanded) .short-tile:not(.is-expanded) { width: auto; }
+  .shorts-player-track {
+    --short-w: clamp(200px, calc((100svh - var(--nav-h, 116px) - 150px) * 9 / 16), 270px);
+    --short-open-w: var(--short-w);
+    --short-bar-top: 0px;
+    gap: 16px;
+  }
   .short-tile.is-expanded { scroll-snap-align: start; }
+  .short-close { display: none; }
+  .shorts-player-foot { justify-content: flex-start; }
   .short-tile-copy { left: 14px; right: 14px; bottom: 14px; }
   .short-tile-copy .tile-meta { font-size: 11.5px; }
   .short-tile-title { font-size: 20px; }
@@ -668,15 +724,23 @@ a.meta-plate:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   .spread-poster img,
   .art-tile-art img,
   .art-tile-art,
-  .spread-row { transition: none; }
+  .spread-row,
+  .short-tile,
+  .short-tile > .short-tile-link,
+  .short-tile > .inline-player-mount,
+  .short-close { transition: none; }
   .art-tile:hover .art-tile-art img,
   .spread-stage:hover .spread-poster img { transform: none; }
 }
 
 /* A phone on its side: a Short has to fit the screen it is on. */
 @media (max-height: 599px) and (min-width: 640px) {
-  .shorts-player-track { grid-auto-columns: max(130px, calc((100svh - var(--nav-h, 96px) - 96px) * 9 / 16)); }
-  .shorts-player-track:has(.is-expanded) .short-tile:not(.is-expanded) { width: max(130px, calc((100svh - var(--nav-h, 96px) - 96px) * 9 / 16)); }
+  .shorts-player-track {
+    --short-w: max(130px, calc((100svh - var(--nav-h, 96px) - 96px) * 9 / 16));
+    --short-open-w: max(200px, calc((100svh - var(--nav-h, 96px) - 24px) * 9 / 16));
+    --short-bar-top: 0px;
+    --short-bar-side: 44px;
+  }
 }
 
 /* The hub's bands line up with the sections between them, which sit in

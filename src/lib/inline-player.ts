@@ -17,6 +17,7 @@
  * refuses to embed takes the frame down again, so the poster returns with its
  * "Watch on YouTube" link instead of a dead player.
  */
+import { resetX, turnThenClose } from './close-x.ts';
 import { playWhenReady } from './youtube-start.ts';
 import { getYouTubeEmbedUrl } from './youtube-url.ts';
 
@@ -198,7 +199,12 @@ export function initSpreads(): void {
  *
  * The pressed tile is the player, at every width. CSS decides whether it also
  * grows (a phone's tiles are too small to watch; a desktop's are not).
+ *
+ * A tile that grew always has a way back (Andrew, 2026-12-22): its X, Escape,
+ * or simply being swiped away. Left open off screen it held the whole row at
+ * its own height, an empty gap over the links below.
  */
+const GROW_MS = 380; /* the CSS transition is 360 */
 export function initShortsPlayers(): void {
   initInlinePlayer();
   document.querySelectorAll<HTMLElement>('[data-shorts-player]').forEach((section) => {
@@ -215,22 +221,147 @@ export function initShortsPlayers(): void {
       tile.querySelector('[data-short-link]')?.removeAttribute('aria-current');
     };
 
+    const closeX = section.querySelector<HTMLButtonElement>('[data-short-close]');
+    const openTile = () => tiles.find((t) => t.classList.contains('is-expanded'));
+    /* Only a phone's tile grows; a desktop's X is not displayed. */
+    const grows = (tile: HTMLElement) => parseFloat(getComputedStyle(tile).paddingTop) + parseFloat(getComputedStyle(tile).paddingRight) > 0;
+
+    /* Changes the tiles, then carries `keep` from where it is on screen to
+       where it should end, frame by frame with the CSS transition, so nothing
+       pops and the rail never jumps under the reader. */
+    let moving = 0;
+    const move = (keep: HTMLElement, change: () => void, endLeft: (box: DOMRect, rail: DOMRect) => number, page = false) => {
+      cancelAnimationFrame(moving);
+      const from = keep.getBoundingClientRect();
+      const y0 = window.scrollY;
+      const undo = tiles.map((t) => t.className);
+      track.classList.add('is-moving', 'is-measuring');
+      change();
+      const box = keep.getBoundingClientRect();
+      const rail = track.getBoundingClientRect();
+      const left = endLeft(box, rail);
+      const grew = grows(keep);
+      const done = tiles.map((t) => t.className);
+      tiles.forEach((t, i) => { t.className = undo[i]; });
+      void track.offsetWidth;
+      track.classList.remove('is-measuring');
+      void track.offsetWidth;
+      tiles.forEach((t, i) => { t.className = done[i]; });
+
+      /* The page moves only for a tile that grew past the screen's edge, and
+         never so far that its X goes under the nav. */
+      const nav = document.getElementById('navbar')?.getBoundingClientRect().bottom ?? 0;
+      let dy = 0;
+      if (page && grew) {
+        dy = Math.max(0, box.bottom + 8 - window.innerHeight);
+        dy = Math.min(dy, box.top - nav - 8);
+      }
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const began = performance.now();
+      const frame = (now: number) => {
+        const t = reduce ? 1 : Math.min(1, Math.max(0, (now - began) / GROW_MS));
+        const eased = 1 - Math.pow(1 - t, 3);
+        const want = from.left + (left - from.left) * eased;
+        track.scrollLeft += keep.getBoundingClientRect().left - want;
+        if (dy) window.scrollTo({ top: y0 + dy * eased, behavior: 'instant' });
+        if (t < 1) moving = requestAnimationFrame(frame);
+        else {
+          moving = 0;
+          track.classList.remove('is-moving');
+          sync();
+        }
+      };
+      moving = requestAnimationFrame(frame);
+    };
+    const centred = (box: DOMRect, rail: DOMRect) => rail.left + Math.max(0, (rail.width - box.width) / 2);
+
+    const seatX = (tile: HTMLElement | null) => {
+      if (!closeX) return;
+      resetX(closeX);
+      closeX.hidden = !tile;
+      (tile ?? section).append(closeX);
+    };
+
+    /* Put the open tile back. `keep` is what stays still while it shrinks:
+       itself for the X, whatever the reader swiped to otherwise. */
+    const close = (keep?: HTMLElement) => {
+      const tile = openTile();
+      if (!tile) return;
+      const still = keep ?? tile;
+      const at = still.getBoundingClientRect().left;
+      move(
+        still,
+        () => { stopInline(tile); release(tile); },
+        (box, rail) => Math.max(rail.left, Math.min(at, rail.right - box.width)),
+      );
+    };
+
     const load = (tile: HTMLElement) => {
       const id = tile.dataset.short || '';
+      const was = tile.getBoundingClientRect().left;
       stopInline();
-      tiles.forEach(release);
-      tile.classList.add('is-expanded', 'is-current');
+      move(
+        tile,
+        () => {
+          tiles.forEach(release);
+          tile.classList.add('is-expanded', 'is-current');
+        },
+        /* A desktop tile fully in view does not move at all. */
+        (box, rail) => (grows(tile) || was < rail.left || was + box.width > rail.right ? centred(box, rail) : was),
+        true,
+      );
+      seatX(tile);
       tile.querySelector('[data-short-link]')?.setAttribute('aria-current', 'true');
       if (watch) watch.href = `https://www.youtube.com/shorts/${encodeURIComponent(id)}`;
       playInline(tile, id, tile.dataset.shortTitle || '');
-      /* A tile that grew, or one half off the edge, is brought fully into the
-         rail. Moved sideways only: the page itself never jumps. */
-      const box = tile.getBoundingClientRect();
-      const rail = track.getBoundingClientRect();
-      if (box.left < rail.left || box.right > rail.right) {
-        track.scrollLeft += box.left - rail.left - Math.max(0, (rail.width - box.width) / 2);
-      }
     };
+
+    closeX?.addEventListener('click', () => {
+      const link = openTile()?.querySelector<HTMLElement>('[data-short-link]');
+      const byKeyboard = closeX.matches(':focus-visible');
+      turnThenClose(closeX, () => {
+        close();
+        if (byKeyboard) link?.focus({ preventScroll: true });
+      });
+    });
+    section.addEventListener('keydown', (event) => {
+      const tile = openTile();
+      if (event.key !== 'Escape' || !tile) return;
+      close();
+      tile.querySelector<HTMLElement>('[data-short-link]')?.focus({ preventScroll: true });
+    });
+
+    /* Swiped or stepped away from: once the rail rests, a player mostly out
+       of it closes, and what the reader moved to stays where it is. */
+    let resting = 0;
+    track.addEventListener('scroll', () => {
+      window.clearTimeout(resting);
+      resting = window.setTimeout(() => {
+        const tile = openTile();
+        if (!tile || moving || !grows(tile)) return;
+        const rail = track.getBoundingClientRect();
+        const shown = (t: HTMLElement) => {
+          const b = t.getBoundingClientRect();
+          return Math.max(0, Math.min(b.right, rail.right) - Math.max(b.left, rail.left)) / b.width;
+        };
+        if (shown(tile) >= 0.5) return;
+        close(tiles.filter((t) => t !== tile).sort((a, b) => shown(b) - shown(a))[0]);
+      }, 140);
+    }, { passive: true });
+
+    /* A phone turned round: the open Short stays in the middle. */
+    let width = window.innerWidth;
+    let turning = 0;
+    window.addEventListener('resize', () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      window.clearTimeout(turning);
+      /* After the browser and the nav have settled into the new shape. */
+      turning = window.setTimeout(() => {
+        const tile = openTile();
+        if (tile && grows(tile)) move(tile, () => {}, centred, true);
+      }, 300);
+    }, { passive: true });
 
     tiles.forEach((tile) => {
       tile.querySelector<HTMLAnchorElement>('[data-short-link]')?.addEventListener('click', (event) => {
@@ -238,7 +369,11 @@ export function initShortsPlayers(): void {
         event.preventDefault();
         load(tile);
       });
-      tile.addEventListener('inline:stopped', () => release(tile));
+      /* Another player took over, or YouTube refused this one. */
+      tile.addEventListener('inline:stopped', () => {
+        release(tile);
+        if (closeX?.parentElement === tile) seatX(null);
+      });
     });
 
     const prev = section.querySelector<HTMLButtonElement>('[data-shorts-dir="prev"]');
@@ -250,6 +385,14 @@ export function initShortsPlayers(): void {
       if (next) next.disabled = track.scrollLeft >= max - 2;
     };
     const step = (dir: number) => {
+      /* Past an open Short on a phone: it closes and its neighbour comes in.
+         A plain scroll only snapped back to the big tile. */
+      const open = openTile();
+      const beside = open && tiles[tiles.indexOf(open) + dir];
+      if (open && beside && grows(open)) {
+        close(beside);
+        return;
+      }
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       track.scrollBy({ left: dir * Math.max(220, track.clientWidth * 0.8), behavior: reduce ? 'auto' : 'smooth' });
     };
