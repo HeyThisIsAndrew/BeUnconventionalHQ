@@ -1,296 +1,48 @@
 ---
 /**
- * FloatingPageNav — the article's contents, as a panel pinned to the left edge.
+ * FloatingPageNav — single-source page-section discovery & active-section tracker
+ * powering the conditional "On This Page" / "Contents" list inside the expanded
+ * navigation drawer (`#nav-menu-contents`).
  *
- * ─── WHAT CHANGED, AND WHAT DELIBERATELY DID NOT ────────────────────────────
- * This replaces ArticleToc, which rendered the same list as a static block at
- * the top of the left rail. Two problems with that: the rail scrolled with the
- * page until its `position: sticky` caught, so the contents were somewhere
- * different depending on where you were, and the block held the top of a 14rem
- * column that had one other thing in it.
+ * Pages with explicit heading lists (/feed, articles) pass `entries` (and
+ * optional `landmarks`) to emit a JSON payload (`script[data-contents-entries]`).
+ * Layout mounts `<FloatingPageNav shell />` once to run the discovery script
+ * across every page and Astro view transition.
  *
- * Pinned to the viewport's left edge it is always in the same place, always the
- * same size, and it stops owning a column. The reading measure gets the width
- * back (see .article-layout in article.css).
- *
- * The ACTIVE-SECTION SCRIPT BELOW IS LIFTED UNCHANGED from that component. It
- * carries write-ups for five separate bugs — the teleport case where an
- * IntersectionObserver never fires because both states are "not intersecting",
- * the empty-set case that used to leave the last section highlighted after you
- * jumped to the top, the module-scoped teardown that replaced a `window` global,
- * the pending-timer clear before a ClientRouter swap, and the release that has
- * to run BEFORE the early returns. Rewriting it to match a new presentation
- * would have reintroduced them one at a time. Only the markup and CSS are new.
- *
- * ─── COLLAPSED IS TICKS, EXPANDED IS WORDS ──────────────────────────────────
- * At rest it is a column of short rules, one per section, with the current one
- * drawn long and in the accent. That is enough to say where you are in a piece
- * without putting a list of headings permanently over the artwork. Hovering or
- * tabbing into it opens the labels.
- *
- * The labels are CLIPPED, never `display: none`. A hidden label is out of the
- * accessibility tree, and then a screen reader is offered a nav of six unnamed
- * links. Width and opacity keep them announced at every state.
+ * When fewer than two meaningful page destinations exist, `#nav-menu-contents`
+ * remains hidden and no artificial fallback links are injected.
  */
 import type { TocEntry } from '../lib/article-toc';
 
-/*
- * ─── ONE MENU, EVERY PAGE (owner, 2026-12-14) ───────────────────────────────
- * The navbar's Contents button is PERMANENT: it used to appear only on the two
- * routes that rendered this component (an article, /feed), so the header moved
- * between pages. Now Layout renders the menu SHELL once (`shell`) and a
- * client script fills it on every page from, in order:
- *
- *   1. a page's own list: <FloatingPageNav entries=...> on /feed and an
- *      article now renders only a JSON description of its sections;
- *   2. otherwise the page's section markers, `data-contents="Label"` on a
- *      real, rendered section (it needs an id, or one is derived);
- *   3. with fewer than two, "Top of page" and "Footer".
- *
- * A section that is hidden, inert or not rendered is left out, so the menu can
- * never point at nothing. The button is never hidden and never moves.
- */
 interface Props {
   entries?: TocEntry[];
   /**
-   * Page landmarks to fall back on when the article has too few headings to
+   * Page landmarks to fall back on when an article has too few headings to
    * index. Real anchors that exist on the page, never invented section names.
    */
   landmarks?: TocEntry[];
-  /** Layout only: the single menu shell every page fills. */
+  /** Layout only: mounts the client discovery and active-section script once. */
   shell?: boolean;
 }
 
 const { entries = [], landmarks = [], shell = false } = Astro.props;
 
-/**
- * Fewer headings than this and the list is not worth the space.
- *
- * Two, not three: a two-section article still gets a real nav.
- */
 const MIN_ENTRIES = 2;
-
-/*
-  ─── WHAT HAPPENS WHEN AN ARTICLE HAS NO HEADINGS ──────────────────────────
-  Some posts genuinely have none — "Mortal Kombat 2 Review" has zero <h*> tags
-  in its Substack source, so there are no sections to index and no code can
-  invent them.
-
-  The owner's call, made twice, is that an empty rail reads as broken. So a post
-  that cannot be indexed by heading falls back to the page landmarks the caller
-  passes in. Recorded honestly, because it was argued: these are navigation
-  aids, not a table of contents. They are only ever shown when there is no real
-  alternative, and the heading list always wins when one exists. The durable fix
-  is editorial — two section headings in the Substack post turn this back into a
-  real index.
-*/
 const useLandmarks = entries.length < MIN_ENTRIES && landmarks.length >= 2;
 const items = entries.length >= MIN_ENTRIES ? entries : useLandmarks ? landmarks : [];
-/* Landmarks are not sections, so they are labelled as what they are. */
-const heading = useLandmarks ? 'On This Page' : 'Contents';
+const heading = useLandmarks ? 'On This Page' : 'On This Page';
 const pageList = !shell && items.length >= MIN_ENTRIES
   ? JSON.stringify({ heading, items: items.map(({ id, text, level }) => ({ id, text, level })) })
   : null;
 ---
 
-{
-  shell && (
-    <nav id="floating-page-nav" class="floating-page-nav" aria-label="Contents" hidden>
-      <p class="fpn-head" aria-hidden="true" data-fpn-head>Contents</p>
-      <ul class="fpn-list" data-fpn-list></ul>
-    </nav>
-  )
-}
 {pageList && <script type="application/json" data-contents-entries set:html={pageList} />}
 
-<style is:global>
-  /*
-    ─── NAVBAR-DOCKED CONTENTS DROPDOWN ──────────────────────────────────────
-
-    Docked to `#nav-contents-btn` in the top navbar (matching the monorepo's
-    PageNav headerFallback pattern) instead of floating as a left-edge rail
-    over cards and typography. Still `position: fixed` against the viewport
-    so it never depends on a column width and stays off the reading measure.
-  */
-  .floating-page-nav {
-    position: fixed;
-    top: var(--nav-visible-h, var(--nav-h, 72px));
-    inset-inline-end: max(var(--nav-inline-pad, 32px), env(safe-area-inset-right));
-    left: auto;
-    z-index: 95;
-    display: none;
-    flex-direction: column;
-    gap: 0.65rem;
-    width: min(20rem, calc(100dvw - 24px));
-    max-height: calc(100dvh - var(--nav-visible-h, var(--nav-h, 72px)) - 16px);
-    padding: 0.95rem 1.15rem;
-    border: 1px solid #2a2a2a;
-    border-top: 2px solid #cc0000;
-    border-radius: 0;
-    background: #0a0a0a;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    opacity: 0;
-    translate: 0 -8px;
-    pointer-events: none;
-    transition:
-      opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-      translate 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-      display 0.2s;
-    transition-behavior: allow-discrete;
-  }
-
-  .floating-page-nav.is-open {
-    display: flex;
-    opacity: 1;
-    translate: 0 0;
-    pointer-events: auto;
-  }
-
-  @starting-style {
-    .floating-page-nav.is-open {
-      opacity: 0;
-      translate: 0 -8px;
-    }
-  }
-
-  .floating-page-nav[hidden] {
-    display: none;
-  }
-
-  .floating-page-nav::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  .fpn-head {
-    margin: 0;
-    padding-bottom: 0.45rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    font-family: var(--type-ui, var(--font-body));
-    font-size: var(--fs-badge, 0.7rem);
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--color-white-muted, #888);
-    white-space: nowrap;
-  }
-
-  .fpn-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-  }
-
-  .fpn-item.is-sub {
-    padding-left: 0.75rem;
-  }
-
-  .fpn-list a {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    min-height: 40px;
-    padding: 0.35rem 0.25rem;
-    text-decoration: none;
-    color: var(--color-white-muted, #888);
-    transition: color 0.2s ease, background-color 0.2s ease;
-  }
-
-  @media (pointer: coarse), (max-width: 860px) {
-    .fpn-list a {
-      min-height: 44px;
-    }
-  }
-
-  .fpn-list a:hover,
-  .fpn-list a:focus-visible {
-    color: var(--color-white, #f0f0f0);
-    background: rgba(255, 255, 255, 0.04);
-  }
-
-  .fpn-list a:focus-visible {
-    outline: 2px solid var(--color-accent-text, #ef4444);
-    outline-offset: 2px;
-    border-radius: 0;
-  }
-
-  .fpn-tick {
-    flex: 0 0 auto;
-    width: 14px;
-    height: 2px;
-    border-radius: 0;
-    background: rgba(255, 255, 255, 0.28);
-    transition: width 0.22s ease, background 0.22s ease;
-  }
-
-  .fpn-item.is-sub .fpn-tick {
-    width: 9px;
-  }
-
-  .fpn-list a:hover .fpn-tick {
-    background: rgba(255, 255, 255, 0.6);
-  }
-
-  .fpn-list a.active .fpn-tick {
-    width: 24px;
-    background: var(--color-accent-text, #ef4444);
-  }
-
-  .fpn-list a.active {
-    color: var(--color-white, #f0f0f0);
-  }
-
-  .fpn-label {
-    font-family: var(--type-ui, var(--font-body));
-    font-size: var(--fs-button, 0.8rem);
-    line-height: 1.35;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .fpn-item.is-sub .fpn-label {
-    font-size: 0.74rem;
-  }
-
-  html.modal-open .floating-page-nav {
-    display: none !important;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .floating-page-nav,
-    .fpn-tick,
-    .fpn-list a {
-      transition: none !important;
-    }
-  }
-</style>
-
 <script>
-  /*
-    Highlight the section currently in view.
-
-    IntersectionObserver rather than a scroll listener: the browser does the
-    work off the main thread and only tells us when a heading crosses the
-    threshold, so this costs nothing while scrolling.
-
-    rootMargin pulls the detection line up to ~30% from the top of the
-    viewport, so a heading counts as "current" once it reaches the upper third
-    rather than only at the very top edge.
-  */
   let currentObserver: IntersectionObserver | null = null;
   let teardownCallbacks: Array<() => void> = [];
 
-  /*
-    Tear down BEFORE the early returns below, not only on swap. initFloatingPageNav
-    returns early on a page with no TOC, and resetting the persisted navbar
-    `#nav-contents-btn` prevents a stale Contents button from appearing on routes
-    that have no sections.
-  */
-  function releaseFloatingPageNav() {
+  function releasePageContents() {
     if (currentObserver) {
       currentObserver.disconnect();
       currentObserver = null;
@@ -299,39 +51,27 @@ const pageList = !shell && items.length >= MIN_ENTRIES
       const fn = teardownCallbacks.pop();
       try { fn?.(); } catch {}
     }
-    const navEl = document.getElementById('floating-page-nav');
-    if (navEl) {
-      navEl.classList.remove('is-open');
-      navEl.hidden = true;
-    }
-    const dockBtn = document.getElementById('nav-contents-btn');
-    if (dockBtn) {
-      dockBtn.setAttribute('aria-expanded', 'false');
-      dockBtn.hidden = true;
-    }
     const menuContents = document.getElementById('nav-menu-contents');
-    if (menuContents) menuContents.hidden = true;
+    const menuContentsList = document.getElementById('nav-menu-contents-list');
+    const menuContentsToggle = document.getElementById('nav-menu-contents-toggle');
+    if (menuContents) {
+      menuContents.hidden = true;
+      menuContents.classList.remove('is-expanded');
+    }
+    if (menuContentsList) menuContentsList.replaceChildren();
+    if (menuContentsToggle) menuContentsToggle.setAttribute('aria-expanded', 'false');
   }
 
   type Entry = { id: string; text: string; level?: number };
   const TOP = '__top';
 
-  /* Rendered at all: a section behind `hidden`, `inert` or display:none is
-     left out, so the menu never offers a jump to nothing. */
   const isRendered = (el: Element) =>
     el.getClientRects().length > 0 && !el.closest('[hidden], [inert], [aria-hidden="true"]');
 
   const slugify = (text: string) =>
     'section-' + text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-  /*
-    ─── WHERE A PAGE'S LIST COMES FROM ───────────────────────────────────────
-    1. The page's own list (/feed and an article, built at render time).
-    2. Its section markers, `data-contents="Label"`, in document order.
-    3. Fewer than two of either: "Top of page" and "Footer", which every
-       page has, so the permanent button never opens onto an empty panel.
-  */
-  function collectEntries(): { heading: string; items: Entry[]; marked: boolean } {
+  function collectEntries(): { heading: string; items: Entry[] } {
     const json = document.querySelector('#page-content script[data-contents-entries]');
     if (json) {
       try {
@@ -340,7 +80,7 @@ const pageList = !shell && items.length >= MIN_ENTRIES
           const el = document.getElementById(entry.id);
           return el && isRendered(el);
         }) ?? [];
-        if (items.length >= 2) return { heading: parsed.heading || 'Contents', items, marked: false };
+        if (items.length >= 2) return { heading: parsed.heading || 'On This Page', items };
       } catch {}
     }
 
@@ -349,8 +89,6 @@ const pageList = !shell && items.length >= MIN_ENTRIES
     document.querySelectorAll<HTMLElement>('#page-content [data-contents]').forEach((el) => {
       const text = el.dataset.contents?.trim();
       if (!text || !isRendered(el)) return;
-      /* A marked section inside another (the Intel magazine inside the
-         homepage's Intel band) belongs to its parent's entry. */
       if (el.parentElement?.closest('[data-contents]')) return;
       if (!el.id) el.id = slugify(text);
       if (seen.has(el.id)) return;
@@ -359,137 +97,46 @@ const pageList = !shell && items.length >= MIN_ENTRIES
     });
     if (items.length >= 2) {
       items.push({ id: TOP, text: 'Back to top', level: 2 });
-      return { heading: 'Contents', items, marked: true };
+      return { heading: 'On This Page', items };
     }
 
-    return {
-      heading: 'Contents',
-      items: [],
-      marked: false,
-    };
-  }
-
-  function renderEntries(list: HTMLElement, items: Entry[]) {
-    list.replaceChildren(
-      ...items.map((entry) => {
-        const li = document.createElement('li');
-        li.className = 'fpn-item' + ((entry.level ?? 2) >= 3 ? ' is-sub' : '');
-        const a = document.createElement('a');
-        a.href = entry.id === TOP ? '#' : `#${entry.id}`;
-        a.dataset.tocLink = entry.id;
-        const tick = document.createElement('span');
-        tick.className = 'fpn-tick';
-        tick.setAttribute('aria-hidden', 'true');
-        const label = document.createElement('span');
-        label.className = 'fpn-label';
-        label.textContent = entry.text;
-        a.append(tick, label);
-        li.append(a);
-        return li;
-      }),
-    );
+    return { heading: 'On This Page', items: [] };
   }
 
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function initFloatingPageNav() {
-    releaseFloatingPageNav();
-
-    const navEl = document.getElementById('floating-page-nav');
-    const list = navEl?.querySelector<HTMLElement>('[data-fpn-list]');
-    if (!navEl || !list) return;
-
-    const { heading: title, items } = collectEntries();
-    if (items.length < 2) return;
-    renderEntries(list, items);
+  function initPageContents() {
+    releasePageContents();
 
     const menuContents = document.getElementById('nav-menu-contents');
     const menuContentsHead = document.getElementById('nav-menu-contents-head');
-    const menuContentsList = document.getElementById('nav-menu-contents-list');
-    if (menuContents && menuContentsList) {
-      if (menuContentsHead) menuContentsHead.textContent = title;
-      menuContentsList.replaceChildren(
-        ...items.map((entry) => {
-          const li = document.createElement('li');
-          const a = document.createElement('a');
-          a.href = entry.id === TOP ? '#' : `#${entry.id}`;
-          a.textContent = entry.text;
-          if (entry.id === TOP) {
-            a.addEventListener('click', (ev) => {
-              ev.preventDefault();
-              window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
-            });
-          }
-          li.append(a);
-          return li;
-        }),
-      );
-      menuContents.hidden = false;
-    }
-    navEl.setAttribute('aria-label', title);
-    const headEl = navEl.querySelector('[data-fpn-head]');
-    if (headEl) headEl.textContent = title;
+    const list = document.getElementById('nav-menu-contents-list');
+    if (!menuContents || !list) return;
+
+    const { heading: title, items } = collectEntries();
+    if (items.length < 2) return;
+
+    if (menuContentsHead) menuContentsHead.textContent = title;
+    list.replaceChildren(
+      ...items.map((entry) => {
+        const li = document.createElement('li');
+        li.className = 'nav-contents-item' + ((entry.level ?? 2) >= 3 ? ' is-sub' : '');
+        const a = document.createElement('a');
+        a.href = entry.id === TOP ? '#' : `#${entry.id}`;
+        a.dataset.tocLink = entry.id;
+        a.textContent = entry.text;
+        li.append(a);
+        return li;
+      }),
+    );
+    menuContents.hidden = false;
 
     const links = Array.from(list.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
-    /* "Back to top" and "Footer" are jumps, not sections the reader is IN, so
-       they never take the active mark. */
     const headings = links
       .filter((link) => link.dataset.tocLink !== TOP && link.dataset.tocLink !== 'site-footer')
       .map((link) => document.getElementById(link.dataset.tocLink ?? ''))
       .filter((el): el is HTMLElement => Boolean(el));
 
-    const dockBtn = document.getElementById('nav-contents-btn') as HTMLButtonElement | null;
-    const setOpen = (open: boolean, restoreFocus = false) => {
-      if (open) {
-        window.dispatchEvent(new CustomEvent('hq:close-nav-menu'));
-        window.dispatchEvent(new CustomEvent('hq:close-categories'));
-        navEl.hidden = false;
-        void navEl.offsetWidth;
-        navEl.classList.add('is-open');
-      } else {
-        navEl.classList.remove('is-open');
-        navEl.hidden = true;
-      }
-      dockBtn?.setAttribute('aria-expanded', String(open));
-      if (!open && restoreFocus) dockBtn?.focus();
-    };
-
-    if (dockBtn) {
-      dockBtn.hidden = false;
-      const label = navEl.getAttribute('aria-label') || 'Contents';
-      dockBtn.setAttribute('aria-label', label);
-      dockBtn.title = label;
-
-      const onDockClick = (e: MouseEvent) => {
-        const nextOpen = !navEl.classList.contains('is-open');
-        setOpen(nextOpen);
-        if (nextOpen && e.detail === 0) {
-          (links.find((l) => l.classList.contains('active')) ?? links[0])?.focus({ preventScroll: true });
-        }
-      };
-      dockBtn.addEventListener('click', onDockClick);
-      teardownCallbacks.push(() => dockBtn.removeEventListener('click', onDockClick));
-    }
-
-    const onDocClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-      if (target.closest('[data-action="open-search"]')) {
-        if (navEl.classList.contains('is-open')) setOpen(false);
-        return;
-      }
-      if (!navEl.classList.contains('is-open')) return;
-      if (!navEl.contains(target) && !dockBtn?.contains(target)) {
-        setOpen(false);
-      }
-    };
-    const onDocKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && navEl.classList.contains('is-open')) {
-        setOpen(false, true);
-      }
-    };
-    /* Arrow keys, Home and End move between entries while focus is in the
-       list; Tab still leaves it as normal. */
     const onListKeyDown = (e: KeyboardEvent) => {
       const index = links.indexOf(document.activeElement as HTMLAnchorElement);
       if (index < 0) return;
@@ -505,17 +152,6 @@ const pageList = !shell && items.length >= MIN_ENTRIES
     };
     list.addEventListener('keydown', onListKeyDown);
     teardownCallbacks.push(() => list.removeEventListener('keydown', onListKeyDown));
-    const onCloseContents = () => {
-      if (navEl.classList.contains('is-open')) setOpen(false);
-    };
-    document.addEventListener('click', onDocClick);
-    document.addEventListener('keydown', onDocKeyDown);
-    window.addEventListener('hq:close-contents', onCloseContents);
-    teardownCallbacks.push(() => {
-      document.removeEventListener('click', onDocClick);
-      document.removeEventListener('keydown', onDocKeyDown);
-      window.removeEventListener('hq:close-contents', onCloseContents);
-    });
 
     const setActive = (id: string) => {
       links.forEach((link) => {
@@ -526,41 +162,6 @@ const pageList = !shell && items.length >= MIN_ENTRIES
       });
     };
 
-    /*
-      ─── A HEADING JUST BELOW THE LINE IS THE CURRENT ONE ────────────────────
-
-      This was only "the last heading whose top is above ZONE_TOP", which is
-      right while you are scrolling THROUGH a section and wrong the moment you
-      jump to one.
-
-      Clicking the second entry in the rail lands its heading at ~200px — below
-      the 80px line, so nothing had "passed" except the FIRST heading, and the
-      rail highlighted the first while the reader was looking at the second.
-      Reported as "I selected the 2nd tile it scrolled down but first is still
-      highlighted".
-
-      So a heading sitting in the upper part of the viewport wins outright: if
-      any heading's top is between the line and the middle of the screen, the
-      topmost of those IS the section you are on. Only when none is on screen
-      does the "last one passed" rule apply, which is the scrolling case it was
-      written for.
-    */
-    /*
-      ─── A CLICK OUTRANKS GEOMETRY, BECAUSE GEOMETRY RUNS OUT ───────────────
-
-      At the end of a document several sections are on screen at once and NONE
-      of them can scroll any further. Clicking Film and clicking TV then land
-      at the SAME scroll position, so no amount of measuring can tell the two
-      apart: at 3840x2160 both put the page at its maximum scroll.
-
-      Scroll position is not the better evidence there. The reader just told us
-      which section they want, so that answer is pinned and geometry stops
-      arguing with it until they move the page themselves.
-
-      Cleared by a REAL scroll gesture — wheel, touch, or a scrolling key —
-      never by the programmatic jump the click itself performs, which would
-      clear the pin in the same frame it was set.
-    */
     let pinnedId: string | null = null;
 
     const resolveActive = () => {
@@ -569,49 +170,6 @@ const pageList = !shell && items.length >= MIN_ENTRIES
 
       const ZONE_TOP = 80;
       const ZONE_BOTTOM = window.innerHeight * 0.5;
-
-      /*
-        ─── THE LAST SECTIONS CANNOT REACH THE ZONE ──────────────────────────
-
-        The detection zone is the top half of the viewport, and a section only
-        becomes active by scrolling INTO it. The last sections on a page never
-        can: once the document is scrolled to its end, they sit wherever the
-        bottom of the page leaves them and no further scrolling is possible.
-
-        The taller the viewport the worse it is, because the zone's floor is
-        `innerHeight * 0.5`. Measured on /feed after clicking TV:
-
-          2560x1400   TV lands at 481px, inside the 80-700 zone      correct
-          3840x2160   TV lands below the 1080 floor, unreachable     picked Games
-
-        So "no section is in the zone" has two different meanings and this only
-        handled one of them. Above the first heading the reader is at the start.
-        AT THE BOTTOM OF THE DOCUMENT they are at the end, and the honest answer
-        is the last section that has begun, not the last one that happened to
-        cross a line the remaining ones can never cross.
-      */
-      /*
-        ─── THE TOLERANCE IS A BAND, NOT A MEASUREMENT ───────────────────────
-
-        This was `- 2`, and reported as still picking the wrong section on a 4K
-        display. `scrollHeight` is an integer while `scrollY` is fractional, and
-        a scaled display rounds the two differently, so the maximum scroll
-        position can land several pixels short of the number this compares
-        against and the branch never runs.
-
-        STATED PLAINLY: I could not reproduce it. Measured here at 3840x2160,
-        `devicePixelRatio` 1, the gap at maximum scroll is exactly 0 and `- 2`
-        was sufficient. The failing case is a scaled display this browser is not
-        emulating, so the number below is a tolerance chosen to cover it rather
-        than one measured against it.
-
-        Widening it is safe whatever the real gap is: inside this band the
-        branch returns the same answer the geometry below would be trying to
-        reach. There is no reading of "ten pixels from the end of the document"
-        under which the last section that has begun is the wrong one.
-
-        `Math.ceil` because the sum is fractional and the comparison is not.
-      */
       const BOTTOM_TOLERANCE = 10;
       const atBottom =
         Math.ceil(window.innerHeight + window.scrollY) >=
@@ -639,38 +197,6 @@ const pageList = !shell && items.length >= MIN_ENTRIES
       if (fallback?.id) setActive(fallback.id);
     };
 
-    /*
-      ─── THE OBSERVER REPORTS A CHANGE, IT DOES NOT DECIDE THE ANSWER ───────
-
-      It used to keep its own Set of intersecting targets and highlight the
-      TOPMOST of them, deferring to resolveActive() only when the Set emptied.
-      That is a SECOND rule for the same question, and the two disagreed the
-      moment the observed elements got tall.
-
-      They are tall now. The ids are on the rail SECTIONS, ~424px each, not on
-      the small heading text. An element counts as intersecting if ANY part of
-      it is in the band, so a rail whose top has already scrolled past the 80px
-      line still intersects on its lower half, and being topmost it won.
-
-      Measured on /feed at 2560x1400, scrolled to the bottom after clicking TV:
-
-        band            80 -> 700
-        film    top  13, bottom 437   intersects, top ABOVE the line
-        tv      top 481, bottom 906   intersects, top INSIDE the zone
-
-        observer picked        film
-        resolveActive picked   tv
-
-      The reader clicked TV, TV is the section under their eyes, and the rail
-      said Film. On a 14 inch screen the band is ~370px, narrower than one
-      rail, so usually only one intersects and it looked fine — which is
-      exactly the "inconsistent on the MacBook, wrong on the 4K" report.
-
-      So the observer's only job is to say "geometry changed, look again", and
-      resolveActive() is the single place that answers. One rule cannot
-      disagree with itself. The cost is one getBoundingClientRect pass per
-      intersection change, which is not per frame.
-    */
     const observer = new IntersectionObserver(
       () => resolveActive(),
       { rootMargin: '-80px 0px -50% 0px', threshold: 0 },
@@ -679,40 +205,6 @@ const pageList = !shell && items.length >= MIN_ENTRIES
     headings.forEach((heading) => observer.observe(heading));
     resolveActive();
 
-    /*
-      ─── A CLICK IS AN ANSWER, NOT A HINT ───────────────────────────────────
-
-      The reader has just told us which section they want. Waiting for the
-      observer to agree is how the rail ends up pointing at the previous one:
-      the jump is instant, the callback is not, and if the heading lands outside
-      the detection band nothing fires at all.
-
-      `resolveActive()` after a beat covers the case where the browser settles
-      somewhere slightly different from where the anchor aimed — images above
-      finishing their layout, mostly.
-    */
-    /*
-      ─── EXCEPT DURING THE JUMP THE CLICK ITSELF STARTED ────────────────────
-
-      A `wheel` event is the reader taking the page back, which is exactly what
-      should release the pin — unless it lands in the middle of the smooth
-      scroll the click just began. A Mac trackpad emits microscopic residual
-      wheel events from the flick that PRECEDED the click, and one of those
-      inside the animation released the pin, let geometry resume, and lit up
-      every section the page was travelling past. That is the 1 > 4 > 2 > 3 > 4
-      flicker, and it is why the jump was made instant.
-
-      NOT A FIXED TIMEOUT. A one-second window was the obvious version and it
-      guesses twice: Chrome scales a smooth scroll's duration with distance, so
-      one second is too long for a jump to the next heading and too short for a
-      jump down a 6,500px feed, and the wrong guess either swallows a real
-      gesture or lets the flicker back in at the end of a long journey.
-
-      So the suppression ends when the SCROLL does: three consecutive frames
-      within a pixel. The 2s cap is a failsafe, not a duration — a page that
-      never settles must not wedge the pin, because the pin is what stops the
-      rail arguing with the reader at the bottom of the document.
-    */
     let releaseArmed = true;
     const armReleaseWhenSettled = () => {
       releaseArmed = false;
@@ -724,9 +216,6 @@ const pageList = !shell && items.length >= MIN_ENTRIES
         still = Math.abs(now - previous) <= 1 ? still + 1 : 0;
         previous = now;
         if (still >= 3 || Date.now() > deadline) {
-          /* Only re-arms. No resolveActive() here: the pin is still set, so it
-             would return at its first line. The rail is already showing what
-             the reader clicked, and it keeps showing it until they scroll. */
           releaseArmed = true;
           return;
         }
@@ -741,7 +230,7 @@ const pageList = !shell && items.length >= MIN_ENTRIES
         const behavior: ScrollBehavior = reducedMotion() ? 'auto' : 'smooth';
         if (id === TOP) {
           event.preventDefault();
-          setOpen(false);
+          window.dispatchEvent(new CustomEvent('hq:close-nav-menu'));
           pinnedId = null;
           window.scrollTo({ top: 0, behavior });
           history.replaceState(history.state, '', location.pathname + location.search);
@@ -752,29 +241,8 @@ const pageList = !shell && items.length >= MIN_ENTRIES
 
         pinnedId = id;
         setActive(id);
-        setOpen(false);
+        window.dispatchEvent(new CustomEvent('hq:close-nav-menu'));
 
-        /*
-          ─── IT TRAVELS AGAIN, NOW THAT THE JOURNEY IS SURVIVABLE ───────────
-
-          This was instant, and the note here used to argue that switching beat
-          travelling because two animated versions had read as unsteady. That
-          was treating the symptom. The rail flickering 1 > 4 > 2 > 3 > 4 during
-          a smooth scroll was never caused by the animation: it was caused by
-          the animation being long enough for a stray trackpad `wheel` event to
-          land inside it and release the pin, after which geometry resumed and
-          lit up every section the page travelled past.
-
-          With the pin held for the duration (see `armReleaseWhenSettled`), a
-          smooth scroll passes through those sections without reporting any of
-          them, so the cinematic scroll comes back and the flicker does not.
-
-          AIMING is kept and still matters. A native anchor resolves against the
-          layout as it is at that instant, and on the first click of a cold load
-          the images above the fold have not finished laying out — the target
-          ended up at 842px against the ~90px its `scroll-margin-top` asks for.
-          The jump waits for the heading to stop moving, then goes once.
-        */
         event.preventDefault();
 
         const offsetOf = () => heading.getBoundingClientRect().top + window.scrollY;
@@ -782,21 +250,7 @@ const pageList = !shell && items.length >= MIN_ENTRIES
 
         const jumpWhenAimed = (attempt: number) => {
           const now = offsetOf();
-          /* Within a pixel counts as unmoved: sub-pixel layout rounding would
-             otherwise reset the counter every frame and the cap would always
-             be what fires. */
           if (Math.abs(now - previous) <= 1 || attempt >= 8) {
-            /*
-              `behavior` EXPLICITLY (smooth, or instant under reduced motion), rather than inheriting it from
-              `html { scroll-behavior: smooth }` in global-base.css. Written out
-              so that changing the global does not silently change this, which
-              is how it came to be animating while the note beside it claimed it
-              did not.
-
-              `armReleaseWhenSettled()` BEFORE the scroll, not after: the first
-              wheel event of a trackpad flick can arrive in the same frame as
-              the call, and arming afterwards leaves that frame unguarded.
-            */
             armReleaseWhenSettled();
             heading.scrollIntoView({ block: 'start', behavior });
             return;
@@ -806,62 +260,12 @@ const pageList = !shell && items.length >= MIN_ENTRIES
         };
 
         jumpWhenAimed(0);
-
-        /* The address bar should still say where the reader is. `replaceState`
-           rather than assigning `location.hash`, which would re-trigger the
-           browser's own jump and undo the correction above. */
-        /* `history.state`, never null: Astro's ClientRouter keeps its entry
-           index there, and a null state made Back from the next page change
-           the URL without swapping the page back. */
         history.replaceState(history.state, '', `#${id}`);
       });
     });
-    
+
     currentObserver = observer;
 
-    /*
-      ─── TELEPORTATION BUG PROTECTION ───────────────────────────────────────
-      If the user jumps across the entire active zone instantly (e.g. clicking 
-      "BE UNCONVENTIONAL HQ" to scroll to top, or dragging the scrollbar very 
-      fast), the headings go from 'not intersecting' (below) to 'not intersecting' 
-      (above) in a single frame. The IntersectionObserver never fires because 
-      the boolean state didn't change! This debounced scroll listener catches 
-      those teleports gracefully without polling layout geometry every frame.
-    */
-    /*
-      ─── ARRIVING ON A HASH IS THE SAME STATEMENT AS CLICKING THE RAIL ───────
-
-      The pin above was set only by a click on this rail, so a reader arriving
-      from anywhere else got no pin and geometry was left to work it out. The
-      homepage category tiles land on /feed#film, /feed#games and so on, which
-      is exactly that case.
-
-      Geometry cannot work it out on a tall screen. The rule is "the last
-      heading above ZONE_TOP (80px)", and the trailing sections cannot reach
-      that line: at 3840x2160 the viewport is 2160 tall, so the page runs out
-      of scroll with the target still well down the screen. Measured on /feed
-      at that size, jumping to each section in turn:
-
-        streaming   heading lands at    0px   clears the line
-        studios     heading lands at    0px   clears the line
-        games       heading lands at   56px   clears the line
-        film        heading lands at  591px   does NOT -> "games" lit up
-        tv          heading lands at 1126px   does NOT -> "film" lit up
-
-      Which is the report: pick Film on the homepage and the rail says Games,
-      pick Games and it says Studios. Always the entry above, because that is
-      the last one that did clear the line.
-
-      The reader stated which section they wanted in the URL, so it is pinned
-      exactly as a click is and released the same way, by them scrolling.
-      `armReleaseWhenSettled()` is what stops the jump's own scrolling from
-      clearing the pin in the breath it was set.
-
-      Raising ZONE_TOP was the other candidate and is worse: it would move the
-      line for every section on every screen to fix the last two on one, and
-      the value it needs depends on viewport height, which is the thing that
-      varies.
-    */
     const pinFromHash = () => {
       const id = decodeURIComponent(location.hash.slice(1));
       if (!id) return;
@@ -874,11 +278,6 @@ const pageList = !shell && items.length >= MIN_ENTRIES
     pinFromHash();
     window.addEventListener('hashchange', pinFromHash);
 
-    /* The reader taking the page back releases the pin. These fire only for
-       input, never for scrollIntoView(), which is the distinction the pin
-       needs and which a plain `scroll` listener cannot make — and not while
-       the click's own smooth scroll is still running, which is what
-       `armReleaseWhenSettled` above is for. */
     const releasePin = () => {
       if (!releaseArmed) return;
       pinnedId = null;
@@ -895,10 +294,6 @@ const pageList = !shell && items.length >= MIN_ENTRIES
 
     let scrollTimeout: ReturnType<typeof setTimeout> | null = null;
     const onScroll = () => {
-      /* The `activeHeadings.size > 0` early return that stood here skipped the
-         debounce whenever anything was intersecting. That Set is gone with the
-         observer's second rule, and the guard went with it: resolveActive() is
-         cheap, debounced to 50ms, and now the only thing that decides. */
       if (scrollTimeout) clearTimeout(scrollTimeout);
       scrollTimeout = setTimeout(resolveActive, 50);
     };
@@ -916,9 +311,8 @@ const pageList = !shell && items.length >= MIN_ENTRIES
   }
 
   if (document.readyState !== 'loading') {
-    initFloatingPageNav();
+    initPageContents();
   }
-  document.addEventListener('astro:page-load', initFloatingPageNav);
-
-  document.addEventListener('astro:before-swap', releaseFloatingPageNav);
+  document.addEventListener('astro:page-load', initPageContents);
+  document.addEventListener('astro:before-swap', releasePageContents);
 </script>

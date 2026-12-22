@@ -28,7 +28,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
     }
   </style>
 
-  {/* Row 1 (72px desktop / 64px mobile): Hamburger + Search left, BE UNCONVENTIONAL HQ center, Contents + SUBSCRIBE right */}
+  {/* Row 1 (72px desktop / 64px mobile): Hamburger + Search left, BE UNCONVENTIONAL HQ center, SUBSCRIBE right */}
   <div class="container nav-inner nav-top-row">
     <div class="nav-left-slot">
       <button
@@ -67,22 +67,6 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
     </div>
 
     <div class="nav-right-actions">
-      <button
-        class="nav-contents-btn"
-        id="nav-contents-btn"
-        type="button"
-        aria-label="Contents"
-        title="Contents"
-        aria-controls="floating-page-nav"
-        aria-expanded="false"
-        hidden
-      >
-        <span class="nav-contents-label" aria-hidden="true">Contents</span>
-        <svg class="nav-contents-chevron" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-          <path d="M1.5 3.25L5 6.75L8.5 3.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" stroke-linejoin="miter"></path>
-        </svg>
-      </button>
-      <span class="nav-right-divider" aria-hidden="true"></span>
       <a
         href="/newsletter"
         class:list={['nav-subscribe-btn', { active: isActive('newsletter') }]}
@@ -119,7 +103,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
 
   {/* Opened menu drawer:
       Mobile: Search -> Full-width Section Rows -> Collapsible Contents
-      Desktop: 3-column opaque panel (Sections | On This Page | Newsletter) */}
+      Desktop: 2-column editorial panel (Sections | conditional On This Page) */}
   <nav class="nav-container" id="primary-nav-drawer" aria-label="Site Menu">
     <div class="nav-drawer-inner">
       <div class="nav-drawer-search">
@@ -196,12 +180,6 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
           <ul class="nav-menu-contents-list" id="nav-menu-contents-list"></ul>
         </div>
 
-        <div class="nav-menu-newsletter">
-          <p class="nav-menu-section-head">Newsletter</p>
-          <p class="nav-menu-newsletter-title">The HQ Dispatch</p>
-          <p class="nav-menu-newsletter-copy">Film, TV, games and live events, delivered to your inbox.</p>
-          <a href="/newsletter" class="nav-menu-newsletter-cta">Subscribe</a>
-        </div>
       </div>
     </div>
   </nav>
@@ -482,7 +460,7 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
         if (!target) return;
         const toggle = target.closest('#navbar .nav-toggle');
         const contentsToggle = target.closest('#nav-menu-contents-toggle');
-        const navLink = target.closest('#navbar .nav-list a, #navbar .nav-menu-contents-list a, #navbar .nav-menu-newsletter-cta, #navbar .nav-drawer-utility-link');
+        const navLink = target.closest('#navbar .nav-list a, #navbar .nav-menu-contents-list a, #navbar .nav-drawer-utility-link');
         const searchBtn = target.closest('#navbar [data-action="open-search"]');
         const navbar = document.getElementById('navbar');
 
@@ -501,7 +479,6 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
           if (isOpened) {
             closeMobileMenu(false);
           } else {
-            window.dispatchEvent(new CustomEvent('hq:close-contents'));
             window.dispatchEvent(new CustomEvent('hq:close-categories'));
             navbar.classList.add('menu-open');
             document.documentElement.classList.add('nav-drawer-open');

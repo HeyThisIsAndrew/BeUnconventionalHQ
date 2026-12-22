@@ -556,7 +556,7 @@ body {
   #page-content is lifted while open. Stays at z-index: 95 so #navbar (100/120)
   always remains on top and BrandGlow / PiP are unaffected when closed.
 */
-#page-content:has(#floating-page-nav.is-open, #category-dropdown-menu.is-open) {
+#page-content:has(#category-dropdown-menu.is-open) {
   position: relative;
   z-index: 95;
 }
