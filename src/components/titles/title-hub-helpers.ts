@@ -213,6 +213,10 @@ interface RegistryEntry {
   logo?: RegistryArt;
   releaseDate?: string;
   trailers?: TitleTrailer[];
+  /** The owner's own words on the film, under the trailers. */
+  about?: string;
+  /** The studio's own site for the film. */
+  officialSite?: string;
   seoTitle?: string;
   seoDescription?: string;
   shareImage?: string;
@@ -223,8 +227,8 @@ const registryEntry = (slug: string) =>
 
 /** The registry's optional extras for a title the HQ is pushing. */
 export function getTitleExtras(slug: string) {
-  const { releaseDate = '', trailers = [], seoTitle = '', seoDescription = '', shareImage = '' } = registryEntry(slug) ?? {};
-  return { releaseDate, trailers, seoTitle, seoDescription, shareImage };
+  const { releaseDate = '', trailers = [], about = '', officialSite = '', seoTitle = '', seoDescription = '', shareImage = '' } = registryEntry(slug) ?? {};
+  return { releaseDate, trailers, about, officialSite, seoTitle, seoDescription, shareImage };
 }
 
 const ART_WIDTHS = [480, 760, 1200, 1600];

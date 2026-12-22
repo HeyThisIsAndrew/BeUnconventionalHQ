@@ -9,6 +9,7 @@ import { articleHref } from '../../lib/articles';
 import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
 import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
 import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../../components/tiles/SectionHead.astro';
 import TitleTrailers from '../../components/titles/TitleTrailers.astro';
 import { formatEventDateRange } from '../../lib/events';
 import { pageTitle as composePageTitle } from '../../data/content.js';
@@ -176,6 +177,7 @@ const movieSchema = entry.kind === 'film' && extras.releaseDate && shareImage
       name: entry.title,
       url: new URL(`/titles/${entry.slug}`, site.url).toString(),
       image: shareImage,
+      ...(extras.officialSite ? { sameAs: extras.officialSite } : {}),
       datePublished: extras.releaseDate,
       trailer: extras.trailers.map((t) => ({
         '@type': 'VideoObject',
@@ -288,6 +290,18 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
 
     <div class="container-page">
       <TitleTrailers trailers={extras.trailers} />
+
+      {(extras.about || extras.officialSite) && (
+        <section class="title-about hub-module" id="title-about" data-contents="About the Film" aria-labelledby="title-about-heading">
+          <SectionHead id="title-about-heading" title="About the Film" />
+          {extras.about && <p>{sanitizeDisplayCopy(extras.about)}</p>}
+          {extras.officialSite && (
+            <a class="hub-text-link" href={extras.officialSite} target="_blank" rel="noopener noreferrer">
+              Official movie site <span aria-hidden="true">&rarr;</span>
+            </a>
+          )}
+        </section>
+      )}
 
       {initialItem && (
         <section
@@ -654,6 +668,17 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: 0.1em;
+    color: rgba(240, 240, 240, 0.88);
+  }
+
+  .title-about { margin-bottom: clamp(2.5rem, 4vw, 3.75rem); }
+  .title-about .hub-text-link { margin-top: 18px; }
+  .title-about p {
+    max-width: 68ch;
+    margin: 0;
+    font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
+    font-size: 20px;
+    line-height: 1.6;
     color: rgba(240, 240, 240, 0.88);
   }
 
