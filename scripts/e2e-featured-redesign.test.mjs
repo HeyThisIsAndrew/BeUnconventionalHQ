@@ -413,8 +413,8 @@ async function run() {
       const info = await page.evaluate(() => {
         const explore = document.querySelector('#hub-explore');
         const spokes = document.querySelectorAll('#hub-explore .art-tile').length;
-        const connected = document.querySelectorAll('.fe-hub-chip').length;
-        const newEls = Array.from(document.querySelectorAll('.art-tile-art, .fe-hub-chip, .fe-filter-tab, .fe-pager-btn, .shorts-player-arrow, .short-tile, .spread-stage, .spread-poster, .spread-row, .hub-module .tile-format, [data-archive-cell] .content-card'));
+        const connected = document.querySelectorAll('.logo-panel-tile').length;
+        const newEls = Array.from(document.querySelectorAll('.art-tile-art, .logo-panel-tile, .fe-filter-tab, .fe-pager-btn, .shorts-player-arrow, .short-tile, .spread-stage, .spread-poster, .spread-row, .hub-module .tile-format, [data-archive-cell] .content-card'));
         const rounded = newEls.filter((el) => getComputedStyle(el).borderRadius !== '0px').length;
         const uiText = [
           document.querySelector('#hub-summary')?.textContent || '',
