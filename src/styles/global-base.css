@@ -393,13 +393,16 @@ html[data-page-transition='page-rows'] [data-rows-target] {
   }
 }
 
-/* An in-page action — a filter, a spotlight swap, a hash on the page you are
-   already on — should crossfade smoothly without changing size or morphing. */
+/* An Intel filter (/intel to /intel/topic/tv) fades in place, with no travel.
+   OUT, THEN IN, like every direction above. Both used to run together over
+   250ms, so two different covers sat on top of each other at half strength
+   and the old headlines read as a ghost over the new ones, after the URL and
+   the title had already changed. */
 html[data-page-transition='none']::view-transition-old(page-main) {
-  animation: page-fade-out 250ms ease-in-out both;
+  animation: page-fade-out 90ms ease-out both;
 }
 html[data-page-transition='none']::view-transition-new(page-main) {
-  animation: page-fade-in 250ms ease-in-out both;
+  animation: page-fade-in 140ms 90ms ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {

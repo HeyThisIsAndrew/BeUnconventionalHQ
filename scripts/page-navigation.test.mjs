@@ -65,7 +65,7 @@ test('the vertical transitions exist and are gentler than the horizontal ones', 
   }
 });
 
-test('the fade transitions exist and use the correct duration', () => {
+test('no page transition shows the old and new page at once', () => {
   const cssText = read('src', 'styles', 'global-base.css');
 
   /*
@@ -77,8 +77,26 @@ test('the fade transitions exist and use the correct duration', () => {
   const hasFadeIn = !!cssText.match(/@keyframes page-fade-in/);
   assert.ok(hasFadeOut && hasFadeIn, 'the crossfade keyframes must exist');
 
-  // Verify transition duration is updated to 250ms
-  assert.ok(cssText.includes('animation: page-fade-out 250ms'), 'should use 250ms duration');
+  /*
+    OUT, THEN IN, for every direction. The Intel filters ran both halves of the
+    fade together for 250ms, so the old page's headlines ghosted over the new
+    page's after the URL had already changed. The incoming page may not start
+    before the outgoing one has finished.
+  */
+  const animationOf = (direction, half) => {
+    const m = cssText.match(new RegExp(
+      `html\\[data-page-transition='${direction}'\\]::view-transition-${half}\\(page-main\\)\\s*\\{\\s*animation:\\s*([^;]+);`,
+    ));
+    assert.ok(m, `${direction} must animate its ${half} page`);
+    return m[1].match(/\b\d+ms\b/g).map((t) => parseInt(t, 10));
+  };
+  for (const direction of ['none', 'slide-forward', 'slide-backward', 'dive-down', 'dive-up']) {
+    const [outFor, outDelay = 0] = animationOf(direction, 'old');
+    const [inFor, inDelay = 0] = animationOf(direction, 'new');
+    assert.ok(inDelay >= outFor + outDelay,
+      `${direction}: the new page starts at ${inDelay}ms while the old one is on screen until ${outFor + outDelay}ms`);
+    assert.ok(inDelay + inFor <= 250, `${direction}: the whole move must stay within 250ms`);
+  }
 });
 
 test('the feed lands on its row rather than travelling to it', () => {

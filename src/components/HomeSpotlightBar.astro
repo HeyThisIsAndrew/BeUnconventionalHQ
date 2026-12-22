@@ -47,7 +47,7 @@
 import { getImage } from 'astro:assets';
 import logoMark from '../assets/logo-mark.webp';
 import { getAllFeedItems } from '../lib/feed-items';
-import { cappedWidths, getEventsLocal, buildImageSet } from '../lib/local-content';
+import { cappedWidths, getEventsLocal, buildImageSet, needsArtMargin } from '../lib/local-content';
 import { getEventStatus, formatEventDateRange } from '../lib/events';
 import { getCardImageSources } from '../lib/card-images';
 import { featuredCollections, type PromotionConfig } from '../lib/promotion';
@@ -86,6 +86,8 @@ interface Slide {
    * both. See `.spotlight-art` for the numbers.
    */
   artFocus?: 'thumbnail' | 'keyart';
+  /** The art is a name set edge to edge (see ART_MARGINS): keep the copy off it. */
+  artIsWordmark?: boolean;
   /**
    * The series' own title treatment, where one exists. A logo IS the title on
    * this slide, so it replaces the text rather than sitting beside it.
@@ -301,7 +303,7 @@ if (wants('event')) openEvents.slice(0, Math.max(0, eventCount)).forEach(({ e: e
   /* The whole key art, never cropped: the thumbnail treatment shows the
      picture entire at the band's edge over a blurred fill, which matters
      here because event art often sets the event's name across its width. */
-  const hero = buildImageSet(event.heroImage, { widths: [480, 800, 1200, 1600] });
+  const hero = buildImageSet(event.heroImage, { widths: [480, 800, 1200, 1600], margin: true });
   /* The status is the event's own, from getEventStatus: never "now" for one
      that has not started. Only the first upcoming event is the NEXT one. */
   const state = status === 'live' ? 'Happening now' : namedNext ? 'Upcoming event' : 'Next event';
@@ -314,6 +316,7 @@ if (wants('event')) openEvents.slice(0, Math.max(0, eventCount)).forEach(({ e: e
     cta: 'Event details',
     art: hero?.src ? { src: hero.src, srcset: hero.srcset || undefined } : null,
     artFocus: 'thumbnail',
+    artIsWordmark: needsArtMargin(event.heroImage),
     accent: null,
     external: false,
     detail: typeof event.location === 'string' ? event.location.trim() : undefined,
@@ -518,6 +521,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         data-slide
         data-slide-key={slide.key}
         data-art-focus={slide.artFocus}
+        data-art-wordmark={slide.artIsWordmark ? '' : undefined}
         href={slide.href}
         style={slide.accent ? `--slide-accent: ${slide.accent};` : undefined}
         aria-hidden={index === 0 ? undefined : 'true'}
@@ -1044,6 +1048,30 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     object-position: center;
     -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%);
     mask-image: linear-gradient(to right, transparent 0%, #000 22%);
+  }
+  /*
+    ART THAT IS A NAME, on the two bands too small to hold it and the copy.
+    A narrow phone puts the copy across the foot, so the art takes the top; a
+    phone on its side puts the button on the right, so the art steps in from
+    it. Both fade out on the side that is no longer the screen's edge. The
+    art's own margin (ART_MARGINS) is what fades, never the name.
+  */
+  @media (max-width: 480px) {
+    .spotlight--banner [data-art-wordmark] .spotlight-art:not(.spotlight-art--fill) {
+      inset: 0 0 auto auto;
+      height: 62%;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%), linear-gradient(to top, transparent 0%, #000 24%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 12%), linear-gradient(to top, transparent 0%, #000 24%);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect;
+    }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    .spotlight--banner [data-art-wordmark] .spotlight-art:not(.spotlight-art--fill) {
+      right: 11.5rem;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 90%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 90%, transparent 100%);
+    }
   }
   .spotlight-art--fill {
     filter: blur(28px) brightness(0.55) saturate(1.1);

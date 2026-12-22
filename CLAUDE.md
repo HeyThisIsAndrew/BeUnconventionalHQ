@@ -698,6 +698,12 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   again clears it. Titles and Featured filter rows use `.hub-filters`
   (hub-tiles.css), which keeps them on ONE row on every phone, every button
   the same width.
+- **First paint and page changes (2026-12-22).** Never put `animate-on-scroll`
+  on a page's first screen: it is invisible until the bundle runs, which made a
+  cold /featured a black page. Every page transition fades OUT, THEN IN, never
+  both at once (two covers at half strength read as a ghost). Key art whose name
+  runs to its own edge gets a CDN margin through `ART_MARGINS`
+  (`src/lib/local-content.ts`), keyed by the asset, never a re-upload.
 - **Titles is live in every build (owner, 2026-12-21).** `/titles` and its hubs
   are indexable and in the sitemap. The one off switch is
   `PUBLIC_ENABLE_TITLES=false` (`titlesEnabled()` in

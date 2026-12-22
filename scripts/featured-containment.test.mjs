@@ -1948,5 +1948,14 @@ test('the deck card and its filmstrip scale together', () => {
     'the card is not positioned by this rule; a live translate here moves it off screen');
 });
 
+test('the first screen of /featured never waits for a script to be visible', () => {
+  /* `animate-on-scroll` ships at opacity 0 until the bundle runs. On the
+     accordion, which IS the first screen, that was a black page under the nav
+     on every cold visit. */
+  const tags = src.match(/class="accordion-container[^"]*"/g) || [];
+  assert.equal(tags.length, 1, 'the accordion container must be found');
+  assert.doesNotMatch(tags[0], /animate-on-scroll|\breveal\b/, 'the accordion must be visible in the HTML itself');
+});
+
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${passed} passed, ${failed} failed.\n`);
 process.exit(failed === 0 ? 0 : 1);
