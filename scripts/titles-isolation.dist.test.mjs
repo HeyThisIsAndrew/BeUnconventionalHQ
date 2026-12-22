@@ -1,12 +1,12 @@
 /**
- * Experimental Titles route isolation & SEO verification (TITLE-001..TITLE-005).
+ * Titles route isolation & SEO verification (TITLE-001..TITLE-005).
  *
  * Mirrors scripts/labs-gating.dist.test.mjs: reads the same titlesEnabled()
  * helper and environment astro.config.mjs used, so it enforces:
- * - Production builds (main/master/unset): ZERO /titles HTML files, ZERO
- *   /titles references in HTML, search-index.json, sitemap-*.xml, or JSON-LD.
- * - Preview builds (non-main branch): /titles and /titles/avengers-doomsday
- *   exist and are noindex, yet remain excluded from sitemap-*.xml.
+ * - Titles on (every build since 2026-12-21): /titles and its hubs are
+ *   indexable, self-canonical and in the sitemap.
+ * - Titles off (PUBLIC_ENABLE_TITLES=false): ZERO /titles HTML files, ZERO
+ *   references in HTML, search-index.json, sitemap-*.xml, or JSON-LD.
  * - Both builds preserve /videos/[slug] companion pages and /videos ->
  *   /feed/videos redirect.
  */
@@ -45,27 +45,14 @@ const redirectsPath = join(DIST, '_redirects');
 const TITLE_HREF_RE = /\/titles(?:\/|"|'|\?|<|$|\\|&quot;)/;
 
 // TITLE-001: Source gating matrix & dual preview builder parity
-check('TITLE-001: titlesEnabled() fails closed, enables dev & non-main previews, respects overrides', () => {
-  assert.equal(titlesEnabled({}, 'build'), false, 'unset build env must disable Titles');
-  assert.equal(titlesEnabled({ GITHUB_REF_NAME: 'main' }, 'build'), false);
-  assert.equal(titlesEnabled({ WORKERS_CI_BRANCH: 'main' }, 'build'), false);
-  assert.equal(titlesEnabled({ CF_PAGES_BRANCH: 'master' }, 'build'), false);
-  assert.equal(titlesEnabled({ NODE_ENV: 'development' }, 'build'), false, 'NODE_ENV alone must not enable Titles');
-  assert.equal(titlesEnabled({}, 'dev'), true, 'local dev enables Titles');
+check('TITLE-001: Titles is on in every build, and PUBLIC_ENABLE_TITLES=false turns it off', () => {
+  for (const env of [{}, { GITHUB_REF_NAME: 'main' }, { WORKERS_CI_BRANCH: 'main' }, { WORKERS_CI_BRANCH: 'feat/x' }, { PUBLIC_ENABLE_TITLES: 'true' }]) {
+    assert.equal(titlesEnabled(env, 'build'), true, `Titles must be on for ${JSON.stringify(env)}`);
+    assert.equal(titlesEnabled({ ...env, PUBLIC_ENABLE_TITLES: 'false' }, 'build'), false, 'the off switch wins everywhere');
+  }
+  assert.equal(titlesEnabled({ PUBLIC_ENABLE_TITLES: 'false' }, 'dev'), false);
 
-  const actions = titlesEnabled({ GITHUB_ACTIONS: 'true', GITHUB_REF_NAME: 'feat/nav-and-reach' }, 'build');
-  const workers = titlesEnabled({ WORKERS_CI: '1', WORKERS_CI_BRANCH: 'feat/nav-and-reach' }, 'build');
-  const cfPages = titlesEnabled({ CF_PAGES_BRANCH: 'feat/nav-and-reach' }, 'build');
-  assert.equal(actions, true, 'GitHub Actions branch preview enables Titles');
-  assert.equal(workers, true, 'Cloudflare Workers Builds branch preview enables Titles');
-  assert.equal(cfPages, true, 'CF Pages branch preview enables Titles');
-  assert.equal(actions, workers, 'both preview build paths agree');
-
-  assert.equal(titlesEnabled({ GITHUB_REF_NAME: 'main', PUBLIC_ENABLE_TITLES: 'true' }, 'build'), true);
-  assert.equal(titlesEnabled({ WORKERS_CI_BRANCH: 'feat/nav-and-reach', PUBLIC_ENABLE_TITLES: 'false' }, 'build'), false);
-  assert.equal(titlesEnabled({}, 'dev') && !titlesEnabled({ PUBLIC_ENABLE_TITLES: 'false' }, 'dev'), true);
-
-  assert.ok(!existsSync('src/pages/titles'), 'src/pages/titles must not exist (would build in production)');
+  assert.ok(!existsSync('src/pages/titles'), 'src/pages/titles must not exist (the off switch could not remove it)');
   for (const r of TITLE_ROUTES) {
     assert.ok(existsSync(r.entrypoint), `missing dev-route entrypoint: ${r.entrypoint}`);
   }
@@ -78,39 +65,40 @@ const titleHtmlFiles = htmlFiles.filter((f) => {
 });
 
 if (titlesOn) {
-  check('TITLE-002 (preview): /titles directory and /titles/avengers-doomsday build with noindex', () => {
-    const dirPage = join(DIST, 'titles', 'index.html');
-    const avengersPage = join(DIST, 'titles', 'avengers-doomsday', 'index.html');
-    assert.ok(existsSync(dirPage), 'preview build must emit /titles/index.html');
-    assert.ok(existsSync(avengersPage), 'preview build must emit /titles/avengers-doomsday/index.html');
-    assert.match(readFileSync(dirPage, 'utf8'), /<meta name="robots" content="noindex/i);
-    assert.match(readFileSync(avengersPage, 'utf8'), /<meta name="robots" content="noindex/i);
-  });
-
-  check('TITLE-002 (preview): experimental /titles pages remain excluded from sitemap XML', () => {
-    assert.ok(sitemapFiles.length > 0, 'expected sitemap XML files in dist/client');
-    for (const file of sitemapFiles) {
-      assert.doesNotMatch(readFileSync(file, 'utf8'), /\/titles\b/, `${file} must not advertise /titles`);
+  check('TITLE-002 (on): every /titles page is indexable and canonical to itself', () => {
+    assert.ok(existsSync(join(DIST, 'titles', 'index.html')), 'the build must emit /titles');
+    assert.ok(titleHtmlFiles.length > 1, 'the build must emit title hubs');
+    for (const file of titleHtmlFiles) {
+      const html = readFileSync(file, 'utf8');
+      const route = file.slice(DIST.length).replace(/\/index\.html$/, '');
+      assert.doesNotMatch(html, /<meta name="robots" content="noindex/i, `${route} must be indexable`);
+      assert.ok(html.includes(`<link rel="canonical" href="https://beunconventionalhq.com${route}"`), `${route} must be canonical to itself`);
     }
   });
 
-  check('TITLE-002 (preview): search-index.json includes /titles entries', () => {
+  check('TITLE-002 (on): the sitemap lists exactly the /titles pages that were built', () => {
+    const listed = sitemapFiles.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<loc>https:\/\/[^/]+(\/titles[^<]*?)\/?<\/loc>/g)].map((m) => m[1]));
+    const built = titleHtmlFiles.map((f) => f.slice(DIST.length).replace(/\/index\.html$/, ''));
+    assert.deepEqual([...listed].sort(), built.sort());
+  });
+
+  check('TITLE-002 (on): search-index.json includes /titles entries', () => {
     assert.ok(existsSync(searchIndexPath), 'missing dist/client/api/search-index.json');
     const index = JSON.parse(readFileSync(searchIndexPath, 'utf8'));
     assert.ok(index.some((row) => row.url === '/titles'), 'preview search index includes /titles');
     assert.ok(index.some((row) => String(row.url).startsWith('/titles/')), 'preview search index includes /titles/[slug]');
   });
 } else {
-  check('TITLE-002 (prod): ZERO /titles HTML pages emitted (genuine 404)', () => {
+  check('TITLE-002 (off): ZERO /titles HTML pages emitted (genuine 404)', () => {
     assert.deepEqual(titleHtmlFiles, [], `unexpected /titles pages in prod dist: ${titleHtmlFiles.join(', ')}`);
   });
 
-  check(`TITLE-002 (prod): ZERO /titles references across all ${htmlFiles.length} HTML files (nav, breadcrumbs, JSON-LD)`, () => {
+  check(`TITLE-002 (off): ZERO /titles references across all ${htmlFiles.length} HTML files (nav, breadcrumbs, JSON-LD)`, () => {
     const offenders = htmlFiles.filter((f) => TITLE_HREF_RE.test(readFileSync(f, 'utf8')));
     assert.deepEqual(offenders, [], `HTML files still reference /titles: ${offenders.join(', ')}`);
   });
 
-  check('TITLE-002 (prod): ZERO /titles entries in search-index.json and sitemap-*.xml', () => {
+  check('TITLE-002 (off): ZERO /titles entries in search-index.json and sitemap-*.xml', () => {
     assert.ok(existsSync(searchIndexPath), 'missing dist/client/api/search-index.json');
     const rawSearch = readFileSync(searchIndexPath, 'utf8');
     assert.doesNotMatch(rawSearch, /"\/titles(?:\/|")/, 'prod search-index.json must not contain /titles URLs');
@@ -126,7 +114,7 @@ if (titlesOn) {
     }
   });
 
-  check('TITLE-002 (prod): server SSR bundle (MCP) has no un-gated /titles route literal leaking', () => {
+  check('TITLE-002 (off): server SSR bundle (MCP) has no un-gated /titles route literal leaking', () => {
     if (!existsSync(SERVER_DIST)) return;
     const chunks = walk(SERVER_DIST).filter((f) => /\.(m?js|cjs)$/.test(f));
     const mcpFiles = chunks.filter((f) => readFileSync(f, 'utf8').includes('getTitlePages'));
@@ -202,4 +190,4 @@ check('TITLE-010: dev-only /api/local-cms/titles absent from built dist/client a
   assert.deepEqual(offenders, [], `dev-only endpoint leaked into dist/: ${offenders.join(', ')}`);
 });
 
-console.log(`\n✅ titles isolation (${titlesOn ? 'preview' : 'prod'}): ${passed} checks passed.`);
+console.log(`\n✅ titles isolation (${titlesOn ? 'on' : 'off'}): ${passed} checks passed.`);

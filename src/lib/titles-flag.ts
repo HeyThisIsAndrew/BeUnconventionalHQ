@@ -1,5 +1,5 @@
 /**
- * Build-time gate for the experimental Titles directory (/titles) and title
+ * Build-time gate for the Titles directory (/titles) and title
  * hub pages (/titles/[slug]).
  *
  * astro.config.mjs resolves `titlesEnabled(process.env, command)` from
@@ -8,8 +8,8 @@
  * `import.meta.env.PUBLIC_ENABLE_TITLES`, so prerendered pages, SSR routes
  * (such as /api/mcp), and route injection always agree.
  *
- * Fails closed: unknown or unset environments return false. Never reads
- * NODE_ENV alone or browser query parameters.
+ * On unless the build set PUBLIC_ENABLE_TITLES=false. Reads only what the
+ * config stamped, never NODE_ENV or a query parameter.
  */
 export function isTitlesEnabled(): boolean {
   try {

@@ -1156,7 +1156,7 @@ export default defineConfig({
              branch-preview only. A production build has no such pages, so
              the URLs 404, and TypographyLabBoot renders nothing. */
           if (labsEnabled(process.env, command)) for (const route of LAB_ROUTES) injectRoute(route);
-          /* Experimental Titles routes are dev and branch-preview only. */
+          /* Titles: on unless PUBLIC_ENABLE_TITLES=false. */
           if (titlesEnabled(process.env, command)) for (const route of TITLE_ROUTES) injectRoute(route);
         }
       }
@@ -1178,8 +1178,6 @@ export default defineConfig({
       filter: (page) => {
         const url = new URL(page);
         const path = url.pathname.replace(/\/$/, '');
-        // Experimental Titles hubs are preview-only and never belong in the sitemap.
-        if (path === '/titles' || path.startsWith('/titles/')) return false;
         const excludedPaths = [
           '/links',
           // THE HQ DISPATCH preference page: reached from a signed email link.

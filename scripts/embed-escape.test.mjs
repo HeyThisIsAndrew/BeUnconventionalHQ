@@ -473,7 +473,7 @@ test('every inline player has a Watch on YouTube link, a refusal path and one pl
 });
 
 /*
-  The Titles stage (preview only) shipped with `autoplay: '1'`: the quoted
+  The Titles stage shipped with `autoplay: '1'`: the quoted
   form that neither the source tests nor the built-site sweep was reading.
 */
 test('the title stage starts on a press through playWhenReady and always offers YouTube', () => {

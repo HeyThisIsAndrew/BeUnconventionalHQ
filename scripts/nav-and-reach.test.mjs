@@ -142,7 +142,7 @@ test('navbar drawer inertness, landscape 44px targets, redundancy removal, and S
   assert.match(navAstro, /syncSubrowInert/, 'Navbar manages subrow inert state');
   assert.match(navAstro, /menu-open/, 'Navbar hides/inerts subrow when desktop drawer is open');
   assert.match(navAstro, /setBackgroundInert/, 'Navbar inerts background main/footer when mobile drawer is open');
-  assert.match(navAstro, /href="\/titles"/, 'Navbar drawer exposes preview-only Browse Titles utility link');
+  assert.match(navAstro, /href="\/titles"/, 'Navbar drawer exposes Browse Titles utility link');
   assert.doesNotMatch(landscape, /#navbar\s*\{[^}]*padding-top:/s, 'landscape.css does not override navbar top padding');
 
   // Redundancy removal invariants

@@ -681,6 +681,12 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   (`src/lib/title-art.ts`), so a "vs." graphic never stands for a film. Every
   "Updated" or "Latest" date comes from `getLatestCoverageDate()`, Shorts
   included. `scripts/title-art.test.mjs`, `scripts/e2e-featured-redesign.test.mjs`.
+- **Titles is live in every build (owner, 2026-12-21).** `/titles` and its hubs
+  are indexable and in the sitemap. The one off switch is
+  `PUBLIC_ENABLE_TITLES=false` (`titlesEnabled()` in
+  `src/lib/preview-origin.mjs`), which removes the pages and every link to
+  them; that is why the routes stay in `src/dev-routes/titles/`, never
+  `src/pages`. Guarded both ways by `scripts/titles-isolation.dist.test.mjs`.
 - **The /links spotlight is HomeSpotlightBar `variant="compact"`**, not a
   second promotion system: the same slides, eligibility and CSS clock, drawn
   as a framed 16:9 card. /links asks for `kinds={['event', 'series']}`

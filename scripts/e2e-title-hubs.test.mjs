@@ -195,17 +195,17 @@ check('deadpool-and-wolverine cleanly omitted (< 3 published pieces after leak c
 // Static HTML checks across ALL generated hubs + /titles index
 for (const slug of slugs) {
   const html = fs.readFileSync(path.join(TITLES_DIR, slug, 'index.html'), 'utf8');
-  check(`${slug}: noindex, BreadcrumbList JSON-LD, no TODO comment`, () => {
-    assert.match(html, /<meta name="robots" content="noindex/i);
+  check(`${slug}: indexable, BreadcrumbList JSON-LD, no TODO comment`, () => {
+    assert.doesNotMatch(html, /<meta name="robots" content="noindex/i);
     assert.match(html, /"@type":"BreadcrumbList"/);
     assert.match(html, /href="\/titles"/);
     assert.doesNotMatch(html, /TODO\(Andrew\)/);
   });
 }
 
-check('/titles directory: noindex, Browse Titles, filter controls, omits deadpool-and-wolverine', () => {
+check('/titles directory: indexable, Browse Titles, filter controls, omits deadpool-and-wolverine', () => {
   const html = fs.readFileSync(path.join(TITLES_DIR, 'index.html'), 'utf8');
-  assert.match(html, /<meta name="robots" content="noindex/i);
+  assert.doesNotMatch(html, /<meta name="robots" content="noindex/i);
   assert.match(html, /Browse Titles/i);
   assert.match(html, /data-title-filter="film"/);
   assert.match(html, /data-title-filter="tv"/);

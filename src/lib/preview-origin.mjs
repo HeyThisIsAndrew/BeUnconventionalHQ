@@ -70,22 +70,17 @@ export const LAB_ROUTES = [
 ];
 
 /**
- * Whether this build serves the experimental Titles directory (/titles) and
- * title hubs (/titles/[slug]), plus any links or search entries pointing at
- * them. Dev and non-main branch previews do; production (main, master, or an
- * unknown/unset branch) does not, so those URLs 404 there and zero production
- * pages, search entries, or structured data reference them.
- * PUBLIC_ENABLE_TITLES forces it either way ('true' / 'false').
+ * Whether this build serves the Titles directory (/titles) and the title hubs
+ * (/titles/[slug]), plus every link, search entry and sitemap line pointing at
+ * them. ON everywhere since 2026-12-21 (Andrew's call to launch).
+ * PUBLIC_ENABLE_TITLES=false is the off switch: that build has no /titles
+ * page and nothing that mentions one.
  */
-export function titlesEnabled(env, command) {
-  if (env?.PUBLIC_ENABLE_TITLES === 'true') return true;
-  if (env?.PUBLIC_ENABLE_TITLES === 'false') return false;
-  if (command === 'dev') return true;
-  const branch = (env?.WORKERS_CI_BRANCH || env?.CF_PAGES_BRANCH || env?.GITHUB_REF_NAME || '').trim();
-  return !!branch && branch !== 'main' && branch !== 'master';
+export function titlesEnabled(env, _command) {
+  return env?.PUBLIC_ENABLE_TITLES !== 'false';
 }
 
-/** The experimental Titles routes, served only where titlesEnabled() is true. */
+/** The Titles routes, served only where titlesEnabled() is true. */
 export const TITLE_ROUTES = [
   { pattern: '/titles', entrypoint: 'src/dev-routes/titles/index.astro' },
   { pattern: '/titles/[slug]', entrypoint: 'src/dev-routes/titles/[slug].astro' },
