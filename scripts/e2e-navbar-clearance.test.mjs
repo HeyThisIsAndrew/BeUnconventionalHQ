@@ -326,7 +326,9 @@ try {
   assert.equal(back900Scrolled.navVisibleH, 73, 'NAV-004 scrolled 900px --nav-visible-h');
 
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-  await waitMs(250);
+  /* The link row glides open: wait for it to settle, then measure. A fixed
+     250ms caught it at 116 of 117px on a slow CI runner. */
+  await waitForNavState(page, { scrolled: false, navBottom: 117, navVisibleH: 117 });
   const back900Top = await getNavMetrics(page, '.follow-yt-card');
   assert.equal(back900Top.navBottom, 117, 'NAV-004 returned 900px navBottom');
   assert.equal(back900Top.navH, 117, 'NAV-004 returned 900px --nav-h');
