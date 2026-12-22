@@ -116,8 +116,32 @@ const breadcrumbSchema = {
             <span class="meta-plate meta-plate--lead">{pages.length} {pages.length === 1 ? 'Title' : 'Titles'}</span>
             {byLatest[0] && <span class="meta-plate">Updated {byLatest[0].latestDate}</span>}
           </p>
-          <h1 class="titles-dir-heading" id="titles-dir-heading">Browse Titles</h1>
-          <p class="titles-dir-sub">All our coverage, one title at a time.</p>
+          {/* A masthead: TITLES in outline, lit red from its left edge, with the
+              stories running over its foot. Drawn in the page's own type, no
+              image (Andrew, 2026-12-21). The plain one-line heading before it
+              is commit 95b9d1e6, his fallback. */}
+          <h1 class="titles-masthead" id="titles-dir-heading">
+            <span class="titles-masthead-browse">Browse</span>
+            <span class="sr-only"> Titles</span>
+            <svg class="titles-masthead-word" viewBox="-14 -340 1056 354" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="titles-edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1030" y2="0">
+                  <stop offset="0" stop-color="#ef4444" />
+                  <stop offset="0.3" stop-color="#cc0000" />
+                  <stop offset="0.62" stop-color="#f0f0f0" stop-opacity="0.5" />
+                  <stop offset="1" stop-color="#f0f0f0" stop-opacity="0.34" />
+                </linearGradient>
+                <linearGradient id="titles-glow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1030" y2="0">
+                  <stop offset="0" stop-color="#cc0000" stop-opacity="0.085" />
+                  <stop offset="0.55" stop-color="#cc0000" stop-opacity="0" />
+                </linearGradient>
+              </defs>
+              {[27, 21, 16, 11, 7].map((width) => (
+                <text class="titles-masthead-glow" textLength="1030" lengthAdjust="spacingAndGlyphs" stroke-width={width}>TITLES</text>
+              ))}
+              <text class="titles-masthead-line" textLength="1030" lengthAdjust="spacingAndGlyphs">TITLES</text>
+            </svg>
+          </h1>
           {leadStory && (
             <div class="titles-lead">
               <p class="titles-story-meta"><b>{leadStory.name}</b><span>{leadStory.badge}</span><span>{leadStory.date}</span></p>
@@ -245,28 +269,41 @@ const breadcrumbSchema = {
     .titles-hero .titles-hero-inner { min-height: 0; padding-top: 20px; }
   }
 
-  .titles-dir-eyebrow { margin: 0 0 clamp(14px, 1.6vw, 22px); }
+  .titles-dir-eyebrow { margin: 0 0 clamp(14px, 1.4vw, 20px); }
 
   /* The left half reads like a front page: the page's name on one line, the
      newest story as the headline, the next two under it (Andrew, 2026-12-21:
      giant type alone was boring). */
-  .titles-dir-heading {
+  .titles-masthead {
+    position: relative;
     margin: 0;
     font-family: var(--type-cinematic, 'Oswald', sans-serif);
-    font-size: clamp(40px, 4.3vw, 72px);
     font-weight: 700;
     line-height: 1;
     text-transform: uppercase;
-    white-space: nowrap;
     color: #ffffff;
   }
-  .titles-dir-sub {
-    margin: 10px 0 0;
-    font-family: var(--type-ui, 'Inter', sans-serif);
-    font-size: clamp(14px, 1.1vw, 17px);
-    line-height: 1.4;
-    color: rgba(240, 240, 240, 0.72);
+  .titles-masthead-browse {
+    display: block;
+    font-size: clamp(26px, 2.5vw, 42px);
+    letter-spacing: 0.02em;
   }
+  .titles-masthead-word {
+    display: block;
+    /* The T stands under the B: the glow's room hangs outside the column. */
+    width: 101.6%;
+    max-width: none;
+    height: auto;
+    margin: clamp(6px, 0.7vw, 12px) 0 0 -1.6%;
+    font-family: inherit;
+    font-size: 400px;
+    /* The foot dissolves, so the headline over it stays clean to read. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 36%, rgba(0, 0, 0, 0.16) 69%, transparent 92%);
+    mask-image: linear-gradient(to bottom, #000 36%, rgba(0, 0, 0, 0.16) 69%, transparent 92%);
+  }
+  .titles-masthead-word text { fill: none; stroke-linejoin: round; }
+  .titles-masthead-glow { stroke: url(#titles-glow); }
+  .titles-masthead-line { stroke: url(#titles-edge); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 
   .titles-story-meta {
     display: flex;
@@ -297,7 +334,7 @@ const breadcrumbSchema = {
 
   .titles-lead {
     position: relative;
-    margin-top: clamp(20px, 2.1vw, 34px);
+    margin-top: calc(clamp(56px, 4.6vw, 80px) * -1);
     padding-left: clamp(16px, 1.5vw, 24px);
     border-left: 3px solid var(--color-accent, #cc0000);
   }
@@ -376,14 +413,15 @@ const breadcrumbSchema = {
   }
 
   @media (max-width: 600px) {
-    .titles-dir-heading { font-size: 13.2vw; }
+    .titles-lead { margin-top: -26px; }
     .titles-more { grid-template-columns: 1fr; gap: 16px; }
   }
   /* A phone on its side: name and lead only, so the hero fits the screen. */
   @media (orientation: landscape) and (max-height: 500px) {
-    .titles-dir-heading { font-size: 36px; }
-    .titles-dir-sub, .titles-lead-dek, .titles-more { display: none; }
-    .titles-lead { margin-top: 14px; }
+    .titles-dir-eyebrow { margin-bottom: 8px; }
+    .titles-masthead-word { width: 220px; margin-top: 2px; }
+    .titles-lead-dek, .titles-more { display: none; }
+    .titles-lead { margin-top: -22px; }
     .titles-lead-headline { font-size: 21px; }
   }
 
