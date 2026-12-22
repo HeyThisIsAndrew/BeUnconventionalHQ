@@ -89,11 +89,14 @@ const showFilterBar = filterButtons.length > 2;
             data-coverage-type={formatType}
             hidden={hiddenInitial || undefined}
           >
-            <button
-              type="button"
+            {/* A real link either way: an article opens the article, a video
+                plays on the stage (the script takes the plain click). Opening
+                in a new tab, and no JS at all, still reach the piece. */}
+            <a
+              href={piece.href}
               class:list={['title-ledger-link', { 'is-active': isActive }]}
               data-play-hover={isVideo ? '' : undefined}
-              data-stage-select={piece.id}
+              data-stage-select={isVideo ? piece.id : undefined}
               aria-current={isActive ? 'true' : undefined}
             >
               <span
@@ -136,9 +139,9 @@ const showFilterBar = filterButtons.length > 2;
               </span>
 
               <span class="title-ledger-cue" aria-hidden="true">
-                {isActive ? 'On stage' : (isVideo ? 'Watch' : 'Preview')} &rarr;
+                {isVideo ? 'Watch' : 'Read'} &rarr;
               </span>
-            </button>
+            </a>
           </li>
         );
       })}
@@ -273,7 +276,7 @@ const showFilterBar = filterButtons.length > 2;
     border-radius: 0;
     color: #f0f0f0;
     text-align: left;
-    cursor: pointer;
+    text-decoration: none;
     font: inherit;
     transition: background-color 160ms ease, border-left-color 160ms ease;
   }
@@ -283,6 +286,11 @@ const showFilterBar = filterButtons.length > 2;
     background: rgba(255, 255, 255, 0.03);
     border-left-color: var(--color-accent, #cc0000);
     outline: none;
+  }
+
+  .title-ledger-link:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -2px;
   }
 
   .title-ledger-link.is-active {

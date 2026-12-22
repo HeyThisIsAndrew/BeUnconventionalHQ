@@ -15,6 +15,7 @@ import {
   formatDuration,
   formatInventoryParts,
   formatKindLabel,
+  getLeadPiece,
   getTitleRelatedLinks,
   getVerifiedTitleMeta,
   getTitleThumbSources,
@@ -50,7 +51,7 @@ const videoPagesByYtId = new Map(getVideoPages().map((vp) => [vp.youtubeId, vp])
 
 const allPieces = entry.pieces;
 const shorts = entry.pieces.filter((p) => p.isShort || p.contentType === 'short');
-const leadPiece = allPieces.find((p) => !p.isShort && p.contentType !== 'short') ?? allPieces[0] ?? null;
+const leadPiece = getLeadPiece(allPieces);
 
 const related = getTitleRelatedLinks(entry, catalogDef);
 const hasRelated = related.brands.length > 0 || related.events.length > 0;
@@ -69,6 +70,8 @@ interface StageItemPayload {
   href: string;
   youtubeId: string;
   watchUrl: string;
+  /** The video's own page on the HQ (/videos/<slug>), when it has one. */
+  companionHref: string;
   companionSummary: string[];
   companionRelated: Array<{ title: string; href: string; date: string }>;
 }
@@ -104,6 +107,7 @@ const stageItems: StageItemPayload[] = allPieces.map((piece) => {
     href: piece.href,
     youtubeId: ytId,
     watchUrl,
+    companionHref: isVideo && piece.hasVideoPage ? piece.href : '',
     companionSummary: vp ? vp.summary.map((p) => sanitizeDisplayCopy(p)) : [],
     companionRelated: vp
       ? vp.relatedArticles.map((a) => ({
@@ -298,6 +302,14 @@ const breadcrumbSchema = {
                   hidden={initialIsVideo || undefined}
                 >
                   Read Article &rarr;
+                </a>
+                <a
+                  href={initialItem.companionHref || '/feed/videos'}
+                  class="title-secondary-yt"
+                  data-stage-companion-link
+                  hidden={!initialItem.companionHref || undefined}
+                >
+                  Video Page &rarr;
                 </a>
                 <a
                   href={initialItem.watchUrl || 'https://www.youtube.com/'}
@@ -505,7 +517,7 @@ const breadcrumbSchema = {
       display: grid;
       grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
       gap: 32px;
-      align-items: center;
+      align-items: start;
     }
   }
 
@@ -642,6 +654,12 @@ const breadcrumbSchema = {
     inset: 0;
     z-index: 4;
     background: #000000;
+    /* The poster stays up until the player answers (playWhenReady). */
+    opacity: 0;
+  }
+
+  .title-stage-player-slot.is-ready {
+    opacity: 1;
   }
 
   .title-stage-player-slot[hidden] {
@@ -710,6 +728,17 @@ const breadcrumbSchema = {
     font-size: 16.5px;
     line-height: 1.6;
     color: rgba(240, 240, 240, 0.86);
+    /* A video's description can run to a dozen lines and push the actions
+       off a phone screen. The whole text is on the piece itself. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+    overflow: hidden;
+  }
+
+  .title-stage-excerpt[hidden] {
+    display: none;
   }
 
   .title-stage-actions {
@@ -738,6 +767,18 @@ const breadcrumbSchema = {
     text-decoration: none;
     cursor: pointer;
     transition: border-color 150ms ease, color 150ms ease;
+  }
+
+  @media (max-width: 899px), (pointer: coarse) {
+    .title-primary-cta,
+    .title-secondary-yt,
+    .title-secondary-reset {
+      min-height: 44px;
+    }
+
+    .title-stage-actions {
+      row-gap: 4px;
+    }
   }
 
   .title-primary-cta[hidden],
@@ -803,7 +844,8 @@ const breadcrumbSchema = {
     color: rgba(240, 240, 240, 0.9);
   }
 
-  .title-companion-body p {
+  /* :global: the script rebuilds these nodes, which carry no scope attribute. */
+  .title-companion-body :global(p) {
     margin: 0;
   }
 
@@ -830,7 +872,7 @@ const breadcrumbSchema = {
     gap: 8px;
   }
 
-  .title-companion-related-link {
+  .title-companion-related-list :global(.title-companion-related-link) {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
@@ -847,15 +889,15 @@ const breadcrumbSchema = {
     transition: border-color 150ms ease, background-color 150ms ease;
   }
 
-  .title-companion-related-link:hover,
-  .title-companion-related-link:focus-visible {
+  .title-companion-related-list :global(.title-companion-related-link:hover),
+  .title-companion-related-list :global(.title-companion-related-link:focus-visible) {
     border-color: rgba(255, 255, 255, 0.24);
     border-left-color: var(--color-accent, #cc0000);
     background: #161616;
     outline: none;
   }
 
-  .title-companion-related-link time {
+  .title-companion-related-list :global(.title-companion-related-link time) {
     flex-shrink: 0;
     font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
     font-size: 11px;
@@ -882,314 +924,271 @@ const breadcrumbSchema = {
     .title-primary-cta,
     .title-secondary-yt,
     .title-secondary-reset,
-    .title-companion-related-link {
+    .title-companion-related-list :global(.title-companion-related-link) {
       transition: none;
     }
   }
 </style>
 
-<script is:inline>
-  (function () {
-    function buildEmbedUrl(videoId) {
-      var params = new URLSearchParams({
-        autoplay: '1',
-        rel: '0',
-        modestbranding: '1',
-        playsinline: '1',
-        enablejsapi: '1',
-      });
-      return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(videoId) + '?' + params.toString();
+<script>
+  import { playWhenReady } from '../../lib/youtube-start';
+  import { getYouTubeEmbedUrl } from '../../lib/youtube-url';
+
+  interface StageItem {
+    id: string;
+    contentType: 'article' | 'video' | 'short';
+    badge: string;
+    title: string;
+    description: string;
+    readableDate: string;
+    isoDate: string;
+    duration: string;
+    thumb: string;
+    thumbSrcset: string;
+    href: string;
+    youtubeId: string;
+    watchUrl: string;
+    companionHref: string;
+    companionSummary: string[];
+    companionRelated: Array<{ title: string; href: string; date: string }>;
+  }
+
+  function initTitleStage() {
+    const stage = document.querySelector<HTMLElement>('[data-title-stage]');
+    if (!stage || stage.dataset.stageBound) return;
+    stage.dataset.stageBound = '1';
+
+    let items: StageItem[] = [];
+    try {
+      items = JSON.parse(stage.querySelector('[data-stage-items]')?.textContent || '[]');
+    } catch {
+      return;
     }
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const find = <T extends HTMLElement>(name: string) => stage.querySelector<T>(`[data-stage-${name}]`);
 
-    function initTitleStage() {
-      var stage = document.querySelector('[data-title-stage]');
-      if (!stage || stage.dataset.stageBound) return;
-      stage.dataset.stageBound = '1';
+    const media = find('media');
+    const shortBg = find('short-bg');
+    const img = find<HTMLImageElement>('img');
+    const playOverlay = find<HTMLButtonElement>('play');
+    const slot = find('player-slot');
+    const badge = find('badge');
+    const date = find('date');
+    const duration = find('duration');
+    const headline = find('headline');
+    const description = find('description');
+    const playBtn = find<HTMLButtonElement>('play-btn');
+    const readLink = find<HTMLAnchorElement>('read-link');
+    const pageLink = find<HTMLAnchorElement>('companion-link');
+    const ytLink = find<HTMLAnchorElement>('yt-link');
+    const stopBtn = find<HTMLButtonElement>('stop-btn');
+    const companion = find('companion');
+    const companionSummary = find('companion-summary');
+    const companionRelated = find('companion-related');
+    const companionList = find('companion-related-list');
+    const live = find('live');
 
-      var dataEl = stage.querySelector('[data-stage-items]');
-      if (!dataEl) return;
+    const isVideo = (item?: StageItem) => Boolean(item && item.contentType !== 'article' && item.youtubeId);
 
-      var items = [];
-      try {
-        items = JSON.parse(dataEl.textContent || '[]');
-      } catch (e) {
-        return;
+    /* The server rendered this item (the newest article or long video), so
+       the page opens on it. Falling back to items[0] replaced it on load
+       with whatever was newest, usually a Short. */
+    let activeId = stage.dataset.initialItem || items[0]?.id || '';
+    let cancelStart: (() => void) | null = null;
+
+    const setPlaying = (playing: boolean) => {
+      const video = isVideo(byId.get(activeId));
+      media?.classList.toggle('is-playing', playing);
+      if (slot) slot.hidden = !playing;
+      if (playOverlay) playOverlay.hidden = playing || !video;
+      if (playBtn) playBtn.hidden = playing || !video;
+      if (stopBtn) stopBtn.hidden = !playing;
+    };
+
+    const stop = () => {
+      cancelStart?.();
+      cancelStart = null;
+      const frame = slot?.querySelector('iframe');
+      if (frame) {
+        frame.src = 'about:blank'; /* hard rule 4: never '' */
+        frame.remove();
       }
-      if (!items.length) return;
+      slot?.classList.remove('is-ready');
+      setPlaying(false);
+    };
 
-      var byId = new Map();
-      items.forEach(function (item) { byId.set(item.id, item); });
+    const play = () => {
+      const item = byId.get(activeId);
+      if (!slot || !item || !isVideo(item)) return;
+      stop();
+      const frame = document.createElement('iframe');
+      frame.title = item.title;
+      frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
+      frame.allowFullscreen = true;
+      frame.src = `${getYouTubeEmbedUrl(encodeURIComponent(item.youtubeId), true)}&origin=${encodeURIComponent(window.location.origin)}`;
+      slot.appendChild(frame);
+      setPlaying(true);
+      /* Hard rule 11: the URL never asks YouTube to start itself. */
+      cancelStart = playWhenReady(frame, { onReady: () => slot.classList.add('is-ready') });
+    };
 
-      var mediaEl = stage.querySelector('[data-stage-media]');
-      var shortBg = stage.querySelector('[data-stage-short-bg]');
-      var imgEl = stage.querySelector('[data-stage-img]');
-      var playOverlay = stage.querySelector('[data-stage-play]');
-      var playerSlot = stage.querySelector('[data-stage-player-slot]');
-      var badgeEl = stage.querySelector('[data-stage-badge]');
-      var dateEl = stage.querySelector('[data-stage-date]');
-      var durationEl = stage.querySelector('[data-stage-duration]');
-      var headlineEl = stage.querySelector('[data-stage-headline]');
-      var descEl = stage.querySelector('[data-stage-description]');
-      var playBtn = stage.querySelector('[data-stage-play-btn]');
-      var readLink = stage.querySelector('[data-stage-read-link]');
-      var ytLink = stage.querySelector('[data-stage-yt-link]');
-      var stopBtn = stage.querySelector('[data-stage-stop-btn]');
-      var companionEl = stage.querySelector('[data-stage-companion]');
-      var companionSummaryEl = stage.querySelector('[data-stage-companion-summary]');
-      var companionRelatedEl = stage.querySelector('[data-stage-companion-related]');
-      var companionRelatedListEl = stage.querySelector('[data-stage-companion-related-list]');
-      var liveEl = stage.querySelector('[data-stage-live]');
+    const renderCompanion = (item: StageItem) => {
+      if (companion) companion.hidden = !item.companionSummary.length && !item.companionRelated.length;
+      companionSummary?.replaceChildren(
+        ...item.companionSummary.map((text) => {
+          const p = document.createElement('p');
+          p.textContent = text;
+          return p;
+        }),
+      );
+      if (companionRelated) companionRelated.hidden = !item.companionRelated.length;
+      companionList?.replaceChildren(
+        ...item.companionRelated.map((rel) => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = rel.href;
+          a.className = 'title-companion-related-link';
+          const name = document.createElement('span');
+          name.textContent = rel.title;
+          const time = document.createElement('time');
+          time.textContent = rel.date;
+          a.append(name, time);
+          li.append(a);
+          return li;
+        }),
+      );
+    };
 
-      var activeId = stage.getAttribute('data-initial-item') || items[0].id;
+    const select = (id: string) => {
+      const item = byId.get(id);
+      if (!item) return;
+      activeId = id;
+      stop();
+      const video = isVideo(item);
+      const short = item.contentType === 'short';
 
-      function stopPlayback() {
-        if (!playerSlot) return;
-        var iframe = playerSlot.querySelector('iframe');
-        if (iframe) {
-          iframe.src = 'about:blank';
-          iframe.remove();
-        }
-        playerSlot.hidden = true;
-        if (mediaEl) mediaEl.classList.remove('is-playing');
-        if (stopBtn) stopBtn.hidden = true;
-        var current = byId.get(activeId);
-        var isVideo = Boolean(current && current.contentType !== 'article' && current.youtubeId);
-        if (playOverlay) playOverlay.hidden = !isVideo;
-        if (playBtn) playBtn.hidden = !isVideo;
-      }
-
-      function startPlayback() {
-        var current = byId.get(activeId);
-        if (!current || current.contentType === 'article' || !current.youtubeId || !playerSlot) return;
-        stopPlayback();
-        var iframe = document.createElement('iframe');
-        iframe.src = buildEmbedUrl(current.youtubeId);
-        iframe.title = current.title;
-        iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
-        iframe.allowFullscreen = true;
-        playerSlot.appendChild(iframe);
-        playerSlot.hidden = false;
-        if (mediaEl) mediaEl.classList.add('is-playing');
-        if (playOverlay) playOverlay.hidden = true;
-        if (playBtn) playBtn.hidden = true;
-        if (stopBtn) stopBtn.hidden = false;
-      }
-
-      function syncHighlights(selectedId) {
-        var triggers = document.querySelectorAll('[data-stage-select]');
-        triggers.forEach(function (btn) {
-          var match = btn.getAttribute('data-stage-select') === selectedId;
-          btn.classList.toggle('is-active', match);
-          if (match) btn.setAttribute('aria-current', 'true');
-          else btn.removeAttribute('aria-current');
-          var cue = btn.querySelector('.title-ledger-cue');
-          if (cue) {
-            var item = byId.get(btn.getAttribute('data-stage-select'));
-            var isVid = item && item.contentType !== 'article';
-            cue.textContent = (match ? 'On stage' : (isVid ? 'Watch' : 'Preview')) + ' \u2192';
-          }
-        });
-      }
-
-      function renderCompanion(item) {
-        if (!companionEl || !companionSummaryEl) return;
-        var hasSummary = Array.isArray(item.companionSummary) && item.companionSummary.length > 0;
-        var hasRelated = Array.isArray(item.companionRelated) && item.companionRelated.length > 0;
-        companionEl.hidden = !hasSummary && !hasRelated;
-
-        companionSummaryEl.textContent = '';
-        if (hasSummary) {
-          item.companionSummary.forEach(function (para) {
-            var p = document.createElement('p');
-            p.textContent = para;
-            companionSummaryEl.appendChild(p);
-          });
-        }
-
-        if (companionRelatedEl && companionRelatedListEl) {
-          companionRelatedEl.hidden = !hasRelated;
-          companionRelatedListEl.textContent = '';
-          if (hasRelated) {
-            item.companionRelated.forEach(function (rel) {
-              var li = document.createElement('li');
-              var a = document.createElement('a');
-              a.href = rel.href;
-              a.className = 'title-companion-related-link';
-              var titleSpan = document.createElement('span');
-              titleSpan.textContent = rel.title;
-              var timeEl = document.createElement('time');
-              timeEl.textContent = rel.date;
-              a.appendChild(titleSpan);
-              a.appendChild(timeEl);
-              li.appendChild(a);
-              companionRelatedListEl.appendChild(li);
-            });
-          }
-        }
-      }
-
-      function selectItem(id, opts) {
-        var options = opts || {};
-        var item = byId.get(id) || items[0];
-        if (!item) return;
-
-        stopPlayback();
-        activeId = item.id;
-
-        var isVideo = item.contentType !== 'article' && Boolean(item.youtubeId);
-        var isShort = item.contentType === 'short';
-
-        if (mediaEl) {
-          mediaEl.classList.toggle('is-short-mode', isShort);
-          mediaEl.classList.toggle('is-fallback-only', !item.thumb);
-          mediaEl.classList.remove('is-thumb-broken');
-        }
-        if (shortBg) {
-          shortBg.style.backgroundImage = item.thumb ? 'url("' + item.thumb.replace(/"/g, '\\"') + '")' : '';
-        }
-        if (imgEl) {
-          if (item.thumb) {
-            imgEl.src = item.thumb;
-            if (item.thumbSrcset) {
-              imgEl.srcset = item.thumbSrcset;
-              imgEl.sizes = '(max-width: 899px) 94vw, 620px';
-            } else {
-              imgEl.removeAttribute('srcset');
-              imgEl.removeAttribute('sizes');
-            }
-            imgEl.alt = item.title;
-            imgEl.hidden = false;
+      media?.classList.toggle('is-short-mode', short);
+      media?.classList.toggle('is-fallback-only', !item.thumb);
+      media?.classList.remove('is-thumb-broken');
+      if (shortBg) shortBg.style.backgroundImage = item.thumb ? `url(${JSON.stringify(item.thumb)})` : '';
+      if (img) {
+        img.hidden = !item.thumb;
+        if (item.thumb) {
+          if (item.thumbSrcset) {
+            img.sizes = '(max-width: 899px) 94vw, 620px';
+            img.srcset = item.thumbSrcset;
           } else {
-            imgEl.hidden = true;
+            img.removeAttribute('srcset');
+            img.removeAttribute('sizes');
           }
-        }
-        if (playOverlay) {
-          playOverlay.hidden = !isVideo;
-          playOverlay.setAttribute('aria-label', 'Play ' + item.title);
-        }
-        if (badgeEl) {
-          badgeEl.textContent = item.badge;
-          badgeEl.classList.toggle('is-video', isVideo);
-          badgeEl.classList.toggle('is-article', !isVideo);
-        }
-        if (dateEl) {
-          dateEl.textContent = item.readableDate || '';
-          if (item.isoDate) dateEl.setAttribute('datetime', item.isoDate);
-          dateEl.hidden = !item.readableDate;
-        }
-        if (durationEl) {
-          durationEl.textContent = item.duration || '';
-          durationEl.hidden = !item.duration;
-        }
-        if (headlineEl) headlineEl.textContent = item.title;
-        if (descEl) {
-          descEl.textContent = item.description || '';
-          descEl.hidden = !item.description;
-        }
-        if (playBtn) {
-          playBtn.hidden = !isVideo;
-          playBtn.textContent = (isShort ? 'Play Short' : 'Play Video') + ' \u2192';
-        }
-        if (readLink) {
-          readLink.hidden = isVideo;
-          readLink.href = item.href;
-        }
-        if (ytLink) {
-          ytLink.hidden = !isVideo || !item.watchUrl;
-          if (item.watchUrl) ytLink.href = item.watchUrl;
-        }
-
-        renderCompanion(item);
-        syncHighlights(item.id);
-
-        if (options.updateUrl) {
-          try {
-            var nextUrl = new URL(window.location.href);
-            nextUrl.searchParams.set('item', item.id);
-            history.pushState(history.state, '', nextUrl.toString());
-          } catch (e) {}
-        }
-
-        if (options.announce && liveEl) {
-          liveEl.textContent = 'Selected ' + item.badge + ': ' + item.title;
-        }
-
-        if (options.scrollToStage) {
-          var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          stage.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+          img.src = item.thumb;
+          img.alt = item.title;
         }
       }
+      playOverlay?.setAttribute('aria-label', `Play ${item.title}`);
+      if (badge) {
+        badge.textContent = item.badge;
+        badge.classList.toggle('is-video', video);
+        badge.classList.toggle('is-article', !video);
+      }
+      if (date) {
+        date.textContent = item.readableDate;
+        date.setAttribute('datetime', item.isoDate);
+        date.hidden = !item.readableDate;
+      }
+      if (duration) {
+        duration.textContent = item.duration;
+        duration.hidden = !item.duration;
+      }
+      if (headline) headline.textContent = item.title;
+      if (description) {
+        description.textContent = item.description;
+        description.hidden = !item.description;
+      }
+      if (playBtn) playBtn.textContent = `${short ? 'Play Short' : 'Play Video'} \u2192`;
+      if (readLink) {
+        readLink.hidden = video;
+        readLink.href = item.href;
+      }
+      if (pageLink) {
+        pageLink.hidden = !item.companionHref;
+        if (item.companionHref) pageLink.href = item.companionHref;
+      }
+      if (ytLink) {
+        ytLink.hidden = !item.watchUrl;
+        if (item.watchUrl) ytLink.href = item.watchUrl;
+      }
+      renderCompanion(item);
 
-      if (playOverlay) playOverlay.addEventListener('click', startPlayback);
-      if (playBtn) playBtn.addEventListener('click', startPlayback);
-      if (stopBtn) stopBtn.addEventListener('click', stopPlayback);
-
-      document.querySelectorAll('[data-stage-select]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var id = btn.getAttribute('data-stage-select');
-          if (!id) return;
-          selectItem(id, { updateUrl: true, scrollToStage: true, announce: true });
-        });
+      document.querySelectorAll<HTMLElement>('.title-ledger-link, .title-short-card').forEach((el) => {
+        const active = el.dataset.stageSelect === id;
+        el.classList.toggle('is-active', active);
+        if (active) el.setAttribute('aria-current', 'true');
+        else el.removeAttribute('aria-current');
       });
+    };
 
-      function syncFromUrl() {
-        try {
-          var params = new URLSearchParams(window.location.search);
-          var requested = params.get('item');
-          if (requested && byId.has(requested)) {
-            selectItem(requested, { updateUrl: false, scrollToStage: false, announce: false });
-            return;
-          }
-        } catch (e) {}
-        selectItem(items[0].id, { updateUrl: false, scrollToStage: false, announce: false });
-      }
+    playOverlay?.addEventListener('click', play);
+    playBtn?.addEventListener('click', play);
+    stopBtn?.addEventListener('click', () => {
+      stop();
+      playBtn?.focus({ preventScroll: true });
+    });
 
-      window.addEventListener('popstate', syncFromUrl);
-      syncFromUrl();
-    }
-
-    function markBroken(img) {
-      var box = img.closest('[data-thumb-container]');
-      if (box) box.classList.add('is-thumb-broken');
-    }
-
-    function checkThumb(img, fromLoadEvent) {
-      if (!img || !img.complete) return;
-      if (img.naturalWidth > 0 && img.naturalWidth <= 120 && img.naturalHeight <= 90) {
-        markBroken(img);
-        return;
-      }
-      if (img.naturalWidth === 0 && (fromLoadEvent || img.loading !== 'lazy')) {
-        markBroken(img);
-      }
-    }
-
-    function scanThumbs() {
-      var imgs = document.querySelectorAll('img[data-hq-thumb]');
-      imgs.forEach(function (img) {
-        if (img.dataset.thumbChecked) return;
-        img.dataset.thumbChecked = '1';
-        img.addEventListener('load', function () { checkThumb(img, true); }, { once: true });
-        img.addEventListener('error', function () { markBroken(img); }, { once: true });
-        checkThumb(img, false);
+    document.querySelectorAll<HTMLAnchorElement>('a[data-stage-select]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        /* A modified click means "open it elsewhere": the href does that. */
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const id = link.dataset.stageSelect || '';
+        const item = byId.get(id);
+        if (!item) return;
+        event.preventDefault();
+        select(id);
+        play();
+        if (live) live.textContent = `Now on stage: ${item.title}`;
+        /* Replaced, not pushed: the address can be shared, and Back still
+           leaves the page however many clips were watched. */
+        const url = new URL(window.location.href);
+        url.searchParams.set('item', id);
+        url.hash = '';
+        history.replaceState(history.state, '', url);
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        stage.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
       });
-    }
+    });
 
-    if (!window.__hqTitleThumbErrorBound) {
-      window.__hqTitleThumbErrorBound = true;
-      document.addEventListener('error', function (e) {
-        var target = e.target;
-        if (target && target.matches && target.matches('img[data-hq-thumb]')) {
-          markBroken(target);
-        }
-      }, true);
-    }
+    document.addEventListener('astro:before-preparation', stop, { once: true });
 
+    const requested = new URLSearchParams(window.location.search).get('item');
+    if (requested && requested !== activeId) select(requested);
+  }
+
+  const markBroken = (img: HTMLImageElement) =>
+    img.closest('[data-thumb-container]')?.classList.add('is-thumb-broken');
+
+  /* YouTube answers a missing rendition with a grey 120x90 image. Only an
+     image WITHOUT a srcset can be measured that way: with one, naturalWidth
+     is the slot's CSS width, so every good 112px ledger thumbnail read as the
+     placeholder and was blanked. Layout.astro already recovers srcset ones. */
+  const checkThumb = (img: HTMLImageElement) => {
+    if (!img.srcset && img.naturalWidth === 120 && img.naturalHeight === 90) markBroken(img);
+    else if (img.naturalWidth > 0) img.closest('[data-thumb-container]')?.classList.remove('is-thumb-broken');
+  };
+
+  function scanThumbs() {
+    document.querySelectorAll<HTMLImageElement>('main.title-page img[data-hq-thumb]').forEach((img) => {
+      if (img.dataset.thumbChecked) return;
+      img.dataset.thumbChecked = '1';
+      img.addEventListener('load', () => checkThumb(img));
+      img.addEventListener('error', () => markBroken(img));
+      if (!img.complete) return;
+      if (img.naturalWidth > 0) checkThumb(img);
+      else if (img.loading !== 'lazy') markBroken(img);
+    });
+  }
+
+  document.addEventListener('astro:page-load', () => {
     initTitleStage();
     scanThumbs();
-    document.addEventListener('astro:page-load', function () {
-      initTitleStage();
-      scanThumbs();
-    });
-  })();
+  });
 </script>

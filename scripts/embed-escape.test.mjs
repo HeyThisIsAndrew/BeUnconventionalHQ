@@ -449,6 +449,19 @@ test('no /fyc section uses the #video-modal lightbox', () => {
   }
 });
 
+/*
+  The Titles stage (preview only) shipped with `autoplay: '1'`: the quoted
+  form that neither the source tests nor the built-site sweep was reading.
+*/
+test('the title stage starts on a press through playWhenReady and always offers YouTube', () => {
+  const SRC = code(read('src/dev-routes/titles/[slug].astro'));
+  assert.ok(!/autoplay=1|autoplay["']?\s*:\s*["'`]?1/.test(SRC), 'the title stage asks YouTube to start itself');
+  assert.match(SRC, /import \{ playWhenReady \} from '(\.\.\/)+lib\/youtube-start'/);
+  assert.match(SRC, /getYouTubeEmbedUrl\(/, 'must use the shared embed URL helper');
+  assert.match(SRC, /data-stage-yt-link[\s\S]{0,400}SOCIAL_ICONS\.YouTube[\s\S]{0,120}Watch on YouTube/);
+  assert.match(SRC, /if \(ytLink\) \{\s*ytLink\.hidden = !item\.watchUrl;/, 'hidden only for a piece that is not a video');
+});
+
 console.log('\nNeither player asks YouTube to start itself:');
 
 /*

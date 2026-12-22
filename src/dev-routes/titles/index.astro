@@ -6,6 +6,8 @@ import {
   countByType,
   formatInventoryParts,
   formatKindShort,
+  getArtPiece,
+  getTitleThumbSources,
   isShortRowMeta,
 } from '../../components/titles/title-hub-helpers';
 
@@ -30,8 +32,9 @@ const enrichedPages = pages.map((entry) => {
   const counts = countByType(entry.pieces);
   const parts = formatInventoryParts(counts);
   const latestDate = entry.pieces[0]?.isoDate ? isShortRowMeta(entry.pieces[0].isoDate) : '';
-  const hasCompanion = entry.pieces.some((p) => p.hasVideoPage);
-  return { entry, counts, parts, latestDate, hasCompanion };
+  const artPiece = getArtPiece(entry);
+  const art = artPiece ? getTitleThumbSources(artPiece) : { src: '', srcset: '' };
+  return { entry, counts, parts, latestDate, art };
 });
 
 const totalArticles = enrichedPages.reduce((sum, p) => sum + p.counts.articles, 0);
@@ -47,7 +50,7 @@ const indexStats = [
 
 const title = `Browse Titles | ${site.name}`;
 const description =
-  'Browse BE Unconventional HQ coverage dossiers by film, TV series, and game.';
+  'Every film, series and game BE Unconventional HQ covers in depth, with its reviews, analysis, videos and Shorts in one place.';
 
 const breadcrumbSchema = {
   '@context': 'https://schema.org',
@@ -75,7 +78,7 @@ const breadcrumbSchema = {
         <p class="titles-dir-eyebrow">Coverage Index</p>
         <h1 class="titles-dir-heading">Browse Titles</h1>
         <p class="titles-dir-sub">
-          Focused coverage dossiers for films, television series, and games with multiple HQ pieces.
+          Every film, series and game we cover in depth, with its reviews, analysis, videos and Shorts in one place.
         </p>
 
         <div class="titles-dir-stats" aria-label="Index totals">
@@ -112,25 +115,35 @@ const breadcrumbSchema = {
       )}
 
       <ul class="titles-dir-grid" id="titles-dir-grid" aria-label="Alphabetical titles directory">
-        {enrichedPages.map(({ entry, counts, parts, latestDate, hasCompanion }) => {
+        {enrichedPages.map(({ entry, parts, latestDate, art }, index) => {
           const kindLabel = formatKindShort(entry.kind);
           return (
             <li class="titles-dir-item" data-title-kind={entry.kind}>
               <a href={`/titles/${entry.slug}`} class="titles-dir-link">
-                <span class="titles-dir-meta">
-                  <span class="titles-dir-kind">{kindLabel}</span>
-                  <span class="titles-dir-total">
-                    {counts.total} {counts.total === 1 ? 'piece' : 'pieces'}
+                <span class="titles-dir-art">
+                  {art.src && (
+                    <img
+                      src={art.src}
+                      srcset={art.srcset || undefined}
+                      sizes="(max-width: 599px) 120px, (max-width: 959px) 50vw, 340px"
+                      alt=""
+                      width="640"
+                      height="360"
+                      loading={index < 3 ? 'eager' : 'lazy'}
+                      decoding="async"
+                    />
+                  )}
+                </span>
+                <span class="titles-dir-body">
+                  <span class="titles-dir-meta">
+                    <span class="titles-dir-kind">{kindLabel}</span>
+                    {latestDate && <span class="titles-dir-date">Updated {latestDate}</span>}
                   </span>
-                </span>
-                <span class="titles-dir-name">{entry.title}</span>
-                <span class="titles-dir-breakdown">
-                  {parts.join(' / ')}
-                </span>
-                <span class="titles-dir-foot">
-                  <span>{latestDate ? `Updated ${latestDate}` : ''}</span>
-                  <span class="titles-dir-cue">
-                    {hasCompanion ? 'Companion inside' : 'Open'} &rarr;
+                  <span class="titles-dir-name">{entry.title}</span>
+                  <span class="titles-dir-breakdown">
+                    {parts.map((part, i) => (
+                      <span>{part}{i < parts.length - 1 ? ' /' : ''}</span>
+                    ))}
                   </span>
                 </span>
               </a>
@@ -268,11 +281,12 @@ const breadcrumbSchema = {
     padding: 0;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 12px;
   }
 
   @media (min-width: 600px) {
     .titles-dir-grid {
+      gap: 20px;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
@@ -287,15 +301,15 @@ const breadcrumbSchema = {
     display: none;
   }
 
+  /* Phones get a row (art beside the words) so ten titles stay a short
+     scroll; from 600px each is a card with its art across the top. */
   .titles-dir-link {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: center;
     height: 100%;
-    padding: 18px 20px;
     background: #111111;
     border: 1px solid rgba(255, 255, 255, 0.12);
-    border-top: 2px solid var(--color-accent, #cc0000);
     border-radius: 0;
     color: #f0f0f0;
     text-decoration: none;
@@ -304,20 +318,75 @@ const breadcrumbSchema = {
 
   .titles-dir-link:hover,
   .titles-dir-link:focus-visible {
-    border-color: rgba(255, 255, 255, 0.28);
-    border-top-color: #e60000;
+    border-color: var(--color-accent, #cc0000);
     background: #161616;
     outline: none;
+  }
+
+  .titles-dir-link:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  .titles-dir-art {
+    display: block;
+    align-self: stretch;
+    min-height: 88px;
+    overflow: hidden;
+    background: #0a0a0a;
+  }
+
+  .titles-dir-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 320ms ease;
+  }
+
+  .titles-dir-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 14px;
+  }
+
+  @media (min-width: 600px) {
+    .titles-dir-link {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .titles-dir-art {
+      flex: none;
+      min-height: 0;
+      aspect-ratio: 16 / 9;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .titles-dir-body {
+      gap: 10px;
+      padding: 16px 18px 18px;
+    }
+  }
+
+  @media (hover: hover) {
+    .titles-dir-link:hover .titles-dir-art img {
+      transform: scale(1.03);
+    }
   }
 
   .titles-dir-meta {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 2px 8px;
     font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
     font-size: 11px;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     font-variant-numeric: tabular-nums;
   }
@@ -327,20 +396,23 @@ const breadcrumbSchema = {
     font-weight: 700;
   }
 
-  .titles-dir-total {
+  .titles-dir-date {
     color: var(--color-white-muted, #888888);
   }
 
   .titles-dir-name {
     font-family: var(--type-cinematic, 'Oswald', sans-serif);
-    font-size: 23px;
+    font-size: clamp(19px, 1.7vw, 24px);
     font-weight: 600;
-    line-height: 1.1;
+    line-height: 1.12;
     text-transform: uppercase;
     color: #ffffff;
   }
 
   .titles-dir-breakdown {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 6px;
     font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
     font-size: 11px;
     letter-spacing: 0.05em;
@@ -349,29 +421,15 @@ const breadcrumbSchema = {
     color: rgba(240, 240, 240, 0.72);
   }
 
-  .titles-dir-foot {
-    margin-top: auto;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-family: var(--type-trade-data, var(--type-data, ui-monospace, monospace));
-    font-size: 10.5px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-white-muted, #888888);
+  /* A count and its noun stay on one line. */
+  .titles-dir-breakdown span {
+    white-space: nowrap;
   }
 
-  .titles-dir-cue {
-    color: rgba(240, 240, 240, 0.78);
-    font-weight: 600;
-  }
-
-  .titles-dir-link:hover .titles-dir-cue,
-  .titles-dir-link:focus-visible .titles-dir-cue {
-    color: var(--color-accent-text, #ef4444);
+  @media (max-width: 768px), (pointer: coarse) {
+    .titles-dir-filter {
+      min-height: 44px;
+    }
   }
 
   @media (max-width: 899px) and (orientation: portrait), (max-width: 560px) {
@@ -386,8 +444,13 @@ const breadcrumbSchema = {
 
   @media (prefers-reduced-motion: reduce) {
     .titles-dir-filter,
-    .titles-dir-link {
+    .titles-dir-link,
+    .titles-dir-art img {
       transition: none;
+    }
+
+    .titles-dir-link:hover .titles-dir-art img {
+      transform: none;
     }
   }
 </style>

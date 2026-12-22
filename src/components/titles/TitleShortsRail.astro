@@ -31,7 +31,7 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
       <h2 id="title-shorts-heading" class="title-sec-title">Shorts &amp; Quick Takes</h2>
       <span class="title-sec-rule" aria-hidden="true"></span>
       <span class="title-sec-meta">{clipCountLabel}</span>
-      <div class="title-rail-arrows" aria-label={`Scroll ${title} Shorts`}>
+      <div class="title-rail-arrows" role="group" aria-label={`Scroll ${title} Shorts`}>
         <button
           type="button"
           class="title-rail-btn"
@@ -68,13 +68,13 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
 
         return (
           <div class="title-short-slide" role="listitem">
-            <button
-              type="button"
+            <a
+              href={short.href}
               class="title-short-card"
               data-play-hover
               data-stage-select={short.id}
               data-thumb-container
-              aria-label={`Select Short: ${cleanTitle}`}
+              aria-label={`Play Short: ${cleanTitle}`}
             >
               {thumbUrl && (
                 <img
@@ -104,7 +104,7 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
                   <span class="title-short-meta">{viewsText || dateText}</span>
                 )}
               </span>
-            </button>
+            </a>
           </div>
         );
       })}
@@ -161,6 +161,10 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
     align-items: center;
     gap: 6px;
     flex-shrink: 0;
+  }
+
+  .title-rail-arrows[hidden] {
+    display: none;
   }
 
   .title-rail-btn {
@@ -423,6 +427,8 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
 
         function updateButtons() {
           var maxScroll = Math.max(0, track.scrollWidth - track.clientWidth - 2);
+          /* No controls for a rail that already shows everything. */
+          prev.parentElement.hidden = maxScroll <= 0;
           prev.disabled = track.scrollLeft <= 2;
           next.disabled = track.scrollLeft >= maxScroll;
         }

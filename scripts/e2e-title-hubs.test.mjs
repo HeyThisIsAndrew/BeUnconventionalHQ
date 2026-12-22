@@ -263,6 +263,19 @@ try {
     assert.equal(dirCheck.overflowX, false, 'horizontal overflow on /titles desktop');
   });
 
+  const dirArt = await page.evaluate(async () => {
+    const out = [];
+    for (const img of document.querySelectorAll('.titles-dir-art img')) {
+      img.loading = 'eager';
+      out.push({ href: img.closest('a').getAttribute('href'), src: img.getAttribute('src') });
+    }
+    return out;
+  });
+  check('/titles: every card carries art, and no two titles share a picture', () => {
+    assert.equal(dirArt.length, slugs.length, 'a title card has no art');
+    assert.equal(new Set(dirArt.map((a) => a.src)).size, dirArt.length, `shared art: ${JSON.stringify(dirArt)}`);
+  });
+
   // Test filter button click
   await page.click('[data-title-filter="tv"]');
   const tvVisible = await page.evaluate(() => {
@@ -424,6 +437,35 @@ try {
       });
     }
 
+    /* What the page opens on, where each row goes, and whether its art shows. */
+    const opening = await page.evaluate(async () => {
+      const items = JSON.parse(document.querySelector('[data-stage-items]').textContent);
+      const byId = new Map(items.map((i) => [i.id, i]));
+      const lead = items.find((i) => i.contentType !== 'short') ?? items[0];
+      document.querySelectorAll('.title-ledger img, .title-ledger-link img').forEach((img) => { img.loading = 'eager'; });
+      await new Promise((r) => setTimeout(r, 300));
+      const rows = [...document.querySelectorAll('.title-ledger-link')];
+      const blanked = [...document.querySelectorAll('.title-ledger-link .is-thumb-broken, .title-ledger-link.is-thumb-broken')]
+        .filter((el) => el.querySelector('img')?.srcset && el.querySelector('img').naturalWidth > 0).length;
+      return {
+        headline: document.querySelector('[data-stage-headline]').textContent.trim(),
+        leadTitle: lead.title,
+        iframes: document.querySelectorAll('main iframe').length,
+        blanked,
+        badLinks: rows.filter((r) => !/^\/(intel|videos)\/|^https:\/\/www\.youtube\.com\/|^\/feed/.test(r.getAttribute('href') || '')).map((r) => r.outerHTML.slice(0, 120)),
+        hijackedArticles: rows.filter((r) => byId.get(r.dataset.stageSelect)?.contentType === 'article').length,
+        items: items.length,
+        rows: rows.length,
+      };
+    });
+    check(`${slug}: opens on its newest long piece, idle, with real links and visible art`, () => {
+      assert.equal(opening.headline, opening.leadTitle, 'the stage must not swap the lead for a Short on load');
+      assert.equal(opening.iframes, 0, 'no player before a press');
+      assert.equal(opening.blanked, 0, 'a loaded ledger thumbnail was hidden as a placeholder');
+      assert.deepEqual(opening.badLinks, [], 'every row needs a real destination');
+      assert.equal(opening.hijackedArticles, 0, 'an article row opens the article');
+    });
+
     if (CAPTURE_DIR && screenshotTargets.has(slug)) {
       await page.evaluate(async () => {
         const imgs = Array.from(document.querySelectorAll('img[data-hq-thumb]'));
@@ -452,11 +494,56 @@ try {
     check(`${slug} (390px): zero horizontal overflow`, () => {
       assert.equal(mobileOverflow, false, `horizontal overflow on ${slug} mobile`);
     });
+    await page.setViewport({ width: 844, height: 390 });
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 150)));
+    const landscapeOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1,
+    );
+    check(`${slug} (844x390): zero horizontal overflow`, () => {
+      assert.equal(landscapeOverflow, false, `horizontal overflow on ${slug} phone landscape`);
+    });
 
     if (CAPTURE_DIR && screenshotTargets.has(slug)) {
       await page.screenshot({ path: path.join(CAPTURE_DIR, `${slug}-390.png`), fullPage: true });
     }
   }
+
+  // 2b. The stage, pressed: one player, started by command, and a way back.
+  await page.setViewport({ width: 1440, height: 900 });
+  await page.goto(`${base}/titles/hexed`, { waitUntil: 'networkidle2' });
+  const target = await page.evaluate(() => {
+    const items = JSON.parse(document.querySelector('[data-stage-items]').textContent);
+    return items.find((i) => i.contentType === 'video' && i.companionHref);
+  });
+  await page.click(`.title-ledger-link[data-stage-select="${target.id}"]`);
+  const stageState = () => page.evaluate(() => ({
+    path: location.pathname,
+    item: new URLSearchParams(location.search).get('item'),
+    frames: [...document.querySelectorAll('[data-stage-player-slot] iframe')].map((f) => ({ src: f.src, fs: f.allowFullscreen })),
+    headline: document.querySelector('[data-stage-headline]').textContent.trim(),
+    videoPage: document.querySelector('[data-stage-companion-link]').hidden ? '' : document.querySelector('[data-stage-companion-link]').getAttribute('href'),
+    youtube: document.querySelector('[data-stage-yt-link]').hidden ? '' : document.querySelector('[data-stage-yt-link]').href,
+    closeHidden: document.querySelector('[data-stage-stop-btn]').hidden,
+  }));
+  const playing = await stageState();
+  check('hexed: a video row plays on the stage in one press, never by autoplay', () => {
+    assert.equal(playing.path, '/titles/hexed', 'the row must not leave the page');
+    assert.equal(playing.item, target.id, 'the address names the video on stage');
+    assert.equal(playing.frames.length, 1, 'exactly one player');
+    assert.match(playing.frames[0].src, new RegExp(`^https://www\\.youtube-nocookie\\.com/embed/${target.youtubeId}\\?`));
+    assert.doesNotMatch(playing.frames[0].src, /autoplay=1/);
+    assert.equal(playing.frames[0].fs, true, 'fullscreen must be allowed');
+    assert.equal(playing.headline, target.title);
+    assert.equal(playing.videoPage, target.companionHref, 'the stage links to the video\'s own page');
+    assert.equal(playing.youtube, target.watchUrl);
+    assert.equal(playing.closeHidden, false);
+  });
+  await page.$eval('[data-stage-stop-btn]', (b) => b.click());
+  const stopped = await stageState();
+  check('hexed: Close Player removes the player', () => {
+    assert.equal(stopped.frames.length, 0);
+    assert.equal(stopped.closeHidden, true);
+  });
 
   // 3. Verify standalone /videos/[slug] companion page remains intact alongside Title Hubs
   await page.setViewport({ width: 1440, height: 900 });

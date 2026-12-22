@@ -26,25 +26,11 @@ export interface TitleCounts {
   longForm: number;
 }
 
-export interface LeadMediaSpec {
-  tier: 1 | 2 | 3 | 4;
-  src: string | null;
-  alt: string;
-  isVideo: boolean;
-  href?: string;
-  youtubeId?: string;
-  hasVideoPage?: boolean;
-  playLabel?: string;
-}
-
 export interface VerifiedTitleMeta {
   studioLabel: string | null;
   distributorLabels: string[];
   line: string;
 }
-
-const YOUTUBE_LOW_RES_RE = /i\.ytimg\.com\/vi\/[^/]+\/(?:default|mqdefault|hqdefault|sddefault)\.jpg/i;
-const YOUTUBE_ANY_THUMB_RE = /i\.ytimg\.com\/vi\/[^/]+\//i;
 
 let cachedVideoMetaMap: Map<string, VideoExtraMeta> | null = null;
 
@@ -119,17 +105,12 @@ export function formatKindShort(kind: TitleKind): string {
   return 'Film';
 }
 
-export function pieceCue(piece: TitlePiece): string {
-  if (piece.kind === 'video') {
-    return 'Load in stage';
-  }
-  return 'Select';
-}
-
+/** What a piece IS: its editorial format when it has one (a review reads
+ *  REVIEW, as it does on every card), otherwise its medium. */
 export function pieceBadge(piece: TitlePiece): string {
   if (piece.isShort || piece.contentType === 'short') return 'Short';
-  if (piece.kind === 'video' || piece.contentType === 'video') return 'Video';
-  return 'Article';
+  if (piece.coverageType) return piece.coverageType;
+  return piece.kind === 'video' ? 'Video' : 'Article';
 }
 
 export function countByType(pieces: readonly TitlePiece[]): TitleCounts {
@@ -207,139 +188,27 @@ function formatCompanyTitle(raw: string): string {
   return raw;
 }
 
-function isUsableArticleCover(url?: string): boolean {
-  const trimmed = String(url ?? '').trim();
-  if (!trimmed) return false;
-  if (YOUTUBE_LOW_RES_RE.test(trimmed)) return false;
-  return true;
-}
-
-function isHighResEditorialCover(url?: string): boolean {
-  const trimmed = String(url ?? '').trim();
-  if (!trimmed) return false;
-  if (YOUTUBE_ANY_THUMB_RE.test(trimmed)) return false;
-  return true;
+/**
+ * The piece a title opens on: its newest article or long-form video, and a
+ * Short only when the title has nothing longer.
+ */
+export function getLeadPiece(pieces: readonly TitlePiece[]): TitlePiece | null {
+  return pieces.find((p) => !p.isShort && p.contentType !== 'short') ?? pieces[0] ?? null;
 }
 
 /**
- * 4-tier deterministic lead artwork / video plate fallback ladder (Spec §6.2):
- *   1. Approved curated keyArt on TitleDefinition (if present)
- *   2. Matching lead piece's high-res editorial article cover or video thumbnail
- *      (prevents visual/headline mismatch when lead is a video or article)
- *   3. Newest high-res editorial article cover -> primary long-form video thumbnail
- *   4. Pure typographic #111111 plate with 3px HQ Red left rule
+ * The piece whose art stands for the title in the directory: the newest long
+ * piece whose headline OPENS with the title's name. A piece that only mentions
+ * the title is led by somebody else's art (a preview of The Game Awards stood
+ * for GTA VI). Falls back to the piece the title opens on.
  */
-export function selectLeadMedia(
-  entry: TitlePageEntry,
-  longFormPieces: readonly TitlePiece[],
-  shorts: readonly TitlePiece[],
-  catalogDef?: TitleDefinition & { keyArt?: string },
-): LeadMediaSpec {
-  const curatedKeyArt = typeof catalogDef?.keyArt === 'string' && catalogDef.keyArt.trim()
-    ? catalogDef.keyArt.trim()
-    : null;
-  if (curatedKeyArt) {
-    return {
-      tier: 1,
-      src: curatedKeyArt,
-      alt: `${entry.title} key art`,
-      isVideo: false,
-    };
-  }
-
-  // Keep Lead Plate and Lead Headline visually coherent when the lead piece has clean art.
-  const lead = longFormPieces[0];
-  if (lead?.kind === 'article' && isHighResEditorialCover(lead.thumbnail)) {
-    return {
-      tier: 2,
-      src: lead.thumbnail!,
-      alt: lead.title,
-      isVideo: false,
-      href: lead.href,
-    };
-  }
-  if (lead?.kind === 'video' && lead.youtubeId) {
-    const src = lead.thumbnail
-      ? lead.thumbnail
-      : `https://i.ytimg.com/vi/${encodeURIComponent(lead.youtubeId)}/hqdefault.jpg`;
-    return {
-      tier: 3,
-      src,
-      alt: lead.title,
-      isVideo: true,
-      href: lead.href,
-      youtubeId: lead.youtubeId,
-      hasVideoPage: Boolean(lead.hasVideoPage),
-      playLabel: lead.hasVideoPage ? 'Watch & read' : 'Play video',
-    };
-  }
-
-  const highResArticle = longFormPieces.find(
-    (p) => p.kind === 'article' && isHighResEditorialCover(p.thumbnail),
+export function getArtPiece(entry: Pick<TitlePageEntry, 'title' | 'pieces'>): TitlePiece | null {
+  const words = (raw: string) => raw.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const name = words(entry.title);
+  const named = entry.pieces.find(
+    (p) => !p.isShort && p.contentType !== 'short' && p.thumbnail && `${words(p.title)} `.startsWith(`${name} `),
   );
-  if (highResArticle?.thumbnail) {
-    return {
-      tier: 2,
-      src: highResArticle.thumbnail,
-      alt: highResArticle.title,
-      isVideo: false,
-      href: highResArticle.href,
-    };
-  }
-
-  const usableArticle = longFormPieces.find(
-    (p) => p.kind === 'article' && isUsableArticleCover(p.thumbnail),
-  );
-  if (usableArticle?.thumbnail) {
-    return {
-      tier: 2,
-      src: usableArticle.thumbnail,
-      alt: usableArticle.title,
-      isVideo: false,
-      href: usableArticle.href,
-    };
-  }
-
-  const primaryVideo = longFormPieces.find((p) => p.kind === 'video' && p.youtubeId);
-  if (primaryVideo) {
-    const src = primaryVideo.thumbnail
-      ? primaryVideo.thumbnail
-      : `https://i.ytimg.com/vi/${encodeURIComponent(primaryVideo.youtubeId!)}/hqdefault.jpg`;
-    return {
-      tier: 3,
-      src,
-      alt: primaryVideo.title,
-      isVideo: true,
-      href: primaryVideo.href,
-      youtubeId: primaryVideo.youtubeId,
-      hasVideoPage: Boolean(primaryVideo.hasVideoPage),
-      playLabel: primaryVideo.hasVideoPage ? 'Watch & read' : 'Play video',
-    };
-  }
-
-  const fallbackShort = shorts.find((p) => p.youtubeId);
-  if (fallbackShort) {
-    const src = fallbackShort.thumbnail
-      ? fallbackShort.thumbnail
-      : `https://i.ytimg.com/vi/${encodeURIComponent(fallbackShort.youtubeId!)}/hqdefault.jpg`;
-    return {
-      tier: 3,
-      src,
-      alt: stripHashtags(fallbackShort.title),
-      isVideo: true,
-      href: fallbackShort.href,
-      youtubeId: fallbackShort.youtubeId,
-      hasVideoPage: false,
-      playLabel: 'Play clip',
-    };
-  }
-
-  return {
-    tier: 4,
-    src: null,
-    alt: entry.title,
-    isVideo: false,
-  };
+  return named ?? getLeadPiece(entry.pieces);
 }
 
 /**
@@ -434,11 +303,6 @@ export function getTitleThumbSources(piece: TitlePiece): CardImageSources {
     };
   }
   return { src: '', srcset: '' };
-}
-
-export function normalizeThumbUrl(piece: TitlePiece): string | null {
-  const { src } = getTitleThumbSources(piece);
-  return src || null;
 }
 
 export function isShortRowMeta(isoDate: string): string {

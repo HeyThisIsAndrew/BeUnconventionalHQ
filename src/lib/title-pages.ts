@@ -5,6 +5,7 @@ import { getPublishedArticles, articleHref } from './articles';
 import { getVideoPageMap, isEligibleVideo } from './video-pages';
 import { resolveEntity } from './entity-resolver';
 import { getFeaturedBrandsLocal, getEventsLocal } from './local-content';
+import { getDisplayTagSlots } from './tags';
 import {
   cleanDescription,
   evaluateTitleAssociation,
@@ -25,6 +26,9 @@ export interface TitlePiece {
   /** Granular content type so Title Hubs can split long-form videos and Shorts cleanly. */
   contentType: 'article' | 'video' | 'short';
   isShort: boolean;
+  /** Editorial format (REVIEW, ANALYSIS, ...) from getDisplayTagSlots(), so a
+      piece reads the same here as on every card. '' when unclassified. */
+  coverageType: string;
   title: string;
   description?: string;
   thumbnail?: string;
@@ -217,6 +221,7 @@ export function getTitlePages(): TitlePageEntry[] {
         kind: 'article',
         contentType: 'article',
         isShort: false,
+        coverageType: getDisplayTagSlots(article).type,
         title: article.title,
         description: article.editorial?.excerpt || article.excerpt || undefined,
         thumbnail: article.image || undefined,
@@ -247,6 +252,7 @@ export function getTitlePages(): TitlePageEntry[] {
         kind: 'video',
         contentType: isShort ? 'short' : 'video',
         isShort,
+        coverageType: getDisplayTagSlots(video).type,
         title: String(video.title || ''),
         description: video.editorial?.excerpt || cleanDescription(video.description) || undefined,
         thumbnail:
