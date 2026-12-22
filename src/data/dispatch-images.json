@@ -64,6 +64,11 @@
     "width": 1200,
     "height": 675
   },
+  "https://i.ytimg.com/vi/KYrCx3vYPsY/maxresdefault.jpg?v=6b2aa7bd": {
+    "src": "/dispatch/images/f61e074ff54b2dba.jpg",
+    "width": 1200,
+    "height": 675
+  },
   "https://i.ytimg.com/vi/Q5uT7qsvd20/maxresdefault.jpg": {
     "src": "/dispatch/images/221dcbcc5f43fd01.jpg",
     "width": 1200,
@@ -206,6 +211,11 @@
   },
   "https://i.ytimg.com/vi/uHL7YexMvUc/maxresdefault.jpg?v=6b22a279": {
     "src": "/dispatch/images/dda5892c4c27a2de.jpg",
+    "width": 1200,
+    "height": 675
+  },
+  "https://i.ytimg.com/vi/uHL7YexMvUc/maxresdefault.jpg?v=6b2aa7e1": {
+    "src": "/dispatch/images/19680c0e4b22a7a9.jpg",
     "width": 1200,
     "height": 675
   },
