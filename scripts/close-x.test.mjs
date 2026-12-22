@@ -31,7 +31,10 @@ for (const f of files.filter((p) => p.endsWith('.astro'))) {
     assert.match(inner, /×|&times;|&#215;/, `${rel}: the X is not the bare × glyph`);
     assert.doesNotMatch(inner, /<svg/, `${rel}: the X is an icon, not the × glyph`);
   }
-  assert.ok(/is-turning/.test(src) || /turnThenClose/.test(src), `${rel}: the X does not turn on tap`);
+  /* The turn may live in the script the component imports. */
+  const libs = [...src.matchAll(/from '[./]*\/lib\/([\w-]+)(?:\.ts)?'/g)]
+    .map(([, name]) => readFileSync(join(ROOT, `src/lib/${name}.ts`), 'utf8')).join('\n');
+  assert.ok(/is-turning/.test(src) || /turnThenClose\(/.test(src + libs), `${rel}: the X does not turn on tap`);
   const turns = /\.is-turning[^{]*\{[^}]*rotate\(90deg\)/.test(src + css);
   assert.ok(turns, `${rel}: no .is-turning rule with a quarter turn`);
   checked++;

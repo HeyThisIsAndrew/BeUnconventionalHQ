@@ -197,14 +197,14 @@ export function initSpreads(): void {
 /**
  * ─── THE SHORTS PLAYER ─────────────────────────────────────────────────────
  *
- * The pressed tile is the player, at every width. CSS decides whether it also
- * grows (a phone's tiles are too small to watch; a desktop's are not).
- *
- * A tile that grew always has a way back (Andrew, 2026-12-22): its X, Escape,
- * or simply being swiped away. Left open off screen it held the whole row at
- * its own height, an empty gap over the links below.
+ * Desktop: the pressed tile is the player, where it is. A phone's tiles are too
+ * small to watch, so there the Short opens in an overlay that rises out of the
+ * tile and returns to it. Nothing behind the overlay may move: growing the tile
+ * in the row shifted the carousel and the page (Andrew, 2026-12-22).
  */
-const GROW_MS = 380; /* the CSS transition is 360 */
+const IN_PLACE = '(min-width: 900px) and (min-height: 600px)';
+const RISE_MS = 280;
+
 export function initShortsPlayers(): void {
   initInlinePlayer();
   document.querySelectorAll<HTMLElement>('[data-shorts-player]').forEach((section) => {
@@ -217,151 +217,109 @@ export function initShortsPlayers(): void {
     if (!track) return;
 
     const release = (tile: HTMLElement) => {
-      tile.classList.remove('is-expanded', 'is-current');
+      tile.classList.remove('is-current');
       tile.querySelector('[data-short-link]')?.removeAttribute('aria-current');
     };
 
+    const dialog = section.querySelector<HTMLDialogElement>('[data-short-dialog]');
+    const stage = section.querySelector<HTMLElement>('[data-short-stage]');
+    const poster = section.querySelector<HTMLImageElement>('[data-short-poster]');
     const closeX = section.querySelector<HTMLButtonElement>('[data-short-close]');
-    const openTile = () => tiles.find((t) => t.classList.contains('is-expanded'));
-    /* Only a phone's tile grows; a desktop's X is not displayed. */
-    const grows = (tile: HTMLElement) => parseFloat(getComputedStyle(tile).paddingTop) + parseFloat(getComputedStyle(tile).paddingRight) > 0;
+    const dialogWatch = section.querySelector<HTMLAnchorElement>('[data-short-dialog-watch]');
+    let opened: HTMLElement | null = null;
 
-    /* Changes the tiles, then carries `keep` from where it is on screen to
-       where it should end, frame by frame with the CSS transition, so nothing
-       pops and the rail never jumps under the reader. */
-    let moving = 0;
-    const move = (keep: HTMLElement, change: () => void, endLeft: (box: DOMRect, rail: DOMRect) => number, page = false) => {
-      cancelAnimationFrame(moving);
-      const from = keep.getBoundingClientRect();
-      const y0 = window.scrollY;
-      const undo = tiles.map((t) => t.className);
-      track.classList.add('is-moving', 'is-measuring');
-      change();
-      const box = keep.getBoundingClientRect();
-      const rail = track.getBoundingClientRect();
-      const left = endLeft(box, rail);
-      const grew = grows(keep);
-      const done = tiles.map((t) => t.className);
-      tiles.forEach((t, i) => { t.className = undo[i]; });
-      void track.offsetWidth;
-      track.classList.remove('is-measuring');
-      void track.offsetWidth;
-      tiles.forEach((t, i) => { t.className = done[i]; });
+    /* The overlay's video starts as the tile and becomes itself, and back.
+       Transforms only: no layout is touched. */
+    const rise = (tile: HTMLElement, back: boolean): Animation | null => {
+      if (!stage || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+      const from = tile.getBoundingClientRect();
+      const to = stage.getBoundingClientRect();
+      if (!from.width || !to.width) return null;
+      const atTile = { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})` };
+      const steps = [atTile, { transform: 'none' }];
+      return stage.animate(back ? steps.reverse() : steps, { duration: RISE_MS, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: back ? 'forwards' : 'none' });
+    };
 
-      /* The page moves only for a tile that grew past the screen's edge, and
-         never so far that its X goes under the nav. */
-      const nav = document.getElementById('navbar')?.getBoundingClientRect().bottom ?? 0;
-      let dy = 0;
-      if (page && grew) {
-        dy = Math.max(0, box.bottom + 8 - window.innerHeight);
-        dy = Math.min(dy, box.top - nav - 8);
+    /* A closing dialog hands focus back to what had it, and on an iPhone that is
+       the rail, which then wore a focus ring. A tap ends with nothing focused;
+       a keyboard goes back to the tile it opened. */
+    let byKeyboard = false;
+    const finish = () => {
+      document.documentElement.classList.remove('short-open');
+      if (dialog?.open) {
+        dialog.close();
+        if (byKeyboard) opened?.querySelector<HTMLElement>('[data-short-link]')?.focus({ preventScroll: true });
+        else (document.activeElement as HTMLElement | null)?.blur();
       }
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const began = performance.now();
-      const frame = (now: number) => {
-        const t = reduce ? 1 : Math.min(1, Math.max(0, (now - began) / GROW_MS));
-        const eased = 1 - Math.pow(1 - t, 3);
-        const want = from.left + (left - from.left) * eased;
-        track.scrollLeft += keep.getBoundingClientRect().left - want;
-        if (dy) window.scrollTo({ top: y0 + dy * eased, behavior: 'instant' });
-        if (t < 1) moving = requestAnimationFrame(frame);
-        else {
-          moving = 0;
-          track.classList.remove('is-moving');
-          sync();
-        }
-      };
-      moving = requestAnimationFrame(frame);
-    };
-    const centred = (box: DOMRect, rail: DOMRect) => rail.left + Math.max(0, (rail.width - box.width) / 2);
-
-    const seatX = (tile: HTMLElement | null) => {
-      if (!closeX) return;
+      dialog?.classList.remove('is-closing');
+      stage?.getAnimations().forEach((a) => a.cancel());
       resetX(closeX);
-      closeX.hidden = !tile;
-      (tile ?? section).append(closeX);
+      if (opened) release(opened);
+      opened = null;
     };
 
-    /* Put the open tile back. `keep` is what stays still while it shrinks:
-       itself for the X, whatever the reader swiped to otherwise. */
-    const close = (keep?: HTMLElement) => {
-      const tile = openTile();
-      if (!tile) return;
-      const still = keep ?? tile;
-      const at = still.getBoundingClientRect().left;
-      move(
-        still,
-        () => { stopInline(tile); release(tile); },
-        (box, rail) => Math.max(rail.left, Math.min(at, rail.right - box.width)),
-      );
+    const close = () => {
+      if (!dialog?.open || !stage || !opened || dialog.classList.contains('is-closing')) return;
+      const tile = opened;
+      document.documentElement.classList.remove('short-open');
+      dialog.classList.add('is-closing');
+      stopInline(stage);
+      const back = rise(tile, true);
+      if (!back) { finish(); return; }
+      back.finished.then(finish, finish);
     };
 
+    const openOverlay = (tile: HTMLElement, id: string) => {
+      if (!dialog || !stage) return;
+      opened = tile;
+      const art = tile.querySelector('img');
+      if (poster) {
+        poster.hidden = !art;
+        if (art) poster.src = art.currentSrc || art.src;
+      }
+      if (dialogWatch) dialogWatch.href = watchUrl(id);
+      stage.classList.remove('is-refused');
+      resetX(closeX);
+      dialog.setAttribute('aria-label', tile.dataset.shortTitle || 'Short');
+      dialog.showModal();
+      document.documentElement.classList.add('short-open');
+      dialog.focus({ preventScroll: true }); /* never the X (hard rule 14) */
+      rise(tile, false);
+      playInline(stage, id, tile.dataset.shortTitle || '');
+    };
+
+    const watchUrl = (id: string) => `https://www.youtube.com/shorts/${encodeURIComponent(id)}`;
     const load = (tile: HTMLElement) => {
       const id = tile.dataset.short || '';
-      const was = tile.getBoundingClientRect().left;
       stopInline();
-      move(
-        tile,
-        () => {
-          tiles.forEach(release);
-          tile.classList.add('is-expanded', 'is-current');
-        },
-        /* A desktop tile fully in view does not move at all. */
-        (box, rail) => (grows(tile) || was < rail.left || was + box.width > rail.right ? centred(box, rail) : was),
-        true,
-      );
-      seatX(tile);
+      tiles.forEach(release);
+      tile.classList.add('is-current');
       tile.querySelector('[data-short-link]')?.setAttribute('aria-current', 'true');
-      if (watch) watch.href = `https://www.youtube.com/shorts/${encodeURIComponent(id)}`;
-      playInline(tile, id, tile.dataset.shortTitle || '');
+      if (watch) watch.href = watchUrl(id);
+      if (dialog && !window.matchMedia(IN_PLACE).matches) openOverlay(tile, id);
+      else playInline(tile, id, tile.dataset.shortTitle || '');
     };
 
     closeX?.addEventListener('click', () => {
-      const link = openTile()?.querySelector<HTMLElement>('[data-short-link]');
-      const byKeyboard = closeX.matches(':focus-visible');
-      turnThenClose(closeX, () => {
-        close();
-        if (byKeyboard) link?.focus({ preventScroll: true });
-      });
+      byKeyboard = closeX.matches(':focus-visible');
+      turnThenClose(closeX, close);
     });
-    section.addEventListener('keydown', (event) => {
-      const tile = openTile();
-      if (event.key !== 'Escape' || !tile) return;
+    dialog?.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      byKeyboard = true;
       close();
-      tile.querySelector<HTMLElement>('[data-short-link]')?.focus({ preventScroll: true });
     });
-
-    /* Swiped or stepped away from: once the rail rests, a player mostly out
-       of it closes, and what the reader moved to stays where it is. */
-    let resting = 0;
-    track.addEventListener('scroll', () => {
-      window.clearTimeout(resting);
-      resting = window.setTimeout(() => {
-        const tile = openTile();
-        if (!tile || moving || !grows(tile)) return;
-        const rail = track.getBoundingClientRect();
-        const shown = (t: HTMLElement) => {
-          const b = t.getBoundingClientRect();
-          return Math.max(0, Math.min(b.right, rail.right) - Math.max(b.left, rail.left)) / b.width;
-        };
-        if (shown(tile) >= 0.5) return;
-        close(tiles.filter((t) => t !== tile).sort((a, b) => shown(b) - shown(a))[0]);
-      }, 140);
-    }, { passive: true });
-
-    /* A phone turned round: the open Short stays in the middle. */
-    let width = window.innerWidth;
-    let turning = 0;
-    window.addEventListener('resize', () => {
-      if (window.innerWidth === width) return;
-      width = window.innerWidth;
-      window.clearTimeout(turning);
-      /* After the browser and the nav have settled into the new shape. */
-      turning = window.setTimeout(() => {
-        const tile = openTile();
-        if (tile && grows(tile)) move(tile, () => {}, centred, true);
-      }, 300);
-    }, { passive: true });
+    dialog?.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a, button, [data-short-stage]')) return;
+      byKeyboard = false;
+      close();
+    });
+    dialog?.addEventListener('close', () => { if (opened) { stopInline(stage ?? undefined); finish(); } });
+    /* Another player took over, or the page is leaving. A Short YouTube
+       refuses keeps the overlay: its poster, the X and Watch on YouTube. */
+    stage?.addEventListener('inline:stopped', () => {
+      if (!dialog?.classList.contains('is-closing') && !stage.classList.contains('is-refused')) finish();
+    });
 
     tiles.forEach((tile) => {
       tile.querySelector<HTMLAnchorElement>('[data-short-link]')?.addEventListener('click', (event) => {
@@ -369,11 +327,7 @@ export function initShortsPlayers(): void {
         event.preventDefault();
         load(tile);
       });
-      /* Another player took over, or YouTube refused this one. */
-      tile.addEventListener('inline:stopped', () => {
-        release(tile);
-        if (closeX?.parentElement === tile) seatX(null);
-      });
+      tile.addEventListener('inline:stopped', () => release(tile));
     });
 
     const prev = section.querySelector<HTMLButtonElement>('[data-shorts-dir="prev"]');
@@ -385,14 +339,6 @@ export function initShortsPlayers(): void {
       if (next) next.disabled = track.scrollLeft >= max - 2;
     };
     const step = (dir: number) => {
-      /* Past an open Short on a phone: it closes and its neighbour comes in.
-         A plain scroll only snapped back to the big tile. */
-      const open = openTile();
-      const beside = open && tiles[tiles.indexOf(open) + dir];
-      if (open && beside && grows(open)) {
-        close(beside);
-        return;
-      }
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       track.scrollBy({ left: dir * Math.max(220, track.clientWidth * 0.8), behavior: reduce ? 'auto' : 'smooth' });
     };

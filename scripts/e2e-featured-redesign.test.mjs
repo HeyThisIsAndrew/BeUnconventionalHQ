@@ -294,7 +294,7 @@ async function run() {
           viewAll: !!root.querySelector('a[href$="/shorts"]'),
           ratio: rect.height / rect.width,
           radius: getComputedStyle(cards[0]).borderRadius,
-          extraPlayers: root.querySelectorAll('[data-inline-host]:not([data-short])').length,
+          extraPlayers: [...root.querySelectorAll('[data-inline-host]:not([data-short])')].filter((el) => el.offsetParent || !el.closest('dialog')).length,
           width: Math.round(rect.width),
           fits: rect.height <= innerHeight - document.getElementById('navbar').getBoundingClientRect().height,
           preselected: root.querySelectorAll('.is-current, [aria-current]').length,
@@ -327,10 +327,12 @@ async function run() {
           before, after: { at: at(), y: scrollY, height: root.offsetHeight },
           own: frame?.closest('[data-short]') === tile && frame.src.includes(tile.dataset.short),
           current: [...root.querySelectorAll('.is-current')].map((el) => el.dataset.short === tile.dataset.short),
+          overlay: root.querySelector('[data-short-dialog]').open,
           watch: root.querySelector('[data-shorts-watch]').href.endsWith(tile.dataset.short),
         };
       });
       assert.equal(pressed.own, true, 'the pressed tile holds its own Short');
+      assert.equal(pressed.overlay, false, 'the overlay is for phones: a desktop Short plays in its tile');
       assert.deepEqual(pressed.current, [true], 'and only it is marked');
       assert.equal(pressed.watch, true, 'the YouTube link follows it');
       assert.deepEqual(pressed.after, pressed.before, 'nothing on the page moves');
@@ -549,121 +551,102 @@ async function run() {
       assert.equal(mobile.docOverflow, false, 'mobile 390px must not horizontally overflow document');
       assert.deepEqual(mobile.headCollisions, [], `mobile header overlap: ${mobile.headCollisions.join(', ')}`);
       assert.ok(mobile.cardsVisible >= 1.9 && mobile.cardsVisible <= 2.6, `expected ~2.2 mobile Shorts visible, got ${mobile.cardsVisible.toFixed(2)}`);
-
-      /* On a phone the tapped tile itself becomes the player. */
-      const grown = await page.evaluate(async () => {
-        const tile = document.querySelectorAll('#hub-shorts [data-short]')[1];
-        /* Where a reader taps it: on screen, with room for it to grow. */
-        window.scrollTo({ top: scrollY + tile.getBoundingClientRect().top - 140, behavior: 'instant' });
-        await new Promise((r) => setTimeout(r, 500));
-        window.scrollTo({ top: scrollY + tile.getBoundingClientRect().top - 140, behavior: 'instant' });
-        await new Promise((r) => setTimeout(r, 100));
-        const before = { w: tile.getBoundingClientRect().width, y: scrollY };
-        tile.querySelector('[data-short-link]').click();
-        await new Promise((r) => setTimeout(r, 800)); /* the grow is 360ms */
-        /* The picture: the tile's own box also holds the X's strip above it. */
-        const box = tile.querySelector('[data-short-link]').getBoundingClientRect();
-        const mount = tile.querySelector('iframe')?.getBoundingClientRect();
-        return {
-          before, after: box.width, ratio: box.height / box.width, fits: box.height <= innerHeight,
-          inRail: box.left >= -1 && box.right <= innerWidth + 1, y: scrollY,
-          fills: mount && Math.abs(mount.width - box.width) < 2 && Math.abs(mount.height - box.height) < 2,
-          pageOverflow: document.documentElement.scrollWidth > innerWidth + 1,
-        };
-      });
-      assert.ok(grown.after > grown.before.w * 1.5, `the tile grows (${grown.before.w} to ${grown.after})`);
-      assert.ok(Math.abs(grown.ratio - 16 / 9) < 0.03 && grown.fits && grown.inRail && grown.fills, JSON.stringify(grown));
-      assert.equal(grown.y, grown.before.y, 'the page does not jump');
-      assert.equal(grown.pageOverflow, false);
     });
 
-    // ── FEATURED-015: a phone's larger Short always has a way back
+    // ── FEATURED-015: on a phone a Short opens in an overlay; nothing behind it moves
     for (const [name, width, height] of [['portrait', 390, 844], ['small portrait', 320, 640], ['landscape', 844, 390]]) {
-      await check('FEATURED-015', `${name}: a Short grows smoothly, closes by X and by swipe, and leaves no gap`, async () => {
+      await check('FEATURED-015', `${name}: a Short opens over the page, closes, and nothing behind it moves`, async () => {
         const phone = await browser.newPage();
+        const size = (w, h) => phone.setViewport({ width: w, height: h, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
         try {
-          await phone.setViewport({ width, height, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+          await size(width, height);
           await phone.goto(`${baseUrl}/featured/dc-comics`, { waitUntil: 'domcontentloaded' });
           await phone.waitForSelector('[data-shorts-player][data-shorts-bound="1"]');
           await phone.$eval('#hub-shorts', (el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
           await settle(500);
-          const state = () => phone.evaluate(() => {
-            const root = document.querySelector('#hub-shorts');
-            const track = root.querySelector('[data-shorts-track]');
-            const tile = root.querySelectorAll('[data-short]')[2];
-            const box = (el) => { const r = el.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) }; };
-            const x = root.querySelector('[data-short-close]');
-            const foot = [...root.querySelectorAll('.shorts-player-foot a')].map(box);
-            return {
-              tile: box(tile), track: box(track), x: x.hidden ? null : box(x), foot,
-              picture: box(tile.querySelector('[data-short-link]')),
-              open: root.querySelectorAll('.is-expanded').length, frames: root.querySelectorAll('iframe').length,
-              nav: Math.round(document.getElementById('navbar').getBoundingClientRect().bottom),
-              overflow: document.documentElement.scrollWidth - innerWidth,
-            };
+
+          const foot = await phone.evaluate(() => {
+            const [a, b] = [...document.querySelectorAll('#hub-shorts .shorts-player-foot a')].map((e) => e.getBoundingClientRect());
+            const t = document.querySelector('#hub-shorts [data-shorts-track]').getBoundingClientRect();
+            return [a.left - t.left, t.right - b.right, a.top - b.top].map((n) => Math.abs(Math.round(n)));
           });
-          const press = () => phone.evaluate(async () => {
-            const tile = document.querySelectorAll('#hub-shorts [data-short]')[2];
-            const widths = [tile.getBoundingClientRect().width];
-            tile.querySelector('[data-short-link]').click();
-            const until = performance.now() + 700;
-            while (performance.now() < until) {
-              await new Promise(requestAnimationFrame);
-              widths.push(tile.getBoundingClientRect().width);
+          assert.ok(foot[0] <= 1 && foot[1] <= 1 && foot[2] <= 4, `the two links sit at the two edges of one row: ${foot}`);
+
+          /* From the first tile, a right-hand one, one half off the edge, and
+             the last: every cell, the page and the row are watched per frame. */
+          for (const where of ['first', 'second', 'cut off', 'last']) {
+            const got = await phone.evaluate(async (which) => {
+              const root = document.querySelector('#hub-shorts');
+              const track = root.querySelector('[data-shorts-track]');
+              const cells = [...track.querySelectorAll('[data-short]')];
+              const dialog = root.querySelector('[data-short-dialog]');
+              const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+              track.scrollLeft = which === 'last' ? track.scrollWidth : 0;
+              await wait(350);
+              const railBox = track.getBoundingClientRect();
+              const flush = which === 'last'
+                ? Math.abs(cells.at(-1).getBoundingClientRect().right - railBox.right)
+                : Math.abs(cells[0].getBoundingClientRect().left - railBox.left);
+              const tile = which === 'last' ? cells.at(-1) : which === 'first' ? cells[0] : which === 'second' ? cells[1]
+                : cells.find((c) => c.getBoundingClientRect().right > railBox.right + 2);
+              const shot = () => [scrollY, document.documentElement.scrollHeight, track.scrollLeft, track.scrollWidth, track.offsetHeight,
+                ...cells.map((c) => c.getBoundingClientRect().left), cells[0].getBoundingClientRect().top];
+              const rest = shot();
+              let worst = 0;
+              const widths = [];
+              const watch = async (ms) => {
+                const until = performance.now() + ms;
+                while (performance.now() < until) {
+                  await new Promise(requestAnimationFrame);
+                  shot().forEach((v, i) => { worst = Math.max(worst, Math.abs(v - rest[i])); });
+                  widths.push(root.querySelector('[data-short-stage]').getBoundingClientRect().width);
+                }
+              };
+              tile.querySelector('[data-short-link]').click();
+              await watch(600);
+              const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; };
+              const frame = root.querySelector('iframe');
+              const open = {
+                open: dialog.open, focus: document.activeElement === dialog,
+                video: box(root.querySelector('[data-short-stage]')), x: box(root.querySelector('[data-short-close]')), link: box(root.querySelector('[data-short-dialog-watch]')),
+                own: !!frame?.closest('[data-short-stage]') && frame.src.includes(tile.dataset.short) && root.querySelector('[data-short-dialog-watch]').href.endsWith(tile.dataset.short),
+              };
+              const grew = widths.filter((w) => w > widths[0] + 2 && w < widths.at(-1) - 2).length;
+              root.querySelector('[data-short-close]').click();
+              await watch(900);
+              return { flush, worst, grew, ...open, after: { open: dialog.open, frames: root.querySelectorAll('iframe').length, current: root.querySelectorAll('.is-current').length, focus: document.activeElement === document.body, shown: getComputedStyle(track).visibility } };
+            }, where);
+            const at = `${where} tile`;
+            assert.ok(got.flush <= 1, `${at}: the row ends flush, no empty space (${got.flush}px)`);
+            assert.ok(got.open && got.own, `${at}: its own Short opens in the overlay`);
+            assert.equal(got.focus, true, `${at}: the X is not the first focus`);
+            assert.ok(got.grew >= 3, `${at}: it rises out of the tile, never a pop (${got.grew} frames)`);
+            assert.ok(got.worst < 1, `${at}: something behind the overlay moved ${got.worst}px`);
+            assert.ok(Math.abs(got.video.h / got.video.w - 16 / 9) < 0.02, `${at}: 9:16`);
+            for (const [part, r] of [['video', got.video], ['X', got.x], ['link', got.link]]) {
+              assert.ok(r.l >= 0 && r.t >= 0 && r.r <= width && r.b <= height, `${at}: the ${part} is on screen ${JSON.stringify(r)}`);
             }
-            return widths;
-          });
+            assert.ok(got.x.w >= 44 && got.x.h >= 44, 'an X a thumb can hit');
+            for (const r of [got.x, got.link]) {
+              assert.ok(r.b <= got.video.t + 1 || r.t >= got.video.b - 1 || r.l >= got.video.r - 1, `${at}: nothing covers the video`);
+            }
+            assert.deepEqual(got.after, { open: false, frames: 0, current: 0, focus: true, shown: 'visible' }, `${at}: the X closes it and stops the video`);
+          }
 
-          const rest = await state();
-          assert.equal(rest.x, null, 'no X before a press');
-          assert.ok(Math.abs(rest.foot[0].l - rest.track.l) <= 1, 'Watch on YouTube sits on the left edge');
-          assert.ok(Math.abs(rest.foot[1].r - rest.track.r) <= 1, 'All Shorts sits on the right edge');
-          assert.ok(Math.abs(rest.foot[0].t - rest.foot[1].t) <= 4, 'on one row');
-
-          const widths = await press();
-          const between = widths.filter((w) => w > widths[0] + 2 && w < widths.at(-1) - 2);
-          assert.ok(between.length >= 3, `it grows through the sizes between, never a pop (${between.length} frames)`);
-          const open = await state();
-          assert.ok(open.tile.w > rest.tile.w + 30, 'the tile grew');
-          assert.ok(Math.abs(open.picture.h / open.picture.w - 16 / 9) < 0.03, 'and the video is still 9:16');
-          assert.ok(open.x && open.x.w >= 44 && open.x.h >= 44, 'an X a thumb can hit');
-          assert.ok(open.x.t >= open.nav && open.x.b <= height && open.x.l >= 0 && open.x.r <= width, `the X is on screen: ${JSON.stringify(open.x)}`);
-          assert.ok(open.x.b <= open.picture.t + 1 || open.x.l >= open.picture.r - 1, 'and never over the video');
-          assert.ok(open.overflow <= 0, 'the page does not widen');
-          assert.ok(open.tile.l >= open.track.l - 1 && open.tile.r <= open.track.r + 1, 'the whole tile is in the rail');
-
-          await phone.tap('[data-short-close]');
-          await settle(1000);
-          const closed = await state();
-          assert.deepEqual([closed.open, closed.frames, closed.x], [0, 0, null], 'the X closes it and stops the video');
-          assert.equal(closed.tile.w, rest.tile.w, 'back to the size it was');
-          assert.equal(closed.track.h, rest.track.h, 'and so is the row');
-
-          await press();
-          await phone.$eval('#hub-shorts [data-shorts-dir="next"]', (b) => b.click());
-          await settle(1200);
-          const stepped = await state();
-          assert.deepEqual([stepped.open, stepped.frames, stepped.x], [0, 0, null], 'the arrow moves past it and closes it');
-
-          await press();
-          await phone.$eval('#hub-shorts [data-shorts-track]', (t) => {
-            const nextTile = t.querySelectorAll('[data-short]')[4];
-            t.scrollTo({ left: t.scrollLeft + nextTile.getBoundingClientRect().left - t.getBoundingClientRect().left, behavior: 'smooth' });
-          });
-          await settle(1800);
-          const swiped = await state();
-          assert.deepEqual([swiped.open, swiped.frames, swiped.x], [0, 0, null], 'swiping on closes it');
-          assert.equal(swiped.foot[0].t - swiped.track.b, rest.foot[0].t - rest.track.b, 'no gap over the links');
-          assert.equal(swiped.track.h, rest.track.h, 'the row is its own height again');
-
-          await phone.$eval('#hub-shorts [data-shorts-track]', (t) => { t.scrollLeft = 0; });
-          await settle(400);
-          await press();
-          await phone.setViewport({ width: height, height: width, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-          await settle(1600);
-          const turned = await state();
-          assert.ok(turned.tile.l >= turned.track.l - 1 && turned.tile.r <= turned.track.r + 1, 'turning the phone keeps the open Short in the rail');
-          assert.ok(turned.x && turned.x.t >= turned.nav && turned.x.b <= width, `and its X on screen: ${JSON.stringify(turned.x)} nav ${turned.nav}`);
+          /* Turned round while open, it still fits; Escape closes it. */
+          await phone.$$eval('#hub-shorts [data-short-link]', (links) => links.at(-1).click());
+          await settle(500);
+          await size(height, width);
+          await settle(700);
+          const turned = await phone.evaluate(() => ['[data-short-stage]', '[data-short-close]', '[data-short-dialog-watch]'].map((q) => {
+            const r = document.querySelector(`#hub-shorts ${q}`).getBoundingClientRect();
+            return r.width > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+          }));
+          assert.deepEqual(turned, [true, true, true], 'the video, the X and the link stay on screen');
+          await phone.keyboard.press('Escape');
+          await settle(600);
+          assert.equal(await phone.$eval('#hub-shorts [data-short-dialog]', (d) => d.open), false, 'Escape closes it');
+          assert.equal(await phone.evaluate(() => document.activeElement === [...document.querySelectorAll('#hub-shorts [data-short-link]')].at(-1)), true, 'and a keyboard is back on the tile');
         } finally {
           await phone.close();
         }

@@ -2,13 +2,12 @@
 /**
  * ─── THE INLINE SHORTS PLAYER, on hubs and title pages ──────────────────────
  *
- * The Short you press plays where it is, at every width. There is no separate
- * player: a panel at the head of the rail repeated the first tile, and a press
- * on one tile changed another (Andrew, 2026-12-21). On desktop the tile is
- * already player-sized, so nothing moves; on a phone it grows inside the rail,
- * and the X beside it, a swipe away or Escape puts it back.
- * Never the video modal, and never a trip to YouTube unless the reader opens
- * the tile's own link in a new tab. Behaviour: src/lib/inline-player.ts.
+ * On desktop the Short you press plays where it is: the tile is already
+ * player-sized, so nothing moves. There is no separate player panel: it
+ * repeated the first tile, and a press on one tile changed another (Andrew,
+ * 2026-12-21). On a phone it opens in an overlay and nothing behind it moves
+ * (Andrew, 2026-12-22). Never a trip to YouTube unless the reader opens the
+ * tile's own link in a new tab. Behaviour: src/lib/inline-player.ts.
  *
  * The play mark is a small badge in the top corner, so it never covers the
  * captions a Short has burned into the middle of its picture.
@@ -93,9 +92,18 @@ const TILE_SIZES = '(max-width: 899px) 62vw, 270px';
         </li>
       ))}
     </ul>
-    {/* One X for the rail: the script seats it in the tile that is open. In
-        a strip of its own, so it never covers YouTube's controls. */}
-    <button type="button" class="short-close" data-short-close aria-label="Close Short" hidden>&times;</button>
+    <dialog class="short-dialog" data-short-dialog aria-label="Short" tabindex="-1">
+      <div class="short-dialog-frame">
+        <button type="button" class="short-close" data-short-close aria-label="Close Short">&times;</button>
+        <div class="short-dialog-video" data-short-stage data-inline-host>
+          <img class="short-dialog-poster" data-short-poster alt="" width="360" height="640" hidden />
+          <div class="inline-player-mount" data-inline-mount hidden></div>
+        </div>
+        <a class="hub-text-link short-dialog-watch" href={watchHref(first.youtubeId)} target="_blank" rel="noopener noreferrer" data-short-dialog-watch>
+          <span class="yt-mark" aria-hidden="true" set:html={SOCIAL_ICONS.YouTube} />Watch on YouTube
+        </a>
+      </div>
+    </dialog>
 
     <p class="shorts-player-foot">
       <a class="hub-text-link" href={watchHref(first.youtubeId)} target="_blank" rel="noopener noreferrer" data-shorts-watch>
