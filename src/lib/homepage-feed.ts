@@ -15,9 +15,10 @@
  * every section builder returns an empty list or `null` rather than throwing.
  * The components render nothing for an empty section.
  *
- * Hero and Featured avoid repeating each other's stories. Intel and Watching
- * are independent latest-content shelves: appearing above must not remove
- * their newest article or video. Each shelf stays internally unique.
+ * Locked owner precedence (2026-12-21): the top Hero Carousel claims first,
+ * Featured fills from what remains, Intel skips hero articles and fills from
+ * leftover articles in date order, and Watching leads with the newest
+ * long-form videos independently. Each shelf stays internally unique.
  */
 
 import { getDisplayTagSlots } from './tags.ts';
@@ -502,8 +503,8 @@ export function buildHomepageFeed(
     featured?: FeaturedWorldConfig | null;
     intelOrbit?: number;
     railLimit?: number;
-    /** Featured chooses its four stories first. Reserve their video/link
-        keys from the hero; latest-content shelves remain independent. */
+    /** Optional video/link keys to exclude before hero selection (unused on
+        the homepage where hero claims before Featured). */
     reservedKeys?: ReadonlySet<string>;
     /** Story ids LATEST passes over, so each goes to its own category tile.
         Not a pin: a newer story in that category still replaces it. */
@@ -527,14 +528,10 @@ export function buildHomepageFeed(
   };
   const free = (s: HomeStory) => !used.has(s.id);
 
-  /* 1. Hero, from the unreserved pool. Each category shows a story the
-        owner pinned (`featured`), otherwise its newest story with art,
-        article or video. Nothing else outranks newest: the tiles used to
-        prefer the Featured Highlights mix (`heroPicks`), and that held an
-        older article over newer coverage (Andrew, 2026-12, "newest wins").
-        LATEST takes the newest story before any
-        category does (see below), so the categories get the rest. The hero
-        runs after the homepage reserves only its four Featured items.
+  /* 1. Hero claims FIRST. Each category shows a story the owner pinned
+        (`featured`), otherwise its newest remaining story with art, article
+        or video. LATEST claims the single newest promotable story first so
+        categories fill from what remains, and Featured fills after the hero.
         A category with nothing to show drops its panel rather than
         rendering an empty one. */
   const withArt = (s: HomeStory) => Boolean(s.image);
