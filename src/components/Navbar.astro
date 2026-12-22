@@ -286,7 +286,11 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
       };
 
       window.addEventListener('scroll', scrollHandler, { passive: true });
-      scrollHandler();
+      /* While the page is still being parsed it is at the top, and asking for
+         scrollY there forces the first layout early (90-116ms on desktop).
+         A restored scroll position fires `scroll`, which corrects this. */
+      if (document.readyState === 'loading') updateVisibility(false);
+      else scrollHandler();
       restoreTransitions();
     }
 

@@ -229,8 +229,9 @@ html.nav-drawer-open {
   color: #ffffff;
 }
 
+/* 4.60:1 on the #0a0a0a bar. #e60000 was 4.11 and failed WCAG AA. */
 .nav-logo-hq {
-  color: #e60000;
+  color: #f50000;
 }
 
 /* Restrained red/white 650ms CSS-only glitch (no cyan flash, zero layout shift) */

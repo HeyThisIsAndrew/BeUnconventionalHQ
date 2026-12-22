@@ -82,6 +82,17 @@ test('the two reds still mean what the rule says they mean', () => {
   );
 });
 
+test('the red HQ in the nav is readable on the bar', () => {
+  const nav = readFileSync(join(ROOT, 'src/styles/modules/navbar.css'), 'utf8');
+  const base = readFileSync(join(ROOT, 'src/styles/global-base.css'), 'utf8');
+  const hq = (nav.match(/\.nav-logo-hq\s*\{[^}]*?\bcolor:\s*(#[0-9a-fA-F]{6})/) ?? [])[1];
+  const bar = (base.match(/--color-black:\s*(#[0-9a-fA-F]{6})/) ?? [])[1];
+  assert.ok(hq, '.nav-logo-hq must state its colour as a hex');
+  assert.equal(bar, '#0a0a0a', 'the nav background moved: measure the HQ red again');
+  const r = ratio(hq, bar);
+  assert.ok(r >= 4.5, `the HQ is ${r.toFixed(2)}:1 on the nav bar and fails WCAG AA (4.5). #e60000 was 4.11.`);
+});
+
 test('--color-accent is never used as a text or icon colour', () => {
   /*
     Matches `color: var(--color-accent)` and its fallback form, but NOT

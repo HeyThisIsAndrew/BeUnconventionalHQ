@@ -400,6 +400,18 @@
   display: flex;
   align-items: flex-end;
 }
+/* Title art often has lettering low in the frame (Hexed, Resident Evil, GTA VI)
+   and "Updated" landed on it. Darker behind the text, clear above it. */
+.art-tile.is-name:not(.is-typographic) .art-tile-art::after {
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.92) 30%,
+    rgba(0, 0, 0, 0.84) 44%,
+    rgba(0, 0, 0, 0.5) 54%,
+    rgba(0, 0, 0, 0) 66%
+  );
+}
 /* No picture may stand for this title: its name does, on the hub's colour. */
 .art-tile.is-typographic .art-tile-art {
   background: linear-gradient(135deg, rgba(var(--brand-rgb, 204, 0, 0), 0.5), rgba(var(--brand-rgb, 204, 0, 0), 0.08) 60%, #0c0c0c);

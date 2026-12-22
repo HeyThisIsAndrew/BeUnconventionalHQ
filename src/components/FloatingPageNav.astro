@@ -65,8 +65,10 @@ const pageList = !shell && items.length >= MIN_ENTRIES
   type Entry = { id: string; text: string; level?: number };
   const TOP = '__top';
 
+  /* checkVisibility() needs styles only; getClientRects() forces a layout
+     while the page is still loading. */
   const isRendered = (el: Element) =>
-    el.getClientRects().length > 0 && !el.closest('[hidden], [inert], [aria-hidden="true"]');
+    (typeof el.checkVisibility === 'function' ? el.checkVisibility() : el.getClientRects().length > 0) && !el.closest('[hidden], [inert], [aria-hidden="true"]');
 
   const slugify = (text: string) =>
     'section-' + text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -202,8 +204,10 @@ const pageList = !shell && items.length >= MIN_ENTRIES
       { rootMargin: '-80px 0px -50% 0px', threshold: 0 },
     );
 
+    /* The observer always calls back once after the first layout, and that
+       sets the first active link. Calling resolveActive() here as well forced
+       a 30ms layout in the middle of the page load. */
     headings.forEach((heading) => observer.observe(heading));
-    resolveActive();
 
     let releaseArmed = true;
     const armReleaseWhenSettled = () => {

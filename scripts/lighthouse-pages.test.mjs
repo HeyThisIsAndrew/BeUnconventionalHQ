@@ -74,6 +74,17 @@ test('the homepage is audited', () => {
   );
 });
 
+test('Titles is audited: the directory and one title page', () => {
+  assert.ok(auditedPages().includes('/titles'), '/titles must be in PAGES');
+  assert.match(check, /const TITLE_PATH = titlePagePath\(\);/);
+  assert.match(check, /const AUDIT_PAGES = \[[^\]]*TITLE_PATH[^\]]*\]/, 'the title page is found but never audited');
+  assert.match(check, /dist\/client\/titles/, 'only a title page that was built may be audited, never a 404');
+});
+
+test('the gate says it cannot see the trackers', () => {
+  assert.match(check, /ANALYTICS IS OFF IN THIS CHECK/, 'a green run here says nothing about tag cost; the file must say so');
+});
+
 test('the gate still enforces a real threshold', () => {
   /*
     Was `THRESHOLD >= 0.9`. The single line is now two bands (see below), so

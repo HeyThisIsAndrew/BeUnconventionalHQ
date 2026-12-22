@@ -298,7 +298,12 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "art": {
+        "src": "/assets/titles/spider-man-brand-new-day-art-1600.webp",
+        "credit": "Sony Pictures, Spider-Man: Brand New Day key art",
+        "kind": "official-key-art"
+      }
     },
     "spider-noir": {
       "id": "title:spider-noir",
