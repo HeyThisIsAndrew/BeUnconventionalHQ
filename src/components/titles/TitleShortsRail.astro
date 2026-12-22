@@ -4,9 +4,9 @@ import type { TitlePiece } from '../../lib/title-pages';
 import {
   formatCompactViews,
   formatDuration,
+  getTitleThumbSources,
   getVideoMetaMap,
   isShortRowMeta,
-  normalizeThumbUrl,
   stripHashtags,
 } from './title-hub-helpers';
 
@@ -63,7 +63,8 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
         const viewsText = formatCompactViews(meta?.viewCount);
         const dateText = isShortRowMeta(short.isoDate);
         const cleanTitle = stripHashtags(short.title) || short.title;
-        const thumbUrl = normalizeThumbUrl(short);
+        const thumbSources = getTitleThumbSources(short);
+        const thumbUrl = thumbSources.src;
 
         return (
           <div class="title-short-slide" role="listitem">
@@ -78,6 +79,8 @@ const clipCountLabel = `${shorts.length} ${shorts.length === 1 ? 'Clip' : 'Clips
               {thumbUrl && (
                 <img
                   src={thumbUrl}
+                  srcset={thumbSources.srcset || undefined}
+                  sizes={thumbSources.srcset ? '(max-width: 639px) 44vw, (max-width: 899px) 30vw, 220px' : undefined}
                   alt=""
                   width="360"
                   height="640"

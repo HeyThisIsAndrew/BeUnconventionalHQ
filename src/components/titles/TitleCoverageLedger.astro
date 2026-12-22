@@ -5,8 +5,8 @@ import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
 import {
   countByType,
   formatDuration,
+  getTitleThumbSources,
   getVideoMetaMap,
-  normalizeThumbUrl,
   pieceBadge,
   stripHashtags,
 } from './title-hub-helpers';
@@ -75,7 +75,8 @@ const showFilterBar = filterButtons.length > 2;
         const formatType = isShort ? 'short' : (isVideo ? 'video' : 'article');
         const badgeText = pieceBadge(piece);
         const isActive = Boolean(initialSelectedId && piece.id === initialSelectedId);
-        const thumbUrl = normalizeThumbUrl(piece);
+        const thumbSources = getTitleThumbSources(piece);
+        const thumbUrl = thumbSources.src;
         const meta = piece.youtubeId ? videoMeta.get(piece.youtubeId) : undefined;
         const durationText = isVideo ? formatDuration(meta?.durationSeconds) : '';
         const displayTitle = isShort ? (stripHashtags(piece.title) || piece.title) : piece.title;
@@ -103,6 +104,8 @@ const showFilterBar = filterButtons.length > 2;
                 {thumbUrl && (
                   <img
                     src={thumbUrl}
+                    srcset={thumbSources.srcset || undefined}
+                    sizes={thumbSources.srcset ? '(max-width: 639px) 92px, 112px' : undefined}
                     alt=""
                     width="112"
                     height="63"

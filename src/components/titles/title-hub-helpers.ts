@@ -1,6 +1,8 @@
 import fycConfig from '../../data/fyc.json';
 import videosSnapshot from '../../data/videos.json';
 import { getFeaturedBrandsLocal, getEventsLocal } from '../../lib/local-content';
+import { localArticleImage } from '../../lib/article-images';
+import { getCardImageSources, type CardImageSources } from '../../lib/card-images';
 import type { TitleDefinition, TitleKind, TitlePageEntry, TitlePiece } from '../../lib/title-pages';
 
 export interface VideoExtraMeta {
@@ -412,13 +414,31 @@ export function getTitleRelatedLinks(
   return { brands, events };
 }
 
-export function normalizeThumbUrl(piece: TitlePiece): string | null {
+/**
+ * Resolve responsive, optimized image sources for any title hub piece.
+ * Prefers committed local article renditions (src/data/article-images.json)
+ * and falls back to getCardImageSources() so raw Substack S3 or Sanity
+ * originals never ship unresized into title stages or thumbnails.
+ */
+export function getTitleThumbSources(piece: TitlePiece): CardImageSources {
   const raw = String(piece.thumbnail ?? '').trim();
-  if (raw) return raw;
-  if (piece.youtubeId) {
-    return `https://i.ytimg.com/vi/${encodeURIComponent(piece.youtubeId)}/mqdefault.jpg`;
+  if (raw) {
+    const local = localArticleImage(raw);
+    if (local) return { src: local.src, srcset: local.srcset };
+    return getCardImageSources(raw);
   }
-  return null;
+  if (piece.youtubeId) {
+    return {
+      src: `https://i.ytimg.com/vi/${encodeURIComponent(piece.youtubeId)}/mqdefault.jpg`,
+      srcset: '',
+    };
+  }
+  return { src: '', srcset: '' };
+}
+
+export function normalizeThumbUrl(piece: TitlePiece): string | null {
+  const { src } = getTitleThumbSources(piece);
+  return src || null;
 }
 
 export function isShortRowMeta(isoDate: string): string {
