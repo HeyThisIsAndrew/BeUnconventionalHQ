@@ -683,17 +683,20 @@ html.nav-drawer-open {
   color: var(--color-accent-text, #ef4444);
 }
 
-/* Desktop On This Page list: up to 2 columns, compact 14px Inter */
+/* Desktop On This Page list: 2 columns, compact 14px Inter. Columns, never a
+   grid: grid rows are shared, so one long heading in the second column opened
+   a gap between two short ones in the first. */
 .nav-menu-contents-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(4, minmax(36px, auto));
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  columns: 2;
   column-gap: 20px;
-  row-gap: 2px;
+}
+
+.nav-menu-contents-list .nav-contents-item {
+  break-inside: avoid;
+  padding-bottom: 2px;
 }
 
 .nav-menu-contents-list .nav-contents-item.is-sub {
@@ -1165,16 +1168,16 @@ html.nav-drawer-open {
 
   .nav-menu-contents-list {
     display: none;
-    grid-auto-flow: row;
-    grid-template-rows: none;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 12px;
-    row-gap: 0;
     padding: 4px 4px 8px 16px;
   }
 
+  .nav-menu-contents-list .nav-contents-item {
+    padding-bottom: 0;
+  }
+
   .nav-menu-contents.is-expanded .nav-menu-contents-list {
-    display: grid;
+    display: block;
   }
 
   .nav-menu-contents-list a {

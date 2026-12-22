@@ -168,6 +168,25 @@ try {
     assert.ok(landed.top >= landed.nav - 2, `${tag}: the section must land below the navbar, not under it`);
     console.log(`  ✓ ${tag}: home order, drawer Contents, keys, Escape, outside click, jump + active`);
 
+    /* One long heading must not open a gap between two others (Andrew, on the
+       Infinity Vision article). The longest entry is made longer still, so
+       this holds whatever the article says later. */
+    await page.goto(BASE + '/intel/infinity-vision-why-marvel-and-disneys', { waitUntil: 'load' });
+    await openDrawerWithContents(page);
+    const gaps = await page.evaluate(() => {
+      /* The links, not their <li>s: a grid stretches the <li> over the gap. */
+      const items = [...document.querySelectorAll('#nav-menu-contents-list a')];
+      const measure = () => items.map((a) => a.getBoundingClientRect())
+        .flatMap((r, i, all) => (i > 0 && Math.abs(r.left - all[i - 1].left) < 14 ? [Math.round(r.top - all[i - 1].bottom)] : []));
+      const asPublished = measure();
+      items.at(-1).textContent += ' and a good deal more text to wrap over several further lines';
+      return { asPublished, longer: measure() };
+    });
+    assert.ok(gaps.asPublished.length > 0, `${tag}: no Contents entries to measure`);
+    assert.ok(Math.max(...gaps.asPublished, ...gaps.longer) <= 4, `${tag}: a gap in the Contents list: ${JSON.stringify(gaps)}`);
+    console.log(`  ✓ ${tag}: a long heading leaves no gap in the Contents list`);
+    await page.goto(BASE + '/', { waitUntil: 'load' });
+
     /* ClientRouter: navigate away and back, drawer Contents updates to the new page's list. */
     await page.evaluate(() => document.querySelector('#navbar a[href="/about"]')?.click());
     await page.waitForFunction(() => location.pathname === '/about', { timeout: 6000 });
