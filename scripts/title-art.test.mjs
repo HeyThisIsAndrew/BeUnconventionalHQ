@@ -106,6 +106,10 @@ test('a pushed title states its date, trailers and search copy in full', () => {
     if (t.seoTitle) assert.ok(t.seoTitle.length <= 60, `${slug}: seoTitle is cut short in search`);
     if (t.seoDescription) assert.ok(t.seoDescription.length >= 120 && t.seoDescription.length <= 160, `${slug}: seoDescription length`);
     if (t.shareImage) assert.ok(fs.existsSync(`public${t.shareImage}`), `${slug}: ${t.shareImage} is missing`);
+    for (const s of t.stills ?? []) {
+      assert.ok(s.name && /^\d+%$/.test(s.focus), `${slug}: a still needs its character's name and focus`);
+      for (const f of [s.src, s.src.replace('-1600.', '-800.')]) assert.ok(fs.existsSync(`public${f}`), `${slug}: ${f} is missing`);
+    }
     for (const v of t.trailers ?? []) {
       assert.match(v.id, /^[\w-]{11}$/, `${slug}: trailer id`);
       assert.match(v.date, /T.*[+-]\d{2}:\d{2}$/, `${slug}: ${v.id} needs its posting time and offset`);

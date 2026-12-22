@@ -215,6 +215,8 @@ interface RegistryEntry {
   trailers?: TitleTrailer[];
   /** The owner's own words on the film, under the trailers. */
   about?: string;
+  /** Official character stills under `about`: `-1600.webp` with an 800 beside it. `focus` keeps the face in a narrow panel. */
+  stills?: { src: string; name: string; focus: string }[];
   /** The studio's own site for the film. */
   officialSite?: string;
   seoTitle?: string;
@@ -227,8 +229,8 @@ const registryEntry = (slug: string) =>
 
 /** The registry's optional extras for a title the HQ is pushing. */
 export function getTitleExtras(slug: string) {
-  const { releaseDate = '', trailers = [], about = '', officialSite = '', seoTitle = '', seoDescription = '', shareImage = '' } = registryEntry(slug) ?? {};
-  return { releaseDate, trailers, about, officialSite, seoTitle, seoDescription, shareImage };
+  const { releaseDate = '', trailers = [], about = '', stills = [], officialSite = '', seoTitle = '', seoDescription = '', shareImage = '' } = registryEntry(slug) ?? {};
+  return { releaseDate, trailers, about, stills, officialSite, seoTitle, seoDescription, shareImage };
 }
 
 const ART_WIDTHS = [480, 760, 1200, 1600];

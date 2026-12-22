@@ -58,6 +58,10 @@ const latestReadable = formatCoverageDay(getLatestCoverageDate(entry.pieces));
 const titleArt = getTitleArt(entry.slug);
 const titleLogo = getTitleLogo(entry.slug, 120);
 const extras = getTitleExtras(entry.slug);
+/* His opening line leads; the rest follows as body copy. Never reworded. */
+const aboutText = sanitizeDisplayCopy(extras.about);
+const aboutLead = aboutText.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? aboutText;
+const aboutRest = aboutText.slice(aboutLead.length).trim();
 const releaseLabel = formatEventDateRange(extras.releaseDate);
 const verifiedMeta = getVerifiedTitleMeta(entry.slug);
 const videoMeta = getVideoMetaMap();
@@ -294,11 +298,35 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
       {(extras.about || extras.officialSite) && (
         <section class="title-about hub-module" id="title-about" data-contents="About the Film" aria-labelledby="title-about-heading">
           <SectionHead id="title-about-heading" title="About the Film" />
-          {extras.about && <p>{sanitizeDisplayCopy(extras.about)}</p>}
-          {extras.officialSite && (
-            <a class="hub-text-link" href={extras.officialSite} target="_blank" rel="noopener noreferrer">
-              Official movie site <span aria-hidden="true">&rarr;</span>
-            </a>
+          <div class="title-about-copy">
+            {aboutLead && <p class="title-about-lead">{aboutLead}</p>}
+            <div>
+              {aboutRest && <p>{aboutRest}</p>}
+              {extras.officialSite && (
+                <a class="hub-text-link" href={extras.officialSite} target="_blank" rel="noopener noreferrer">
+                  Official movie site <span aria-hidden="true">&rarr;</span>
+                </a>
+              )}
+            </div>
+          </div>
+          {extras.stills.length > 0 && (
+            <ul class="title-panels" aria-label="Characters">
+              {extras.stills.map((still) => (
+                <li style={`--focus: ${still.focus}`}>
+                  <img
+                    src={still.src}
+                    srcset={`${still.src.replace('-1600.', '-800.')} 800w, ${still.src} 1600w`}
+                    sizes="(max-width: 699px) 94vw, (max-width: 1199px) 550px, 780px"
+                    width="1600"
+                    height="1119"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span>{still.name}</span>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       )}
@@ -672,7 +700,7 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
   }
 
   .title-about { margin-bottom: clamp(2.5rem, 4vw, 3.75rem); }
-  .title-about .hub-text-link { margin-top: 18px; }
+  .title-about-copy { display: grid; gap: 16px; }
   .title-about p {
     max-width: 68ch;
     margin: 0;
@@ -680,6 +708,88 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
     font-size: 20px;
     line-height: 1.6;
     color: rgba(240, 240, 240, 0.88);
+  }
+  .title-about .title-about-lead {
+    max-width: 24em;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(26px, 2.5vw, 44px);
+    font-weight: 600;
+    line-height: 1.16;
+    color: #ffffff;
+    text-wrap: balance;
+  }
+  .title-about .hub-text-link { margin-top: 18px; }
+
+  /* A comic page: slanted panels with the page showing through as gutters. On
+     a phone they stack; from 700px they stand side by side, and the one under
+     the pointer opens to show more of its still. */
+  .title-panels {
+    --slant: 26px;
+    --gutter: 6px;
+    display: flex;
+    flex-direction: column;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .title-panels li {
+    position: relative;
+    height: 200px;
+    clip-path: polygon(0 var(--slant), 100% 0, 100% calc(100% - var(--slant)), 0 100%);
+  }
+  .title-panels li + li { margin-top: calc(var(--gutter) - var(--slant)); }
+  .title-panels li:first-child { clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--slant)), 0 100%); }
+  .title-panels li:last-child { clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%); }
+  .title-panels img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--focus) 34%;
+  }
+  .title-panels span {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 60px 16px 34px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: #ffffff;
+    /* The film's own misprinted ink. */
+    text-shadow: -1.5px 0 #ff2bd6, 1.5px 0 #18e0ff;
+  }
+  @media (min-width: 700px) {
+    .title-panels {
+      --slant: clamp(30px, 4vw, 72px);
+      --gutter: 8px;
+      flex-direction: row;
+      height: clamp(320px, 32vw, 540px);
+    }
+    .title-panels li {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 100%;
+      clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+      transition: flex-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .title-panels li + li { margin: 0 0 0 calc(var(--gutter) - var(--slant)); }
+    .title-panels li:first-child { clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%); }
+    .title-panels li:last-child { clip-path: polygon(var(--slant) 0, 100% 0, 100% 100%, 0 100%); }
+    .title-panels span {
+      padding: 90px var(--slant) 22px 20px;
+      font-size: clamp(19px, 2vw, 34px);
+    }
+  }
+  @media (min-width: 700px) and (hover: hover) {
+    .title-panels li:hover { flex-grow: 1.7; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .title-panels li { transition: none; }
+  }
+  @media (min-width: 1200px) {
+    .title-about-copy { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
   }
 
   .title-desk-strip {

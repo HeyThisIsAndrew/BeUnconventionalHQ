@@ -260,7 +260,29 @@
       "seoDescription": "Watch the official Spider-Man: Beyond the Spider-Verse trailers, see the June 18, 2027 countdown, and follow every BE Unconventional HQ video and Short.",
       "shareImage": "/assets/titles/spider-man-beyond-the-spider-verse-og.jpg",
       "about": "Spider-Man: Beyond the Spider-Verse is the ending to an epic trilogy of animated films that took us all by surprise. It stars Miles Morales, Gwen Stacy, Miguel, and Prowler Miles, in a story where Spot, a villain who was so unassuming when he was first introduced, has become one of the most dangerous to ever appear in a Spider-Man film. This is going to be an incredible story, and honestly, it's the movie I'm most hyped for in 2027.",
-      "officialSite": "https://beyondthespiderverse.movie/"
+      "officialSite": "https://beyondthespiderverse.movie/",
+      "stills": [
+        {
+          "src": "/assets/titles/spider-man-beyond-the-spider-verse-miles-1600.webp",
+          "name": "Miles Morales",
+          "focus": "52%"
+        },
+        {
+          "src": "/assets/titles/spider-man-beyond-the-spider-verse-gwen-1600.webp",
+          "name": "Gwen Stacy",
+          "focus": "79%"
+        },
+        {
+          "src": "/assets/titles/spider-man-beyond-the-spider-verse-miguel-1600.webp",
+          "name": "Miguel O'Hara",
+          "focus": "29%"
+        },
+        {
+          "src": "/assets/titles/spider-man-beyond-the-spider-verse-prowler-miles-1600.webp",
+          "name": "Prowler Miles",
+          "focus": "67%"
+        }
+      ]
     },
     "spider-man-brand-new-day": {
       "id": "title:spider-man-brand-new-day",
