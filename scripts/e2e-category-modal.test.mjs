@@ -165,28 +165,14 @@ async function runTests() {
         { timeout: 3000 },
       );
 
-      const hasContentsBtn = await page.evaluate(() => {
-        const btn = document.getElementById('nav-contents-btn');
-        return Boolean(btn && !btn.hidden);
-      });
-      if (hasContentsBtn) {
-        await page.click('#nav-contents-btn');
-        await page.waitForFunction(
-          () =>
-            document.getElementById('floating-page-nav')?.classList.contains('is-open') &&
-            !document.getElementById('category-dropdown-menu')?.classList.contains('is-open'),
-          { timeout: 3000 },
-        );
-        await page.evaluate(() => document.getElementById('open-categories-btn')?.click());
-        await page.waitForFunction(
-          () =>
-            document.getElementById('category-dropdown-menu')?.classList.contains('is-open') &&
-            !document.getElementById('floating-page-nav')?.classList.contains('is-open'),
-          { timeout: 3000 },
-        );
-      }
+      const obsoleteContents = await page.evaluate(() => ({
+        hasStandaloneBtn: Boolean(document.getElementById('nav-contents-btn')),
+        hasObsoletePanel: Boolean(document.getElementById('floating-page-nav')),
+      }));
+      assert.equal(obsoleteContents.hasStandaloneBtn, false, `${route}: standalone #nav-contents-btn must be removed`);
+      assert.equal(obsoleteContents.hasObsoletePanel, false, `${route}: obsolete #floating-page-nav panel must be removed`);
       await page.keyboard.press('Escape');
-      console.log(`  ✓ ${route}: mutual exclusion across Categories, Navbar, and Contents`);
+      console.log(`  ✓ ${route}: mutual exclusion across Categories and Navbar drawer`);
     }
 
     /* ── 5. Label sync preserves chevron SVG ───────────────────────────────── */
