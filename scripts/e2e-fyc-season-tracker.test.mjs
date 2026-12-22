@@ -108,6 +108,8 @@ async function run() {
           inside: d.contains(document.activeElement),
           box: { x: r.x, w: r.width, h: r.height, bottom: r.bottom },
           vw: innerWidth,
+          /* The page without its scrollbar gutter (scrollbar-gutter: stable). */
+          pageW: document.documentElement.clientWidth,
           vh: innerHeight,
           rows: d.querySelectorAll('.fyc-timeline__step').length,
           scroll: d.scrollHeight - d.clientHeight,
@@ -149,7 +151,7 @@ async function run() {
         if (open.box.h > open.vh * 0.85) fail(width, `dialog is ${Math.round(open.box.h)}px of a ${open.vh}px screen (a takeover)`);
         if (Math.abs(open.box.bottom - open.vh) > 1 || Math.abs(open.box.w - open.vw) > 1) fail(width, 'phone dialog is not a bottom sheet');
       } else {
-        if (Math.abs(open.box.x + open.box.w / 2 - open.vw / 2) > 2) fail(width, 'desktop dialog is not centred');
+        if (Math.abs(open.box.x + open.box.w / 2 - open.pageW / 2) > 2) fail(width, 'desktop dialog is not centred');
         if (open.box.w > 1160) fail(width, `desktop dialog is ${Math.round(open.box.w)}px wide (max 1160)`);
         if (width >= 1280 && open.box.w < 1000) fail(width, `desktop dialog is ${Math.round(open.box.w)}px wide (min 1000)`);
         if (open.scroll > 0) fail(width, `desktop dialog scrolls (${open.scroll}px)`);
