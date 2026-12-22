@@ -128,14 +128,38 @@ test('title-pages matching rejects raw YouTube tags, sponsored Deadpool videos, 
   assert.match(videoLib, /export function validateVideoPages/, 'companion page config validator exported');
 });
 
-test('navbar drawer inertness, landscape cleanup, and Browse Titles discovery link', () => {
+test('navbar drawer inertness, landscape 44px targets, redundancy removal, and Search focus restoration', () => {
   const navAstro = read('src/components/Navbar.astro');
+  const navCss = read('src/styles/modules/navbar.css');
+  const paletteAstro = read('src/components/CommandPalette.astro');
+  const fpnAstro = read('src/components/FloatingPageNav.astro');
   const landscape = read('src/styles/modules/landscape.css');
+
   assert.match(navAstro, /syncSubrowInert/, 'Navbar manages subrow inert state');
   assert.match(navAstro, /menu-open/, 'Navbar hides/inerts subrow when desktop drawer is open');
   assert.match(navAstro, /setBackgroundInert/, 'Navbar inerts background main/footer when mobile drawer is open');
-  assert.match(navAstro, /href="\/titles"/, 'Navbar drawer exposes Browse Titles utility link');
+  assert.match(navAstro, /href="\/titles"/, 'Navbar drawer exposes preview-only Browse Titles utility link');
   assert.doesNotMatch(landscape, /#navbar\s*\{[^}]*padding-top:/s, 'landscape.css does not override navbar top padding');
+
+  // Redundancy removal invariants
+  assert.doesNotMatch(navAstro, /id="nav-contents-btn"|nav-contents-btn/, 'standalone desktop Contents button must be removed');
+  assert.doesNotMatch(navAstro, /nav-right-divider/, 'obsolete vertical divider beside Subscribe must be removed');
+  assert.doesNotMatch(navAstro, /nav-menu-newsletter|The HQ Dispatch/, 'duplicate newsletter promotional column must be removed from drawer');
+  assert.doesNotMatch(fpnAstro, /id="floating-page-nav"/, 'obsolete floating Contents panel must be removed');
+  assert.equal((navAstro.match(/href="\/newsletter"/g) || []).length, 1, 'exactly one Subscribe link exists in Navbar');
+  assert.match(navAstro, /class="nav-search-btn"/, 'persistent desktop Search trigger remains in Row 1');
+  assert.match(navAstro, /class="nav-menu-search-box"/, 'mobile drawer keeps Search box first');
+
+  // Landscape 44px minimum target invariants
+  assert.match(navCss, /@media \(orientation: landscape\) and \(max-height: 500px\) and \(min-width: 561px\)[\s\S]*?--nav-sub-h:\s*44px;/, 'landscape secondary row height is 44px');
+  assert.match(navCss, /@media \(orientation: landscape\) and \(max-height: 500px\) and \(min-width: 561px\)[\s\S]*?--nav-h:\s*97px;/, 'landscape total navbar height is 97px');
+  assert.match(navCss, /@media \(orientation: landscape\) and \(max-height: 500px\) and \(min-width: 561px\)[\s\S]*?\.nav-list--drawer \.nav-item a\s*\{[^}]*min-height:\s*44px;/, 'landscape drawer links meet 44px minimum');
+  assert.match(navCss, /\.nav-drawer-columns:has\(#nav-menu-contents\[hidden\]\) \.nav-list--drawer/, 'desktop drawer reflows horizontally when page Contents is absent');
+
+  // Search focus restoration & overlay mutual exclusion
+  assert.match(paletteAstro, /hq:close-nav-menu/, 'opening Search dismisses any open navigation drawer');
+  assert.match(paletteAstro, /resolveFocusFallback/, 'closing Search resolves a visible, focusable fallback control');
+  assert.match(paletteAstro, /#navbar \.nav-toggle/, 'mobile Search dismissal restores focus to visible hamburger button');
 });
 
 test('/titles directory, /titles/[slug] breadcrumbs and piece cues, and companion card/search wiring', async () => {

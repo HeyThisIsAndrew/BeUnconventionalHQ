@@ -416,20 +416,61 @@ try {
   await page.click('#navbar .nav-toggle');
   await waitMs(150);
 
-  // Contents anchors & fragment link
+  // Drawer-based Contents (no standalone #nav-contents-btn or #floating-page-nav) & fragment link
   await page.goto(BASE + '/', { waitUntil: 'networkidle0' });
   await waitMs(150);
-  await page.click('#nav-contents-btn');
-  await page.waitForSelector('#floating-page-nav.is-open', { timeout: 5000 });
-  await waitMs(250);
-  const contentsBox = await page.evaluate(() => ({
-    top: document.getElementById('floating-page-nav').getBoundingClientRect().top,
-    navBottom: document.getElementById('navbar').getBoundingClientRect().bottom,
+  const navAudit = await page.evaluate(() => ({
+    hasStandaloneContentsBtn: Boolean(document.getElementById('nav-contents-btn')),
+    hasObsoleteDivider: Boolean(document.querySelector('#navbar .nav-right-divider')),
+    hasObsoleteFloatingNav: Boolean(document.getElementById('floating-page-nav')),
+    hasDuplicateNewsletter: Boolean(document.querySelector('#navbar .nav-menu-newsletter')),
+    subscribeLinkCount: document.querySelectorAll('#navbar a[href="/newsletter"]').length,
+    contentsHiddenOnHome: Boolean(document.getElementById('nav-menu-contents')?.hidden),
+    contentsLinksCount: document.querySelectorAll('#nav-menu-contents-list a[data-toc-link]').length,
   }));
-  assert.ok(contentsBox.top >= contentsBox.navBottom - 1, 'NAV-005 Contents opens below navbar');
-  await page.keyboard.press('Escape');
-  await waitMs(150);
+  assert.equal(navAudit.hasStandaloneContentsBtn, false, 'NAV-005 standalone #nav-contents-btn must be removed');
+  assert.equal(navAudit.hasObsoleteDivider, false, 'NAV-005 obsolete divider beside Subscribe must be removed');
+  assert.equal(navAudit.hasObsoleteFloatingNav, false, 'NAV-005 obsolete #floating-page-nav panel must be removed');
+  assert.equal(navAudit.hasDuplicateNewsletter, false, 'NAV-005 duplicate newsletter column must be removed');
+  assert.equal(navAudit.subscribeLinkCount, 1, 'NAV-005 exactly one Subscribe link in navbar');
+  assert.equal(navAudit.contentsHiddenOnHome, false, 'NAV-005 homepage populates drawer Contents');
+  assert.ok(navAudit.contentsLinksCount >= 2, 'NAV-005 homepage has >= 2 drawer Contents destinations');
 
+  // Desktop Search from open drawer dismisses drawer & restores focus to visible Search trigger
+  await page.click('#navbar .nav-toggle');
+  await waitMs(180);
+  await page.click('#navbar .nav-search-btn');
+  await page.waitForSelector('#command-palette[open]', { timeout: 5000 });
+  const desktopSearchState = await page.evaluate(() => ({
+    drawerOpen: document.getElementById('navbar')?.classList.contains('menu-open'),
+    activeIsInput: document.activeElement?.id === 'cmd-palette-input',
+  }));
+  assert.equal(desktopSearchState.drawerOpen, false, 'NAV-005 opening Search dismisses open desktop drawer');
+  assert.equal(desktopSearchState.activeIsInput, true, 'NAV-005 opening Search focuses search input');
+  await page.keyboard.press('Escape');
+  await waitMs(180);
+  const desktopFocusRestored = await page.evaluate(() =>
+    document.activeElement === document.querySelector('#navbar .nav-search-btn'),
+  );
+  assert.equal(desktopFocusRestored, true, 'NAV-005 Escape from desktop Search restores focus to persistent Search button');
+
+  // Mobile Search from drawer dismisses drawer & restores focus to visible hamburger button (never body)
+  await page.setViewport({ width: 390, height: 844 });
+  await waitMs(150);
+  await page.click('#navbar .nav-toggle');
+  await waitMs(180);
+  await page.click('#primary-nav-drawer .nav-menu-search-box');
+  await page.waitForSelector('#command-palette[open]', { timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await waitMs(180);
+  const mobileFocusRestored = await page.evaluate(() => ({
+    isBody: document.activeElement === document.body,
+    isToggle: document.activeElement === document.querySelector('#navbar .nav-toggle'),
+  }));
+  assert.equal(mobileFocusRestored.isBody, false, 'NAV-005 mobile Search dismissal must never drop focus to body');
+  assert.equal(mobileFocusRestored.isToggle, true, 'NAV-005 mobile Search dismissal restores focus to visible hamburger button');
+
+  await page.setViewport({ width: 1363, height: 900 });
   await page.goto(BASE + '/newsletter#follow-dispatch-heading', { waitUntil: 'networkidle0' });
   await waitMs(200);
   const frag = await page.evaluate(() => ({
@@ -437,7 +478,7 @@ try {
     navBottom: Math.round(document.getElementById('navbar').getBoundingClientRect().bottom),
   }));
   assert.ok(frag.top >= frag.navBottom - 2, `NAV-005 fragment heading top=${frag.top} < navBottom=${frag.navBottom}`);
-  console.log(`✓ NAV-005: overlap sweep (${routes.length} routes), standalone routes, Back/Forward, drawer, Contents & fragment links`);
+  console.log(`✓ NAV-005: overlap sweep (${routes.length} routes), standalone routes, Back/Forward, drawer Contents, Search focus & fragment links`);
 
   // ── NAV-006: Keyboard navigation & visible focus restoration ──
   await page.setViewport({ width: 1363, height: 900 });

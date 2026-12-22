@@ -117,44 +117,28 @@ test('the feed lands on its row rather than travelling to it', () => {
   );
 });
 
-test('the contents nav is docked to the navbar and gave its column back', () => {
+test('the contents nav lives exclusively inside the navigation drawer and gave its column back', () => {
   const nav = read('src', 'components', 'FloatingPageNav.astro');
   const navbar = read('src', 'components', 'Navbar.astro');
   const page = read('src', 'pages', 'intel', '[slug].astro');
   const css = read('src', 'styles', 'modules', 'article.css');
 
-  /*
-    This briefly asserted the OPPOSITE — that a `.fpn-wrapper` with
-    `position: sticky` had to exist. A sticky box sits where it is inserted,
-    which is inside the page's content column, so the nav inherited that
-    column's left edge rather than the viewport. Now the panel docks under
-    the navbar (`#nav-contents-btn`), eliminating the left-edge rail across
-    every viewport while staying `position: fixed`.
-  */
-  assert.match(nav, /\.floating-page-nav\s*\{[\s\S]{0,400}?position:\s*fixed/,
-    'only fixed is measured from the viewport at every width');
-  assert.match(navbar, /id="nav-contents-btn"/,
-    'Navbar must render the docked Contents button');
-  assert.match(nav, /getElementById\('nav-contents-btn'\)/,
-    'FloatingPageNav must dock to #nav-contents-btn in the navbar');
+  assert.doesNotMatch(navbar, /id="nav-contents-btn"/,
+    'standalone #nav-contents-btn must be removed from Navbar');
+  assert.doesNotMatch(navbar, /nav-right-divider/,
+    'obsolete vertical divider beside Subscribe must be removed from Navbar');
+  assert.doesNotMatch(nav, /id="floating-page-nav"/,
+    'obsolete #floating-page-nav panel must be removed from FloatingPageNav');
+  assert.match(navbar, /id="nav-menu-contents"/,
+    'Navbar drawer must host the single conditional Contents section');
+  assert.match(nav, /getElementById\('nav-menu-contents-list'\)/,
+    'FloatingPageNav must populate #nav-menu-contents-list directly');
 
-  /* The docked dropdown stays available on mobile and desktop alike. */
-  const navCode = nav.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(navCode, /@media\s*\(max-width:\s*1199px\)\s*\{\s*\.floating-page-nav\s*\{\s*display:\s*none/,
-    'Contents must stay accessible on mobile via the navbar button');
-
-  /*
-    Mounted outside the reading grid so fixed positioning never hits a local
-    transform/filter context inside the article column.
-  */
   assert.ok(
     page.indexOf('<FloatingPageNav') < page.indexOf('<main class="article-page">'),
-    'the nav must be mounted outside the layout it used to live in',
+    'the nav data script must be mounted outside the layout it used to live in',
   );
   assert.doesNotMatch(page, /<ArticleToc/, 'the static rail is replaced, not doubled up');
-
-  const label = nav.slice(nav.indexOf('.fpn-label {'));
-  assert.doesNotMatch(label.slice(0, label.indexOf('\n  }')), /display:\s*none/, 'labels must stay announced');
 
   /* The 14rem track existed to hold the contents. It does not any more. */
   const grid = css.slice(css.indexOf('.article-layout {'));
@@ -163,19 +147,6 @@ test('the contents nav is docked to the navbar and gave its column back', () => 
   assert.ok(cols, 'the three-column grid must still be declared in one place');
   assert.ok(+cols[1] <= 11, `the left track must shrink with the contents gone, got ${cols[1]}rem`);
   assert.ok(+cols[2] >= 56, `and the reading measure must take the width, got ${cols[2]}rem`);
-
-  /* #page-content must lift above sibling footer.site-footer when Contents opens */
-  const globalCss = read('src', 'styles', 'global-base.css');
-  const liftMatch = globalCss.match(
-    /#page-content:has\([^)]*#floating-page-nav\.is-open[^)]*\)\s*\{([^}]*)\}/,
-  );
-  assert.ok(liftMatch, 'global-base.css must lift #page-content when #floating-page-nav is open');
-  assert.match(liftMatch[1], /position:\s*relative/, 'lifted #page-content needs position: relative');
-  const liftZ = Number(liftMatch[1].match(/z-index:\s*(\d+)/)?.[1]);
-  assert.ok(
-    liftZ >= 1 && liftZ <= 99,
-    `lifted #page-content z-index must sit above the footer (>=1) and below #navbar (100), got ${liftZ}`,
-  );
 });
 
 /*
@@ -470,17 +441,15 @@ test('one content width, shared by the hero and the page body', () => {
   which sits inside the content column — so at 3840 it landed on top of the
   first card instead of on the screen's edge.
 */
-test('the contents nav is pinned to the viewport, not the content column', () => {
+test('the contents nav lives inside the fixed navbar drawer, not a sticky column', () => {
   const nav = read('src', 'components', 'FloatingPageNav.astro');
-  const rule = nav.slice(nav.indexOf('.floating-page-nav {'));
-  const decl = rule.slice(0, rule.indexOf('\n  }'));
+  const navbarCss = read('src', 'styles', 'modules', 'navbar.css');
 
-  assert.match(decl, /position:\s*fixed/, 'only fixed is measured from the viewport at every width');
-
-  /* Comments stripped: the notes explaining why sticky was wrong name it. */
+  assert.match(navbarCss, /#navbar\s*\{[\s\S]{0,200}?position:\s*fixed/, 'navbar drawer is hosted inside the fixed navbar');
   const code = nav.replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(code, /position:\s*sticky/, 'a sticky box inherits the content column it sits in');
-  assert.doesNotMatch(code, /class="fpn-wrapper"/, 'the wrapper is gone; fixed takes no layout space anyway');
+  assert.doesNotMatch(code, /class="fpn-wrapper"/, 'the wrapper is gone');
+  assert.doesNotMatch(code, /floating-page-nav/, 'the obsolete second floating panel is gone');
 });
 
 /*
