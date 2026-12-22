@@ -147,7 +147,14 @@ test('/titles directory, /titles/[slug] breadcrumbs and piece cues, and companio
   assert.match(titlesIndex, /Browse Titles/i);
   assert.match(titlesIndex, /Film|TV|Games/);
   assert.match(titleDetail, /href="\/titles"/, 'title hub breadcrumb links back to /titles');
-  assert.match(titleDetail, /Watch &amp; read|Watch & read/, 'title hub distinguishes companion video pages');
+  assert.match(titleDetail, /data-stage-companion/, 'title hub integrates companion content inside interactive stage');
+  assert.match(titleDetail, /companionSummary/, 'title hub wires companion summaries into stage payload');
+  assert.match(titleDetail, /companionRelated/, 'title hub wires related reading into stage payload');
+  assert.match(titleDetail, /companionSummaryEl\.textContent = ''/, 'switching stage items clears stale companion summary');
+  assert.match(titleDetail, /data-stage-player-slot/, 'title hub plays videos inline in the stage');
+  assert.match(titleDetail, /data-stage-read-link/, 'title hub exposes article CTA when an article is selected');
+  assert.doesNotMatch(titleDetail, /data-action="open-video"/, 'title hub never hijacks content selection with #video-modal');
+  assert.ok(fs.existsSync(path.join(ROOT, 'src/pages/videos/[slug].astro')), 'standalone /videos/[slug] companion route remains intact');
   assert.match(card, /card-companion-link/, 'ContentCard exposes non-nested companion link');
   assert.match(card, /Watch &amp; read|Watch & read/, 'ContentCard uses clear Watch & read label');
   assert.match(searchIndex, /url:\s*'\/titles'/, 'search index includes /titles directory');

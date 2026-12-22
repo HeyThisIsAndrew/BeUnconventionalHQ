@@ -390,6 +390,7 @@ const IFRAME_FILES = [
   'src/dev-routes/design-lab/typography.astro',
   'src/components/FeaturedHighlights.astro',
   'src/pages/videos/[slug].astro',
+  'src/dev-routes/titles/[slug].astro',
 ];
 for (const rel of IFRAME_FILES) {
   test(`${rel}: every iframe allows fullscreen`, () => {
