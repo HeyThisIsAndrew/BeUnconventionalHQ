@@ -688,16 +688,22 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
                 <span class="spotlight-fyc-subline">{slide.fycMonogram.subline}</span>
               </span>
             ) : slide.logo ? (
-              <img
-                class="spotlight-logo"
-                {...artSources(slide.logo, index)}
-                width={slide.logo.width}
-                height={slide.logo.height}
-                alt={slide.title}
-                loading={variant === 'panel' ? 'eager' : 'lazy'}
-                fetchpriority={index === 0 && variant === 'panel' ? 'high' : 'low'}
-                decoding="async"
-              />
+              /* A film's logo glitches (`.is-glitch`); every other one is still. */
+              <span
+                class:list={['spotlight-logo-box', slide.key === 'title' && 'is-glitch']}
+                style={slide.key === 'title' ? `--glitch-logo: url("${slide.logo.src}")` : undefined}
+              >
+                <img
+                  class="spotlight-logo"
+                  {...artSources(slide.logo, index)}
+                  width={slide.logo.width}
+                  height={slide.logo.height}
+                  alt={slide.title}
+                  loading={variant === 'panel' ? 'eager' : 'lazy'}
+                  fetchpriority={index === 0 && variant === 'panel' ? 'high' : 'low'}
+                  decoding="async"
+                />
+              </span>
             ) : (
               <span class="spotlight-title">{slide.title}</span>
             )}
@@ -1335,7 +1341,72 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   /* A film's logo is a picture of its name, taller than a one-line wordmark. */
   [data-slide-key='title'] .spotlight-logo {
     height: clamp(72px, 7vw, 124px);
-    margin-left: -0.35rem;
+    margin: 0;
+  }
+
+  .spotlight-logo-box { display: contents; }
+  /*
+    THE SPIDER-VERSE GLITCH (Andrew, 2026-12-23): two short bursts in a five
+    second cycle. The logo itself never leaves or fades, so it can be read at
+    every moment; pink and blue slices of it jump beside it and are gone.
+    Position only, never a flash of the whole band. Pause and reduced motion
+    stop it. The mask is asked for on the current slide only, so the logo is
+    not fetched before the slide shows.
+  */
+  .spotlight-logo-box.is-glitch {
+    position: relative;
+    display: block;
+    align-self: flex-start;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0.15rem 0 0 -0.35rem;
+  }
+  .is-glitch::before,
+  .is-glitch::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .is-glitch::before { background: #ff2bd1; }
+  .is-glitch::after { background: #19e3ff; }
+  @media (prefers-reduced-motion: no-preference) {
+    .spotlight-slide.is-current .is-glitch::before,
+    .spotlight-slide.is-current .is-glitch::after {
+      -webkit-mask: var(--glitch-logo) left center / contain no-repeat;
+      mask: var(--glitch-logo) left center / contain no-repeat;
+      animation: spotlight-glitch-a 5s step-end 0.7s infinite;
+    }
+    .spotlight-slide.is-current .is-glitch::after { animation-name: spotlight-glitch-b; }
+    .spotlight-slide.is-current .is-glitch .spotlight-logo { animation: spotlight-glitch-logo 5s step-end 0.7s infinite; }
+    .spotlight:has(.spotlight-pause[data-paused='true']) .is-glitch::before,
+    .spotlight:has(.spotlight-pause[data-paused='true']) .is-glitch::after,
+    .spotlight:has(.spotlight-pause[data-paused='true']) .is-glitch .spotlight-logo { animation: none; }
+  }
+  @keyframes spotlight-glitch-a {
+    0% { opacity: 0.85; transform: translateX(-7px); clip-path: inset(12% 0 62% 0); }
+    2% { opacity: 0.85; transform: translateX(9px); clip-path: inset(58% 0 22% 0); }
+    4% { opacity: 0.85; transform: translateX(-4px); clip-path: inset(34% 0 48% 0); }
+    6%, 54% { opacity: 0; transform: none; clip-path: inset(0); }
+    56% { opacity: 0.85; transform: translateX(6px); clip-path: inset(70% 0 8% 0); }
+    58%, 100% { opacity: 0; transform: none; clip-path: inset(0); }
+  }
+  @keyframes spotlight-glitch-b {
+    0% { opacity: 0.85; transform: translateX(8px); clip-path: inset(44% 0 34% 0); }
+    2% { opacity: 0.85; transform: translateX(-8px); clip-path: inset(8% 0 74% 0); }
+    4% { opacity: 0.85; transform: translateX(5px); clip-path: inset(74% 0 6% 0); }
+    6%, 54% { opacity: 0; transform: none; clip-path: inset(0); }
+    56% { opacity: 0.85; transform: translateX(-6px); clip-path: inset(20% 0 60% 0); }
+    58%, 100% { opacity: 0; transform: none; clip-path: inset(0); }
+  }
+  @keyframes spotlight-glitch-logo {
+    0% { transform: translateX(2px); }
+    2% { transform: translateX(-3px) skewX(-3deg); }
+    4% { transform: translateX(1px); }
+    6%, 54% { transform: none; }
+    56% { transform: translateX(-2px) skewX(2deg); }
+    58%, 100% { transform: none; }
   }
   @media (max-height: 500px) and (orientation: landscape) {
     [data-slide-key='title'] .spotlight-body { gap: 0.1rem; }
