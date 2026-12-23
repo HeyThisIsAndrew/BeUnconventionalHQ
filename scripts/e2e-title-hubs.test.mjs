@@ -275,15 +275,18 @@ try {
     assert.equal(new Set(dirArt.map((a) => a.src)).size, dirArt.length, `shared art: ${JSON.stringify(dirArt)}`);
   });
 
-  const dirDates = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.titles-dir-item a')].map((a) => [
-    a.getAttribute('href').split('/').pop(), a.textContent.match(/Updated ([A-Z][a-z]{2} \d{1,2}, \d{4})/i)?.[1] || '',
-  ])));
+  /* Art and the name only: counts and dates on a tile are noise (owner). */
+  const noisy = await page.$$eval('.titles-dir-item a, [data-title-filter]', (els) => els.map((el) => el.textContent.replace(/\s+/g, ' ').trim())
+    .filter((t) => /updated|\d+ (article|video|short)|\d{4}$|(film|tv|games) \d/i.test(t)));
+  check('/titles: no counts or dates on the tiles or the filters', () => assert.deepEqual(noisy, []));
+  const dirUpdated = await page.$eval('.titles-dir-eyebrow', (el) => el.textContent.match(/Updated ([A-Z][a-z]{2} \d{1,2}, \d{4})/i)?.[1] || '');
+  const hubDates = [];
   const columns = async (width) => {
     await page.setViewport({ width, height: 900 });
     return page.$eval('#titles-dir-grid', (g) => getComputedStyle(g).gridTemplateColumns.split(' ').length);
   };
   const cols = [await columns(390), await columns(1024), await columns(1440)];
-  check('/titles: 2, 3 and 4 across at 390, 1024 and 1440', () => assert.deepEqual(cols, [2, 3, 4]));
+  check('/titles: 2, 3 and 3 across at 390, 1024 and 1440', () => assert.deepEqual(cols, [2, 3, 3]));
 
   // Test filter button click
   const filterWidths = await page.$$eval('[data-title-filter]', (els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
@@ -417,7 +420,8 @@ try {
       assert.ok(desktop.gutter >= 20 && desktop.gutter <= 34, `content runs to about 24px from the edge, got ${desktop.gutter}`);
       assert.ok(desktop.title, 'the hero names the title, in type or by its logo\'s alt');
       assert.ok(desktop.highImages <= 1, 'one high-priority image');
-      assert.equal(desktop.updated, dirDates[slug], 'the hub and the directory show one date');
+      assert.ok(Date.parse(desktop.updated), 'the hub shows its date');
+      hubDates.push(desktop.updated);
       assert.equal(desktop.hasEmDash, false, `em dash in ${slug}`);
       assert.deepEqual(desktop.rounded, [], `rounded in ${slug}: ${JSON.stringify(desktop.rounded)}`);
       assert.deepEqual(desktop.cinzel, [], `Cinzel in ${slug}: ${JSON.stringify(desktop.cinzel)}`);
@@ -593,6 +597,11 @@ try {
   }));
   check('hexed: a Short plays inline and the stage gives way', () => {
     assert.deepEqual(oneAtATime, { path: '/titles/hexed', where: ['shorts'] });
+  });
+
+  check('/titles: its Updated date is the newest date on any hub', () => {
+    assert.equal(hubDates.length, slugs.length);
+    assert.equal(Date.parse(dirUpdated), Math.max(...hubDates.map((d) => Date.parse(d))));
   });
 
   // 3. Verify standalone /videos/[slug] companion page remains intact alongside Title Hubs

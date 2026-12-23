@@ -196,6 +196,7 @@ export function getLeadPiece(pieces: readonly TitlePiece[]): TitlePiece | null {
 export interface ResolvedTitleArt extends CardImageSources {
   kind: TitleArtKind;
   credit: string;
+  focus?: 'left' | 'right';
 }
 
 /** A studio's own upload. `date` is when it was posted, with its offset. */
@@ -210,6 +211,8 @@ export interface TitleTrailer {
 
 interface RegistryEntry {
   art?: RegistryArt;
+  /** Which side a 4:3 phone tile keeps, for art whose lettering a centre crop cuts. */
+  artFocus?: 'left' | 'right';
   logo?: RegistryArt;
   releaseDate?: string;
   trailers?: TitleTrailer[];
@@ -253,12 +256,14 @@ function artSources(raw: string): CardImageSources {
  * and the caller sets the name in type.
  */
 export function getTitleArt(slug: string): ResolvedTitleArt | null {
-  const own = registryEntry(slug)?.art;
-  if (own?.src) return { ...artSources(own.src), kind: own.kind, credit: own.credit };
+  const entry = registryEntry(slug);
+  const own = entry?.art;
+  const focus = entry?.artFocus;
+  if (own?.src) return { ...artSources(own.src), kind: own.kind, credit: own.credit, focus };
   const def = TITLE_CATALOG.find((d) => d.slug === slug);
   const page = getTitlePages().find((p) => p.slug === slug);
   const piece = def && page ? pickArtPiece(page.pieces, def, TITLE_CATALOG) : null;
-  return piece ? { ...getTitleThumbSources(piece), kind: 'article-art', credit: '' } : null;
+  return piece ? { ...getTitleThumbSources(piece), kind: 'article-art', credit: '', focus } : null;
 }
 
 /** The title's official wordmark, sized for `height` CSS px at 2x, or null. */

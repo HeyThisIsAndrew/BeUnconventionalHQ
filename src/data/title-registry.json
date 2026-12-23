@@ -107,6 +107,7 @@
       "id": "title:grand-theft-auto-vi",
       "slug": "grand-theft-auto-vi",
       "displayTitle": "Grand Theft Auto VI",
+      "artFocus": "right",
       "kind": "game",
       "alternateNames": [
         "GTA VI",
@@ -127,6 +128,7 @@
       "id": "title:hexed",
       "slug": "hexed",
       "displayTitle": "Hexed",
+      "artFocus": "left",
       "kind": "film",
       "alternateNames": [],
       "aliases": [],
