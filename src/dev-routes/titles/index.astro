@@ -27,11 +27,6 @@ const availableKinds = (['film', 'tv', 'game'] as TitleKind[]).filter((kind) =>
   pages.some((p) => p.kind === kind),
 );
 
-const kindCounts = new Map<TitleKind, number>();
-for (const kind of availableKinds) {
-  kindCounts.set(kind, pages.filter((p) => p.kind === kind).length);
-}
-
 const enrichedPages = pages.map((entry) => {
   const counts = countByType(entry.pieces);
   const parts = formatInventoryParts(counts);
@@ -174,7 +169,7 @@ const breadcrumbSchema = {
               data-title-filter={kind}
               aria-pressed="false"
             >
-              {KIND_LABELS[kind]} <span class="titles-dir-filter-n">{kindCounts.get(kind) || 0}</span>
+              {KIND_LABELS[kind]}
             </button>
           ))}
         </div>
@@ -448,21 +443,12 @@ const breadcrumbSchema = {
     transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
   }
 
-  .titles-dir-filter-n {
-    color: var(--color-white-muted, #888888);
-    font-variant-numeric: tabular-nums;
-  }
-
   .titles-dir-filter:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
   .titles-dir-filter.is-active {
     background: #e60000;
     border-color: #e60000;
     color: #ffffff;
-  }
-
-  .titles-dir-filter.is-active .titles-dir-filter-n {
-    color: rgba(255, 255, 255, 0.85);
   }
 
   @media (max-width: 768px), (pointer: coarse) {
