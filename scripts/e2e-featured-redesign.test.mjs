@@ -187,8 +187,25 @@ async function run() {
           full: f.allowFullscreen,
           clipped: (() => { for (let p = f.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (/hidden|clip/.test(o.overflowY) && p !== document.body && p !== document.documentElement) return p.className; } return ''; })(),
         })));
+      /* The lead is whatever published last, so it can be an article. A reader
+         picks a video from the list first; so does this. */
+      const showVideo = (root) => page.$eval(root, (el) => {
+        const plays = (key) => [...el.querySelectorAll('[data-spread-panel]')].find((p) => p.dataset.spreadPanel === key)?.querySelector('[data-inline-play]');
+        if (el.querySelector('.spread-panel:not([hidden]) [data-inline-play]')) return;
+        [...el.querySelectorAll('[data-spread-pick]')].find((a) => plays(a.dataset.spreadPick))?.click();
+      });
       const press = async (selector) => { await page.$eval(selector, (el) => el.click()); await settle(); };
 
+      /* DC's four newest can all be articles. Then Latest is pressed on a hub
+         whose newest four include a video, and the rest carries on here. */
+      const latestVideo = (slug) => /id="hub-latest"[\s\S]*?data-inline-play[\s\S]*?<\/section>/.test(
+        (fs.readFileSync(path.join(DIST, 'featured', slug, 'index.html'), 'utf8').match(/<section[^>]*id="hub-latest"[\s\S]*?<\/section>/) || [''])[0]);
+      const home = page.url();
+      const elsewhere = latestVideo('dc-comics') ? '' : fs.readdirSync(path.join(DIST, 'featured'))
+        .find((d) => fs.existsSync(path.join(DIST, 'featured', d, 'index.html')) && latestVideo(d));
+      assert.notEqual(elsewhere, undefined, 'some hub has a video among its newest four');
+      if (elsewhere) await page.goto(`${baseUrl}/featured/${elsewhere}`, { waitUntil: 'load' });
+      await showVideo('#hub-latest');
       await press('#hub-latest .spread-panel:not([hidden]) [data-inline-play]');
       let now = await players();
       assert.deepEqual(now.map((p) => p.where), ['hub-latest'], 'pressing play in Latest');
@@ -197,6 +214,8 @@ async function run() {
       assert.equal(now[0].full, true);
       assert.equal(now[0].clipped, '', 'hard rule 3');
 
+      if (elsewhere) await page.goto(home, { waitUntil: 'load' });
+      await showVideo('#hub-in-focus');
       await press('#hub-in-focus .spread-panel:not([hidden]) [data-inline-play]');
       now = await players();
       assert.deepEqual(now.map((p) => p.where), ['hub-in-focus'], 'In Focus takes over from Latest');

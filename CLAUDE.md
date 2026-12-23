@@ -895,6 +895,14 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   Inter plates, and no `typo-*.css` may restyle them.
   `scripts/typo-lab-baseline-tags.test.mjs` guards both.
 - `docs/` is **gitignored** — put operator docs in `scripts/*.md`.
+- **Never type a content count into a test or a page (owner, 2026-12-22).**
+  How many stories a hub, title or season has changes whenever he publishes:
+  "disney-plus has 1 item" failed CI the evening he tagged an article Disney+,
+  on a page that was right. Read the total from the store or the page, assert
+  the RULE (one story is a solo lead, the Archive starts at the fifth), and
+  name a specific piece when its own attribution matters. Fixed design numbers
+  (nine tiles a page) and in-memory fixtures are fine. A test must not assume
+  the newest story is a video either.
 - Offline test suites live in `scripts/*.test.mjs`, run by plain `node`
   (Node 22 native type-stripping; src/lib imports use explicit `.ts`
   extensions — `allowImportingTsExtensions` is on).

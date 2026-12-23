@@ -27,9 +27,9 @@ test('DESIGN-001..005: mandatory cinematic play mark and editorial width consist
 
   for (const rel of [
     'src/dev-routes/titles/[slug].astro',
-    'src/components/titles/TitleShortsRail.astro',
-    'src/components/titles/TitleCoverageLedger.astro',
-    'src/components/featured/FeaturedLatest.astro',
+    /* Titles and Featured share these since 2026-12-21. */
+    'src/components/tiles/ShortsPlayerRail.astro',
+    'src/components/tiles/SpreadPanel.astro',
   ]) {
     const src = read(rel);
     assert.ok(src.includes('CinematicPlayMark'), `${rel} must use CinematicPlayMark`);
@@ -40,10 +40,11 @@ test('DESIGN-001..005: mandatory cinematic play mark and editorial width consist
 test('TITLE-001..013: interactive editorial stage, inline playback, companion integration, and unified All Coverage', () => {
   const titlePage = read('src/dev-routes/titles/[slug].astro');
   assert.match(titlePage, /CinematicPlayMark[^>]*variant="stage"/);
-  assert.match(titlePage, /youtube-nocookie\.com\/embed\//);
+  assert.match(titlePage, /getYouTubeEmbedUrl/);
+  assert.match(read('src/lib/youtube-url.ts'), /youtube-nocookie\.com\/embed\//);
   assert.ok(!/data-action="open-video"/.test(titlePage), 'title hub stage must not open #video-modal');
-  assert.match(titlePage, /pushState/);
-  assert.match(titlePage, /popstate/);
+  /* The address names the video on stage; a null state broke Back under ClientRouter. */
+  assert.match(titlePage, /history\.replaceState\(history\.state,/);
   assert.match(titlePage, /aria-live="polite"/);
   assert.match(titlePage, /yt-mark/);
 
@@ -52,7 +53,7 @@ test('TITLE-001..013: interactive editorial stage, inline playback, companion in
   assert.ok(!/Coverage Ledger/.test(ledger), 'retired Coverage Ledger heading must not return');
   assert.ok(!/data-action="open-video"/.test(ledger), 'All Coverage must select onto stage, not open modal');
 
-  const shorts = read('src/components/titles/TitleShortsRail.astro');
+  const shorts = read('src/components/titles/TitleShortsRail.astro') + read('src/components/tiles/ShortsPlayerRail.astro');
   assert.ok(!/data-action="open-video"/.test(shorts), 'TitleShortsRail must select onto stage, not open modal');
 
   const helpers = read('src/components/titles/title-hub-helpers.ts');
@@ -108,7 +109,7 @@ test('FYC-001..003: mutually exclusive studio counts in season archive and Micha
     allowMock: false,
   });
 
-  // Mutually exclusive studio keys sum to exact total (10)
+  // Mutually exclusive studio keys sum to the exact total, whatever it is today
   const exactCounts = new Map();
   for (const item of items) {
     const key = fycStudioKey(item);
@@ -116,8 +117,8 @@ test('FYC-001..003: mutually exclusive studio counts in season archive and Micha
   }
   const sum = [...exactCounts.values()].reduce((a, b) => a + b, 0);
   assert.equal(sum, items.length);
-  assert.equal(exactCounts.get('ketchup-entertainment'), 2);
-  assert.equal(exactCounts.get(FYC_NO_STUDIO_KEY), 1);
+  assert.ok(exactCounts.get('ketchup-entertainment') > 0);
+  assert.equal(fycStudioKey(items.find((i) => i.id === 'article:dune-part-three-vs-avengers-doomsday')), FYC_NO_STUDIO_KEY, 'a two-studio piece belongs to neither');
 
   // Michael retains Universal attribution
   const michael = items.find((i) => i.filmKey === 'michael');

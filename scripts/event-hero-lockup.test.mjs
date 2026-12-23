@@ -85,6 +85,20 @@ test('the left mark can be overridden without touching the stage', () => {
   }
 });
 
+test('the hero never moves: the logo\'s space is known before its file, and the trailer closes no row', () => {
+  /* Layout shift was 0.10 to 0.13 on every hub and event page (2026-12-22). */
+  for (const rel of [['components', 'EventAnnouncement.astro'], ['components', 'EventFeatured.astro'], ['pages', 'featured', '[slug].astro']]) {
+    const src = stripComments(readSrc('src', ...rel));
+    const name = rel.at(-1);
+    assert.match(src, /--logo-ratio: \$\{\w+\.width \/ \w+\.height\}/, `${name}: the logo carries its shape`);
+    const rule = src.match(/\n  \.hero-logo \{[^}]*\}/)?.[0] ?? '';
+    assert.match(rule, /[^-]width: min\(420px, var\(--logo-h\) \* var\(--logo-ratio\)\);/, `${name}: and is sized from it`);
+    const away = src.match(/:has\(\.hub-stage\.is-playing\) \.hub-stage-replay \{[^}]*\}/)?.[0] ?? '';
+    assert.match(away, /visibility: hidden/, `${name}: Play trailer keeps its place`);
+    assert.doesNotMatch(away, /display:/, name);
+  }
+});
+
 test('the stage has its own mark, and its own switch', () => {
   for (const rel of HERO_COMPONENTS) {
     const code = heroSource(rel);
