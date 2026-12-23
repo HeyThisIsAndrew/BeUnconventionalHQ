@@ -428,6 +428,13 @@ html.nav-drawer-open {
   justify-content: center;
   height: var(--nav-sub-h);
 }
+/* The row spans the screen. `.container` (layout.css, bundled later) otherwise
+   caps it at --page-max, and an absolutely placed box with `left: 0` cannot be
+   centred by auto margins, so past ~2240px the links sat up to 620px left of
+   the wordmark (seen on a 4K monitor, 2026-12-23). */
+#navbar .nav-subrow-inner {
+  max-width: none;
+}
 
 .nav-list--desktop {
   list-style: none;

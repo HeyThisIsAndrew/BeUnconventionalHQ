@@ -403,7 +403,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
 
   .masthead-section {
     padding: 0 2rem;
-    max-width: 1536px;
+    max-width: var(--page-max, 1536px);
     margin: 0 auto var(--space-section) auto;
   }
 
@@ -840,4 +840,31 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
   .about-facts-list { list-style: none; padding: 0; margin: 0; font-family: var(--type-ui); color: var(--color-white-muted); line-height: 1.8; }
   .about-facts-list strong { color: var(--color-white); }
   .about-facts-note, .about-facts-source { font-family: var(--type-ui); font-size: 0.85rem; color: var(--color-white-muted); }
+
+  /* 4K: the box spans the same row as everything under it, so who he is sits
+     on the left and the bio on the right, never one 200-character line. */
+  @media (min-width: 2560px) {
+    .masthead-image-wrapper {
+      width: 280px;
+      height: 280px;
+    }
+    .masthead-bio {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      grid-template-rows: repeat(4, auto) 1fr;
+      column-gap: 4rem;
+    }
+    .masthead-bio > * {
+      grid-column: 1;
+      justify-self: start;
+    }
+    .masthead-bio > .founder-text {
+      grid-column: 2;
+      grid-row: 1 / -1;
+      align-self: center;
+    }
+    .founder-text p:first-child {
+      font-size: 1.35rem;
+    }
+  }
 </style>

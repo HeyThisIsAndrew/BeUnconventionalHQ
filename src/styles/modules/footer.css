@@ -10,9 +10,10 @@
   --footer-logo-size: 165px;
 }
 
+/* Edge to edge at every width, like the navbar's top row (owner, 2026-12-23):
+   capped at --page-max it stopped two thirds of the way across a 4K monitor. */
 .footer-shell {
-  max-width: var(--page-max, 1536px);
-  margin: 0 auto;
+  max-width: none;
   display: flex;
   flex-direction: column;
 }
