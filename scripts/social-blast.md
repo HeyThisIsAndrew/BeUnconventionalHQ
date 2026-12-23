@@ -153,6 +153,9 @@ minutes, so it applies from the next run. No code change.
 - A template's full stop straight after a value that already ends a sentence
   is dropped ("Drama?." becomes "Drama?").
 - `"retired": true` stops using a template without deleting it.
+- `"paused": "YYYY-MM-DD"` rests a template and keeps its approval: it is
+  never picked, live or in a preview. Delete the field to bring it back.
+  **2026-12-22:** the owner paused the weak ones until their rewrites are in.
 - Rotation: never the template used last time on the same platform for the
   same content type, and different templates across platforms for one story.
 - Content type: a video uses `video`; an article in a `sectionMap` section

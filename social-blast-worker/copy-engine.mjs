@@ -300,7 +300,8 @@ export function pickVariant(doc, item, platform, { lastUsed = null, usedNow = ne
   const type = contentTypeOf(item, doc);
   const vars = itemVariables(item);
   if (!vars.title || !vars.url) return { blocked: 'the story has no title or link', type };
-  const all = (doc.templates[type] ?? []).filter((t) => !t.retired);
+  // Paused (owner, 2026-12-22): resting until it is rewritten, approval kept.
+  const all = (doc.templates[type] ?? []).filter((t) => !t.retired && !t.paused);
   const own = all.filter((t) => t.platforms?.includes(platform));
   let pool = own.length ? own : all.filter((t) => !t.platforms);
   if (live) pool = pool.filter((t) => t.approved === true);

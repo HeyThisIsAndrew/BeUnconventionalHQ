@@ -120,6 +120,31 @@ test('only the owner approves templates: each approved one carries the date he t
   }
 });
 
+test('a paused template keeps its approval but is never picked, and every type still posts everywhere', () => {
+  const story = (type) => ({
+    kind: type === 'video' ? 'video' : 'article', title: 'A Story | Its Second Line', summary: 'One plain sentence about it.',
+    link: 'https://beunconventionalhq.com/intel/a-story',
+    categories: { review: ['Review', 'Film'], analysis: ['Analysis', 'TV'], news: ['News', 'Games'], event: ['News', 'Events'], video: ['Video', 'Film'], story: ['Editorial', 'Film'] }[type],
+  });
+  for (const [type, list] of Object.entries(TEMPLATES.templates)) {
+    for (const t of list.filter((x) => 'paused' in x)) assert.match(t.paused, /^\d{4}-\d{2}-\d{2}$/, t.id);
+    for (const platform of ['bluesky', 'threads', 'facebook', 'instagram', 'x', 'substack']) {
+      // A full lap of the rotation: every pick posts, none is paused, none repeats back to back.
+      let lastUsed = null;
+      for (let i = 0; i <= list.length; i++) {
+        const pick = pickVariant(TEMPLATES, story(type), platform, { lastUsed, live: true });
+        assert.equal(pick.type, type);
+        assert.ok(pick.text, `${type} on ${platform}: ${pick.blocked}`);
+        assert.ok(!pick.template.paused, `${pick.template.id} is paused`);
+        assert.notEqual(pick.template.id, lastUsed);
+        lastUsed = pick.template.id;
+      }
+    }
+  }
+  const only = { ...TEMPLATES, templates: { ...TEMPLATES.templates, review: [{ id: 'r', approved: true, approvedOn: '2026-12-22', paused: '2026-12-22', text: '{{title}}' }] } };
+  assert.ok(pickVariant(only, story('review'), 'threads', { live: true }).blocked);
+});
+
 test('no em dash in any template (house style for visitor copy)', () => {
   for (const list of Object.values(TEMPLATES.templates)) {
     for (const t of list) assert.ok(!t.text.includes('—'), t.id);
@@ -193,7 +218,7 @@ test('live picks use approved templates only, and block when none are', () => {
   const doc = structuredClone(TEMPLATES);
   for (const list of Object.values(doc.templates)) for (const t of list) t.approved = false;
   assert.match(pickVariant(doc, item(), 'bluesky', { live: true }).blocked, /no approved "review" template/);
-  const one = doc.templates.review.find((t) => !t.retired && !t.platforms);
+  const one = doc.templates.review.find((t) => !t.retired && !t.paused && !t.platforms);
   one.approved = true;
   assert.equal(pickVariant(doc, item(), 'bluesky', { live: true }).template.id, one.id);
 });
@@ -704,7 +729,12 @@ test('LinkedIn posts the Facebook text, word for word, with its own link (no tem
     const result = await runBlast(deps({ store, items: [item()], env: { ...SECRETS, SITE_URL: site, LIVE_PLATFORMS: live }, templates: approved(), publishers }));
     const r = result.entries[0].results;
     const liLink = `${item().link}?utm_source=linkedin&utm_medium=social&utm_campaign=autopost`;
-    assert.equal(r.linkedin.text, `${r.facebook.text}\n\n${liLink}`, `live="${live}"`);
+    /* Whichever template came up: one that writes the link has it swapped for
+       LinkedIn's own, any other gets it added at the end. Never both. */
+    const fbLink = liLink.replace('utm_source=linkedin', 'utm_source=facebook');
+    const expected = r.facebook.text.includes(fbLink) ? r.facebook.text.replace(fbLink, liLink) : `${r.facebook.text}\n\n${liLink}`;
+    assert.equal(r.linkedin.text, expected, `live="${live}"`);
+    assert.equal(r.linkedin.text.split(liLink).length, 2, 'exactly one link');
     assert.equal(r.linkedin.templateId, r.facebook.templateId);
     assert.ok(!r.linkedin.text.includes('utm_source=facebook'));
     if (live) assert.deepEqual(calls.map((c) => c.platform), ['facebook', 'linkedin']);
