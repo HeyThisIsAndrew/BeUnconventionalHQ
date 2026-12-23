@@ -843,8 +843,8 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   editorial went out as ANNOUNCEMENT. Only an exact FORMAT tag decides: a topic
   tag ("Trailer", "Premiere") never does. With no format stated, social says
   "Story"; never let a guess name a format in a post. EDITORIAL is the tenth
-  type. The Instagram card prints no kind label at all and wears the header's
-  crown lockup (owner). Owner's guide: `scripts/article-tagging-guide.md`.
+  type. The Instagram card names only its section (FILM, TV, GAMES,
+  EVENTS), never a kind: the original logo left, the crown right, never the name set large (owner). Owner's guide: `scripts/article-tagging-guide.md`.
   `scripts/story-type.test.mjs`.
 - **A card's BRAND depends on the page it is on (owner, 2026-12-15).** One
   record, one TYPE everywhere, but the brand slot is contextual: on a hub

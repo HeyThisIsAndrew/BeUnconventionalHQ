@@ -14,8 +14,9 @@ How to tag a Substack post so it lands in the right place on beunconventionalhq.
 keyword alias, so nothing you have already published needs retagging.)
 
 **Then put exactly ONE of these words: `Review`, `Analysis`, `Editorial`,
-`News`, `Interview`.** That second word is what the piece IS. The site, every
-social post, the Instagram card and the newsletter all print it.
+`News`, `Interview`.** That second word is what the piece IS. The site and
+the newsletter print it, and it picks the wording of the social posts. The
+Instagram image shows only the first word (Film, TV, Games, Events).
 
 | Format tag | Use it when |
 |---|---|

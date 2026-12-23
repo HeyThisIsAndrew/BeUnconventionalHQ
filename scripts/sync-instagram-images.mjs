@@ -70,7 +70,7 @@ export function plannedCards(entries, pictures) {
   for (const entry of entries) {
     const pictureSrc = entry.imageSource ? pictures[entry.imageSource]?.src : null;
     if (!pictureSrc) continue;
-    const story = { title: entry.title };
+    const story = { title: entry.title, categories: entry.categories };
     out.push({ guid: entry.link, story, pictureSrc, sig: cardSignature(story, pictureSrc) });
   }
   return out;

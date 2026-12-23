@@ -6,8 +6,9 @@
  * feed and loses only 34px a side in the grid, inside the margins.
  *
  * Layout, top to bottom:
- *   the site header's own lockup, the crown and BE UNCONVENTIONAL HQ (no
- *     kind label: owner, 2026-12-22);
+ *   the original logo on the left and the crown on the right (owner,
+ *     2026-12-22: never the name set large across the top, and no kind label);
+ *   Film, TV, Games or Events beside the red rule, from the story's category;
  *   the story's picture, ALL of it (the newsletter rule: never cropped), in
  *     a framed 16:9 window;
  *   the headline in the site's story face (Oswald SemiBold), sized to fit;
@@ -24,7 +25,7 @@
  */
 import fs from 'node:fs/promises';
 import sharp from 'sharp';
-import { INSTAGRAM_CARD_WIDTH, INSTAGRAM_CARD_HEIGHT, headlineOf } from '../src/lib/instagram-card.ts';
+import { INSTAGRAM_CARD_WIDTH, INSTAGRAM_CARD_HEIGHT, headlineOf, sectionOf } from '../src/lib/instagram-card.ts';
 
 export const IG_WIDTH = INSTAGRAM_CARD_WIDTH;
 export const IG_HEIGHT = INSTAGRAM_CARD_HEIGHT;
@@ -39,7 +40,9 @@ async function loadAssets() {
   assets = {
     oswald: await b64('public/fonts/oswald-latin.woff2'),
     inter: await b64('public/fonts/inter.woff2'),
-    crown: await b64('src/assets/brand/beu-crown-a1-color.svg'),
+    logo: (await sharp(new URL('src/assets/logo-mark.webp', ROOT).pathname).trim().resize(900).png().toBuffer()).toString('base64'),
+    /* The header's red: #CC0000 disappears into the card's own red glow. */
+    crown: Buffer.from((await fs.readFile(new URL('src/assets/brand/beu-crown-a1-color.svg', ROOT), 'utf8')).replace('#CC0000', '#FF1F1F')).toString('base64'),
   };
   return assets;
 }
@@ -51,6 +54,7 @@ async function loadAssets() {
 export async function instagramCardHtml(story, art) {
   const a = await loadAssets();
   const { main, sub } = headlineOf(story.title);
+  const section = sectionOf(story.categories);
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   @font-face { font-family: Oswald; src: url(data:font/woff2;base64,${a.oswald}) format('woff2'); font-weight: 200 700; }
   @font-face { font-family: Inter; src: url(data:font/woff2;base64,${a.inter}) format('woff2'); font-weight: 100 900; }
@@ -59,19 +63,18 @@ export async function instagramCardHtml(story, art) {
   .bg { position: absolute; inset: -80px; background: url(${art}) center / cover; filter: blur(48px) saturate(1.2) brightness(0.42); }
   .glow { position: absolute; inset: 0;
     background:
-      radial-gradient(circle at 100% 0%, rgba(204,0,0,0.38) 0%, rgba(204,0,0,0.10) 32%, rgba(204,0,0,0) 60%),
+      radial-gradient(circle at 100% 0%, rgba(204,0,0,0.26) 0%, rgba(204,0,0,0.08) 32%, rgba(204,0,0,0) 60%),
       linear-gradient(180deg, rgba(10,10,10,0.35) 0%, rgba(10,10,10,0) 30%, rgba(10,10,10,0.55) 62%, rgba(10,10,10,0.92) 100%); }
   .card { position: absolute; inset: 0; padding: 64px 76px 60px; display: flex; flex-direction: column; }
-  /* The header's lockup at 2.6x, same proportions (navbar.css .nav-logo-*). */
-  .top { display: flex; align-items: center; gap: 18px; height: 88px; }
-  .crown { width: 90px; height: auto; }
-  .name { display: inline-flex; align-items: baseline; gap: 0.24em; font: 600 58px/1 Oswald, sans-serif; letter-spacing: 0.045em; }
-  .name b { font-weight: 600; color: #f50000; }
+  .top { display: flex; align-items: center; justify-content: space-between; height: 128px; }
+  .logo { height: 128px; }
+  .crown { height: 84px; }
   .frame { margin-top: 36px; width: 928px; height: 522px; border-radius: 14px; overflow: hidden; position: relative;
     box-shadow: 0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.12); background: #111; }
   .frame .fill { position: absolute; inset: -40px; background: url(${art}) center / cover; filter: blur(24px) brightness(0.5); }
   .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
   .rule { flex: none; width: 120px; height: 6px; background: #cc0000; box-shadow: 0 0 24px rgba(204,0,0,0.7); }
+  .tag { flex: none; display: flex; align-items: center; gap: 22px; font: 700 26px/1 Inter, sans-serif; letter-spacing: 0.24em; color: #f2f2f2; }
   .head { margin: 36px 0 28px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 0; overflow: hidden; }
   .main { margin-top: 26px; }
   .main { font-family: Oswald, sans-serif; font-weight: 600; text-transform: uppercase; line-height: 1.02; letter-spacing: 0.005em; }
@@ -82,10 +85,10 @@ export async function instagramCardHtml(story, art) {
 </style></head><body>
   <div class="bg"></div><div class="glow"></div>
   <div class="card">
-    <div class="top"><img class="crown" src="data:image/svg+xml;base64,${a.crown}" alt=""><div class="name"><span>BE UNCONVENTIONAL</span><b>HQ</b></div></div>
+    <div class="top"><img class="logo" src="data:image/png;base64,${a.logo}" alt=""><img class="crown" src="data:image/svg+xml;base64,${a.crown}" alt=""></div>
     <div class="frame"><div class="fill"></div><img src="${art}" alt=""></div>
     <div class="head" id="head">
-      <div class="rule"></div>
+      <div class="tag"><span class="rule"></span>${section ? `<span class="section">${section}</span>` : ''}</div>
       <div class="main" id="main">${esc(main)}</div>
       ${sub ? `<div class="sub" id="sub">${esc(sub)}</div>` : ''}
     </div>
