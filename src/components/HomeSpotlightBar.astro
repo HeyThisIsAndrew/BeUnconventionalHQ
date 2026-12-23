@@ -496,11 +496,12 @@ const artSizes =
     : variant === 'compact'
       ? '(min-width: 960px) 540px, (min-width: 600px) 560px, 100vw'
       : '(min-width: 2737px) 2600px, 95vw';
-/* On the banner a slide's own picture is a screen, not a background. */
-const onScreen = (slide: { artFocus?: string }) => variant === 'banner' && slide.artFocus === 'thumbnail';
+/* On the banner and the /links card a slide's own picture is a screen, not a
+   background: words were printed over an event's own name. */
+const onScreen = (slide: { artFocus?: string }) => variant !== 'panel' && slide.artFocus === 'thumbnail';
 
 /* Measured from the screen: a quarter of the window tall, 16:9. */
-const SCREEN_SIZES = '(min-width: 2400px) 960px, 500px';
+const SCREEN_SIZES = variant === 'compact' ? '260px' : '(min-width: 2400px) 960px, 500px';
 
 /*
   ─── THE FIRST SLIDE'S ART LOADS WITH THE PAGE; THE REST AFTER IT ──────────
@@ -621,7 +622,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         */}
         <span class="spotlight-inner">
           <span class="spotlight-body">
-            <span class="spotlight-eyebrow">{(variant === 'banner' && slide.bandEyebrow) || slide.eyebrow}</span>
+            <span class="spotlight-eyebrow">{(variant !== 'panel' && slide.bandEyebrow) || slide.eyebrow}</span>
             {/*
               The logo REPLACES the title, so it carries the title's alt text
               and stays in the accessible name of the link. Not aria-hidden:
@@ -702,7 +703,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
             ) : (
               <span class="spotlight-title">{slide.title}</span>
             )}
-            {variant === 'banner' && slide.dateMark && (
+            {variant !== 'panel' && slide.dateMark && (
               <span class="spotlight-date">
                 <span class="sr-only">{slide.dateMark}</span>
                 <span class="outline-blink" aria-hidden="true" style={`--letters:${slide.dateMark.length}`}>
@@ -1841,6 +1842,33 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     background: rgba(255, 255, 255, 0.16);
   }
 
+  /* The flying screen on the card: the picture above, the words below it. */
+  .spotlight--compact .spotlight-slide--screen .spotlight-inner {
+    height: 100%;
+    flex-wrap: wrap;
+    align-content: space-between;
+  }
+  .spotlight--compact .spotlight-screen {
+    order: -1;
+    flex: 0 0 100%;
+    height: 54%;
+    margin: 0;
+  }
+  .spotlight--compact .spotlight-slide--screen .spotlight-body {
+    flex: 1 1 100%;
+    max-width: 100%;
+    gap: 0.15rem;
+  }
+  .spotlight--compact .spotlight-slide--screen .spotlight-title {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif) !important;
+    font-size: 20px;
+    line-height: 1.2;
+    text-transform: uppercase !important;
+  }
+  .spotlight--compact .spotlight-date { font-size: 44px; }
+
   /* A finger needs more than a pointer does. */
   @media (pointer: coarse) {
     .spotlight--compact {
@@ -1856,7 +1884,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
       /* Below 540px wide the min-height always beats 16:9, so the ratio does
          nothing here except give Safari something to widen the card with. */
       aspect-ratio: auto;
-      min-height: 304px;
+      min-height: 372px;
       --spot-cta-row: calc(var(--spot-ctl) + 10px);
     }
 

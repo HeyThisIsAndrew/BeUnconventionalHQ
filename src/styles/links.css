@@ -359,146 +359,53 @@
    6. LATEST COVERAGE (CONDENSED TILES)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
+/* The site's own picture tile (ArtTile, modules/hub-tiles.css): the headline
+   on the art when a tile is big, beneath it when it is small. */
 .links-coverage-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 12px;
 }
 
 .links-coverage-cell {
   position: relative;
-}
-
-.links-coverage-cell .links-tile-badges {
-  top: 0.65rem;
-  left: 0.65rem;
-}
-
-.links-coverage-tile {
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  gap: 0.9rem;
-  align-items: center;
-  padding: 0.65rem;
-  background: var(--color-surface-elevated, #111112);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-top: 1px solid rgba(204, 0, 0, 0.45);
-  text-decoration: none;
-  color: var(--color-white);
-  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
-}
-
-.links-coverage-tile::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: var(--surface-uplight-red);
-  opacity: 0.55;
-  transition: opacity 0.35s ease;
-}
-
-.links-coverage-tile > * {
-  position: relative;
-  z-index: 1;
-}
-
-.links-tile-media {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  background: #0d0d0d;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.links-tile-media img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.35s ease;
-}
-
-.links-tile-media img.links-tile-fallback {
-  width: 65%;
-  height: auto;
-  object-fit: contain;
-  opacity: 0.5;
-}
-
-.links-tile-body {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  container: links-cell / inline-size;
 }
 
-.links-tile-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
+.links-coverage-cell:first-child {
+  grid-column: 1 / -1;
 }
 
-.links-tile-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2em 0.5em;
-  background: var(--color-accent, #cc0000);
-  color: #ffffff;
-  font-family: var(--type-ui);
-  font-size: max(0.62rem, 10px);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
-.links-tile-cat {
-  font-family: var(--type-ui);
-  font-size: max(0.66rem, 10.5px);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.72);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.links-tile-title {
-  margin: 0;
-  font-family: var(--font-story, var(--font-display, 'Syne', sans-serif));
-  font-weight: var(--font-story-weight, 600);
-  font-size: max(0.92rem, 14px);
-  line-height: 1.28;
-  letter-spacing: 0.01em;
-  color: var(--color-white);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-@media (hover: hover) {
-  .links-coverage-tile:hover {
-    border-color: var(--border-rim-hover);
-    border-top-color: var(--color-accent-text);
-    box-shadow: var(--glow-crimson-hover);
+/* A phone's small tiles: the picture stays clear, because story art often
+   carries lettering of its own. The date steps beneath it, and only VIDEO or
+   a hub's name stays on it, never both. */
+@container links-cell (max-width: 219px) {
+  .links-coverage-cell .tile-format[data-format='article'],
+  .links-tile-badges:has(.hub-badge) .tile-format {
+    display: none;
   }
 
-  .links-coverage-tile:hover::before {
-    opacity: 1;
+  .links-coverage-cell .art-tile .art-tile-box:has(img) {
+    grid-template-areas: 'art' 'meta' 'title';
   }
 
-  .links-coverage-tile:hover .links-tile-media img:not(.links-tile-fallback) {
-    transform: scale(1.04);
+  .links-coverage-cell .art-tile .art-tile-art::after {
+    content: none;
+  }
+
+  .links-coverage-cell .art-tile .art-tile-box:has(img) .art-tile-copy > .tile-meta:not(.art-tile-foot) {
+    grid-area: meta;
+    padding: 0;
+    margin-top: 8px;
+  }
+
+  .links-coverage-cell .art-tile .art-tile-box:has(img) .art-tile-title {
+    --cc-lines: 4;
+    margin-top: 4px;
   }
 }
 
@@ -508,7 +415,7 @@
   justify-content: center;
   gap: 0.45rem;
   min-height: 44px;
-  margin-top: 0.75rem;
+  margin-top: 1.25rem;
   padding: 0.5rem 1rem;
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.03);
@@ -604,6 +511,13 @@
   .links-utility-link:hover::before {
     opacity: 1;
   }
+}
+
+/* Three across, or on a phone the longest name on its own row: never one
+   left over beside a gap. */
+@media (max-width: 479px) {
+  .links-utility-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .links-utility-link:first-child { grid-column: 1 / -1; }
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -916,14 +830,11 @@
   width: 220px;
   height: 220px;
   background: #ffffff;
-  padding: 10px;
-  border-radius: 6px;
 }
 
 .qr-code-img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
   display: block;
 }
 
@@ -984,15 +895,12 @@
     text-align: left;
   }
 
-  .links-coverage-tile {
-    grid-template-columns: 148px minmax(0, 1fr);
-    gap: 1rem;
-    padding: 0.75rem;
+  .links-coverage-cell:first-child {
+    grid-column: auto;
   }
 
-  .links-coverage-cell .links-tile-badges {
-    top: 0.75rem;
-    left: 0.75rem;
+  .links-coverage-cell:nth-child(5) {
+    display: none;
   }
 
   .links-footer {
@@ -1031,8 +939,6 @@
   .links-enter-cta svg,
   .links-fyc-banner,
   .links-fyc-cta,
-  .links-coverage-tile,
-  .links-tile-media img,
   .links-view-feed,
   .links-utility-link,
   .links-qr-trigger,

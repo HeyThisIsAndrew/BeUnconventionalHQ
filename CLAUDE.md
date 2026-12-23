@@ -736,6 +736,11 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `<text textLength>` iPhone Safari cut the name off at UNCONVENTION and filled
   TITLES solid, while Chrome drew both right, so a Chrome-only check passed.
   Look at any new drawn or animated piece in iPhone Safari, both ways up. `scripts/outline-words.test.mjs`.
+- **/links waits on nobody (owner, 2026-12-23).** Its QR code is drawn into the
+  page (`src/assets/press-qr.svg`, made by `scripts/press-qr.mjs`), never fetched
+  from another site. Latest Coverage is ArtTiles, and on a phone's small tiles
+  the picture stays clear: the date sits beneath it. The spotlight card shows an
+  event on the banner's flying screen, never words over its art.
 - **The banner's pictures are flying screens, never a blurred band (owner,
   2026-12-23).** An event or a followed film shows its art whole and sharp on a
   screen turned in perspective, its trail behind it (`.spotlight-screen`,
