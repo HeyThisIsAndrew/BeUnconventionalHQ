@@ -41,14 +41,14 @@ function composeLink(platform, result, env) {
  * entries: [{ item, type, skipped?, results: { platform: result } }]
  * Returns { subject, text, html, problems }.
  */
-export function buildReport(entries, env, { inspect = false } = {}) {
+export function buildReport(entries, env, { inspect = false, waiting = [] } = {}) {
   const brand = env.BRAND_NAME || 'Site';
   const stories = entries.filter((e) => !e.skipped);
   const problems = entries.reduce((n, e) => n + Object.values(e.results ?? {}).filter(isProblem).length, 0);
   const live = String(env.LIVE_PLATFORMS ?? '').trim();
   const head = stories.length
     ? `${stories.length} ${stories.length === 1 ? 'story' : 'stories'}`
-    : `${entries.length} skipped`;
+    : entries.length || !waiting.length ? `${entries.length} skipped` : `${waiting.length} waiting for a score`;
   const subject = `${brand} social: ${head}${problems ? `, ${problems} need${problems === 1 ? 's' : ''} attention` : ''}${live ? '' : ' (dry run)'}`;
 
   const text = [];
@@ -60,6 +60,9 @@ export function buildReport(entries, env, { inspect = false } = {}) {
   }
   if (inspect) {
     text.push('Inspection only: no state was saved and nothing was sent.', '');
+  }
+  for (const { item } of waiting) {
+    text.push(`## ${item.title}`, item.link, 'Waiting for its Letterboxd score. Nothing is posted until then.', '');
   }
   for (const entry of entries) {
     const { item } = entry;
@@ -99,6 +102,26 @@ export function buildReport(entries, env, { inspect = false } = {}) {
   }
   html.push('</div>');
   return { subject, text: text.join('\n'), html: html.join('\n'), problems };
+}
+
+/** The email about film reviews held for their score: when the wait starts, then daily. */
+export function buildWaitingEmail(waiting, env, now) {
+  const brand = env.BRAND_NAME || 'Site';
+  const one = waiting.length === 1;
+  const subject = `${brand} social: ${one ? `"${waiting[0].item.title}" is` : `${waiting.length} film reviews are`} waiting for a Letterboxd score`;
+  const waited = (since) => {
+    const days = Math.floor((now - since) / 86400000);
+    return days ? `, waiting ${days} day${days === 1 ? '' : 's'}` : '';
+  };
+  const intro = `Nothing has been posted to social for ${one ? 'this review' : 'these reviews'}. It goes out by itself once the score is on the article.`;
+  const steps = [
+    'Rate the film on Letterboxd. Paste the article link into your Letterboxd review so the match is certain.',
+    'Already rated it? Then the site could not tell which film it is. Add the article link to that Letterboxd entry.',
+    'Or set the score on the article in the local CMS, or tick "Show no score on this review" there to post without one.',
+  ];
+  const text = [intro, '', ...waiting.map((w) => `- ${w.item.title}${waited(w.since)}\n  ${w.item.link}`), '', ...steps.map((s) => `* ${s}`), '', 'This reminder comes once a day while a review waits.'].join('\n');
+  const html = `<div style="font-family:system-ui,sans-serif;max-width:640px"><p>${esc(intro)}</p><ul>${waiting.map((w) => `<li><a href="${esc(w.item.link)}">${esc(w.item.title)}</a>${esc(waited(w.since))}</li>`).join('')}</ul><ul>${steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ul><p style="color:#666">This reminder comes once a day while a review waits.</p></div>`;
+  return { subject, text, html, problems: 0 };
 }
 
 /** Sends one report. Idempotent on `key`, so a retried send never doubles. */

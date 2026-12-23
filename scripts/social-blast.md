@@ -36,6 +36,18 @@ Substack / YouTube sync → commit → deploy.yml builds the site
       → one report email to ALERT_EMAIL
 ```
 
+- **A film review waits for its Letterboxd score** (owner, 2026-12-23), with
+  no time limit. Films only: TV and game reviews have no score to wait for and
+  post at once. While it waits nothing is posted or drafted anywhere, other
+  stories carry on, and it never ages out. You get one email when the wait
+  starts and one a day after. It goes out by itself once the article shows a
+  score, with `Score: 4.5/5` on its own line under the template's words. To
+  release one without a rating, set its score in the local CMS or tick "Show
+  no score on this review". While one waits, each 15-minute run reads the
+  Letterboxd feed and asks for an article sync (the site's `/api/automation`)
+  when a rating changed; if the feed cannot be read from Cloudflare it asks
+  hourly. The site decides who waits: `awaitingScore` in `/dispatch.json`
+  (`src/lib/dispatch-feed.ts`).
 - **First run announces nothing.** It records every story already in the
   feed, so switching the engine on never blasts the back catalogue.
 - **One story, one post per platform.** State lives in a Durable Object (not

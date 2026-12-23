@@ -23,8 +23,10 @@ import {
   PLATFORM_LIMITS, ALL_PLATFORMS, trackedLink, titleHashtag, withHashtag, HASHTAG_PLATFORMS,
   LIVE_PLATFORMS, DRAFT_PLATFORMS, PARKED_PLATFORMS, SAME_TEXT_AS, sharedVariant, threadsTopic,
 } from '../social-blast-worker/copy-engine.mjs';
-import { runBlast, runAndReport, validateFeed, livePlatforms, MAX_ATTEMPTS, requeueForLive } from '../social-blast-worker/blast.mjs';
+import { runBlast, runAndReport, validateFeed, livePlatforms, MAX_ATTEMPTS, requeueForLive, checkLetterboxd } from '../social-blast-worker/blast.mjs';
 import { blueskyFacets, postBluesky, postThreads, postFacebook, postInstagram, postBuffer, postX, postSubstack, postLinkedin, postTiktok, PostError, scrub, instagramPicture } from '../social-blast-worker/platforms.mjs';
+import { signAutomationRequest } from '../src/lib/automation-auth.mjs';
+import { handleAutomationRequest } from '../src/lib/automation-gateway.ts';
 import { buildReport } from '../social-blast-worker/report.mjs';
 
 const TEMPLATES = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
@@ -918,4 +920,163 @@ test('a story marked noSocial after it partly posted: pending retries stop, what
   assert.match(result.entries[0].skipped, /channel original/);
   const record = await store.get(`item:${guid}`);
   assert.equal(record.platforms.bluesky.status, 'posted');
+});
+
+// ─── a film review waits for its Letterboxd score (owner, 2026-12-23) ────
+
+const HOUR = 3600 * 1000;
+const review = (over = {}) => item({ guid: 'https://beunconventionalhq.com/intel/a-film', link: 'https://beunconventionalhq.com/intel/a-film', title: 'A Film', categories: ['Review', 'Film'], awaitingScore: true, ...over });
+const scored = (over = {}) => { const { awaitingScore, ...rest } = review(over); return { ...rest, score: { value: 4.5, best: 5 } }; };
+const EVERYWHERE = { ...SECRETS, LIVE_PLATFORMS: LIVE_PLATFORMS.join(',') };
+const letterboxdXml = (rating) => `<rss><item><link>https://letterboxd.com/hq/film/a-film/</link><letterboxd:filmTitle>A Film</letterboxd:filmTitle><letterboxd:filmYear>2026</letterboxd:filmYear><letterboxd:memberRating>${rating}</letterboxd:memberRating></item></rss>`;
+
+test('a film review with no score posts nothing, however long it waits, then posts everywhere once with the score', async () => {
+  const store = await seededStore();
+  const { calls, publishers } = fakePublishers();
+  const run = (story, now) => runBlast(deps({ store, items: [story], env: EVERYWHERE, templates: approved(), publishers, now }));
+  for (const days of [0, 1, 4, 30, 200]) {
+    const result = await run(review(), NOW + days * 24 * HOUR);
+    assert.equal(result.action, 'waiting');
+    assert.deepEqual(result.entries, []);
+  }
+  assert.equal(calls.length, 0);
+  assert.ok(![...store.map.keys()].some((k) => k.startsWith('rot:')), 'waiting uses up no template');
+
+  await run(scored(), NOW + 201 * 24 * HOUR);
+  assert.deepEqual(calls.map((c) => c.platform).sort(), [...LIVE_PLATFORMS].sort());
+  for (const c of calls) assert.match(c.text, /^Score: 4\.5\/5$/m, c.platform);
+  await run(scored(), NOW + 202 * 24 * HOUR);
+  await run(review(), NOW + 203 * 24 * HOUR);
+  assert.equal(calls.length, LIVE_PLATFORMS.length, 'never twice, even if the score later goes missing');
+});
+
+test('a waiting review blocks nothing: other stories post, even past the per-run cap', async () => {
+  const store = await seededStore();
+  const { calls, publishers } = fakePublishers();
+  const held = [1, 2, 3, 4].map((n) => review({ guid: `https://beunconventionalhq.com/intel/film-${n}`, pubDate: '2026-10-31T09:00:00.000Z' }));
+  const env = { ...SECRETS, LIVE_PLATFORMS: 'threads', MAX_ITEMS_PER_RUN: '1' };
+  const result = await runBlast(deps({ store, items: [...held, item()], env, templates: approved(), publishers }));
+  assert.deepEqual(calls.map((c) => c.guid), [item().guid]);
+  assert.equal(result.waiting.length, held.length);
+});
+
+test('a review that leaves the list while waiting is still posted; other old reviews never are', async () => {
+  const store = await seededStore();
+  const { calls, publishers } = fakePublishers();
+  const env = { ...SECRETS, LIVE_PLATFORMS: 'threads' };
+  const run = (items, olderFilmReviews, now) => runBlast({ ...deps({ store, items, env, templates: approved(), publishers, now }), fetchFeed: async () => ({ items, olderFilmReviews }) });
+  const stranger = scored({ guid: 'https://beunconventionalhq.com/intel/an-old-film' });
+  await run([review()], [stranger], NOW);
+  assert.equal((await run([], [review(), stranger], NOW + 100 * HOUR)).waiting.length, 1);
+  await run([], [scored(), stranger], NOW + 200 * HOUR);
+  assert.deepEqual(calls.map((c) => c.guid), [review().guid]);
+});
+
+test('a late backfilled review is skipped as old, and one already posted somewhere is never held', async () => {
+  const { calls, publishers } = fakePublishers();
+  const env = { ...SECRETS, LIVE_PLATFORMS: 'threads' };
+  const late = await runBlast(deps({ store: await seededStore(), items: [review({ pubDate: '2026-09-01T00:00:00Z' })], env, templates: approved(), publishers }));
+  assert.match(late.entries[0].skipped, /72 hours/);
+  assert.equal(calls.length, 0);
+
+  const store = await seededStore();
+  await store.put(`item:${review().guid}`, { guid: review().guid, planned: ['bluesky', 'threads'], platforms: { bluesky: { status: 'posted' }, threads: { status: 'failed', attempts: 1, text: 'Same words', templateId: 't' } } });
+  const result = await runBlast(deps({ store, items: [review()], env, templates: approved(), publishers }));
+  assert.deepEqual(result.waiting, []);
+  assert.deepEqual(calls.map((c) => c.text), ['Same words']);
+});
+
+test('the "no score" switch lets a waiting review go out, with no score line', async () => {
+  const store = await seededStore();
+  const { calls, publishers } = fakePublishers();
+  const env = { ...SECRETS, LIVE_PLATFORMS: 'threads' };
+  const { awaitingScore, ...switched } = review();
+  await runBlast(deps({ store, items: [review()], env, templates: approved(), publishers }));
+  await runBlast(deps({ store, items: [switched], env, templates: approved(), publishers, now: NOW + 99 * HOUR }));
+  assert.equal(calls.length, 1);
+  assert.doesNotMatch(calls[0].text, /Score:/);
+});
+
+test('waiting emails: at once, then daily, never every run; a failed one is kept; inspect sends none', async () => {
+  const store = await seededStore();
+  const { publishers } = fakePublishers();
+  const sent = [];
+  let down = true;
+  const run = (now, over = {}) => runAndReport({ ...deps({ store, items: [review()], env: EVERYWHERE, templates: approved(), publishers, now }), send: async (r) => { if (down) throw new Error('down'); sent.push(r); }, ...over });
+  const looked = await run(NOW, { inspect: true });
+  assert.match(looked.report.text, /Waiting for its Letterboxd score/);
+  assert.equal(await store.get(`item:${review().guid}`), undefined);
+  await run(NOW);
+  down = false;
+  for (const minutes of [15, 30, 600]) await run(NOW + minutes * 60000);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].subject, /"A Film" is waiting for a Letterboxd score/);
+  assert.ok(sent[0].text.includes(review().link));
+  await run(NOW + 24 * HOUR);
+  assert.equal(sent.length, 2);
+  assert.match(sent[1].text, /waiting 1 day/);
+  assert.notEqual(sent[0].key, sent[1].key);
+});
+
+test('Letterboxd: a sync is asked for when the wait starts and when a rating changes, not every run', async () => {
+  const store = memoryStore();
+  let xml = letterboxdXml(3);
+  let refuse = false;
+  const asked = [];
+  const look = (now, waiting = [{ item: review() }]) => checkLetterboxd(waiting, {
+    store, now: () => now, fetchLetterboxd: async () => { if (!xml) throw new Error('blocked'); return xml; },
+    requestSync: async (items) => { if (refuse) throw new Error('HTTP 502'); asked.push(items.map((i) => i.guid)); },
+  });
+  await look(NOW);
+  await look(NOW + 1);
+  assert.equal(asked.length, 1);
+  xml = letterboxdXml(4.5);
+  refuse = true;
+  await assert.rejects(look(NOW + 2));
+  refuse = false;
+  await look(NOW + 3);
+  assert.equal(asked.length, 2, 'a refused request is tried again');
+  await look(NOW + 4, [{ item: review() }, { item: review({ guid: 'https://beunconventionalhq.com/intel/another' }) }]);
+  assert.equal(asked.length, 3, 'a second review starting to wait');
+  xml = null;
+  await look(NOW + 5);
+  assert.equal(asked.length, 3);
+  await look(NOW + 2 * HOUR);
+  assert.equal(asked.length, 4, 'unreadable feed: hourly instead');
+});
+
+test('Letterboxd trouble never fails a run, and nothing is asked when no review waits', async () => {
+  const { publishers } = fakePublishers();
+  let asked = 0;
+  const base = async (story) => ({ ...deps({ store: await seededStore(), items: [story], env: SECRETS, publishers }), send: async () => {}, fetchLetterboxd: async () => letterboxdXml(4), requestSync: async () => { asked++; throw new Error('refused'); } });
+  assert.match((await runAndReport(await base(review()))).letterboxd, /failed: refused/);
+  assert.equal(asked, 1);
+  assert.equal((await runAndReport(await base(scored()))).letterboxd, undefined);
+  assert.equal(asked, 1);
+});
+
+test('the sync request is one the site gateway accepts, through its real checks', async () => {
+  const { requestSync } = await import('../social-blast-worker/worker.mjs').catch(() => ({}));
+  const source = readFileSync(new URL('../social-blast-worker/worker.mjs', import.meta.url), 'utf8');
+  /* The Worker imports JSON, which plain node refuses, so run the function's own source. */
+  const own = requestSync ?? new Function('signAutomationRequest', `${source.match(/export (async function requestSync[\s\S]*?\n})\n/)[1]}; return requestSync;`)(signAutomationRequest);
+  const events = [];
+  const site = { WEBSUB_SECRET: 'test-secret', GITHUB_DISPATCH_TOKEN: 'test' };
+  const env = { SITE_URL: 'https://beunconventionalhq.com', SUBSTACK_URL: 'https://beunconventionalhq.substack.com', WEBSUB_SECRET: 'test-secret',
+    HQ_SITE: { fetch: (request) => handleAutomationRequest(request, site, { fetchImpl: async (_url, init) => { events.push(JSON.parse(init.body)); return new Response(null, { status: 204 }); } }) } };
+  await own(env, [review()]);
+  assert.equal(events[0].event_type, 'content-published');
+  assert.equal(events[0].client_payload.articles[0].url, 'https://beunconventionalhq.substack.com/p/a-film');
+  await assert.rejects(own({ ...env, WEBSUB_SECRET: 'wrong' }, [review()]), /HTTP 403/);
+});
+
+test('the score is its own line on every platform, over the link, inside the limit, dropped only when it cannot fit', () => {
+  for (const platform of ALL_PLATFORMS.filter((p) => !SAME_TEXT_AS[p])) {
+    const { text } = pickVariant(TEMPLATES, scored(), platform, {});
+    assert.match(text, /\n\nScore: 4\.5\/5(\n\n|$)/, platform);
+    assert.ok(platformLength(platform, text) <= PLATFORM_LIMITS[platform]);
+  }
+  const tight = { fallbackType: 'story', templates: { story: [{ id: 't', text: 'x'.repeat(250) }] } };
+  assert.doesNotMatch(pickVariant(tight, scored(), 'x', {}).text, /Score/);
+  assert.doesNotMatch(pickVariant(TEMPLATES, item(), 'threads', {}).text, /Score/);
 });

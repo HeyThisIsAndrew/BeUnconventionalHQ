@@ -17,7 +17,7 @@
  * address, the brand name and every credential come from wrangler vars and
  * secrets, and the wording from templates.json.
  */
-import { verifyAutomationRequest } from '../src/lib/automation-auth.mjs';
+import { signAutomationRequest, verifyAutomationRequest } from '../src/lib/automation-auth.mjs';
 import templates from './templates.json';
 import { runAndReport, digest } from './blast.mjs';
 import { PUBLISHERS, refreshThreadsToken, scrub } from './platforms.mjs';
@@ -40,6 +40,22 @@ function siteFetch(env, url) {
     return fetch(new URL(local.pathname + local.search, env.FEED_ORIGIN));
   }
   return sameSite && env.HQ_SITE ? env.HQ_SITE.fetch(new Request(url)) : fetch(url);
+}
+
+/** Asks GitHub for an article sync through the site's signed gateway, which holds the GitHub token. */
+export async function requestSync(env, items) {
+  const body = JSON.stringify({
+    action: 'dispatch',
+    articles: items.slice(0, 20).map((item) => ({
+      guid: item.guid, title: String(item.title).slice(0, 500),
+      url: new URL(`/p/${new URL(item.link).pathname.split('/').filter(Boolean).pop()}`, env.SUBSTACK_URL).toString(),
+    })),
+  });
+  const response = await env.HQ_SITE.fetch(new Request(new URL('/api/automation', env.SITE_URL), {
+    method: 'POST', headers: await signAutomationRequest(env.WEBSUB_SECRET, body), body,
+    signal: AbortSignal.timeout(25000),
+  }));
+  if (!response.ok) throw new Error(`article sync request answered HTTP ${response.status}`);
 }
 
 export default {
@@ -65,7 +81,7 @@ export default {
       method: 'POST', body: JSON.stringify({ source: 'cron', refreshThreads: true }),
     }));
     const result = await response.json();
-    console.log('[social-blast]', JSON.stringify({ action: result.action, problems: result.problems ?? 0, error: result.error }));
+    console.log('[social-blast]', JSON.stringify({ action: result.action, problems: result.problems ?? 0, waiting: result.waiting?.length ?? 0, letterboxd: result.letterboxd, error: result.error }));
     if (!result.ok) throw new Error(result.error);
   },
 };
@@ -114,6 +130,13 @@ export class BlastState {
           return { bytes: await response.arrayBuffer(), type: response.headers.get('Content-Type') || 'image/jpeg' };
         },
         threadsToken: () => this.threadsToken(),
+        fetchLetterboxd: async () => {
+          const response = await fetch(env.LETTERBOXD_FEED, { signal: AbortSignal.timeout(20000) });
+          if (!response.ok) throw new Error(`Letterboxd answered HTTP ${response.status}`);
+          return response.text();
+        },
+        // Never from a local test: that would start a real sync.
+        requestSync: env.FEED_ORIGIN ? null : (items) => requestSync(env, items),
       });
       return { ok: true, ...result };
     } catch (error) {

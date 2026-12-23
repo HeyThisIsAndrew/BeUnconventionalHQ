@@ -141,6 +141,17 @@ test('/dispatch.json items: the RSS fields, ISO date, link as guid', () => {
   assert.equal(dispatchJsonItem(videoEntry(video()), 'x').kind, 'video');
 });
 
+test('only a film review waits for a score, and carries it once it has one', () => {
+  const flags = (over) => { const { score, awaitingScore } = dispatchJsonItem(articleEntry(article(over), SITE), 'x'); return { score, awaitingScore }; };
+  const film = { category: 'Film', contentType: 'Review', coverageType: 'REVIEW', tags: ['Review'] };
+  const none = { score: undefined, awaitingScore: undefined };
+  assert.deepEqual(flags(film), { score: undefined, awaitingScore: true });
+  assert.deepEqual(flags({ ...film, score: { value: 4.5, best: 5 } }), { score: { value: 4.5, best: 5 }, awaitingScore: undefined });
+  assert.deepEqual(flags({ ...film, editorial: { score: false } }), none, 'the CMS "no score" switch');
+  for (const category of ['TV', 'Games', 'Events', 'General']) assert.deepEqual(flags({ ...film, category }), none, category);
+  assert.deepEqual(flags({ category: 'Film', contentType: 'News', tags: ['News'] }), none);
+});
+
 test('pre-rendered boxes joined in order are EXACTLY the Kit template rendering the same posts', async () => {
   const renderer = createBoxRenderer(readFileSync(POST_TEMPLATE_PATH, 'utf8'));
   const heading = await renderer.latestHeading();

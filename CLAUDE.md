@@ -641,6 +641,9 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   skips it on every platform (`src/lib/channel-original.ts`,
   `scripts/channel-original.test.mjs`). Never widen the marker to "BE
   Unconventional HQ" or "behind the scenes": coverage carries both.
+- **A film review never goes to social before its score is on the article**
+  (owner, 2026-12-23), however long that takes: no time cap. Films only; TV and
+  games post at once. `awaitingScore` in `/dispatch.json`, held in `runBlast`.
 - **One story, one post per platform**: social state is a Durable Object, not
   KV, and an in-flight post that never answered is reported, never retried.
 - Worker `compatibility_date` must stay on or before 2026-09-04 while

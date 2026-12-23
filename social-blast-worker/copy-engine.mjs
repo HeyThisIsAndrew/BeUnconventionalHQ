@@ -231,6 +231,16 @@ export function contentTypeOf(item, doc) {
   return doc.sectionMap?.[section] ?? doc.typeMap?.[type] ?? doc.fallbackType;
 }
 
+/**
+ * A film review's score, on its own line under the owner's words (owner,
+ * 2026-12-23), so no template is reworded. Only film reviews carry one
+ * (`score` in /dispatch.json, src/lib/dispatch-feed.ts).
+ */
+export function scoreLineOf(item) {
+  const { value, best } = item?.score ?? {};
+  return Number.isFinite(value) && Number.isFinite(best) ? `Score: ${value}/${best}` : null;
+}
+
 /** The variables an item really has. Absent ones stay absent. */
 export function itemVariables(item) {
   const [type, section] = item.categories ?? [];
@@ -269,12 +279,14 @@ function shorten(text, max) {
  * rendered honestly: a variable it needs is missing, or it stays over the
  * limit even with the summary trimmed away to nothing.
  */
-export function renderTemplate(template, vars, platform) {
+export function renderTemplate(template, vars, platform, scoreLine = null) {
   const needed = templateVariables(template.text);
   if (needed.some((v) => !vars[v])) return null;
   const limit = PLATFORM_LIMITS[platform];
-  const withLink = (text) =>
-    CARD_PLATFORMS.has(platform) || needed.includes('url') ? text : `${text}\n\n${vars.url}`;
+  const withLink = (body) => {
+    const text = scoreLine ? `${body}\n\n${scoreLine}` : body;
+    return CARD_PLATFORMS.has(platform) || needed.includes('url') ? text : `${text}\n\n${vars.url}`;
+  };
   let text = withLink(interpolate(template.text, vars));
   if (platformLength(platform, text) <= limit) return text;
   if (!needed.includes('summary')) return null;
@@ -318,11 +330,15 @@ export function pickVariant(doc, item, platform, { lastUsed = null, usedNow = ne
     // the story lacks): repeating it beats posting nothing.
     () => true,
   ];
-  for (const allowed of passes) {
-    for (const template of ordered) {
-      if (!allowed(template)) continue;
-      const text = renderTemplate(template, vars, platform);
-      if (text) return { template, text: withHashtag(text, item, platform), type };
+  // With the score first; without it only when no template has room for it.
+  const score = scoreLineOf(item);
+  for (const line of score ? [score, null] : [null]) {
+    for (const allowed of passes) {
+      for (const template of ordered) {
+        if (!allowed(template)) continue;
+        const text = renderTemplate(template, vars, platform, line);
+        if (text) return { template, text: withHashtag(text, item, platform), type };
+      }
     }
   }
   const missing = ['summary', 'section'].filter((v) => !vars[v]);
