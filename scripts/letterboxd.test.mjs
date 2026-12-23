@@ -70,3 +70,9 @@ test('the editor comes first, then the article, then Letterboxd', () => {
   const src = readFileSync('src/lib/articles.ts', 'utf8');
   assert.match(src, /e\?\.score === false \? undefined : e\?\.score \?\? record\.score \?\? letterboxdScore\(/);
 });
+
+test('a score is never a bare number: both places name it', () => {
+  const src = readFileSync(new URL('../src/pages/intel/[slug].astro', import.meta.url), 'utf8');
+  const label = '<span class="article-score__label">Review score:</span>';
+  assert.equal(src.split(label).length - 1, 2, 'the line above the headline and the verdict box');
+});

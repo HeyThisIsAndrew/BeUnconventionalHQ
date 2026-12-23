@@ -816,6 +816,27 @@
   font-weight: 700;
   color: var(--color-white);
   letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+/* A bare "4.5/5" said nothing about what it was (owner, 2026-12-23): the
+   number is always named, beside the headline and in the verdict box. */
+.article-score__label {
+  margin-right: 0.35em;
+  font-family: var(--type-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-white-muted);
+}
+
+@media (max-width: 899px) {
+  /* Under the date, in line with it, rather than pushed to the far edge. */
+  .article-score {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
 }
 
 /* ── Byline ─────────────────────────────────────────────────────────────── */
