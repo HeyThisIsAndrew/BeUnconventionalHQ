@@ -456,75 +456,50 @@ async function run() {
       assert.equal(info.hasTitlePageReady, false, 'must never expose "Title Page Ready" copy');
     });
 
-    // ── FEATURED-007: Thin-hub adaptation matrix
-    await check('FEATURED-007', 'thin-hub matrix (disney-plus 1V, a24 1A+1V, xbox 2A, harry-potter EpGuide, peacock 0)', async () => {
-      // disney-plus: 1 video -> solo lead, no archive, no In Focus
-      await page.goto(`${baseUrl}/featured/disney-plus`, { waitUntil: 'domcontentloaded' });
-      const dp = await page.evaluate(() => ({
-        isSolo: !!document.querySelector('#hub-latest .hub-spread.is-solo'),
-        supportCount: Math.max(0, document.querySelectorAll('#hub-latest .spread-row').length - 1),
-        hasArchive: !!document.querySelector('#hub-archive'),
-        hasInFocus: !!document.querySelector('#hub-in-focus'),
-      }));
-      assert.equal(dp.isSolo, true, 'disney-plus (1 item) must render solo lead');
-      assert.equal(dp.supportCount, 0, 'disney-plus must have zero supporting rows');
-      assert.equal(dp.hasArchive, false, 'disney-plus must hide Archive');
-      assert.equal(dp.hasInFocus, false, 'disney-plus must hide In Focus');
-
-      // a24: 1A + 1V -> 2-up pair, no archive
-      await page.goto(`${baseUrl}/featured/a24`, { waitUntil: 'domcontentloaded' });
-      const a24 = await page.evaluate(() => ({
-        isPair: document.querySelectorAll('#hub-latest .spread-row').length === 2,
-        supportCount: Math.max(0, document.querySelectorAll('#hub-latest .spread-row').length - 1),
-        hasArchive: !!document.querySelector('#hub-archive'),
-      }));
-      assert.equal(a24.isPair, true, 'a24 (2 items) must render 2-up pair');
-      assert.equal(a24.supportCount, 1, 'a24 must show 1 supporting card');
-      assert.equal(a24.hasArchive, false, 'a24 must hide Archive');
-
-      // xbox: 2A, 0V -> 2-up pair, no archive, 2 Articles
-      await page.goto(`${baseUrl}/featured/xbox`, { waitUntil: 'domcontentloaded' });
-      const xbox = await page.evaluate(() => ({
-        isPair: document.querySelectorAll('#hub-latest .spread-row').length === 2,
-        deskText: document.querySelector('#hub-summary')?.textContent?.replace(/\s+/g, ' ').trim() || '',
-        hasArchive: !!document.querySelector('#hub-archive'),
-        hasFilters: !!document.querySelector('[data-coverage="hub"] .filter-btn'),
-      }));
-      assert.equal(xbox.isPair, true, 'xbox (2A) must render 2-up pair');
-      assert.match(xbox.deskText, /2 Articles/i, 'xbox desk bar must show 2 Articles');
-      assert.equal(xbox.hasArchive, false, 'xbox must hide Archive');
-      assert.equal(xbox.hasFilters, false, 'xbox must hide filters');
-
-      // harry-potter: 0 items + Episode Guide
-      await page.goto(`${baseUrl}/featured/harry-potter`, { waitUntil: 'domcontentloaded' });
-      const hp = await page.evaluate(() => ({
-        hasDesk: !!document.querySelector('#hub-summary'),
-        hasEpisodes: !!document.querySelector('#hub-episodes'),
-        hasLatest: !!document.querySelector('#hub-latest'),
-        hasBigEmpty: !!document.querySelector('.empty-state'),
-        hasQuietEmpty: !!document.querySelector('.hub-quiet-empty'),
-      }));
-      assert.ok(hp.hasDesk && hp.hasEpisodes, 'harry-potter must keep Desk Bar + Episode Guide');
-      assert.equal(hp.hasLatest, false, 'harry-potter must hide Latest');
-      assert.equal(hp.hasBigEmpty, false, 'harry-potter must not render competing big empty state');
-      assert.equal(hp.hasQuietEmpty, true, 'harry-potter must show compact quiet note');
-
-      // peacock: 0 items, 0 Shorts
-      await page.goto(`${baseUrl}/featured/peacock`, { waitUntil: 'domcontentloaded' });
-      const pk = await page.evaluate(() => ({
-        hasDesk: !!document.querySelector('#hub-summary'),
-        hasLatest: !!document.querySelector('#hub-latest'),
-        hasShorts: !!document.querySelector('#hub-shorts'),
-        hasExplore: !!document.querySelector('#hub-explore'),
-        hasArchive: !!document.querySelector('#hub-archive'),
-        hasEmpty: !!document.querySelector('.empty-state'),
-      }));
-      assert.equal(pk.hasDesk, false, 'peacock must hide Desk Bar');
-      assert.equal(pk.hasLatest, false, 'peacock must hide Latest');
-      assert.equal(pk.hasShorts, false, 'peacock must hide Shorts');
-      assert.equal(pk.hasExplore, false, 'peacock must hide Explore');
-      assert.equal(pk.hasArchive, false, 'peacock must hide Archive');
-      assert.equal(pk.hasEmpty, true, 'peacock must show refined empty state');
+    // ── FEATURED-007: Thin-hub adaptation, on EVERY hub.
+    // It used to name five hubs and their counts ("disney-plus has 1 item"), so
+    // publishing one article tagged Disney+ failed CI on a page that was right.
+    // The count now comes from the hub's own summary bar and decides what the
+    // rest of that page must show.
+    await check('FEATURED-007', 'every hub lays out for the number of stories it has', async () => {
+      const slugs = fs.readdirSync(path.join(DIST, 'featured'), { withFileTypes: true })
+        .filter((d) => d.isDirectory() && fs.existsSync(path.join(DIST, 'featured', d.name, 'index.html')))
+        .map((d) => d.name);
+      const seen = { none: [], quiet: [], solo: [], pair: [], few: [], archive: [] };
+      for (const slug of slugs) {
+        await page.goto(`${baseUrl}/featured/${slug}`, { waitUntil: 'domcontentloaded' });
+        const hub = await page.evaluate(() => {
+          const has = (sel) => !!document.querySelector(sel);
+          const text = document.querySelector('#hub-summary')?.textContent?.replace(/\s+/g, ' ') || '';
+          const count = (word) => Number(text.match(new RegExp(`(\\d+) ${word}s?\\b`, 'i'))?.[1] || 0);
+          return {
+            articles: count('Article'), videos: count('Video'),
+            rows: document.querySelectorAll('#hub-latest .spread-row').length,
+            solo: has('#hub-latest .hub-spread.is-solo'),
+            desk: has('#hub-summary'), latest: has('#hub-latest'), inFocus: has('#hub-in-focus'),
+            archive: has('#hub-archive'), filters: has('[data-coverage="hub"] .filter-btn'),
+            shorts: has('#hub-shorts'), explore: has('#hub-explore'),
+            empty: has('.empty-state'), quiet: has('.hub-quiet-empty'),
+          };
+        });
+        const n = hub.articles + hub.videos;
+        const at = `${slug} (${hub.articles}A+${hub.videos}V)`;
+        assert.equal(hub.latest, n > 0, `${at}: Latest shows only when there is a story`);
+        assert.equal(hub.archive, n > 4, `${at}: the Archive starts at the fifth story`);
+        /* A solo lead is the stage alone; the list starts at two. */
+        assert.equal(hub.rows, n === 1 ? 0 : Math.min(n, 4), `${at}: Latest lists up to four stories`);
+        assert.equal(hub.solo, n === 1, `${at}: one story is a solo lead`);
+        if (n <= 4) assert.equal(hub.filters, false, `${at}: no filters without an Archive`);
+        if (n === 1) assert.equal(hub.inFocus, false, `${at}: one story is not repeated in In Focus`);
+        if (n === 0) {
+          assert.equal(hub.empty, !hub.desk, `${at}: the big empty state is for a hub with nothing at all`);
+          assert.equal(hub.quiet, hub.desk, `${at}: a hub with an episode guide or Shorts gets the quiet note`);
+          if (!hub.desk) assert.ok(!hub.shorts && !hub.explore, `${at}: an empty hub hides Shorts and Explore`);
+        }
+        seen[n === 0 ? (hub.desk ? 'quiet' : 'none') : n === 1 ? 'solo' : n === 2 ? 'pair' : n <= 4 ? 'few' : 'archive'].push(slug);
+      }
+      assert.ok(slugs.length >= 10 && seen.archive.length > 0, `the hubs and their summary bars were read: ${JSON.stringify(seen)}`);
+      console.log(`      ${Object.entries(seen).map(([k, v]) => `${k}: ${v.join(', ') || 'no hub today'}`).join(' | ')}`);
     });
 
     // ── FEATURED-008: Mobile 390px layout hygiene (no horizontal overflow, wrapping sec-head, 2.2 Shorts)
