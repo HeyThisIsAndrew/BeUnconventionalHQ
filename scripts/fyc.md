@@ -102,7 +102,7 @@ formats.
 curated PRIMARY lineup, `companies` in `fyc.json`, in this order: Walt Disney
 Studios, Warner Bros., Universal Pictures, Sony Pictures, Paramount Pictures,
 Netflix, Amazon MGM Studios, Apple Original Films, A24, NEON, Focus Features,
-Lionsgate (no logo file yet, so it shows its wordmark). Then ONE tile,
+Lionsgate (the wordmark lionsgate.com uses; from Wikimedia Commons, "Lionsgate Logo.svg"). Then ONE tile,
 "Independent & Other" (`otherGroup`), for every piece outside the lineup.
 
 - **No tile is ever created by coverage.** A distributor that turns up in the

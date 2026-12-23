@@ -56,7 +56,7 @@ test('Michael from its tags alone: film Michael, Lionsgate, Q&A (no override nee
   assert.equal(m.company?.key, 'lionsgate');
   assert.equal(m.companyResolvedBy, 'title-data');
   assert.equal(m.brandName, 'LIONSGATE');
-  assert.equal(m.brandLogo, undefined, 'no logo file yet: the name renders as text');
+  assert.equal(m.brandLogo, '/logos/fyc/lionsgate.svg', 'its own mark');
   assert.equal(m.typeLabel, 'Q&A', 'a Q&A panel tag beats the generic "Movie Review" tag');
   assert.equal(m.title, video().title, 'the YouTube headline is kept as the piece title');
 });
@@ -89,15 +89,15 @@ test('the live store: Michael is on the hub as Michael / Lionsgate / Q&A, and in
   assert.equal(getDisplayTagSlots(mapped).type, 'Q&A', 'every card reads Q&A too');
 });
 
-test('Lionsgate keeps its factual association, its lineup tile and a text fallback (no logo yet)', () => {
+test('Lionsgate keeps its factual association, its lineup tile and its own logo', () => {
   const title = OSCARS.titles.find((t) => t.key === 'michael');
   assert.deepEqual(title.distributors, ['lionsgate']);
   const lionsgate = fyc.companies.find((c) => c.key === 'lionsgate');
   assert.ok(lionsgate, 'Lionsgate stays in the lineup');
-  assert.equal(lionsgate.logo, null, 'no logo file is substituted');
+  assert.equal(lionsgate.logo, '/logos/fyc/lionsgate.svg');
   const [m] = cover([video({ hubs: [], youtubeTags: ['FYC 2026', 'Lionsgate'], title: 'Some Lionsgate film Q&A' })]);
   assert.equal(m.company?.key, 'lionsgate');
-  assert.equal(m.brandLogo, undefined, 'the name renders as text, never another company\'s mark');
+  assert.equal(m.brandLogo, lionsgate.logo, 'its own mark, never another company\'s');
   assert.equal(m.brandName, 'LIONSGATE');
 });
 
