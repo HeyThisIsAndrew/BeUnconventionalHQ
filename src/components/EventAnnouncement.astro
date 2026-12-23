@@ -551,6 +551,7 @@ const breadcrumbs = breadcrumbSchema([
                     aria-hidden="true"
                     width={resolvedLogoBox?.width}
                     height={resolvedLogoBox?.height}
+                    style={resolvedLogoBox?.width && resolvedLogoBox.height ? `--logo-ratio: ${resolvedLogoBox.width / resolvedLogoBox.height}` : undefined}
                     class="hero-logo"
                     data-fallback-logo={fallbackLogoSrc}
                   />
@@ -2589,8 +2590,10 @@ const breadcrumbs = breadcrumbSchema([
     which is inert rather than broken (the click handler returns early on
     is-playing anyway).
   */
+  /* Invisible, not removed: removing it closed its row, and everything under
+     it jumped up a line as the trailer started. */
   .hero-grid-container:has(.hub-stage.is-playing) .hub-stage-replay {
-    display: none;
+    visibility: hidden;
   }
 
   .hub-stage-replay-glyph {
@@ -3260,9 +3263,14 @@ const breadcrumbs = breadcrumbSchema([
   .hero-logo {
     /* Responsive + width-capped so wide logos (e.g. Comic-Con) never overflow
        the column or force the banner taller than the viewport on mobile. */
-    max-height: clamp(84px, 46px + 12vw, 180px);
+    --logo-h: clamp(84px, 46px + 12vw, 180px);
+    max-height: var(--logo-h);
     max-width: min(100%, 420px);
-    width: auto;
+    /* The same size the browser reached with `auto`, but known BEFORE the file
+       arrives. With `auto` the logo was 0px tall until it loaded, then pushed
+       the whole hero down. Never 100% here: the wrapper shrinks to fit the
+       logo, so that is 0. No known ratio falls back to auto. */
+    width: min(420px, var(--logo-h) * var(--logo-ratio));
     height: auto;
     object-fit: contain;
     margin-bottom: 1.5rem;

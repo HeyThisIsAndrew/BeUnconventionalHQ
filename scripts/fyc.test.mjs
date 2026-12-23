@@ -235,37 +235,51 @@ const liveInputs = () => ({
   distributors: CONFIG.distributors,
 });
 
-test('live coverage: the season tag, its aliases and the owner\'s picks resolve 9 real pieces, no mock', () => {
+test('live coverage: the season tag, its aliases and the owner\'s picks decide the pieces, no mock', () => {
   assert.equal(OSCARS.mockCoverage, undefined, 'the hub runs on live coverage only');
   assert.equal(typeof resolveMockCoverage, 'undefined');
   assert.deepEqual(OSCARS.tagAliases, ['FYC 2026', 'Oscars 99']);
   const items = collectSeasonCoverage(OSCARS, { ...liveInputs(), allowMock: true });
-  // 9 since 2026-12-13: the owner's "Dune: Part Three vs. Avengers: Doomsday"
-  // carries the season tag. 10 since 2026-12-17: the Michael FYC Q&A video.
-  assert.equal(items.length, 10);
+  /* Never a typed total: the store grows every time the owner publishes. The
+     expected set is worked out here from the tags and picks alone, then pieces
+     whose attribution once went wrong are checked by name. */
+  const tight = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const seasonTags = new Set([OSCARS.tag, ...OSCARS.tagAliases].map(tight));
+  const belongs = (x, tags, id) => {
+    const named = x.fycSeason || x.editorial?.fycSeason;
+    if (OSCARS.picks.includes(id)) return true;
+    if (named) return [OSCARS.slug, OSCARS.tag].map(tight).includes(tight(named));
+    return (tags ?? []).some((t) => seasonTags.has(tight(t)));
+  };
+  const live = liveInputs();
+  assert.deepEqual(items.map((i) => i.id).sort(), [
+    ...live.articles.filter((a) => belongs(a, a.tags, a.slug)).map((a) => `article:${a.slug}`),
+    ...live.videos.filter((v) => belongs(v, v.youtubeTags, v.youtubeId)).map((v) => `video:${v.youtubeId}`),
+  ].sort());
   assert.ok(items.every((i) => !i.isMock && !i.isPlaceholder));
-  assert.equal(items.filter((i) => i.kind === 'article').length, 5);
-  assert.equal(items.filter((i) => i.kind === 'video' && i.youtubeId).length, 5);
+  assert.ok(items.every((i) => i.kind === 'article' || (i.kind === 'video' && i.youtubeId)));
   const films = new Set(items.map((i) => i.filmKey));
-  assert.deepEqual([...films].sort(), ['coyote-vs-acme', 'dune-part-three', 'hexed', 'michael', 'the-invite']);
+  for (const film of ['coyote-vs-acme', 'dune-part-three', 'hexed', 'michael', 'the-invite']) assert.ok(films.has(film), `${film} is covered`);
   for (const gone of ['resident-evil', 'the-last-house']) assert.ok(!films.has(gone), `${gone} is not under consideration`);
   assert.ok(existsSync(join(ROOT, 'public/logos/fyc/ketchup-entertainment.png')));
   assert.ok(items.every((i) => !i.brandLogo || existsSync(join(ROOT, 'public', i.brandLogo))), 'every logo is self-hosted');
   const counts = countByCompany(items, COMPANIES);
-  assert.equal(counts.get('disney'), 3);
+  const studioOf = (id) => { const i = items.find((x) => x.id === id); assert.ok(i, `${id} is on the hub`); return i.company?.key; };
+  for (const c of COMPANIES) assert.equal(counts.get(c.key), items.filter((i) => i.company?.key === c.key).length, `${c.key} counts its own pieces`);
+  for (const id of ['article:hexed-how-walt-disney-animation-studios', 'video:oY2cOYPjzmw', 'video:hKdEutqFLT0']) assert.equal(studioOf(id), 'disney', id);
   /* FYC-002 (audit 2026-12-16): Marvel Studios is a Disney subsidiary, so the
      Dune vs. Doomsday analysis names TWO companies (Warner Bros. and Disney)
      and is multi-studio: it no longer counts as Warner Bros. alone. */
-  assert.equal(counts.get('warner-bros'), 2, 'the two Dune videos');
-  assert.equal(counts.get('a24'), 1);
-  assert.equal(counts.get('netflix'), 0);
+  assert.equal(studioOf('article:dune-part-three-vs-avengers-doomsday'), undefined);
+  for (const id of ['article:dune-part-three-the-architecture', 'video:TLklfm3gDp4']) assert.equal(studioOf(id), 'warner-bros', id);
+  assert.equal(studioOf('article:the-invite-the-couples-movie-we-need'), 'a24');
   /* Coyote vs. Acme files under its own studio, never a vague bucket. */
   const coyote = items.filter((i) => i.filmKey === 'coyote-vs-acme');
-  assert.equal(coyote.length, 2);
+  assert.ok(coyote.length > 0);
   assert.ok(coyote.every((i) => fycStudioKey(i) === 'ketchup-entertainment' && i.brandName === 'Ketchup Entertainment'));
   /* Q&A and Review are the editors' labels on the two Hexed videos. */
-  const hexedVideos = items.filter((i) => i.filmKey === 'hexed' && i.kind === 'video').map((i) => fycTypeLabel(i)).sort();
-  assert.deepEqual(hexedVideos, ['Q&A', 'REVIEW']);
+  assert.equal(fycTypeLabel(items.find((i) => i.id === 'video:hKdEutqFLT0')), 'Q&A');
+  assert.equal(fycTypeLabel(items.find((i) => i.id === 'video:oY2cOYPjzmw')), 'REVIEW');
 });
 
 /* The Studio Navigation Amendment (the owner, 2026-12-13), superseding §3 of
@@ -282,7 +296,8 @@ test('brands row: the 12 plus one Independent & Other tile, never a distributor 
   assert.equal(group.key, FYC_OTHER_GROUP_KEY);
   assert.equal(group.label, 'Independent & Other');
   assert.ok(group.group && !group.logo, 'the group tile is a wordmark, like a company with no logo');
-  assert.equal(group.count, 3, 'Coyote vs. Acme\'s two pieces, plus the two-studio Dune vs. Doomsday analysis (FYC-002)');
+  assert.equal(group.count, items.filter((i) => !i.company).length, 'the group is every piece without one of the 12');
+  assert.equal(fycNavKey(items.find((i) => i.id === 'article:dune-part-three-vs-avengers-doomsday')), FYC_OTHER_GROUP_KEY, 'a two-studio analysis files here (FYC-002)');
   for (const d of CONFIG.distributors) assert.ok(!strip.some((c) => c.key === d.key), `${d.label} gets no tile of its own`);
   /* Every piece is reachable from exactly one tile, with the right count. */
   const byNav = new Map();
@@ -301,7 +316,7 @@ test('brands row: the 12 plus one Independent & Other tile, never a distributor 
   assert.equal(fycNavKey(ghostItem), FYC_OTHER_GROUP_KEY);
   const ghostStrip = fycStripStudios(withGhost, COMPANIES, CONFIG.otherGroup);
   assert.equal(ghostStrip.length, COMPANIES.length + 1, 'no tile is ever auto-created');
-  assert.equal(ghostStrip.at(-1).count, 4, 'the group plus the ghost (FYC-002 moved Dune vs. Doomsday into the group)');
+  assert.equal(ghostStrip.at(-1).count, group.count + 1, 'the group plus the ghost');
   const named = { key: 'no-such-films', label: 'No Such Films', logo: null, tags: ['no such films'] };
   const withNamed = collectSeasonCoverage(OSCARS, { ...liveInputs(), articles: [...liveInputs().articles, ghostArticle], distributors: [...CONFIG.distributors, named], allowMock: false });
   assert.equal(withNamed.find((i) => i.id === 'article:ghost').brandName, 'No Such Films', 'a configured distributor names its piece');
@@ -451,16 +466,20 @@ test('the edition on live data: Hexed covers, every title is in the Film Collect
     assert.ok(!ids.includes(edition.coverStory?.id), 'the Cover Story piece does not repeat in Inside Awards Season');
   }
   /* Every title, A to Z (a leading "The" ignored), each once. */
-  assert.deepEqual(edition.filmCollection.map((d) => d.filmTitle), ['Coyote vs. Acme', 'Dune: Part Three', 'Hexed', 'The Invite', 'Michael']);
+  const shelf = edition.filmCollection.map((d) => d.filmTitle);
+  assert.deepEqual(shelf, [...shelf].sort((a, b) => a.replace(/^The /, '').localeCompare(b.replace(/^The /, ''))), 'A to Z');
+  assert.equal(new Set(shelf).size, shelf.length, 'each title once');
+  for (const title of ['Coyote vs. Acme', 'Dune: Part Three', 'Hexed', 'The Invite', 'Michael']) assert.ok(shelf.includes(title), `${title} is on the shelf`);
   assert.notEqual(edition.filmCollection[edition.filmLeadIndex].filmKey, 'hexed', 'the flagship is not the cover film');
   const hexed = edition.filmCollection.find((d) => d.filmKey === 'hexed');
-  assert.equal(hexed?.items.length, 3);
-  assert.equal(hexed?.articleCount, 1);
-  assert.equal(hexed?.videoCount, 2);
+  const hexedPieces = items.filter((i) => i.filmKey === 'hexed');
+  assert.deepEqual(hexed?.items.map((i) => i.id).sort(), hexedPieces.map((i) => i.id).sort());
+  assert.equal(hexed?.articleCount, hexedPieces.filter((i) => i.kind === 'article').length);
+  assert.equal(hexed?.videoCount, hexedPieces.filter((i) => i.kind === 'video').length);
   /* The owner's review (2026-12-12): Hexed's picture is its own promo art
      (the article cover), never the red-carpet portrait a hardcoded body-image
      index used to pick, and no film carries a line until the owner writes one. */
-  assert.match(hexed?.image ?? '', /81a2cce6/, 'Hexed shows its article cover');
+  assert.ok(hexedPieces.some((i) => i.kind === 'article' && i.image === hexed?.image), 'Hexed shows one of its own article covers');
   assert.equal(hexed?.imageSource, 'article');
   for (const d of edition.filmCollection) {
     assert.equal(fycFilmSummary(d).text, '', `${d.filmTitle}: no film-level copy yet, so no line (flagged in fyc-editorial-review.md)`);
@@ -468,7 +487,7 @@ test('the edition on live data: Hexed covers, every title is in the Film Collect
     assert.ok(m.parts.every((p) => !/piece|coverage|latest/i.test(p)), `${d.filmTitle}: no counts or prefixes in its line`);
   }
   assert.equal(edition.filmCollection.reduce((n, d) => n + d.items.length, 0), items.length, 'no piece lost or doubled');
-  assert.equal(edition.seasonArchive.length, 10);
+  assert.equal(edition.seasonArchive.length, items.length, 'the archive holds everything');
 });
 
 test('the title list: dataset titles with no coverage still appear, a title is never doubled', () => {
@@ -975,7 +994,7 @@ test('FYC badge: every piece the hub shows matches in every card shape, nothing 
   const keys = fycLib.fycCoverageKeys(items);
   const isFyc = (item) => fycLib.isFycCoverage(keys, item);
 
-  // The 9 hub pieces, in the shapes cards across the site hand over.
+  // Known hub pieces, in the shapes cards across the site hand over.
   for (const slug of ['the-invite-the-couples-movie-we-need', 'coyote-vs-acme-looking-back-was-it', 'hexed-how-walt-disney-animation-studios', 'dune-part-three-the-architecture']) {
     assert.ok(isFyc({ slug }), `article record ${slug}`);
     assert.ok(isFyc({ link: `/intel/${slug}` }), `feed item link ${slug}`);
@@ -992,7 +1011,7 @@ test('FYC badge: every piece the hub shows matches in every card shape, nothing 
   const badgedVideos = live.videos.filter(isFyc).map((v) => v.youtubeId).sort();
   assert.deepEqual(badgedArticles, items.filter((i) => i.kind === 'article').map((i) => i.id.slice('article:'.length)).sort());
   assert.deepEqual(badgedVideos, items.filter((i) => i.kind === 'video').map((i) => i.youtubeId).sort());
-  assert.equal(badgedArticles.length + badgedVideos.length, 10);
+  assert.equal(badgedArticles.length + badgedVideos.length, items.length);
 
   // No keys (outside a season) means no badge, whatever the item.
   assert.equal(fycLib.isFycCoverage(null, { slug: 'hexed-how-walt-disney-animation-studios' }), false);

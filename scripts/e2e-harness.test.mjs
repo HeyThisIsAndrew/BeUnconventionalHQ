@@ -163,6 +163,19 @@ test('an unreclaimable port aborts the run instead of repeating per suite', () =
   job that has already produced dist/. scripts/e2e-run.mjs discovers those
   from disk, so moving the file is the whole of the fix.
 */
+/*
+  Two suites sat in scripts/ and nothing ever ran them (2026-12-22). One had
+  been failing since the day it was written, and CLAUDE.md said it guarded a
+  hard rule.
+*/
+test('every test suite on disk is run by something', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const run = `${pkg.scripts.test} ${pkg.scripts['test:dist']}`;
+  const orphans = fs.readdirSync(path.join(ROOT, 'scripts'))
+    .filter((f) => f.endsWith('.test.mjs') && !f.startsWith('e2e-') && !run.includes(`scripts/${f}`));
+  assert.deepEqual(orphans, [], 'add it to `npm test` or `test:dist`, or name it e2e-*');
+});
+
 test('no suite in `npm test` reads build output', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const suites = [...pkg.scripts.test.matchAll(/scripts\/([\w.-]+\.test\.mjs)/g)].map((m) => m[1]);

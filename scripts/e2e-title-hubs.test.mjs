@@ -557,7 +557,9 @@ try {
     const items = JSON.parse(document.querySelector('[data-stage-items]').textContent);
     return items.find((i) => i.contentType === 'video' && i.companionHref);
   });
-  await page.click(`.title-ledger-link[data-stage-select="${target.id}"]`);
+  /* An older video can sit on a later page of the list; the press is the same. */
+  const pickRow = () => page.$eval(`.title-ledger-link[data-stage-select="${target.id}"]`, (a) => a.click());
+  await pickRow();
   const stageState = () => page.evaluate(() => ({
     path: location.pathname,
     item: new URLSearchParams(location.search).get('item'),
@@ -588,7 +590,7 @@ try {
   });
 
   // 2c. A Short plays in the rail's own player, and takes over from the stage.
-  await page.click(`.title-ledger-link[data-stage-select="${target.id}"]`);
+  await pickRow();
   await page.$eval('#title-shorts [data-short-link]', (a) => a.click());
   await new Promise((r) => setTimeout(r, 250));
   const oneAtATime = await page.evaluate(() => ({

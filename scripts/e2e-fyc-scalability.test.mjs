@@ -238,8 +238,10 @@ test('FYC-007: Zero-result studios refused, Michael Universal attribution & Hexe
   const edition = buildEditorialEdition(items, OSCARS, LINEUP.companies);
   const strip = fycStripStudios(items, LINEUP.companies, LINEUP.otherGroup);
 
-  // Zero-result studio (e.g. Netflix) accurately has count 0
-  assert.equal(strip.find((c) => c.key === 'netflix')?.count, 0);
+  // Every studio's tile states its own count, 0 included
+  for (const c of LINEUP.companies) {
+    assert.equal(strip.find((s) => s.key === c.key)?.count, items.filter((i) => i.company?.key === c.key).length, c.key);
+  }
 
   // Michael attribution: Universal primary, Lionsgate factual distributor preserved
   const michaelMeta = OSCARS.titles.find((t) => t.key === 'michael');
@@ -248,13 +250,15 @@ test('FYC-007: Zero-result studios refused, Michael Universal attribution & Hexe
   const michaelDossier = edition.filmCollection.find((d) => d.filmKey === 'michael');
   assert.equal(michaelDossier.companyKey, 'universal');
   assert.equal(michaelDossier.brandName, 'UNIVERSAL PICTURES');
-  assert.equal(michaelDossier.items.length, 1);
+  assert.equal(michaelDossier.items.length, items.filter((i) => i.filmKey === 'michael').length);
 
-  // Hexed intact: 3 entries (1 article + 2 videos), article cover image
+  // Hexed intact: every entry, article cover image
   const hexed = edition.filmCollection.find((d) => d.filmKey === 'hexed');
-  assert.equal(hexed.items.length, 3);
-  assert.equal(hexed.articleCount, 1);
-  assert.equal(hexed.videoCount, 2);
+  const hexedItems = items.filter((i) => i.filmKey === 'hexed');
+  assert.ok(hexedItems.length > 0);
+  assert.equal(hexed.items.length, hexedItems.length);
+  assert.equal(hexed.articleCount, hexedItems.filter((i) => i.kind === 'article').length);
+  assert.equal(hexed.videoCount, hexedItems.filter((i) => i.kind === 'video').length);
   assert.equal(hexed.imageSource, 'article');
 });
 
@@ -343,23 +347,28 @@ test('FYC-009: Real-browser pagination, disclaimer width, View All Coverage & de
         pagerHidden: pager.hidden,
         archivePagerHidden: archivePager.hidden,
         visibleCells: cells.filter((c) => !c.hidden).length,
+        films: cells.map((c) => c.getAttribute('data-film')),
+        archiveTotal: document.querySelectorAll('[data-fyc-archive-row]').length,
+        archiveFilms: [...document.querySelectorAll('[data-fyc-archive-row]')].map((r) => r.getAttribute('data-film')),
         overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
         moreButtons,
       };
     });
     assert.ok(Math.abs(dCheck.discWidth - dCheck.bridgeWidth) <= 1, `disclaimer width ${dCheck.discWidth} should match bridge ${dCheck.bridgeWidth}`);
     assert.equal(dCheck.discMaxWidth, 'none');
-    assert.equal(dCheck.pagerHidden, true, '5 films fit on 1 desktop page (6/page)');
-    assert.equal(dCheck.archivePagerHidden, true, '10 archive entries fit on 1 page (12/page)');
-    assert.equal(dCheck.visibleCells, 5);
+    /* The totals are the page's own: the season grows with every piece. */
+    const { films, archiveTotal } = dCheck;
+    const size = FYC_COLLECTION_PAGE_SIZE;
+    const pieces = (film) => dCheck.archiveFilms.filter((f) => f === film).length;
+    assert.ok(films.length > 0 && archiveTotal > 0);
+    assert.equal(dCheck.pagerHidden, films.length <= size.desktop, `${films.length} films, ${size.desktop} a page`);
+    assert.equal(dCheck.archivePagerHidden, archiveTotal <= FYC_ARCHIVE_PAGE_SIZE, `${archiveTotal} archive entries, ${FYC_ARCHIVE_PAGE_SIZE} a page`);
+    assert.equal(dCheck.visibleCells, Math.min(films.length, size.desktop));
     assert.equal(dCheck.overflowX, false);
 
     const byFilm = Object.fromEntries(dCheck.moreButtons.map((b) => [b.film, b.hasMore]));
-    assert.equal(byFilm['hexed'], true, 'Hexed (3 entries) keeps View All Coverage');
-    assert.equal(byFilm['dune-part-three'], true, 'Dune (3 entries) keeps View All Coverage');
-    assert.equal(byFilm['coyote-vs-acme'], false, 'Coyote (2 entries) hides redundant View All Coverage');
-    assert.equal(byFilm['the-invite'], false, 'The Invite (1 entry) hides redundant View All Coverage');
-    assert.equal(byFilm['michael'], false, 'Michael (1 entry) hides redundant View All Coverage');
+    for (const film of films) assert.equal(byFilm[film], pieces(film) > 2, `${film} (${pieces(film)} entries): View All Coverage shows past two`);
+    assert.equal(byFilm['hexed'], true, 'Hexed keeps View All Coverage');
 
     // View All Coverage click on Hexed filters archive
     await desktop.click('[data-fyc-dossier][data-film="hexed"] [data-dossier-more]');
@@ -368,12 +377,12 @@ test('FYC-009: Real-browser pagination, disclaimer width, View All Coverage & de
       count: document.querySelector('[data-archive-count]').textContent,
       visibleRows: [...document.querySelectorAll('[data-fyc-archive-row]')].filter((r) => !r.hidden).length,
     }));
-    assert.equal(archiveFiltered.visibleRows, 3);
-    assert.match(archiveFiltered.count, /Showing 3 of 10/);
+    assert.equal(archiveFiltered.visibleRows, Math.min(pieces('hexed'), FYC_ARCHIVE_PAGE_SIZE));
+    assert.match(archiveFiltered.count, new RegExp(`Showing ${pieces('hexed')} of ${archiveTotal}`));
     assert.deepEqual(errors, []);
     await desktop.close();
 
-    // 2. Tablet 768px: 4 tiles/page -> 2 pages, disclaimer full container width
+    // 2. Tablet 768px: the collection pages, disclaimer full container width
     const tablet = await browser.newPage();
     await tablet.setViewport({ width: 768, height: 1024 });
     await tablet.goto(`${baseUrl}/fyc/oscars-2026`, { waitUntil: 'domcontentloaded' });
@@ -387,26 +396,31 @@ test('FYC-009: Real-browser pagination, disclaimer width, View All Coverage & de
       overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
     }));
     assert.ok(Math.abs(tCheck.discWidth - tCheck.bridgeWidth) <= 1);
+    const tabletPages = Math.ceil(films.length / size.tablet);
+    assert.ok(tabletPages > 1, 'the season has more than one tablet page');
     assert.equal(tCheck.pagerHidden, false);
-    assert.equal(tCheck.status, 'Page 1 of 2');
-    assert.equal(tCheck.visibleCells, 4);
+    assert.equal(tCheck.status, `Page 1 of ${tabletPages}`);
+    assert.equal(tCheck.visibleCells, size.tablet);
     assert.equal(tCheck.overflowX, false);
 
-    // Next page -> Page 2 of 2 (1 tile: Michael)
+    // Next page -> the next films in order
     await tablet.click('[data-collection-next]');
     await new Promise((r) => setTimeout(r, 150));
     const tP2 = await tablet.evaluate(() => ({
       status: document.querySelector('[data-collection-page-status]').textContent.trim(),
       visibleFilms: [...document.querySelectorAll('[data-fyc-dossier]')].filter((c) => !c.hidden).map((c) => c.getAttribute('data-film')),
     }));
-    assert.equal(tP2.status, 'Page 2 of 2');
-    assert.deepEqual(tP2.visibleFilms, ['michael']);
+    assert.equal(tP2.status, `Page 2 of ${tabletPages}`);
+    assert.deepEqual(tP2.visibleFilms, films.slice(size.tablet, size.tablet * 2));
     await tablet.close();
 
-    // 3. Mobile 390px: 3 tiles/page -> deep link ?film=michael jumps straight to Page 2 of 2!
+    // 3. Mobile 390px: a deep link to the last film jumps straight to its page
+    const lastFilm = films.at(-1);
+    const mobilePages = Math.ceil(films.length / size.mobile);
+    assert.ok(mobilePages > 1, 'the last film is past page 1 on a phone');
     const mobile = await browser.newPage();
     await mobile.setViewport({ width: 390, height: 844 });
-    await mobile.goto(`${baseUrl}/fyc/oscars-2026?film=michael`, { waitUntil: 'domcontentloaded' });
+    await mobile.goto(`${baseUrl}/fyc/oscars-2026?film=${lastFilm}`, { waitUntil: 'domcontentloaded' });
     await new Promise((r) => setTimeout(r, 250));
     const mDeep = await mobile.evaluate(() => ({
       discWidth: document.querySelector('.fyc-trademark').getBoundingClientRect().width,
@@ -417,9 +431,9 @@ test('FYC-009: Real-browser pagination, disclaimer width, View All Coverage & de
       overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
     }));
     assert.ok(Math.abs(mDeep.discWidth - mDeep.bridgeWidth) <= 1);
-    assert.equal(mDeep.status, 'Page 2 of 2', 'deep link beyond page 1 auto-advances collection pager');
-    assert.ok(mDeep.visibleFilms.includes('michael'));
-    assert.equal(mDeep.featuredFilm, 'michael');
+    assert.equal(mDeep.status, `Page ${mobilePages} of ${mobilePages}`, 'deep link beyond page 1 auto-advances collection pager');
+    assert.ok(mDeep.visibleFilms.includes(lastFilm));
+    assert.equal(mDeep.featuredFilm, lastFilm);
     assert.equal(mDeep.overflowX, false);
     await mobile.close();
   } finally {

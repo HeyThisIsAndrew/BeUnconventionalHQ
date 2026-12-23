@@ -1067,9 +1067,9 @@ test('the hub trailer can be played again without a reload', () => {
   assert.match(hub, /<span class="sr-only"> for \{event\.title\}<\/span>/,
     'the hub name belongs in the accessible name, after the visible text so it still contains it');
 
-  /* Hidden while the trailer runs. Matched from the shared ancestor now that
+  /* Hidden while the trailer runs, its space kept so nothing jumps. Matched from the shared ancestor now that
      the button is not a descendant of the stage. */
-  assert.match(hub, /\.hero-grid-container:has\(\.hub-stage\.is-playing\) \.hub-stage-replay \{\s*display: none/,
+  assert.match(hub, /\.hero-grid-container:has\(\.hub-stage\.is-playing\) \.hub-stage-replay \{\s*visibility: hidden/,
     'replay must vanish while the trailer plays; the old .hub-stage.is-playing selector ' +
       'cannot match a button that is no longer inside the stage');
 
