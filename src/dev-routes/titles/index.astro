@@ -6,8 +6,6 @@ import ArtTile from '../../components/tiles/ArtTile.astro';
 import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
 import { getTitlePages, type TitleKind } from '../../lib/title-pages';
 import {
-  countByType,
-  formatInventoryParts,
   formatKindLabel,
   getTitleArt,
   getTitleLogo,
@@ -27,17 +25,8 @@ const availableKinds = (['film', 'tv', 'game'] as TitleKind[]).filter((kind) =>
   pages.some((p) => p.kind === kind),
 );
 
-const kindCounts = new Map<TitleKind, number>();
-for (const kind of availableKinds) {
-  kindCounts.set(kind, pages.filter((p) => p.kind === kind).length);
-}
-
 const enrichedPages = pages.map((entry) => {
-  const counts = countByType(entry.pieces);
-  const parts = formatInventoryParts(counts);
-  const latestDate = formatCoverageDay(getLatestCoverageDate(entry.pieces));
-  const art = getTitleArt(entry.slug);
-  return { entry, counts, parts, latestDate, art };
+  return { entry, art: getTitleArt(entry.slug) };
 });
 
 /* What moved last. The grid below is alphabetical, so the hero is the one
@@ -114,7 +103,7 @@ const breadcrumbSchema = {
         <header class="titles-dir-header">
           <p class="meta-plates titles-dir-eyebrow">
             <span class="meta-plate meta-plate--lead">{pages.length} {pages.length === 1 ? 'Title' : 'Titles'}</span>
-            {byLatest[0] && <span class="meta-plate">Updated {byLatest[0].latestDate}</span>}
+            {byLatest[0] && <span class="meta-plate">Updated {formatCoverageDay(byLatest[0].day)}</span>}
           </p>
           {/* A masthead: TITLES in outline, lit red from its left edge, with the
               stories under it. Drawn in the page's own type, no
@@ -174,26 +163,24 @@ const breadcrumbSchema = {
               data-title-filter={kind}
               aria-pressed="false"
             >
-              {KIND_LABELS[kind]} <span class="titles-dir-filter-n">{kindCounts.get(kind) || 0}</span>
+              {KIND_LABELS[kind]}
             </button>
           ))}
         </div>
       )}
 
-      <ul class="tile-grid tile-grid--four titles-dir-grid" id="titles-dir-grid" aria-label="Alphabetical titles directory">
-        {enrichedPages.map(({ entry, parts, latestDate, art }, index) => (
+      <ul class="tile-grid titles-dir-grid" id="titles-dir-grid" aria-label="Alphabetical titles directory">
+        {enrichedPages.map(({ entry, art }, index) => (
           <li class="titles-dir-item" data-title-kind={entry.kind}>
             <ArtTile
               isName
               title={entry.title}
-              link={{ href: `/titles/${entry.slug}`, class: 'titles-dir-link' }}
+              link={{ href: `/titles/${entry.slug}`, class: 'titles-dir-link is-poster' }}
               art={art}
               logo={getTitleLogo(entry.slug, 52)}
               format={formatKindLabel(entry.kind)}
-              meta={latestDate ? `Updated ${latestDate}` : ''}
-              foot={parts.map((part) => part.replace(' ', '\u00a0')).join(' | ')}
-              sizes="(max-width: 899px) 46vw, (max-width: 1279px) 32vw, 24vw"
-              eager={index < 4}
+              sizes="(max-width: 599px) 62vw, (max-width: 899px) 48vw, 32vw"
+              eager={index < 3}
             />
           </li>
         ))}
@@ -448,21 +435,12 @@ const breadcrumbSchema = {
     transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
   }
 
-  .titles-dir-filter-n {
-    color: var(--color-white-muted, #888888);
-    font-variant-numeric: tabular-nums;
-  }
-
   .titles-dir-filter:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
   .titles-dir-filter.is-active {
     background: #e60000;
     border-color: #e60000;
     color: #ffffff;
-  }
-
-  .titles-dir-filter.is-active .titles-dir-filter-n {
-    color: rgba(255, 255, 255, 0.85);
   }
 
   @media (max-width: 768px), (pointer: coarse) {

@@ -32,9 +32,9 @@ const counts = countByType(items);
 const countLabel = `${items.length} ${items.length === 1 ? 'Entry' : 'Entries'}`;
 
 const filterButtons = [
-  ...(counts.articles > 0 ? [{ key: 'article', label: 'Articles', count: counts.articles }] : []),
-  ...(counts.videos > 0 ? [{ key: 'video', label: 'Videos', count: counts.videos }] : []),
-  ...(counts.shorts > 0 ? [{ key: 'short', label: 'Shorts', count: counts.shorts }] : []),
+  ...(counts.articles > 0 ? [{ key: 'article', label: 'Articles' }] : []),
+  ...(counts.videos > 0 ? [{ key: 'video', label: 'Videos' }] : []),
+  ...(counts.shorts > 0 ? [{ key: 'short', label: 'Shorts' }] : []),
 ];
 const showFilterBar = filterButtons.length > 1;
 ---
@@ -58,7 +58,7 @@ const showFilterBar = filterButtons.length > 1;
             data-coverage-filter={btn.key}
             aria-pressed="false"
           >
-            {btn.label} <span class="title-ledger-filter-n">{btn.count}</span>
+            {btn.label}
           </button>
         ))}
       </div>
@@ -144,21 +144,12 @@ const showFilterBar = filterButtons.length > 1;
     transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
   }
 
-  .title-ledger-filter-n {
-    color: var(--color-white-muted, #888888);
-    font-variant-numeric: tabular-nums;
-  }
-
   .title-ledger-filter:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
 
   .title-ledger-filter.is-active {
     background: #e60000;
     border-color: #e60000;
     color: #ffffff;
-  }
-
-  .title-ledger-filter.is-active .title-ledger-filter-n {
-    color: rgba(255, 255, 255, 0.85);
   }
 
   .title-ledger-pager {

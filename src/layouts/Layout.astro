@@ -437,20 +437,39 @@ const fallbackMark = await getImage({
             window.dataLayer = window.dataLayer || [];
             var gtmId = (document.currentScript && document.currentScript.getAttribute('data-gtm-id')) || '';
 
-            // Wait for window.load before pushing gtm.start and loading the
-            // container, so marketing pixels (Meta, TikTok, Clarity) do not
-            // block the critical rendering path (home-lcp-budget.test.mjs).
+            // gtm.start is pushed on window.load, but the container itself
+            // waits for the visitor's first action, or 12 seconds: its tags
+            // (GA4, Meta, TikTok, Clarity) cost 250-400ms of main thread on
+            // desktop. Nothing is lost meanwhile, GTM replays the dataLayer.
+            // `scroll` is not in the list: the page can fire that by itself.
             window.addEventListener('load', function() {
               window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
               if (!gtmId) return;
-              var loaded = document.querySelector('script[src*="gtm.js?id=' + gtmId + '"]') ||
-                (window.google_tag_manager && window.google_tag_manager[gtmId]);
-              if (loaded) return;
-              var firstParty = /(^|\.)beunconventionalhq\.com$/.test(location.hostname);
-              var tag = document.createElement('script');
-              tag.async = true;
-              tag.src = (firstParty ? '/nlsh/gtm.js?id=' : 'https://www.googletagmanager.com/gtm.js?id=') + gtmId;
-              document.head.appendChild(tag);
+              var wakeEvents = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'];
+              var wakeOptions = { passive: true, capture: true };
+              var woken = false;
+              var fallback = setTimeout(wake, 12000);
+              wakeEvents.forEach(function (name) { window.addEventListener(name, wake, wakeOptions); });
+
+              function wake() {
+                if (woken) return;
+                woken = true;
+                clearTimeout(fallback);
+                wakeEvents.forEach(function (name) { window.removeEventListener(name, wake, wakeOptions); });
+                if ('requestIdleCallback' in window) requestIdleCallback(appendContainer, { timeout: 1000 });
+                else setTimeout(appendContainer, 200);
+              }
+
+              function appendContainer() {
+                var loaded = document.querySelector('script[src*="gtm.js?id=' + gtmId + '"]') ||
+                  (window.google_tag_manager && window.google_tag_manager[gtmId]);
+                if (loaded) return;
+                var firstParty = /(^|\.)beunconventionalhq\.com$/.test(location.hostname);
+                var tag = document.createElement('script');
+                tag.async = true;
+                tag.src = (firstParty ? '/nlsh/gtm.js?id=' : 'https://www.googletagmanager.com/gtm.js?id=') + gtmId;
+                document.head.appendChild(tag);
+              }
             });
 
             // ClientRouter swaps pages without full reloads, so this script only

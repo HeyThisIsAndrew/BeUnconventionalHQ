@@ -68,6 +68,96 @@ check('the layout loads the container exactly once, first party on production, a
   assert.ok(/ns\.html\?id=\$\{gtmId\}/.test(layout), 'the <noscript> iframe stays for no-JS visitors');
 });
 
+/*
+  2026-12-22: the container waits for the visitor. Its tags cost 250-400ms of
+  main thread on desktop, so it loads on the first real action or 12 seconds
+  after window.load. RUN the shipped script rather than read it.
+*/
+function bootLayoutScript({ alreadyLoaded = false } = {}) {
+  const source = read('src/layouts/Layout.astro');
+  const body = source.match(/<script is:inline data-gtm-id=\{gtmId\}>([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(body, 'the GTM script is not where this test looks for it');
+  const listeners = [];
+  const timers = [];
+  const idle = [];
+  const log = [];
+  const win = {
+    dataLayer: { push: (e) => log.push(e.event) },
+    location: { href: 'https://x/', pathname: '/', hostname: 'beunconventionalhq.com' },
+    addEventListener: (type, fn, options) => listeners.push({ type, fn, options }),
+    removeEventListener: (type, fn, options) => {
+      const i = listeners.findIndex((l) => l.type === type && l.fn === fn && Boolean(l.options?.capture) === Boolean(options?.capture));
+      if (i > -1) listeners.splice(i, 1);
+    },
+    requestIdleCallback: (fn, options) => idle.push({ fn, options }),
+  };
+  const doc = {
+    currentScript: { getAttribute: () => 'GTM-TEST' },
+    addEventListener: () => {},
+    querySelector: () => (alreadyLoaded ? {} : null),
+    createElement: () => ({}),
+    head: { appendChild: (tag) => log.push(tag.src) },
+  };
+  new Function('window', 'document', 'location', 'requestIdleCallback', 'setTimeout', 'clearTimeout', body)(
+    win, doc, win.location, win.requestIdleCallback,
+    (fn, ms) => timers.push({ fn, ms }),
+    (id) => { if (timers[id - 1]) timers[id - 1].cleared = true; },
+  );
+  const fire = (type) => listeners.filter((l) => l.type === type).forEach((l) => l.fn({ type }));
+  const flushIdle = () => idle.splice(0).forEach((i) => i.fn());
+  return { listeners, timers, idle, log, fire, flushIdle };
+}
+const SRC = '/nlsh/gtm.js?id=GTM-TEST';
+const WAKE = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'];
+
+check('window.load pushes gtm.start and loads nothing', () => {
+  const t = bootLayoutScript();
+  assert.deepEqual(t.log, [], 'nothing before window.load');
+  t.fire('load');
+  t.flushIdle();
+  assert.deepEqual(t.log, ['gtm.js'], 'gtm.start goes out on load, and the container does not');
+  const waiting = t.listeners.filter((l) => l.type !== 'load');
+  assert.deepEqual(waiting.map((l) => l.type).sort(), [...WAKE].sort(), 'never `scroll`: the page can fire that by itself');
+  assert.ok(waiting.every((l) => l.options?.passive === true), 'every listener is passive');
+});
+
+check('each first action loads the container once, in idle time, after gtm.start', () => {
+  for (const type of WAKE) {
+    const t = bootLayoutScript();
+    t.fire('load');
+    t.fire(type);
+    assert.deepEqual(t.log, ['gtm.js'], `${type}: the load must not run inside the visitor's own tap`);
+    assert.equal(t.idle[0].options.timeout, 1000);
+    t.flushIdle();
+    assert.deepEqual(t.log, ['gtm.js', SRC], type);
+    assert.deepEqual(t.listeners.filter((l) => l.type !== 'load'), [], `${type}: every listener is removed`);
+    assert.ok(t.timers[0].cleared, 'the fallback is cancelled');
+    for (const again of WAKE) t.fire(again);
+    t.timers[0].fn();
+    t.flushIdle();
+    assert.equal(t.log.filter((e) => e === SRC).length, 1, 'never a second copy');
+  }
+});
+
+check('with no action at all the container loads 12 seconds after window.load', () => {
+  const t = bootLayoutScript();
+  t.fire('load');
+  assert.equal(t.timers.length, 1);
+  assert.equal(t.timers[0].ms, 12000);
+  t.timers[0].fn();
+  t.flushIdle();
+  assert.deepEqual(t.log, ['gtm.js', SRC]);
+  assert.deepEqual(t.listeners.filter((l) => l.type !== 'load'), []);
+});
+
+check('a container already on the page is never loaded again', () => {
+  const t = bootLayoutScript({ alreadyLoaded: true });
+  t.fire('load');
+  t.fire('pointerdown');
+  t.flushIdle();
+  assert.deepEqual(t.log, ['gtm.js']);
+});
+
 check('nothing runs through Partytown', () => {
   assert.ok(!/text\/partytown/.test(layout), 'Layout.astro still has a text/partytown script');
   assert.ok(!/partytown/i.test(config), 'astro.config.mjs still configures Partytown');

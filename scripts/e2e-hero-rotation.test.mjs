@@ -181,6 +181,25 @@ async function runTests() {
       pass(`pressing Play never lets the art spill past the panel (${spill.length} frames checked)`);
     }
 
+    /* THE ROTATION COSTS NO LAYOUT SHIFT. The panels used to resize in layout,
+       which scored 0.13 a slide, seven seconds after load with nobody touching
+       the page. Two automatic slides, no pointer, no click. */
+    const still = await browser.newPage();
+    await still.setViewport(DESKTOP);
+    await still.evaluateOnNewDocument(() => {
+      window.__shift = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) window.__shift += entry.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await still.goto(`${BASE}/`, { waitUntil: 'load' });
+    await wait(16000);
+    const moved = await still.evaluate(() => window.__shift);
+    assert.equal((await state(still)).open, 2, 'two automatic slides should have run');
+    assert.ok(moved < 0.001, `two slides shifted the layout by ${moved.toFixed(4)}; it must be 0`);
+    pass('two automatic slides cause no layout shift');
+    await still.close();
+
     await page.close();
     console.log(`\n✅ Hero Rotation E2E tests passed (${passed} checks).`);
   } catch (error) {

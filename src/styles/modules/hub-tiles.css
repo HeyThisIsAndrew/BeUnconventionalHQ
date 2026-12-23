@@ -400,6 +400,17 @@
   display: flex;
   align-items: flex-end;
 }
+/* The Titles directory: art and the name, nothing else, and the name stays on
+   the art at every size (owner, 2026-12-22: counts and dates are noise). */
+.art-tile.is-poster:not(.is-typographic) .art-tile-art::after {
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 0.84) 18%,
+    rgba(0, 0, 0, 0.5) 32%,
+    rgba(0, 0, 0, 0) 50%
+  );
+}
 /* No picture may stand for this title: its name does, on the hub's colour. */
 .art-tile.is-typographic .art-tile-art {
   background: linear-gradient(135deg, rgba(var(--brand-rgb, 204, 0, 0), 0.5), rgba(var(--brand-rgb, 204, 0, 0), 0.08) 60%, #0c0c0c);
@@ -421,12 +432,12 @@
 /* A small tile keeps its picture: only the metadata stays on it and the name
    sits beneath, as an Intel rail tile does (intel.css, "THE RAIL TILE"). */
 @container art-tile (max-width: 299px) {
-  .art-tile-box:has(img) {
+  .art-tile:not(.is-poster) .art-tile-box:has(img) {
     grid-template-areas: 'art' 'title' 'foot';
   }
-  .art-tile-box:has(img) .art-tile-art { --tile-scrim-top: 30%; }
-  .art-tile-box:has(img) .art-tile-copy { display: contents; }
-  .art-tile-box:has(img) .art-tile-copy > .tile-meta:not(.art-tile-foot) {
+  .art-tile:not(.is-poster) .art-tile-box:has(img) .art-tile-art { --tile-scrim-top: 30%; }
+  .art-tile:not(.is-poster) .art-tile-box:has(img) .art-tile-copy { display: contents; }
+  .art-tile:not(.is-poster) .art-tile-box:has(img) .art-tile-copy > .tile-meta:not(.art-tile-foot) {
     grid-area: art;
     align-self: end;
     position: relative;
@@ -435,22 +446,27 @@
     font-size: 10.5px;
     letter-spacing: 0.06em;
   }
-  .art-tile-box:has(img) .art-tile-title {
+  .art-tile:not(.is-poster) .art-tile-box:has(img) .art-tile-title {
     grid-area: title;
     margin-top: 8px;
     --lab-tile-out: 17px;
     --cc-lines: 3;
     min-height: 0 !important;
   }
-  .art-tile-box:has(img) .art-tile-foot {
+  .art-tile:not(.is-poster) .art-tile-box:has(img) .art-tile-foot {
     grid-area: foot;
     margin-top: 4px;
     font-size: 10.5px;
     letter-spacing: 0.04em;
     color: var(--color-white-muted, #888);
   }
-  .art-tile-box:has(img) .art-tile-logo { max-height: 40px; }
+  .art-tile:not(.is-poster) .art-tile-box:has(img) .art-tile-logo { max-height: 40px; }
   .is-typographic .art-tile-title { --lab-tile-out: 20px; }
+  .is-poster .art-tile-art { aspect-ratio: 4 / 3; }
+  .is-poster .art-tile-art img[data-focus='left'] { object-position: left center; }
+  .is-poster .art-tile-art img[data-focus='right'] { object-position: right center; }
+  .is-poster .art-tile-title { --lab-tile-out: 17px; }
+  .is-poster .art-tile-logo { max-height: 40px; }
 }
 
 /* ─── Grids of tiles ───────────────────────────────────────────────────── */

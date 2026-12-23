@@ -26,6 +26,14 @@ import * as chromeLauncher from 'chrome-launcher';
 import lighthouse from 'lighthouse';
 import puppeteer from 'puppeteer';
 
+/*
+  ANALYTICS IS OFF IN THIS CHECK. CI builds with PUBLIC_DISABLE_ANALYTICS=true,
+  so Tag Manager, Google Analytics, Meta, TikTok and Clarity never load here.
+  This gate can therefore NEVER catch a tracker slowdown: on 2026-12-22 it was
+  green while the live /titles scored 82 with 400ms of blocking time, all of it
+  tags. The only test for that is PageSpeed on the live site.
+*/
+
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PREVIEW_PORT = 4323;
 const PROXY_PORT = 4324;
@@ -72,7 +80,7 @@ const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'];
   Kept in sync by scripts/lighthouse-pages.test.mjs, which fails if a route in
   the main navigation is absent here.
 */
-const PAGES = ['/', '/feed', '/intel', '/events', '/featured', '/about'];
+const PAGES = ['/', '/feed', '/intel', '/events', '/featured', '/titles', '/about'];
 
 /*
   ─── AND ONE ACTUAL ARTICLE ─────────────────────────────────────────────────
@@ -136,6 +144,26 @@ function latestEventPath() {
 }
 
 /*
+  ─── AND ONE TITLE PAGE ─────────────────────────────────────────────────
+
+  The title the HQ is pushing hardest: the registry entry with the most
+  trailers, then stills, which is also the heaviest page of its kind. Only one
+  that was actually built, so a renamed title can never be audited as a 404.
+*/
+function titlePagePath() {
+  try {
+    const { titles } = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/title-registry.json'), 'utf-8'));
+    const weight = (t) => (t.trailers?.length ?? 0) * 100 + (t.stills?.length ?? 0);
+    const built = Object.values(titles)
+      .filter((t) => fs.existsSync(path.join(ROOT, 'dist/client/titles', t.slug, 'index.html')))
+      .sort((a, b) => weight(b) - weight(a) || a.slug.localeCompare(b.slug));
+    return built.length ? `/titles/${built[0].slug}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/*
   These pages fail under 90, not 80 (owner brief P12: "one article, one
   event page and /feed/videos at a 90 floor"). The hubs keep the owner's
   earlier split (warn 80 to 90, fail under 80), because their scores drift
@@ -143,11 +171,12 @@ function latestEventPath() {
 */
 const ARTICLE_PATH = newestArticlePath();
 const EVENT_PATH = latestEventPath();
+const TITLE_PATH = titlePagePath();
 const STRICT_PAGES = new Set(['/feed/videos', ARTICLE_PATH, EVENT_PATH].filter(Boolean));
 const failLineFor = (pagePath) => (STRICT_PAGES.has(pagePath) ? PASS_THRESHOLD : FAIL_THRESHOLD);
 
-/** What the gate actually audits: every hub, the newest article, an event and /feed/videos. */
-const AUDIT_PAGES = [...PAGES, '/feed/videos', ARTICLE_PATH, EVENT_PATH].filter(Boolean);
+/** What the gate actually audits: every hub, the newest article, an event, a title and /feed/videos. */
+const AUDIT_PAGES = [...PAGES, '/feed/videos', ARTICLE_PATH, EVENT_PATH, TITLE_PATH].filter(Boolean);
 const SERVER_READY_TIMEOUT_MS = 30_000;
 /*
   Form factor. Lighthouse's default is MOBILE (a throttled mid-tier phone),

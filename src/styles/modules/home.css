@@ -417,18 +417,59 @@
 @media (min-width: 1025px) and (min-height: 521px), (min-width: 1025px) and (orientation: portrait) {
   .home-v4 .hero-acc-track {
     container-type: inline-size;
+    position: relative;
   }
+  /* NO PANEL EVER CHANGES ITS LAYOUT BOX. Resizing the flex items moved the
+     art and the panels in layout on every frame of the rotation, and Chrome
+     scored that as layout shift: 0.26 for one lap, 7s after load. (A FLIP does
+     not help: it still counts the jump.) So all five are the open width,
+     stacked at the left, and `transform` and `clip-path` alone say where each
+     one is and how much of it shows. Neither can shift layout. The distances,
+     the 0.7s and the curve are the flex version's.
+     --at: strips to the left. --w: how much shows. --peek: a neighbour's
+     hover pushing it along. */
   .home-v4 .acc-panel {
     --open-w: calc(100cqw - 4 * var(--strip) - 24px);
+    --at: 0;
+    --after: 0px;
+    --peek: 0px;
+    --w: var(--strip);
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--open-w);
+    transform: translateX(calc(var(--at) * (var(--strip) + 6px) + var(--after) + var(--peek)));
+    clip-path: inset(0 calc(var(--open-w) - var(--w)) 0 0);
+  }
+  .home-v4 .acc-panel:nth-child(2) { --at: 1; }
+  .home-v4 .acc-panel:nth-child(3) { --at: 2; }
+  .home-v4 .acc-panel:nth-child(4) { --at: 3; }
+  .home-v4 .acc-panel:nth-child(5) { --at: 4; }
+  .home-v4 .acc-panel.is-open ~ .acc-panel {
+    --after: calc(var(--open-w) - var(--strip));
+  }
+  .home-v4 .acc-panel.is-open {
+    --w: var(--open-w);
+  }
+  .home-v4 .acc-panel::after {
+    right: auto;
+    width: var(--w);
   }
   .home-v4 .acc-media img {
     position: absolute;
     top: 0;
-    left: 50%;
+    left: 0;
     width: var(--open-w);
     max-width: none;
-    --img-x: -50%;
     will-change: transform;
+  }
+  /* The middle of the art stays in the middle of whatever shows, and its
+     gradient stays pinned to the panel's left, under the copy. */
+  .home-v4 .acc-media {
+    --centre: calc((var(--w) - var(--open-w)) / 2);
+    transform: translateX(var(--centre));
+  }
+  .home-v4 .acc-media::after {
+    transform: translateX(calc(-1 * var(--centre)));
   }
   .home-v4 .acc-media::after {
     inset: 0 auto 0 0;
@@ -841,6 +882,92 @@
     object-fit: contain;
     object-position: center bottom;
     transform: none;
+  }
+}
+/* Desktop, continued from the panels' fixed boxes above: what sits inside them
+   moves by `transform` too, never by `left`. The mark is centred in a strip
+   and in the bottom-right corner of the open panel; the chips hold one place,
+   open or closed, so they only fade. */
+@media (min-width: 1025px) and (min-height: 521px), (min-width: 1025px) and (orientation: portrait) {
+  .home-v4 .acc-panel {
+    --mark-w: calc(var(--strip) - 0.8rem);
+    --mark-x: calc((var(--w) - var(--mark-w)) / 2);
+  }
+  .home-v4 .acc-panel.is-open {
+    --mark-x: calc(var(--w) - var(--mark-w) - 1.25rem);
+  }
+  .home-v4 .acc-panel:not(.is-open) .acc-body {
+    right: auto;
+    width: var(--strip);
+  }
+  .home-v4 .acc-panel .acc-trigger .acc-art {
+    left: 0;
+    transform: translateX(var(--mark-x));
+  }
+  .home-v4 .acc-panel .acc-trigger .acc-new {
+    left: 0;
+    transform: translateX(calc(var(--mark-x) + var(--mark-w) / 2 - 50%));
+  }
+  /* The hover lift, on its own properties so it keeps its own 0.4s. */
+  .home-v4 .acc-panel:hover:not(.is-open) .acc-trigger .acc-art {
+    transform: translateX(var(--mark-x));
+    translate: 0 -6px;
+    scale: 1.06;
+  }
+  .home-v4 .acc-panel .acc-body .acc-chips {
+    --acc-pad: clamp(1.5rem, 4vw, 3.75rem);
+    position: absolute;
+    top: var(--acc-pad);
+    left: var(--acc-pad);
+    right: auto;
+    width: calc(var(--open-w) - 2 * var(--acc-pad) - 3.5rem);
+    margin: 0;
+  }
+  /* A strip is clickable edge to edge, its hover widening included. */
+  .home-v4 .acc-panel:not(.is-open) .acc-trigger::before {
+    right: -28px;
+  }
+  /* Hard rule 3: nothing clips a player. The closed panels give up their
+     spare width meanwhile, so none of them reaches past the page. */
+  .home-v4 .acc-panel.is-playing {
+    clip-path: none;
+    z-index: 15; /* a transform is a stacking context: keep the player over the toggle */
+  }
+  .home-v4 .acc-panel.is-playing .acc-media {
+    transform: none;
+  }
+  .home-v4 .hero-acc.is-playing .acc-panel:not(.is-open) {
+    width: var(--strip);
+    clip-path: none;
+  }
+}
+@media (min-width: 1025px) and (min-height: 521px) and (prefers-reduced-motion: no-preference), (min-width: 1025px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+  .home-v4 .hero-acc:not(.is-playing) .acc-panel {
+    transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1), clip-path 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .home-v4 .hero-acc:not(.is-playing) .acc-media,
+  .home-v4 .hero-acc:not(.is-playing) .acc-media::after,
+  .home-v4 .acc-panel .acc-trigger .acc-new {
+    transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .home-v4 .acc-panel .acc-trigger .acc-art {
+    transition: transform 0.7s cubic-bezier(0.65, 0, 0.35, 1), translate 0.4s ease, scale 0.4s ease, opacity 0.4s ease;
+  }
+}
+/* A hovered strip widens by 28px: the open panel gives them up, and whatever
+   lies between the two moves over. Not while a video plays. */
+@media (hover: hover) and (min-width: 1025px) and (min-height: 521px), (hover: hover) and (min-width: 1025px) and (orientation: portrait) {
+  .home-v4 .hero-acc:not(.is-playing) .acc-panel:hover:not(.is-open) {
+    --w: calc(var(--strip) + 28px);
+  }
+  .home-v4 .hero-acc:not(.is-playing) .hero-acc-track:has(.acc-panel:hover:not(.is-open)) .acc-panel.is-open {
+    --w: calc(var(--open-w) - 28px);
+  }
+  .home-v4 .hero-acc:not(.is-playing) .acc-panel.is-open ~ .acc-panel:is(:hover, :has(~ .acc-panel:hover)) {
+    --peek: -28px;
+  }
+  .home-v4 .hero-acc:not(.is-playing) .acc-panel:hover:not(.is-open) ~ .acc-panel:is(.is-open, :has(~ .is-open)) {
+    --peek: 28px;
   }
 }
 .home-v4 .acc-panel .acc-art--mark + .acc-label {

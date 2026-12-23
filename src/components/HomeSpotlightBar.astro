@@ -694,17 +694,17 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         They sit OUTSIDE `.spotlight-frame`, alongside the pause button, so a
         press can never land on the active slide's full-bleed anchor.
       */}
-      <button type="button" class="spotlight-nav" data-prev hidden aria-label="Previous highlight">
+      <button type="button" class="spotlight-nav" data-prev data-off aria-label="Previous highlight">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M15 18l-6-6 6-6" />
         </svg>
       </button>
 
-      <button type="button" class="spotlight-pause" data-pause hidden aria-label="Pause the highlights">
+      <button type="button" class="spotlight-pause" data-pause data-off aria-label="Pause the highlights">
         <span class="spotlight-pause-glyph" data-pause-glyph aria-hidden="true"></span>
       </button>
 
-      <button type="button" class="spotlight-nav" data-next hidden aria-label="Next highlight">
+      <button type="button" class="spotlight-nav" data-next data-off aria-label="Next highlight">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
           <path d="M9 18l6-6-6-6" />
         </svg>
@@ -1314,9 +1314,18 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     cursor: pointer;
     transition: border-color 0.2s ease, color 0.2s ease;
   }
-  .spotlight-pause[hidden],
-  .spotlight-nav[hidden] {
-    display: none;
+  /* Until the script turns them on they keep their place unseen, so the clock
+     beside them is not pushed sideways on load. Not `hidden`: the reset's
+     display:none for it is !important inside a layer, which nothing here can
+     beat. Reduced motion never gets a pause. */
+  .spotlight-pause[data-off],
+  .spotlight-nav[data-off] {
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spotlight-pause[data-off] {
+      display: none;
+    }
   }
   .spotlight-pause:hover,
   .spotlight-pause:focus-visible,
@@ -1863,8 +1872,8 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
       };
 
       if (prev && next) {
-        prev.hidden = false;
-        next.hidden = false;
+        prev.removeAttribute('data-off');
+        next.removeAttribute('data-off');
         prev.addEventListener('click', () => step(-1));
         next.addEventListener('click', () => step(1));
       }
@@ -1902,7 +1911,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
       };
 
       if (pause) {
-        pause.hidden = false;
+        pause.removeAttribute('data-off');
         pause.addEventListener('click', () => {
           userPaused = !userPaused;
           apply();

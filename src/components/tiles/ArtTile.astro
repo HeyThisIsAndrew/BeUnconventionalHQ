@@ -16,7 +16,7 @@ interface Props {
   /** Attributes for the link, `href` included. */
   link: Record<string, any>;
   as?: 'a' | 'button';
-  art?: { src: string; srcset: string } | null;
+  art?: { src: string; srcset: string; focus?: 'left' | 'right' } | null;
   logo?: { src: string; width: number; height: number } | null;
   format?: string;
   meta?: string;
@@ -47,6 +47,7 @@ const srcset = art?.srcset || undefined;
           data-defer-src={defer ? src : undefined}
           data-defer-srcset={defer ? srcset : undefined}
           sizes={sizes}
+          data-focus={art?.focus}
           alt=""
           width="640"
           height="360"
