@@ -25,6 +25,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HERO_SIZES, HERO_STRIP_WIDTH, firstPartyHeroSrcset, heroArtPath } from '../src/lib/homepage-feed.ts';
 import { heroArtUpstream, parseHeroArtParams, webpWidth } from '../src/lib/hero-art.ts';
+import { lowPriorityModules } from '../src/lib/low-priority-modules.mjs';
 import { minifyInlineScripts } from '../src/lib/minify-inline-scripts.mjs';
 import { getCardImageSources } from '../src/lib/card-images.ts';
 import { readdirSync } from 'node:fs';
@@ -210,3 +211,19 @@ test('the minifier is wired into the build', () => {
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${passed} passed, ${failed} failed.\n`);
 process.exit(failed === 0 ? 0 : 1);
+
+test('module scripts load behind the first screen, with their imports, and nothing else changes', () => {
+  const files = {
+    '/assets/a.js': 'import{x}from"./b.js";import"./c.js";const later=()=>import("./lazy.js");',
+    '/assets/b.js': 'export{y as x}from"./c.js";',
+    '/assets/c.js': 'export const y=1;',
+  };
+  const read = (url) => files[url] ?? null;
+  const html = '<head><script type="module" src="/assets/a.js"></script></head><body><script type="module">import"/assets/c.js";import"/assets/gone.js"</script><script src="/x.js"></script></body>';
+  const out = lowPriorityModules(html, read);
+  assert.ok(out.includes('<script type="module" fetchpriority="low" src="/assets/a.js"></script>'));
+  const preloads = [...out.matchAll(/<link rel="modulepreload" fetchpriority="low" href="([^"]+)">/g)].map((m) => m[1]);
+  assert.deepEqual(preloads, ['/assets/b.js', '/assets/c.js'], 'static imports only: no lazy chunk, no missing file, no script twice');
+  assert.equal(out.replace(/<link rel="modulepreload"[^>]*>/g, '').replace(' fetchpriority="low"', ''), html);
+  assert.equal(lowPriorityModules('<body><p>hi</p></body>', read), '<body><p>hi</p></body>');
+});

@@ -59,5 +59,5 @@ test('no title page prints a release line without a date', () => {
 
 test('/ethics allows a review with no score', () => {
   assert.doesNotMatch(page('ethics'), /without a score is labelled/);
-  assert.match(page('ethics'), /A review without a score is still a review/);
+  assert.match(page('ethics'), /Our reviews are written criticism, whether or not they include a score\./);
 });

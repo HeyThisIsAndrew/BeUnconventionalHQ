@@ -782,7 +782,9 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   never read layout at page load (CinematicGallery builds itself when near,
   which is why tests scroll to it and wait for `infinite-marquee[data-ready]`);
   and `is:inline` scripts ship minified by a build hook, so write comments in
-  them freely. PageSpeed's mobile simulation and a real throttled phone
+  them freely. The same hook marks every module script `fetchpriority="low"` and
+  preloads its imports at low priority (`src/lib/low-priority-modules.mjs`), so
+  scripts load behind the fonts and the hero art. PageSpeed's mobile simulation and a real throttled phone
   disagree about two tempting changes, measured both ways: removing BOTH font
   preloads and externalising the inlined CSS each look better in one and worse
   in the other. Neither was done. `inlineStylesheets: 'auto'` was measured

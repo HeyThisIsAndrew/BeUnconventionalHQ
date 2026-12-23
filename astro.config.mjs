@@ -19,6 +19,7 @@ import {
   serializeTitleOverrides,
 } from './src/lib/local-cms-store.mjs';
 import { minifyInlineScripts } from './src/lib/minify-inline-scripts.mjs';
+import { lowPriorityModules } from './src/lib/low-priority-modules.mjs';
 import fycConfig from './src/data/fyc.json' with { type: 'json' };
 import { endedSeasons } from './src/lib/fyc.ts';
 import { previewBuildEnv, labsEnabled, LAB_ROUTES, titlesEnabled, TITLE_ROUTES } from './src/lib/preview-origin.mjs';
@@ -39,6 +40,8 @@ const FYC_ARCHIVE_EMPTY = endedSeasons(FYC_SEASONS).length === 0;
  * Minify every page's `is:inline` scripts after the build. Why, and exactly
  * which scripts, is in src/lib/minify-inline-scripts.mjs. esbuild is Astro's
  * and Vite's own dependency, loaded here only when a build finishes.
+ * The same pass puts module scripts behind the page's own fonts and pictures
+ * (src/lib/low-priority-modules.mjs).
  * @returns {import('astro').AstroIntegration}
  */
 function minifyInlineScriptsIntegration() {
@@ -57,13 +60,24 @@ function minifyInlineScriptsIntegration() {
         let before = 0;
         let after = 0;
         let failed = 0;
+        /** @type {Map<string, string | null>} */
+        const sources = new Map();
+        /** @type {(url: string) => string | null} */
+        const read = (url) => {
+          if (!sources.has(url)) {
+            const file = path.join(root, url);
+            sources.set(url, fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null);
+          }
+          return sources.get(url) ?? null;
+        };
         for (const file of walk(root)) {
           const html = fs.readFileSync(file, 'utf8');
           const result = minifyInlineScripts(html, (code) => transformSync(code, { minify: true, loader: 'js' }).code);
           before += result.before;
           after += result.after;
           failed += result.failed;
-          if (result.html !== html) fs.writeFileSync(file, result.html);
+          const out = lowPriorityModules(result.html, read);
+          if (out !== html) fs.writeFileSync(file, out);
         }
         logger.info(`inline scripts ${before} -> ${after} bytes${failed ? `, ${failed} left as written (did not parse)` : ''}`);
       },
