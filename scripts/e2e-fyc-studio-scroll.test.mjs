@@ -26,6 +26,7 @@ import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { FYC_ARCHIVE_PAGE_SIZE } from '../src/lib/fyc.ts';
 
 const URL_PATH = '/fyc/oscars-2026';
 const CONFIG = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8'));
@@ -105,7 +106,10 @@ async function run() {
 
       // ── 3. The group tile: everything outside the lineup, real names kept. ──
       const all = await state(page);
-      const outside = all.archive.filter((k) => !LINEUP.includes(k));
+      /* Every row in the archive, not the page of it on screen: the season
+         outgrows one page as the owner publishes. */
+      const every = await page.$$eval('[data-fyc-archive-row]', (els) => els.map((e) => e.dataset.fycCompany));
+      const outside = every.filter((k) => !LINEUP.includes(k));
       const group = chips.at(-1);
       check(group.count === outside.length, `${tag}: group tile counts ${group.count}, archive has ${outside.length} outside the lineup`);
       if (group.count > 0) {
@@ -114,7 +118,7 @@ async function run() {
         await sleep(700);
         const g = await state(page);
         check(g.pressed.join() === GROUP, `${tag}: pressed after group tile: ${g.pressed}`);
-        check(g.archive.length === group.count && g.archive.every((k) => !LINEUP.includes(k)), `${tag}: group shows ${g.archive}`);
+        check(g.archive.length === Math.min(group.count, FYC_ARCHIVE_PAGE_SIZE) && g.archive.every((k) => !LINEUP.includes(k)), `${tag}: group shows ${g.archive}`);
         check(g.studioSel === GROUP, `${tag}: the archive select shows "${g.studioSel}" for the group`);
         check(g.rowStudios.every((s) => !/independent\s*&\s*other/i.test(s)), `${tag}: a row is attributed to the group: ${g.rowStudios}`);
         // The archive stays granular: pick the first named distributor by name.
