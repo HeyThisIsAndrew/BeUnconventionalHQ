@@ -735,9 +735,14 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   UNCONVENTIONAL, HQ and TITLES are paths in `src/lib/outline-words.ts`. As SVG
   `<text textLength>` iPhone Safari cut the name off at UNCONVENTION and filled
   TITLES solid, while Chrome drew both right, so a Chrome-only check passed.
-  Look at any new drawn or animated piece in iPhone Safari, both ways up. Banner
-  art is sized in `cqh`, never `%`: Safari takes the slide's padding out of a
-  percentage. `scripts/outline-words.test.mjs`.
+  Look at any new drawn or animated piece in iPhone Safari, both ways up. `scripts/outline-words.test.mjs`.
+- **The banner's pictures are flying screens, never a blurred band (owner,
+  2026-12-23).** An event or a followed film shows its art whole and sharp on a
+  screen turned in perspective, its trail behind it (`.spotlight-screen`,
+  HomeSpotlightBar); an event's days are drawn big in outline. TITLES and those
+  days blink on letter by letter, out of order, then the word blinks twice and
+  holds (`outline-blink.css`): once on arrival, never looping, never more than
+  three blinks a second, and still under reduced motion.
 - **/titles goes by year, newest first, then by name (owner, 2026-12-23).** The
   year comes from `releaseDate`, else `releaseYear`, in title-registry.json: a new
   title needs one of them, checked, never guessed. `"logoEffect": "glitch"` makes a

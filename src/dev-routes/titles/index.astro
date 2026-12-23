@@ -3,7 +3,8 @@ import Layout from '../../layouts/Layout.astro';
 import { site } from '../../data/site.js';
 import '../../styles/modules/hub-tiles.css';
 import '../../styles/modules/logo-glitch.css';
-import { TITLES_PATH } from '../../lib/outline-words';
+import '../../styles/modules/outline-blink.css';
+import { TITLES_LETTERS, blinkTurns } from '../../lib/outline-words';
 import ArtTile from '../../components/tiles/ArtTile.astro';
 import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
 import { getTitlePages, type TitleKind } from '../../lib/title-pages';
@@ -137,10 +138,14 @@ const breadcrumbSchema = {
                   <stop offset="0.55" stop-color="#cc0000" stop-opacity="0" />
                 </linearGradient>
               </defs>
-              {[27, 21, 16, 11, 7].map((width) => (
-                <path class="titles-masthead-glow" d={TITLES_PATH} stroke-width={width} />
-              ))}
-              <path class="titles-masthead-line" d={TITLES_PATH} />
+              <g class="outline-blink is-live" style={`--letters:${TITLES_LETTERS.length}`}>
+                {TITLES_LETTERS.map((d, i) => (
+                  <g class="outline-letter" style={`--k:${blinkTurns(TITLES_LETTERS.length)[i]}`}>
+                    {[27, 21, 16, 11, 7].map((width) => <path class="titles-masthead-glow" d={d} stroke-width={width} />)}
+                    <path class="titles-masthead-line" d={d} />
+                  </g>
+                ))}
+              </g>
             </svg>
           </h1>
           {leadStory && (
@@ -248,10 +253,8 @@ const breadcrumbSchema = {
       animation: titles-tile-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
       animation-delay: calc(var(--i, 0) * 0.06s);
     }
-    .titles-masthead-word { animation: titles-word-in 1s cubic-bezier(0.3, 0, 0.2, 1) backwards; }
   }
   @keyframes titles-tile-in { from { transform: translateY(22px) scale(0.86); } }
-  @keyframes titles-word-in { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
 
   .titles-wall a.logo-glitch { width: auto; }
   .titles-wall img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }

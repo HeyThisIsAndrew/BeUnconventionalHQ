@@ -47,14 +47,15 @@
 import { getImage } from 'astro:assets';
 import CrownMark from '../assets/brand/beu-crown-a1-color.svg';
 import { getAllFeedItems } from '../lib/feed-items';
-import { cappedWidths, getEventsLocal, buildImageSet, needsArtMargin } from '../lib/local-content';
+import { cappedWidths, getEventsLocal, buildImageSet } from '../lib/local-content';
 import { getEventStatus, formatEventDateRange, toYMD } from '../lib/events';
 import { getCardImageSources } from '../lib/card-images';
 import { featuredCollections, type PromotionConfig } from '../lib/promotion';
 import promotionConfig from '../data/promotion.json';
 import { getTitleSeries } from '../lib/title-series';
 import '../styles/modules/logo-glitch.css';
-import { HQ_PATH, TITLES_PATH, UNCONVENTIONAL_PATH } from '../lib/outline-words';
+import '../styles/modules/outline-blink.css';
+import { HQ_PATH, TITLES_LETTERS, UNCONVENTIONAL_PATH, blinkTurns } from '../lib/outline-words';
 import { isTitlesEnabled } from '../lib/titles-flag';
 import { getTitleArt, getTitleExtras, getTitleLogo, getTitleWall } from './titles/title-hub-helpers';
 import fycConfig from '../data/fyc.json';
@@ -92,8 +93,8 @@ interface Slide {
    * both. See `.spotlight-art` for the numbers.
    */
   artFocus?: 'thumbnail' | 'keyart';
-  /** The art is a name set edge to edge (see ART_MARGINS): keep the copy off it. */
-  artIsWordmark?: boolean;
+  /** The picture's own shape, for its screen on the banner; 16:9 when unset. */
+  artRatio?: number;
   /**
    * The series' own title treatment, where one exists. A logo IS the title on
    * this slide, so it replaces the text rather than sitting beside it.
@@ -105,6 +106,9 @@ interface Slide {
   glitch?: boolean;
   /** A line under the logo (a film's release date). */
   subline?: string;
+  /** An event's days, drawn big in outline on the banner; its eyebrow there. */
+  dateMark?: string;
+  bandEyebrow?: string;
   /** One short factual line under the title (an event's venue). Only the
       compact card prints it; the bands have no room for a third line. */
   detail?: string;
@@ -310,9 +314,8 @@ const nextEvent = openEvents[0] ?? null;
 let namedNext = false;
 if (wants('event')) openEvents.slice(0, Math.max(0, eventCount)).forEach(({ e: event, status }, i) => {
   const when = formatEventDateRange(event.startDate, event.endDate);
-  /* The whole key art, never cropped: the thumbnail treatment shows the
-     picture entire at the band's edge over a blurred fill, which matters
-     here because event art often sets the event's name across its width. */
+  /* The whole key art, never cropped: event art often sets the event's name
+     across its width. */
   const hero = buildImageSet(event.heroImage, { widths: [480, 800, 1200, 1600], margin: true });
   /* The status is the event's own, from getEventStatus: never "now" for one
      that has not started. Only the first upcoming event is the NEXT one. */
@@ -321,12 +324,16 @@ if (wants('event')) openEvents.slice(0, Math.max(0, eventCount)).forEach(({ e: e
   slides.push({
     key: i === 0 ? 'event' : `event-${i + 1}`,
     eyebrow: `${state} · ${when}`,
+    /* On the banner the days are the picture of the slide, so the eyebrow
+       keeps only the year. */
+    dateMark: formatEventDateRange(event.startDate, event.endDate, { year: false }).replace(/ – /, '–'),
+    bandEyebrow: `${state} · ${String(event.startDate).slice(0, 4)}`,
     title: event.title,
     href: `/events/${event.slug.current}`,
     cta: 'Event details',
     art: hero?.src ? { src: hero.src, srcset: hero.srcset || undefined } : null,
     artFocus: 'thumbnail',
-    artIsWordmark: needsArtMargin(event.heroImage),
+    artRatio: hero?.height ? hero.width / hero.height : undefined,
     accent: null,
     external: false,
     detail: typeof event.location === 'string' ? event.location.trim() : undefined,
@@ -351,8 +358,6 @@ if (wants('title')) getTitleSeries().forEach((series) => {
     cta: 'Follow the road',
     art: { src: art.src, srcset: art.srcset || undefined },
     artFocus: 'thumbnail',
-    /* Keeps the copy and the button off it on the two smallest bands. */
-    artIsWordmark: true,
     logo: getTitleLogo(series.slug, 170),
     glitch: logoEffect === 'glitch',
     subline: `In theaters ${formatEventDateRange(releaseDate)}`,
@@ -491,14 +496,11 @@ const artSizes =
     : variant === 'compact'
       ? '(min-width: 960px) 540px, (min-width: 600px) 560px, 100vw'
       : '(min-width: 2737px) 2600px, 95vw';
-/* A banner slide shown in THUMBNAIL focus draws its art whole, beside the
-   copy: full width on a phone, a fixed 400px box from 768 up (measured at
-   768, 1440, 1920 and 2560). At '100vw' it asked for a 1600px file for that
-   400px box. The blurred fill behind it takes the SAME value, so the two
-   stay one download. */
-const THUMB_ART_SIZES = '(max-width: 767px) 100vw, 400px';
-const sizesFor = (slide: { artFocus?: string }) =>
-  variant === 'banner' && slide.artFocus === 'thumbnail' ? THUMB_ART_SIZES : artSizes;
+/* On the banner a slide's own picture is a screen, not a background. */
+const onScreen = (slide: { artFocus?: string }) => variant === 'banner' && slide.artFocus === 'thumbnail';
+
+/* Measured from the screen: a quarter of the window tall, 16:9. */
+const SCREEN_SIZES = '(min-width: 2400px) 960px, 500px';
 
 /*
   ─── THE FIRST SLIDE'S ART LOADS WITH THE PAGE; THE REST AFTER IT ──────────
@@ -561,13 +563,13 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
       <a
         class:list={[
           'spotlight-slide',
+          { 'spotlight-slide--screen': onScreen(slide) },
           { 'spotlight-slide--brand': slide.brand },
           { 'is-current': index === 0 },
         ]}
         data-slide
         data-slide-key={slide.key}
         data-art-focus={slide.artFocus}
-        data-art-wordmark={slide.artIsWordmark ? '' : undefined}
         href={slide.href}
         style={slide.accent ? `--slide-accent: ${slide.accent};` : undefined}
         aria-hidden={index === 0 ? undefined : 'true'}
@@ -593,25 +595,11 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
           whole band sits below the fold and eager-at-auto made it compete
           with the hero art (the LCP image) for bandwidth.
         */}
-        {/* The banner's thumbnail slides: a blurred fill behind the picture
-            (same file, one fetch). See `.spotlight-art--fill`. */}
-        {slide.art && variant === 'banner' && slide.artFocus === 'thumbnail' && (
-          <img width="1600" height="900"
-            class="spotlight-art spotlight-art--fill"
-            {...artSources(slide.art, index)}
-            sizes={sizesFor(slide)}
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            fetchpriority="low"
-            decoding="async"
-          />
-        )}
-        {slide.art && (
+        {slide.art && !onScreen(slide) && (
           <img width="1600" height="900"
             class="spotlight-art"
             {...artSources(slide.art, index)}
-            sizes={sizesFor(slide)}
+            sizes={artSizes}
             alt=""
             loading={variant === 'panel' ? 'eager' : 'lazy'}
             fetchpriority={variant === 'panel' && index === 0 ? 'high' : 'low'}
@@ -633,7 +621,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
         */}
         <span class="spotlight-inner">
           <span class="spotlight-body">
-            <span class="spotlight-eyebrow">{slide.eyebrow}</span>
+            <span class="spotlight-eyebrow">{(variant === 'banner' && slide.bandEyebrow) || slide.eyebrow}</span>
             {/*
               The logo REPLACES the title, so it carries the title's alt text
               and stays in the accessible name of the link. Not aria-hidden:
@@ -652,7 +640,9 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
                       <stop offset="1" stop-color="#f0f0f0" stop-opacity="0.46" />
                     </linearGradient>
                   </defs>
-                  <path d={TITLES_PATH} />
+                  <g class="outline-blink" style={`--letters:${TITLES_LETTERS.length}`}>
+                    {TITLES_LETTERS.map((d, i) => <path class="outline-letter" style={`--k:${blinkTurns(TITLES_LETTERS.length)[i]}`} d={d} />)}
+                  </g>
                 </svg>
               </span>
             ) : slide.fycMonogram ? (
@@ -712,6 +702,16 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
             ) : (
               <span class="spotlight-title">{slide.title}</span>
             )}
+            {variant === 'banner' && slide.dateMark && (
+              <span class="spotlight-date">
+                <span class="sr-only">{slide.dateMark}</span>
+                <span class="outline-blink" aria-hidden="true" style={`--letters:${slide.dateMark.length}`}>
+                  {[...slide.dateMark].map((letter, i, all) => (
+                    <span class="outline-letter" style={`--k:${blinkTurns(all.length)[i]};--at:${Math.round((i / Math.max(1, all.length - 1)) * 100)}%`}>{letter}</span>
+                  ))}
+                </span>
+              </span>
+            )}
             {slide.subline && <span class="spotlight-subline">{slide.subline}</span>}
             {variant === 'compact' && slide.detail && (
               <span class="spotlight-detail">{slide.detail}</span>
@@ -723,6 +723,16 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
               <span class="spotlight-wall-plane">
                 {slide.wall.map((tile, i) => (
                   <img style={`--i:${i}`} {...artSources(tile, index)} sizes="(min-width: 1800px) 190px, 130px" alt="" width="1280" height="720" loading="lazy" fetchpriority="low" decoding="async" />
+                ))}
+              </span>
+            </span>
+          )}
+
+          {slide.art && onScreen(slide) && (
+            <span class="spotlight-wall spotlight-screen" aria-hidden="true">
+              <span class="spotlight-screen-plane" style={slide.artRatio ? `aspect-ratio:${slide.artRatio.toFixed(3)}` : undefined}>
+                {[4, 3, 2, 1, 0].map((step) => (
+                  <img style={`--n:${step}`} {...artSources(slide.art!, index)} sizes={SCREEN_SIZES} alt="" width="1600" height="900" loading="lazy" fetchpriority="low" decoding="async" />
                 ))}
               </span>
             </span>
@@ -836,8 +846,6 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   .spotlight--banner .spotlight-frame {
     height: 25vh;
     min-height: 25vh;
-    /* The art inside is sized from this box (cqh). */
-    container-type: size;
   }
 
   .spotlight-frame {
@@ -1093,20 +1101,18 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
   /* It arrives as the HQ name does: the wall swings in, its pictures land one
-     after another, and TITLES is drawn from the left. */
+     after another, and TITLES blinks on. */
   .spotlight-slide:not(.is-current) .spotlight-wall-plane { transform: rotateY(-68deg); }
   @media (prefers-reduced-motion: no-preference) {
     .spotlight-slide.is-current .spotlight-wall img {
       animation: spotlight-tile-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
       animation-delay: calc(0.15s + var(--i, 0) * 0.07s);
     }
-    .spotlight-slide.is-current .spotlight-browse-word { animation: spotlight-word-in 0.9s cubic-bezier(0.3, 0, 0.2, 1) 0.1s backwards; }
   }
   @media (prefers-reduced-motion: reduce) {
     .spotlight-wall-plane { transition: none; }
   }
   @keyframes spotlight-tile-in { from { opacity: 0; transform: translateY(14px) scale(0.86); } }
-  @keyframes spotlight-word-in { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
   .spotlight-wall img {
     display: block;
     width: 100%;
@@ -1138,6 +1144,84 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     .spotlight-wall { order: -1; flex: 0 0 100%; height: 56%; }
     .spotlight-wall-plane { margin-left: auto; }
     .spotlight-wall + .spotlight-cta { margin-left: auto; }
+  }
+
+  /*
+    ─── THE FLYING SCREEN ──────────────────────────────────────────────────
+    Every slide with a picture of its own (Andrew, 2026-12-23): the picture
+    whole and sharp on a screen turned like the Titles wall, with the trail it
+    left flying in still hanging behind it. It replaced a small picture over a
+    blurred copy of itself. One file, painted five times.
+  */
+  .spotlight-slide--screen {
+    background: radial-gradient(60% 130% at 74% 100%, rgba(204, 0, 0, 0.16), transparent 70%) #0a0a0a;
+  }
+  [data-slide-key='title'] { background: radial-gradient(60% 130% at 74% 100%, rgba(122, 38, 214, 0.26), transparent 70%) #0a0a0a; }
+  .spotlight-slide--screen .spotlight-scrim { display: none; }
+  .spotlight-screen { margin-block: -0.6rem; }
+  .spotlight-screen-plane {
+    position: relative;
+    display: block;
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    transform: rotateY(-24deg);
+    transform-origin: right center;
+    transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .spotlight-screen-plane img {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: contain;
+    background: #0a0a0a;
+    transform: translateX(calc(var(--n) * -21%)) scale(calc(1 - var(--n) * 0.09));
+    opacity: calc(1 - min(1, var(--n)) * 0.42 - var(--n) * 0.12);
+    transition: transform 1.1s cubic-bezier(0.16, 0.8, 0.24, 1) calc(0.1s + var(--n) * 0.07s);
+  }
+  .spotlight-slide:not(.is-current) .spotlight-screen-plane { transform: rotateY(-68deg); }
+  .spotlight-slide:not(.is-current) .spotlight-screen-plane img { transform: none; }
+  .spotlight-slide--screen .spotlight-title {
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(18px, 1.7vw, 34px);
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+  .spotlight-date {
+    display: block;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(56px, 6.2vw, 118px);
+    font-weight: 700;
+    line-height: 0.98;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: transparent;
+  }
+  .spotlight-date .outline-blink { display: inline-block; }
+  .spotlight-date .outline-letter {
+    -webkit-text-stroke: 1.5px color-mix(in srgb, #9b9b9b var(--at, 0%), #dc1f1f);
+    white-space: pre;
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    .spotlight-screen { margin-block: -0.35rem; }
+    .spotlight-slide--screen .spotlight-body { gap: 0; margin-block: -0.35rem; }
+    .spotlight-slide--screen .spotlight-title { font-size: 12px; }
+    .spotlight-date { font-size: 8.8vh; }
+  }
+  @media (max-width: 899px) and (orientation: portrait) {
+    .spotlight-slide--screen .spotlight-inner { flex-wrap: wrap; align-content: space-between; gap: 0 1rem; }
+    .spotlight-slide--screen .spotlight-body { flex: 1 1 0; gap: 0.2rem; }
+    /* The band is a quarter of the window, so its two halves are sized off the
+       window's height: the screen above, the words below, never past its foot. */
+    .spotlight-slide--screen .spotlight-title { font-size: clamp(14px, 2.4vh, 26px); }
+    .spotlight-date { font-size: 5.2vh; }
+    .spotlight-screen { margin-block: 0; height: 50%; }
+    .spotlight-slide--screen[data-slide-key='title'] .spotlight-logo { height: 6vh; }
+  }
+  @media (max-height: 600px) and (orientation: portrait) {
+    .spotlight-slide--screen .spotlight-subline { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spotlight-screen-plane, .spotlight-screen-plane img { transition: none; }
   }
 
   /*
@@ -1189,60 +1273,6 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   }
 
   /*
-    ─── THE BANNER NEVER ZOOMS A THUMBNAIL ────────────────────────────────────
-    A YouTube thumbnail is 1280x720 at most. Covering a full-bleed band of
-    roughly 6:1 with it cropped away two thirds of its height and upscaled
-    the rest: at 1440px on a 2x screen the band needed 2880 pixels of width
-    from a 1280 file (measured, 0.44x), which is the soft "eyes only" strip.
-    So on the banner a thumbnail is shown WHOLE, at the band's height, against
-    its right edge, and a blurred copy of the same file fills the band behind
-    it (same src and srcset: one fetch painted twice). Key art is 2560px and
-    keeps the full bleed. The left edge of the sharp copy feathers into the
-    fill so there is no seam; mask, not filter, on the <img> (hard rule 6).
-  */
-  .spotlight--banner [data-art-focus='thumbnail'] .spotlight-art:not(.spotlight-art--fill) {
-    inset: 0 0 0 auto;
-    width: auto;
-    /* Not 100%: Safari takes the slide's padding out of that, and the picture
-       stopped short of the band's foot on a hard edge. */
-    height: 100cqh;
-    aspect-ratio: 16 / 9;
-    max-width: 100%;
-    object-fit: cover;
-    object-position: center;
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%);
-    mask-image: linear-gradient(to right, transparent 0%, #000 22%);
-  }
-  /*
-    ART THAT IS A NAME, on the two bands too small to hold it and the copy.
-    A narrow phone puts the copy across the foot, so the art takes the top; a
-    phone on its side puts the button on the right, so the art steps in from
-    it. Both fade out on the side that is no longer the screen's edge. The
-    art's own margin (ART_MARGINS) is what fades, never the name.
-  */
-  @media (max-width: 480px) {
-    .spotlight--banner [data-art-wordmark] .spotlight-art:not(.spotlight-art--fill) {
-      inset: 0 0 auto auto;
-      height: 62cqh;
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%), linear-gradient(to top, transparent 0%, #000 24%);
-      mask-image: linear-gradient(to right, transparent 0%, #000 12%), linear-gradient(to top, transparent 0%, #000 24%);
-      -webkit-mask-composite: source-in;
-      mask-composite: intersect;
-    }
-  }
-  @media (max-height: 500px) and (orientation: landscape) {
-    .spotlight--banner [data-art-wordmark] .spotlight-art:not(.spotlight-art--fill) {
-      right: 11.5rem;
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 90%, transparent 100%);
-      mask-image: linear-gradient(to right, transparent 0%, #000 12%, #000 90%, transparent 100%);
-    }
-  }
-  .spotlight-art--fill {
-    filter: blur(28px) brightness(0.55) saturate(1.1);
-    transform: scale(1.15);
-  }
-
-  /*
     Left-weighted, because that is where the words are. Solid at the left edge
     so the eyebrow and title sit on their own ground whatever the artwork does,
     clearing by the middle so the picture is still a picture.
@@ -1274,17 +1304,6 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   @media (max-width: 767px) {
     [data-slide-key='fyc'] .spotlight-scrim {
       background: linear-gradient(to top, rgba(10, 10, 10, 0.97) 0%, rgba(10, 10, 10, 0.95) 40%, rgba(10, 10, 10, 0.4) 52%, transparent 66%);
-    }
-  }
-
-  /* A film's art keeps its own colour: shade under the logo, clear past it. */
-  [data-slide-key='title'] .spotlight-scrim {
-    background: linear-gradient(to right, rgba(10, 10, 10, 0.92) 0%, rgba(10, 10, 10, 0.55) 34%, transparent 58%);
-  }
-  [data-slide-key='title'] .spotlight-cta { background: rgba(10, 10, 10, 0.88); }
-  @media (max-width: 767px) and (orientation: portrait) {
-    [data-slide-key='title'] .spotlight-scrim {
-      background: linear-gradient(to top, rgba(10, 10, 10, 0.94) 0%, rgba(10, 10, 10, 0.6) 42%, transparent 72%);
     }
   }
 
