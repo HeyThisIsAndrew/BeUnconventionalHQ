@@ -235,6 +235,10 @@
         "kind": "official-logo"
       },
       "releaseDate": "2027-06-18",
+      "series": {
+        "name": "Road to Beyond the Spider-Verse",
+        "badge": "Spider-Verse"
+      },
       "trailers": [
         {
           "id": "pDFKv81BxFU",

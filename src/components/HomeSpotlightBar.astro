@@ -45,13 +45,15 @@
  * binds by id and documents itself as single-instance for exactly that reason.
  */
 import { getImage } from 'astro:assets';
-import logoMark from '../assets/logo-mark.webp';
+import CrownMark from '../assets/brand/beu-crown-a1-color.svg';
 import { getAllFeedItems } from '../lib/feed-items';
 import { cappedWidths, getEventsLocal, buildImageSet, needsArtMargin } from '../lib/local-content';
-import { getEventStatus, formatEventDateRange } from '../lib/events';
+import { getEventStatus, formatEventDateRange, toYMD } from '../lib/events';
 import { getCardImageSources } from '../lib/card-images';
 import { featuredCollections, type PromotionConfig } from '../lib/promotion';
 import promotionConfig from '../data/promotion.json';
+import { getTitleSeries } from '../lib/title-series';
+import { getTitleArt, getTitleExtras, getTitleLogo } from './titles/title-hub-helpers';
 import fycConfig from '../data/fyc.json';
 import { activeSeason, seasonInfo, FYC_HOME_ART, type FycSeason } from '../lib/fyc.ts';
 
@@ -76,9 +78,8 @@ interface Slide {
   art: SlideArt | null;
   accent: string | null;
   external: boolean;
-  /** The HQ's own mark, for the slide that promotes the HQ rather than a
-      piece of coverage. Sized, never the raw import — see the note below. */
-  mark?: OptimizedImage | null;
+  /** The slide that promotes the HQ itself: its name, drawn, instead of art. */
+  brand?: boolean;
   /**
    * WHAT KIND OF PICTURE IT IS, which decides where the band crops it.
    * A YouTube thumbnail and a key-art poster are composed differently and a
@@ -95,12 +96,14 @@ interface Slide {
   logo?: OptimizedImage | null;
   /** Concept 3 inline season monogram (the season's heroMark) + live HTML subline, replacing the text title like `logo`. */
   fycMonogram?: { subline: string; mark: string; left: string; right: string } | null;
+  /** A line under the logo (a film's release date). */
+  subline?: string;
   /** One short factual line under the title (an event's venue). Only the
       compact card prints it; the bands have no room for a third line. */
   detail?: string;
 }
 
-type SlideKind = 'event' | 'latest' | 'fyc' | 'series' | 'subscribe';
+type SlideKind = 'event' | 'title' | 'latest' | 'fyc' | 'series' | 'subscribe';
 
 interface Props {
   /**
@@ -323,6 +326,33 @@ if (wants('event')) openEvents.slice(0, Math.max(0, eventCount)).forEach(({ e: e
   });
 });
 
+/*
+  THE FILM THE HQ IS FOLLOWING (Andrew, 2026-12-23): one slide, beside the
+  others, for a title with a running series (src/lib/title-series.ts). "The
+  road to" ends at the release, so the slide leaves with it. Decided at build
+  time, like the event above.
+*/
+if (wants('title')) getTitleSeries().forEach((series) => {
+  const { releaseDate } = getTitleExtras(series.slug);
+  const art = getTitleArt(series.slug);
+  if (!art || !releaseDate || releaseDate <= toYMD()) return;
+  slides.push({
+    key: 'title',
+    eyebrow: 'The road to',
+    title: series.title,
+    href: series.href,
+    cta: 'Follow the road',
+    art: { src: art.src, srcset: art.srcset || undefined },
+    artFocus: 'thumbnail',
+    /* Keeps the copy and the button off it on the two smallest bands. */
+    artIsWordmark: true,
+    logo: getTitleLogo(series.slug, 170),
+    subline: `In theaters ${formatEventDateRange(releaseDate)}`,
+    accent: null,
+    external: false,
+  });
+});
+
 if (newest && !nextEvent && wants('latest')) {
   const { src, srcset } = getCardImageSources(newest.image);
   const link = typeof newest.link === 'string' ? newest.link : '';
@@ -388,31 +418,21 @@ if (featured && wants('series')) {
 }
 
 /*
-  ─── THE HQ SLIDE IS THE ONE WITH NO COVERAGE TO SHOW ───────────────────────
-
-  Every other slide brings a picture. This one promotes the HQ itself, so it
-  brought nothing and rendered as a flat black band with two lines of type on
-  it — reported as blank. It carries the HQ's own mark and the brand gradient
-  instead, which is the thing it is actually advertising.
-
-  `getImage()` rather than `logoMark.src`: a raw import's `.src` is a path
-  Astro only emits when something asks the pipeline to process the file, which
-  is how the featured art 404'd on this same component.
+  THE HQ'S OWN SLIDE (Andrew, 2026-12-23). The name takes the picture's place,
+  drawn like the BROWSE TITLES masthead: a solid first line, the long word in
+  outline lit red from its left, turned in perspective. It opens the subscribe
+  page, and its button never says "Subscribe": the nav's own button does.
 */
-const markData = await getImage({ src: logoMark, height: 100, format: 'webp', quality: 80 });
-const markObj = { src: markData.src, width: markData.attributes.width, height: markData.attributes.height };
-
 if (wants('subscribe')) slides.push({
   key: 'subscribe',
-  eyebrow: 'The HQ',
+  eyebrow: 'The HQ Dispatch',
   title: 'Get new coverage as it lands',
-  /* On this page. SubscribeCTA carries the matching id. */
-  href: '#subscribe',
-  cta: 'Subscribe',
+  href: '/newsletter',
+  cta: 'Join the HQ',
   art: null,
   accent: null,
   external: false,
-  mark: markObj,
+  brand: true,
 });
 
 /* Nothing to rotate through is not a failure: one slide renders as a static
@@ -515,7 +535,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
       <a
         class:list={[
           'spotlight-slide',
-          { 'spotlight-slide--brand': !!slide.mark },
+          { 'spotlight-slide--brand': slide.brand },
           { 'is-current': index === 0 },
         ]}
         data-slide
@@ -645,25 +665,37 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
             ) : (
               <span class="spotlight-title">{slide.title}</span>
             )}
+            {slide.subline && <span class="spotlight-subline">{slide.subline}</span>}
             {variant === 'compact' && slide.detail && (
               <span class="spotlight-detail">{slide.detail}</span>
             )}
           </span>
 
-          {/*
-            IN THE ROW, NOT PINNED OVER IT. See the note on `.spotlight-mark`.
-          */}
-          {slide.mark && (
-            <img
-              class="spotlight-mark"
-              src={slide.mark.src}
-              width={slide.mark.width}
-              height={slide.mark.height}
-              alt=""
-              aria-hidden="true"
-              loading={variant === 'panel' ? 'eager' : 'lazy'}
-              decoding="async"
-            />
+          {slide.brand && (
+            <span class="spotlight-hq" aria-hidden="true">
+              <span class="spotlight-hq-plane">
+                <span class="spotlight-hq-first"><CrownMark class="spotlight-hq-crown" focusable="false" />BE</span>
+                <svg class="spotlight-hq-word" viewBox="-14 -340 2814 354" focusable="false">
+                  <defs>
+                    <linearGradient id="spotlight-hq-edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2400" y2="0">
+                      <stop offset="0" stop-color="#ef4444" />
+                      <stop offset="0.3" stop-color="#cc0000" />
+                      <stop offset="0.62" stop-color="#f0f0f0" stop-opacity="0.62" />
+                      <stop offset="1" stop-color="#f0f0f0" stop-opacity="0.46" />
+                    </linearGradient>
+                    <linearGradient id="spotlight-hq-glow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2400" y2="0">
+                      <stop offset="0" stop-color="#cc0000" stop-opacity="0.1" />
+                      <stop offset="0.55" stop-color="#cc0000" stop-opacity="0" />
+                    </linearGradient>
+                  </defs>
+                  {[34, 25, 17, 10].map((width) => (
+                    <text class="spotlight-hq-glow" textLength="2400" lengthAdjust="spacingAndGlyphs" stroke-width={width}>UNCONVENTIONAL</text>
+                  ))}
+                  <text class="spotlight-hq-line" textLength="2400" lengthAdjust="spacingAndGlyphs">UNCONVENTIONAL</text>
+                  <text class="spotlight-hq-end" x="2452" textLength="340" lengthAdjust="spacingAndGlyphs">HQ</text>
+                </svg>
+              </span>
+            </span>
           )}
 
           <span class="spotlight-cta">
@@ -868,114 +900,81 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   }
 
   /*
-    ─── THE BRAND SLIDE ────────────────────────────────────────────────────
-
-    Black into the house red, on the diagonal so it does not read as a flat
-    two-tone split.
-
-    THE RED IS THE BACKGROUND RED, NOT THE BUTTON RED. This shipped once as
-    opaque stops running out to `--color-accent` itself, and a panel of solid
-    #cc0000 next to a page whose every other red is a wash read as a different
-    site. So it is built the way the hero's own glow is built (hero.css): the
-    accent at a low alpha over the same `#0a0a0a` the page sits on, which is
-    what makes it the same red rather than a second one. The far end lands at
-    0.34 -- about where the old gradient's 72% stop was -- so the slide still
-    reads as branded without any stop reaching the accent at full strength.
-
-    The alpha stops name 204,0,0 literally, as hero.css does: `--color-accent`
-    is a hex token and there is no RGB triple stored beside it.
-
-    The mark sits where the other slides put their artwork, which is what
-    makes this read as the same kind of slide rather than an empty one.
+    ─── THE HQ'S OWN SLIDE ─────────────────────────────────────────────────
+    The Titles page's masthead, sized for a band: the same type, outline and
+    red edge, on the same black. It rests turned like the Titles wall and
+    swings in to that angle when its slide comes up.
   */
   .spotlight-slide--brand {
-    background-color: #0a0a0a;
-    background-image:
-      linear-gradient(
-        105deg,
-        transparent 0%,
-        rgba(204, 0, 0, 0.06) 38%,
-        rgba(204, 0, 0, 0.18) 72%,
-        rgba(204, 0, 0, 0.34) 100%
-      );
+    background: radial-gradient(60% 130% at 62% 100%, rgba(204, 0, 0, 0.16), transparent 70%) #0a0a0a;
   }
-
-  /*
-    ─── THE MARK IS A ROW ITEM, NOT AN OVERLAY ──────────────────────────────
-
-    It shipped `position: absolute` against the slide, pinned to the slide's
-    own right edge. The CTA is right-aligned inside `.spotlight-inner`, which
-    is the narrower page column, so the two were laid out against different
-    edges and the subscribe button sat on top of the wordmark. Worse, the
-    point where they touched moved with the CTA's label: "WATCH" and "SEE THE
-    COVERAGE" are different widths, so any right offset that cleared one would
-    have been wrong for the other, and the brand slide's own "SUBSCRIBE" is
-    the longest of the three.
-
-    In the flex row there is no offset to get wrong. The mark takes
-    `margin-left: auto`, the brand slide's CTA gives up its own, and the two
-    travel as a right-aligned pair with the row's 1rem gap between them,
-    at every width and every label length.
-  */
-  .spotlight-mark {
-    /*
-      ─── CENTRED IN THE BAND, NOT PARKED NEXT TO THE BUTTON ──────────────
-
-      It sat at the end of the flex row, which put it hard against SUBSCRIBE
-      with the row's 1rem gap and nothing else, while 700px of the band sat
-      empty to its left.
-
-      NOT BECAUSE FLEX WAS SQUEEZING IT, which is the obvious reading and the
-      wrong one. Measured before this change: rendered 133x61 against a
-      natural 522x240, an aspect ratio of 2.17 against 2.17. Nothing was
-      compressed. It was small because the clamp's fluid term lands on 61px at
-      a 1512 viewport and its ceiling was 72px, and it looked cramped because
-      of where it was, not what size it was. Worth recording, because "the
-      flex item is being crushed" would have sent the next reader to
-      `flex-shrink` and there is nothing wrong there.
-
-      So: out of the row and absolutely centred in `.spotlight-inner`, which
-      now fills the slide. The row goes back to two items, which is why the
-      brand slide's `margin-left: 0` override on the CTA has gone -- the base
-      rule's `margin-left: auto` puts SUBSCRIBE back on the right edge by
-      itself.
-
-      `z-index: 0` keeps it under the copy. At a width where the title is long
-      enough to reach the middle they overlap, and a watermark behind the
-      words is the right way for that to land.
-    */
-    flex: 0 1 auto;
-    margin-left: auto;
+  .spotlight-slide--brand .spotlight-scrim { display: none; }
+  .spotlight-slide--brand .spotlight-title {
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(22px, 1.75vw, 34px);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+  }
+  .spotlight-hq {
+    flex: 1 1 0;
     align-self: center;
-    /* Larger, and the ceiling is the part that was actually holding it back. */
-    height: clamp(60px, 3.5rem + 3vw, 100px);
-    width: auto;
+    display: flex;
+    justify-content: center;
     min-width: 0;
-    object-fit: contain;
-    z-index: 0;
-    /* Bright enough to be the brand, quiet enough that the copy still wins. */
-    opacity: 0.9;
-    /* No drop-shadow: hard rule 6 forbids the filter on an <img>. The mark is
-       light-on-dark over a gradient that is darkest exactly where the mark is
-       lightest, so it had nothing to separate it from anyway. */
+    perspective: 900px;
+    perspective-origin: 0% 50%;
   }
-
-  /* The pair, not two things each reaching for the right edge. */
-  .spotlight-slide--brand .spotlight-cta {
-    margin-left: 0;
+  .spotlight-hq-plane {
+    display: block;
+    width: min(100%, 940px);
+    transform: rotateY(-24deg);
+    transform-origin: right center;
+    transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
-
-  /* The scrim exists to hold type over a photograph. On the brand slide there
-     is no photograph, and running it at full strength put a dark wash over a
-     gradient that is already dark on the left and is the whole point on the
-     right. */
-  .spotlight-slide--brand .spotlight-scrim {
-    background: linear-gradient(
-      to right,
-      rgba(10, 10, 10, 0.7) 0%,
-      rgba(10, 10, 10, 0.35) 45%,
-      transparent 72%
-    );
+  .spotlight-slide--brand:not(.is-current) .spotlight-hq-plane { transform: rotateY(-68deg); }
+  .spotlight-hq-first {
+    display: flex;
+    align-items: center;
+    gap: 0.28em;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(26px, 3.4vw, 60px);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    color: #ffffff;
+  }
+  .spotlight-hq-crown { width: auto; height: 0.86em; }
+  .spotlight-hq-word {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: clamp(4px, 0.5vw, 9px);
+    overflow: visible;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: 400px;
+    font-weight: 700;
+  }
+  .spotlight-hq-word text { fill: none; stroke-linejoin: round; }
+  .spotlight-hq-word .spotlight-hq-glow { stroke: url(#spotlight-hq-glow); }
+  .spotlight-hq-word .spotlight-hq-line { stroke: url(#spotlight-hq-edge); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+  .spotlight-hq-word .spotlight-hq-end { fill: var(--color-accent, #cc0000); }
+  /* Upright screens: the name goes over the words, across the column. */
+  @media (max-width: 899px) and (orientation: portrait) {
+    .spotlight-slide--brand .spotlight-inner {
+      flex-wrap: wrap;
+      align-content: space-between;
+      gap: 0 1rem;
+    }
+    .spotlight-slide--brand .spotlight-body { flex: 1 1 0; }
+    .spotlight-slide--brand .spotlight-title { font-size: clamp(16px, 5.2vw, 26px); }
+    .spotlight-hq { order: -1; flex: 0 0 100%; align-self: flex-start; justify-content: flex-start; perspective: 700px; }
+    /* Turned about its right edge, so it can never reach past the column. */
+    .spotlight-hq-plane { width: min(103.5%, 640px); margin-left: -3.5%; transform: rotateY(-16deg); }
+    .spotlight-hq-first { font-size: clamp(22px, 6.6vw, 44px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .spotlight-hq-plane { transition: none; }
   }
 
   /*
@@ -1113,6 +1112,17 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     }
   }
 
+  /* A film's art keeps its own colour: shade under the logo, clear past it. */
+  [data-slide-key='title'] .spotlight-scrim {
+    background: linear-gradient(to right, rgba(10, 10, 10, 0.92) 0%, rgba(10, 10, 10, 0.55) 34%, transparent 58%);
+  }
+  [data-slide-key='title'] .spotlight-cta { background: rgba(10, 10, 10, 0.88); }
+  @media (max-width: 767px) and (orientation: portrait) {
+    [data-slide-key='title'] .spotlight-scrim {
+      background: linear-gradient(to top, rgba(10, 10, 10, 0.94) 0%, rgba(10, 10, 10, 0.6) 42%, transparent 72%);
+    }
+  }
+
   /* The series slide lights in its own colour. Every other slide has no accent
      and falls back to the site's. */
   .spotlight-slide[style*='--slide-accent']::after {
@@ -1192,6 +1202,17 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     margin-top: 0.15rem;
   }
 
+  /* A film's logo is a picture of its name, taller than a one-line wordmark. */
+  [data-slide-key='title'] .spotlight-logo {
+    height: clamp(72px, 7vw, 124px);
+    margin-left: -0.35rem;
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    [data-slide-key='title'] .spotlight-body { gap: 0.1rem; }
+    [data-slide-key='title'] .spotlight-logo { height: min(46px, 11vh); }
+    [data-slide-key='title'] .spotlight-subline { display: none; }
+  }
+
   .spotlight-fyc {
     display: flex;
     flex-direction: column;
@@ -1209,7 +1230,8 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     overflow: visible;
   }
 
-  .spotlight-fyc-subline {
+  .spotlight-fyc-subline,
+  .spotlight-subline {
     display: block;
     font-family: var(--font-sans, var(--font-body, 'Inter', sans-serif));
     font-size: clamp(11px, 0.72vw, 13px);
@@ -1405,56 +1427,6 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   }
 
   @media (max-width: 599px) {
-    /*
-      AT THIS WIDTH THE MARK LEAVES THE ROW AGAIN, and that is not a return to
-      the bug above. The bug was anchoring the mark to the SLIDE while the CTA
-      was anchored to the column, so the two were measured from different
-      edges. Here it is `.spotlight-inner` that it pins to, the column itself,
-      which is the same box the CTA sits in.
-
-      It has to leave, because in the row it was costing the title 57px of a
-      290px line and "GET NEW COVERAGE AS IT LANDS" was truncating to "GET NEW
-      COVERAGE AS IT...". A headline that does not finish is a worse loss than
-      a wordmark that moves, and the alternatives were both worse: a third
-      clamped line grows a band that has no min-height and is sized by its
-      content, and dropping the mark outright is the blank slide this whole
-      change set out to fix.
-
-      Top right, not centre right: the arrow CTA is vertically centred, so the
-      corner above it is the one part of the column that nothing else claims.
-    */
-    .spotlight-mark {
-      position: absolute;
-      /*
-        TOP RIGHT, and `bottom: calc(100% + …)` no longer works for it. That
-        expression put the mark's foot on the column's top edge, which was
-        correct while the column was only as tall as its own two lines. The
-        column fills the slide now, so "just above it" is outside the band.
-        Pinned to the top instead, in the strip the centred copy leaves empty,
-        clear of the arrow that sits centred on the right.
-      */
-      top: 0;
-      bottom: auto;
-      left: auto;
-      transform: none;
-      margin-left: 0;
-      height: 28px;
-    }
-
-    /*
-      The mark's containing block is `.spotlight-inner`, and an absolute offset
-      is measured from the PADDING box, so `right: 0` would land on the slide
-      edge rather than the column. Each variant repeats its own gutter, the
-      same pairing the padding rules above use, so the mark's right edge and
-      the CTA's agree at every width.
-    */
-    .spotlight--panel .spotlight-mark {
-      right: clamp(0.9rem, 0.6rem + 1vw, 1.5rem);
-    }
-    .spotlight--banner .spotlight-mark {
-      right: clamp(1.25rem, calc(0.625rem + 2.5vw), 3rem);
-    }
-
     /* The label goes, the arrow stays: at this width the words cost more room
        than they buy, and the whole band is the link anyway. */
     .spotlight-cta-label {

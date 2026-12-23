@@ -725,6 +725,12 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `seoDescription` and `shareImage`. Beyond the Spider-Verse is the priority
   title (owner, 2026-12-22): it gets a premiere event page, as Doomsday has,
   once Sony announces the date. Never publish a rumored one.
+- **A title the HQ is following runs as a SERIES (owner, 2026-12-23).** `series`
+  in title-registry.json ("Road to Beyond the Spider-Verse") puts one small dark
+  tag on every piece that title's page lists, linking to the page, and one slide
+  in the homepage's switching banner until the release date. It is a hub badge
+  (`src/lib/title-series.ts`), never a second tag system, and never a takeover.
+  The banner's HQ slide opens /newsletter and its button never says "Subscribe".
 - **Titles is live in every build (owner, 2026-12-21).** `/titles` and its hubs
   are indexable and in the sitemap. The one off switch is
   `PUBLIC_ENABLE_TITLES=false` (`titlesEnabled()` in

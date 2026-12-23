@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import CinematicPlayMark from '../../components/CinematicPlayMark.astro';
 import { site } from '../../data/site.js';
 import { SOCIAL_ICONS } from '../../data/icons.js';
+import { getTitleSeries } from '../../lib/title-series';
 import { TITLE_CATALOG, getTitlePages, type TitlePageEntry } from '../../lib/title-pages';
 import { getVideoPages } from '../../lib/video-pages';
 import { articleHref } from '../../lib/articles';
@@ -65,6 +66,7 @@ const aboutRest = aboutText.slice(aboutLead.length).trim();
 /* No date in the registry, no line: formatEventDateRange('') says "Date TBD",
    which printed "In theaters Date TBD" on films already out, a TV show and a
    game. */
+const series = getTitleSeries().find((s) => s.slug === entry.slug);
 const releaseLabel = extras.releaseDate ? formatEventDateRange(extras.releaseDate) : '';
 const verifiedMeta = getVerifiedTitleMeta(entry.slug);
 const videoMeta = getVideoMetaMap();
@@ -242,6 +244,7 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
           <a class="meta-plate meta-plate--lead" href="/titles">Titles</a>
         </nav>
         <span class="meta-plate">{kindLabel}</span>
+        {series && <span class="meta-plate">{series.name}</span>}
       </div>
 
       <header class="title-header">
