@@ -73,7 +73,7 @@ try {
     assert.ok(away.alt && away.cta.toUpperCase().includes(away.alt.toUpperCase()), `mark and CTA name the same company (${away.alt} / ${away.cta})`);
     pass(`${vp.width}px: swapping to "${String(other).slice(0, 30)}" shows its own mark (${away.alt})`);
 
-    await page.evaluate((id) => { const c = document.querySelector(`[data-action^="spotlight-"][data-video-id="${id}"][data-brand]`); c.scrollIntoView(); c.click(); }, MICHAEL);
+    await page.evaluate((id) => { const c = document.querySelector(`[data-action^="spotlight-"][data-video-id="${id}"]`); c.scrollIntoView(); c.click(); }, MICHAEL);
     await waitTitle(page, () => /Jaafar Jackson/.test(document.querySelector('#hero-title')?.textContent || ''));
     assertMichael(await read(page), `${vp.width}px swap back`);
     pass(`${vp.width}px: a client-side swap back to Michael restores ${STUDIO.label}`);
