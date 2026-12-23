@@ -24,6 +24,14 @@ test('the author page lists every article, each once, and counts them', () => {
   assert.match(html, new RegExp(`>${cards.length} articles published`));
 });
 
+test('the author page opens short: one row a section, the rest behind a button', () => {
+  const open = page('author/andrew-baxter').replace(/<details[\s\S]*?<\/details>/g, '');
+  for (const section of open.split('<section').slice(1)) {
+    const cards = new Set([...section.matchAll(/href="(\/intel\/[^"]+)"/g)].map((m) => m[1]));
+    assert.ok(cards.size <= 4, `${cards.size} articles show in one section before expanding`);
+  }
+});
+
 test('/intel names the writer on its cards', () => {
   const html = page('intel');
   assert.match(html, /intel-feature-byline[^>]*>By Andrew Baxter/);
