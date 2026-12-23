@@ -90,7 +90,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
       console.log(`\n=== ${type.toUpperCase()}: ${approvedCount}/${list.length} approved. Example story: ${story.title}`);
       for (const t of list) {
         const platforms = t.platforms ?? ALL_PLATFORMS;
-        console.log(`\n[${t.approved === true ? 'APPROVED' : '  draft '}] ${t.id}${t.retired ? ' (retired)' : ''}${t.platforms ? ` (only ${t.platforms.join(', ')})` : ''}`);
+        console.log(`\n[${t.approved === true ? 'APPROVED' : '  draft '}] ${t.id}${t.retired ? ' (retired)' : ''}${t.paused ? ` (paused ${t.paused})` : ''}${t.platforms ? ` (only ${t.platforms.join(', ')})` : ''}`);
         console.log(`  template: ${t.text.replace(/\n/g, ' / ')}`);
         const rendered = platforms.map((p) => [p, renderTemplate(t, vars, p)]);
         const fits = rendered.filter(([, text]) => text);

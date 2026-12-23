@@ -27,8 +27,10 @@ interface Props {
   /** The publish date, last on the metadata line (owner brief P2, 2026-12-17:
       "the publish date on every card"). From cardDate(). */
   date?: { label: string; datetime: string } | null;
+  /** "By <name>" under the headline: /intel's article cards. */
+  byline?: string;
 }
-const { slots, title, brandHref = null, class: className = '', overlay = false, part = 'both', date = null } = Astro.props;
+const { slots, title, brandHref = null, class: className = '', overlay = false, part = 'both', date = null, byline = '' } = Astro.props;
 const hasTags = Boolean(slots.brand || slots.type || slots.extra || date);
 ---
 <div class:list={['content-card-title-wrapper', className]}>
@@ -46,4 +48,5 @@ const hasTags = Boolean(slots.brand || slots.type || slots.extra || date);
     </div>
   )}
   {part !== 'meta' && <h3 class:list={['content-card-title', { 'tile-title': overlay }]}>{title}</h3>}
+  {part !== 'meta' && byline && <p class="content-card-byline tile-byline">By {byline}</p>}
 </div>

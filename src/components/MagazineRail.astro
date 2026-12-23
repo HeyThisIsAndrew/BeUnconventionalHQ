@@ -27,6 +27,7 @@
  * `.intel-rail-left` / `.intel-rail-right`, which control which edge gets the
  * divider border and which side the active accent bar sits on.
  */
+import { DEFAULT_BYLINE } from '../data/sections.js';
 import ArticleThumb from './ArticleThumb.astro';
 import { getDisplayTagSlots } from '../lib/tags';
 import { getImage } from 'astro:assets';
@@ -156,6 +157,7 @@ const houseMarkSrc = (await getImage({ src: houseMark, height: 64, format: 'webp
             </span>
           </span>
           <h3 class="intel-rail-title tile-title">{article.title}</h3>
+          {!compact && <p class="intel-rail-byline tile-byline">By {DEFAULT_BYLINE.name}</p>}
         </div>
         </div>
       </a>

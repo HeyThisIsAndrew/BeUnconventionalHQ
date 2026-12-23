@@ -307,7 +307,9 @@ test('the clear button cannot disagree with the input it clears', () => {
   both losing their top and bottom.
 */
 test('hub marks are contained, video stills are covered', () => {
-  assert.match(palette, /item\.type === 'hub' \? 'cmd-result-image is-mark' : 'cmd-result-image'/,
+  /* A title's row carries key art, not a logo (2026-12-23), so it alone is
+     covered like a still; every other hub keeps the mark treatment. */
+  assert.match(palette, /item\.type === 'hub' && !String\(item\.url\)\.startsWith\('\/titles\/'\) \? 'cmd-result-image is-mark' : 'cmd-result-image'/,
     'hub images must be tagged so the stylesheet can treat them differently');
   const markRule = palette.match(/\.cmd-result-image\.is-mark \{[\s\S]*?\}/);
   assert.ok(markRule, 'there must be a .is-mark rule');
@@ -541,7 +543,7 @@ test('the still-ahead check compares date STRINGS and never builds a Date', () =
     'building a Date from a calendar string UTC-shifts it to the previous day');
   assert.match(fn[0], /getEventStatus\(/,
     "status must come from the site's own helper (src/lib/events.ts), not a reimplementation");
-  assert.match(rankCode, /import \{ getEventStatus \} from '\.\/events\.ts'/);
+  assert.match(rankCode, /import \{ getEventStatus, toYMD \} from '\.\/events\.ts'/);
   /* An event on today's date is still on, west of Greenwich included. */
   const today = { id: 'today', type: 'event', title: 'Today', url: '/events/today', date: NOW_YMD };
   assert.ok(engine.isUpcomingEvent(today, NOW), 'an event dated today is not over');

@@ -30,59 +30,23 @@
  *
  * ─── THE CMS IS THE SOURCE OF TRUTH, THE REGEX IS THE LAST RESORT ───────────
  * Precedence per slot is: the editor's explicit value, then the classified
- * field, then pattern matching over raw platform tags. The pattern matching is
- * what produced the wrong labels above, and it is kept only so an item nobody
- * has classified yet still says something. It is the floor, not the answer.
- * Correcting a wrong label is a CMS edit, not another regex.
+ * field, then (brand) pattern matching over raw platform tags or (type) the one
+ * classifier in story-type.ts. Correcting a wrong label is a CMS edit or a
+ * format tag on Substack, not another regex.
  */
 
-/**
- * The closed set of editorial formats.
- *
- * ORDERED BY EDITORIAL PRIORITY, highest first. This is the order the Feed
- * uses to decide what leads the publication: substantive criticism and
- * reporting ahead of reactions and vlogs. It is deliberately NOT a date order.
- * A 2025 film review outranks a 2024 vlog because of what it IS, not when it
- * went out, and sorting by age would bury the former with the latter.
- *
- * Deliberately small. Everything the archive holds fits one of these nine,
- * and a taxonomy nobody can hold in their head does not get maintained.
- *
- * Q&A joined on 2026-12-15, the owner's call: the Hexed filmmaker Q&A is a
- * Q&A, not an interview and not a reaction. It ranks beside INTERVIEW.
- */
-export const COVERAGE_TYPES = [
-  'REVIEW',
-  'ANALYSIS',
-  'NEWS',
-  'EVENT',
-  'INTERVIEW',
-  'Q&A',
-  'REACTION',
-  'FIRST IMPRESSION',
-  'VLOG',
-] as const;
-
-export type CoverageType = (typeof COVERAGE_TYPES)[number];
+/*
+  The formats and the rule that picks one live in story-type.ts, which the
+  social posts, the newsletter and the article sync read too. Re-exported here
+  because this is where every renderer already looks for them.
+*/
+import { COVERAGE_TYPES, classifyStory, normalizeCoverageType, type CoverageType } from './story-type.ts';
+export { COVERAGE_TYPES, normalizeCoverageType, type CoverageType };
 
 /** Where a coverage type ranks, lowest number first. Unclassified sorts last. */
 export function coverageRank(type: string | undefined | null): number {
   const index = (COVERAGE_TYPES as readonly string[]).indexOf(String(type ?? '').toUpperCase());
   return index === -1 ? COVERAGE_TYPES.length : index;
-}
-
-/** A stored `coverageType` matched to the closed set, or '' if it names none. */
-/* Spellings an editor types for a type whose label has punctuation. */
-const COVERAGE_ALIASES: Record<string, CoverageType> = {
-  'Q & A': 'Q&A', 'Q AND A': 'Q&A', 'QA': 'Q&A', 'Q+A': 'Q&A',
-};
-
-export function normalizeCoverageType(raw: unknown): CoverageType | '' {
-  const value = String(raw ?? '').trim().toUpperCase().replace(/\s+/g, ' ');
-  if (!value) return '';
-  if (COVERAGE_ALIASES[value]) return COVERAGE_ALIASES[value];
-  const hit = (COVERAGE_TYPES as readonly string[]).find((t) => t === value);
-  return (hit as CoverageType) ?? '';
 }
 
 export interface DisplayTagSlots {
@@ -254,42 +218,6 @@ function brandFromTags(tokens: string[]): { brand: string; house: boolean; rival
   return { brand: byTable(companyOf(platforms[0])), house: false };
 }
 
-/*
-  Pattern fallbacks for the type slot, mapped ONTO the closed set above.
-
-  The old table had thirteen labels of its own — COMMENTARY, TRAILER,
-  BREAKDOWN, PODCAST, PREMIERE, ANNOUNCEMENT, DISPATCH, EVENT COVERAGE — which
-  is how a metadata system meant to be part of the visual language ended up
-  with more formats than the publication has. They fold into the nine:
-  a breakdown is ANALYSIS, a premiere is an EVENT, a trailer piece is NEWS
-  unless its own tags say otherwise.
-
-  Order matters: the first match wins, so the more specific patterns lead.
-*/
-const TYPE_PATTERNS: Array<{ label: CoverageType; regex: RegExp }> = [
-  { label: 'FIRST IMPRESSION', regex: /FIRSTIMPRESSION|FIRSTLOOK/ },
-  /* An exact Q&A tag only. "Hexed Q&A" names the event a clip came from,
-     and one of those clips is a spoiler-free reaction. */
-  /* A tag that names a Q&A PANEL or an FYC Q&A ("FYC Q&A panel", "Variety
-     FYC Q&A") is the format itself, not an event name (pipeline brief,
-     2026-12-16: the Michael screening panel read REVIEW from its generic
-     "Movie Review" tag). */
-  { label: 'Q&A', regex: /^Q&A$|^QANDA$|^Q\+A$|Q&APANEL$|FYCQ&A$/ },
-  { label: 'INTERVIEW', regex: /INTERVIEW/ },
-  { label: 'REACTION', regex: /REACTION/ },
-  { label: 'VLOG', regex: /VLOG/ },
-  { label: 'REVIEW', regex: /REVIEW/ },
-  { label: 'ANALYSIS', regex: /ANALYSIS|DEEPDIVE|BREAKDOWN|COMMENTARY/ },
-  { label: 'EVENT', regex: /PREMIERE|EVENTCOVERAGE|REDCARPET/ },
-  { label: 'NEWS', regex: /NEWS|ANNOUNCEMENT|TRAILER|DISPATCH/ },
-];
-
-/** An article record or feed item, as opposed to a video. */
-function isArticleItem(item: any): boolean {
-  if (!item || item.youtubeId || item.videoId) return false;
-  return item.type === 'article' || typeof item.bodyHtml === 'string' || typeof item.isoDate === 'string';
-}
-
 /**
  * A review's score: the editor's (editorial.score, set in the CMS and kept
  * across syncs), else one the sync read from the body ("8/10"). Null when
@@ -332,40 +260,10 @@ export function getDisplayTagSlots(item: any): DisplayTagSlots {
   if (!forced) ({ brand, house } = brandFromTags(tokens));
 
   /*
-    TYPE: the editor's word, then the classified field, then the pattern table,
-    then the item's own category as a floor.
-
-    `coverageType` sits ABOVE the patterns deliberately. It is the field that
-    makes "Boy Kills World! Out Of Theater Reaction" stop calling itself a
-    REVIEW, and it does that by an editor saying so once rather than by another
-    pattern trying to outguess the last one.
+    TYPE: the editor's own badge text as typed, else the one classifier
+    (story-type.ts): the editor's fields, a format tag, the title.
   */
-  let type = String(item.badge2 ?? '').trim();
-  /*
-    The editor's format word for the item (`fycFormat`, set in the CMS). It
-    was read only by the FYC hub. Where it is one of the coverage types it
-    now wins on every surface (stabilisation audit, 2026-12-15), Q&A
-    included since the owner added it. A word outside the closed set stays
-    FYC's own vocabulary and never reaches a card.
-  */
-  if (!type) type = normalizeCoverageType(item.fycFormat ?? item.editorial?.fycFormat);
-  if (!type) type = normalizeCoverageType(item.coverageType);
-  if (!type) {
-    type = TYPE_PATTERNS.find((p) => tokens.some((t) => p.regex.test(t)))?.label ?? '';
-  }
-  if (!type && String(item.contentType ?? '').trim()) {
-    const ct = String(item.contentType).toUpperCase();
-    type = TYPE_PATTERNS.find((p) => p.regex.test(ct))?.label ?? '';
-  }
-  /*
-    An Events-category item with no format of its own is EVENT coverage.
-
-    This used to set the BRAND slot to "EVENT", which is the same slot
-    confusion this file exists to fix: a convention is not a studio. It is a
-    floor rather than an override so an event piece that declares itself an
-    INTERVIEW or a REVIEW keeps that.
-  */
-  if (!type && String(item.category ?? '').toUpperCase() === 'EVENTS') type = 'EVENT';
+  const type = String(item.badge2 ?? '').trim() || classifyStory(item).type;
 
   /* Reviews keep their REVIEW label whether or not a numeric score is set
      (owner, 2026-12-21: Substack posts do not have a score field). */

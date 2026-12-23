@@ -34,6 +34,8 @@ export interface Props {
    * 'default'  a tile in the card grid or a browse row
    */
   variant?: 'default' | 'hero' | 'featured';
+  /** The writer's name, printed under the headline (/intel). */
+  byline?: string;
   /**
    * The image `sizes`, for a surface that lays the variant out at a
    * different width than its usual home. The homepage's Featured box is the
@@ -87,7 +89,7 @@ export interface Props {
   brandOverride?: { logo?: string; hero?: string; title?: string } | null;
 }
 
-const { item, index = 0, variant = 'default', context = 'default', brandOverride = null, brandContext = null, imageSizes, lcp, defer = false } = Astro.props;
+const { item, index = 0, variant = 'default', context = 'default', brandOverride = null, brandContext = null, imageSizes, lcp, defer = false, byline = '' } = Astro.props;
 
 // Determine if this is the Largest Contentful Paint (LCP) element
 const isLCP = lcp ?? (variant === 'hero' && index === 0);
@@ -766,7 +768,7 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
       video and the watermark moved to the top right, which is what the
       collision was.
     */}
-    {!isSpotlight && <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} date={publishDate} />}
+    {!isSpotlight && <CardHeadline slots={tagSlots} title={item.title} brandHref={headlineBrandHref} date={publishDate} byline={byline} />}
     {isSpotlight && <CardHeadline slots={tagSlots} title={item.title} class="content-card-spotlight-title" part="title" />}
 
     {isSpotlight && (

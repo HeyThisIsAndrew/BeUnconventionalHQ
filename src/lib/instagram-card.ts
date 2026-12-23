@@ -5,7 +5,10 @@
  *
  * Shared by the sync and /dispatch.json so the two agree on WHICH card is
  * current: a card is keyed by a signature of everything drawn on it (the
- * headline, the kind label, the picture and the design version). When a
+ * headline, the section, the picture and the design version). The card names
+ * only its section (Film, TV, Games, Events), never a kind (Review, News)
+ * (owner, 2026-12-22): an editorial once went out stamped ANNOUNCEMENT, and a
+ * word that is not there cannot be wrong. When a
  * headline is edited, the old card's signature no longer matches, so the feed
  * stops offering it and Instagram falls back to the plain 16:9 picture until
  * the next sync draws the new one. A card that says the wrong thing is never
@@ -18,7 +21,7 @@ export const INSTAGRAM_CARD_WIDTH = 1080;
 export const INSTAGRAM_CARD_HEIGHT = 1350;
 export const INSTAGRAM_CARD_PUBLIC_PATH = '/dispatch/instagram';
 /** Bump when the design changes, so every card is drawn again. */
-export const INSTAGRAM_CARD_DESIGN = 1;
+export const INSTAGRAM_CARD_DESIGN = 4;
 
 export interface InstagramCard {
   src: string;
@@ -28,10 +31,13 @@ export interface InstagramCard {
 }
 export type InstagramCardManifest = Record<string, InstagramCard>;
 
-/** "REVIEW · FILM", "VIDEO · TV": the story's kind, from its categories. */
-export function kickerOf(categories: readonly unknown[] | undefined): string {
-  const [type = '', section = ''] = categories ?? [];
-  return [type, section].map((s) => String(s ?? '').trim()).filter(Boolean).join(' · ').toUpperCase();
+/**
+ * The one word on the card: FILM, TV, GAMES or EVENTS, from the story's own
+ * category, or '' for a story in none of them. Never what KIND of piece it is.
+ */
+export function sectionOf(categories: readonly unknown[] | undefined): string {
+  const words = (categories ?? []).map((c) => String(c ?? '').trim().toUpperCase());
+  return words.find((w) => ['FILM', 'TV', 'GAMES', 'EVENTS'].includes(w)) ?? '';
 }
 
 /** The headline, split at the site's " | " into the title and its subtitle. */
@@ -58,7 +64,7 @@ function hash16(text: string): string {
  * picture (its path in public/), which is what the card is drawn from.
  */
 export function cardSignature(story: { title: unknown; categories?: readonly unknown[] }, pictureSrc: string): string {
-  return hash16(JSON.stringify([INSTAGRAM_CARD_DESIGN, String(story.title ?? ''), kickerOf(story.categories), pictureSrc]));
+  return hash16(JSON.stringify([INSTAGRAM_CARD_DESIGN, String(story.title ?? ''), sectionOf(story.categories), pictureSrc]));
 }
 
 /**

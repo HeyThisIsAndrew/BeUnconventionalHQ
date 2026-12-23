@@ -13,7 +13,33 @@ How to tag a Substack post so it lands in the right place on beunconventionalhq.
 (`Gaming` still works. It was the category name until #146 and is kept as a
 keyword alias, so nothing you have already published needs retagging.)
 
-That's it. Everything else here is fallback behaviour for when you forget.
+**Then put exactly ONE of these words: `Review`, `Analysis`, `Editorial`,
+`News`, `Interview`.** That second word is what the piece IS. The site and
+the newsletter print it, and it picks the wording of the social posts. The
+Instagram image shows only the first word (Film, TV, Games, Events).
+
+| Format tag | Use it when |
+|---|---|
+| **Review** | You watched or played it and you are giving a verdict |
+| **Editorial** | It is your opinion, a take, a look ahead ("2027 Is the Year of Spider-Man") |
+| **Analysis** | You are breaking down how or why something works |
+| **News** | You are reporting something that just happened, without it being your take |
+| **Interview** | Somebody else is answering your questions (`Q&A` for a panel) |
+
+- **`Trailer`, `Premiere`, `Event` are topics, not formats.** Use them freely.
+  They never change the label.
+- **Two format tags**: the more specific one wins and `News` always loses, but
+  the sync prints a yellow warning on its GitHub run. Keep one.
+- **No format tag**: the site shows Analysis (Event for an Events post), and
+  social says "Story" so it never claims something you did not say.
+- **Fixing one**: change the Substack tag and let the sync run, or set "Story
+  type (enforced)" on the article in the CMS. A social post that is already out
+  does not change.
+
+The rule is one file, `src/lib/story-type.ts`, guarded by
+`scripts/story-type.test.mjs`.
+
+Everything else here is fallback behaviour for when you forget.
 
 ---
 

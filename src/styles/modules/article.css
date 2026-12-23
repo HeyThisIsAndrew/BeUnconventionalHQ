@@ -808,13 +808,35 @@
   white-space: nowrap;
 }
 
+/* The verdict box's face: in Syne the point of "4.5/5" read as a dash. */
 .article-score {
   margin-left: auto;
-  font-family: var(--font-display);
-  font-size: 0.9rem;
-  font-weight: 800;
+  font-family: var(--font-story, var(--font-display));
+  font-size: 1.15rem;
+  font-weight: 700;
   color: var(--color-white);
   letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+/* A bare "4.5/5" said nothing about what it was (owner, 2026-12-23): the
+   number is always named, beside the headline and in the verdict box. */
+.article-score__label {
+  margin-right: 0.35em;
+  font-family: var(--type-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-white-muted);
+}
+
+@media (max-width: 899px) {
+  /* Under the date, in line with it, rather than pushed to the far edge. */
+  .article-score {
+    margin-left: 0;
+    flex-basis: 100%;
+  }
 }
 
 /* ── Byline ─────────────────────────────────────────────────────────────── */
@@ -1116,3 +1138,19 @@
 .article-verdict__best { font-size: 1rem; color: var(--color-white-muted); }
 .article-verdict__text { margin: 0 0 0.75rem; color: var(--color-white); line-height: 1.55; }
 .article-verdict__scale { font-size: var(--fs-meta, 0.8rem); color: var(--color-accent-text); }
+
+/* "More From Intel" tiles are short, so the metadata line sits high on the art,
+   where the shared gradient is thin. Over a bright picture (the Skydance logo
+   sheet) it could not be read: hold the dark a little higher, here only. */
+.article-rail-more .content-card.content-card--condensed .content-card-media::after {
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.94) 0%,
+    rgba(0, 0, 0, 0.88) 45%,
+    rgba(0, 0, 0, 0.74) 62%,
+    rgba(0, 0, 0, 0) 88%
+  );
+}
+.article-rail-more .content-card.content-card--condensed .content-card-dynamic-tags {
+  color: rgba(255, 255, 255, 0.85);
+}

@@ -365,7 +365,7 @@ const publisher = {
 
 const articleNode: Record<string, any> = {
   '@type':
-    article.contentType === 'Dispatch' || article.contentType === 'Announcement' ? 'NewsArticle' : 'Article',
+    article.contentType === 'News' || article.contentType === 'Event' ? 'NewsArticle' : 'Article',
   '@id': articleId,
   headline: article.title,
   description: metaDescription,
@@ -556,7 +556,7 @@ const breadcrumbSchema = {
               )}
               {article.score && (
                 <span class="article-score">
-                  {article.score.value}/{article.score.best}
+                  <span class="article-score__label">Review score:</span> {article.score.value}/{article.score.best}
                 </span>
               )}
             </div>
@@ -639,7 +639,7 @@ const breadcrumbSchema = {
           {verdictScore && (
             <aside class="article-verdict" aria-labelledby="article-verdict-heading">
               <h2 class="article-verdict__heading" id="article-verdict-heading">The Verdict</h2>
-              <p class="article-verdict__score"><span class="article-verdict__value">{verdictScore.value}</span><span class="article-verdict__best">/{verdictScore.best}</span></p>
+              <p class="article-verdict__score"><span class="article-score__label">Review score:</span> <span class="article-verdict__value">{verdictScore.value}</span><span class="article-verdict__best">/{verdictScore.best}</span></p>
               {verdictText && <p class="article-verdict__text">{verdictText}</p>}
               <a class="article-verdict__scale" href="/ethics#review-scores">How we score reviews</a>
             </aside>

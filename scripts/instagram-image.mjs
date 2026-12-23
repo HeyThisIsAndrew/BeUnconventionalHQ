@@ -3,13 +3,17 @@
  * to the HQ (owner, 2026-12). Instagram shows a 16:9 picture small in the
  * feed, and its profile grid cuts every post to a 3:4 tile from the middle,
  * which took the words off the left of a thumbnail. A 4:5 card fills the
- * feed and loses only 34px a side in the grid, inside the margins.
+ * feed and loses only 34px a side in the grid: the words sit inside that, the
+ * picture runs to the edge (owner, 2026-12-22) and loses it.
  *
  * Layout, top to bottom:
- *   the logo, and the story's kind ("REVIEW · FILM") in the site's red;
- *   the story's picture, ALL of it (the newsletter rule: never cropped), in
- *     a framed 16:9 window;
- *   the headline in the site's story face (Oswald SemiBold), sized to fit;
+ *   the crown on the left, and Film, TV, Games or Events on the right, from
+ *     the story's category (owner, 2026-12-22: no name up here, the address at
+ *     the foot already says it, and never a kind label such as "News"). Both
+ *     stay SMALL: metadata, not a headline;
+ *   the story's picture, ALL of it (the newsletter rule: never cropped),
+ *     edge to edge with square corners, on a red line;
+ *   the headline in the site's story face (Oswald Bold), sized to fit;
  *     the part after a " | " sits under it, smaller;
  *   the address, because an Instagram caption cannot carry a link.
  * Behind it all: the same picture, blurred and darkened past any detail,
@@ -23,7 +27,7 @@
  */
 import fs from 'node:fs/promises';
 import sharp from 'sharp';
-import { INSTAGRAM_CARD_WIDTH, INSTAGRAM_CARD_HEIGHT, kickerOf, headlineOf } from '../src/lib/instagram-card.ts';
+import { INSTAGRAM_CARD_WIDTH, INSTAGRAM_CARD_HEIGHT, headlineOf, sectionOf } from '../src/lib/instagram-card.ts';
 
 export const IG_WIDTH = INSTAGRAM_CARD_WIDTH;
 export const IG_HEIGHT = INSTAGRAM_CARD_HEIGHT;
@@ -38,7 +42,8 @@ async function loadAssets() {
   assets = {
     oswald: await b64('public/fonts/oswald-latin.woff2'),
     inter: await b64('public/fonts/inter.woff2'),
-    logo: (await sharp(new URL('src/assets/logo-mark.webp', ROOT).pathname).resize(900).png().toBuffer()).toString('base64'),
+    /* The header's red: #CC0000 disappears into the card's own red glow. */
+    crown: Buffer.from((await fs.readFile(new URL('src/assets/brand/beu-crown-a1-color.svg', ROOT), 'utf8')).replace('#CC0000', '#FF1F1F')).toString('base64'),
   };
   return assets;
 }
@@ -50,7 +55,7 @@ async function loadAssets() {
 export async function instagramCardHtml(story, art) {
   const a = await loadAssets();
   const { main, sub } = headlineOf(story.title);
-  const kicker = kickerOf(story.categories);
+  const section = sectionOf(story.categories);
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   @font-face { font-family: Oswald; src: url(data:font/woff2;base64,${a.oswald}) format('woff2'); font-weight: 200 700; }
   @font-face { font-family: Inter; src: url(data:font/woff2;base64,${a.inter}) format('woff2'); font-weight: 100 900; }
@@ -59,45 +64,41 @@ export async function instagramCardHtml(story, art) {
   .bg { position: absolute; inset: -80px; background: url(${art}) center / cover; filter: blur(48px) saturate(1.2) brightness(0.42); }
   .glow { position: absolute; inset: 0;
     background:
-      radial-gradient(circle at 100% 0%, rgba(204,0,0,0.38) 0%, rgba(204,0,0,0.10) 32%, rgba(204,0,0,0) 60%),
+      radial-gradient(circle at 100% 0%, rgba(204,0,0,0.26) 0%, rgba(204,0,0,0.08) 32%, rgba(204,0,0,0) 60%),
       linear-gradient(180deg, rgba(10,10,10,0.35) 0%, rgba(10,10,10,0) 30%, rgba(10,10,10,0.55) 62%, rgba(10,10,10,0.92) 100%); }
-  .card { position: absolute; inset: 0; padding: 64px 76px 60px; display: flex; flex-direction: column; }
-  .top { display: flex; align-items: center; justify-content: space-between; height: 128px; }
-  .logo { height: 128px; }
-  .kicker { font: 700 24px/1 Inter, sans-serif; letter-spacing: 0.24em; color: #ff5c5c; text-align: right; max-width: 460px; }
-  .frame { margin-top: 36px; width: 928px; height: 522px; border-radius: 14px; overflow: hidden; position: relative;
-    box-shadow: 0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.12); background: #111; }
+  .card { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 40px 64px 34px; }
+  .crown { height: 66px; }
+  .section { font: 700 26px/1 Inter, sans-serif; letter-spacing: 0.2em; margin-right: -0.2em; color: #f2f2f2; }
+  .frame { flex: none; width: 1080px; height: 616px; border-bottom: 8px solid #e00000; overflow: hidden; position: relative; background: #111; }
   .frame .fill { position: absolute; inset: -40px; background: url(${art}) center / cover; filter: blur(24px) brightness(0.5); }
   .frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-  .rule { flex: none; width: 120px; height: 6px; background: #cc0000; box-shadow: 0 0 24px rgba(204,0,0,0.7); }
-  .head { margin: 36px 0 28px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 0; overflow: hidden; }
-  .main { margin-top: 26px; }
-  .main { font-family: Oswald, sans-serif; font-weight: 600; text-transform: uppercase; line-height: 1.02; letter-spacing: 0.005em; }
-  .sub { margin-top: 18px; font-family: Inter, sans-serif; font-weight: 500; line-height: 1.25; color: #c9c9c9; }
-  .foot { display: flex; align-items: center; justify-content: space-between; padding-top: 28px; border-top: 1px solid rgba(255,255,255,0.16);
+  .head { padding: 34px 64px 24px; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+  .main { font-family: Oswald, sans-serif; font-weight: 700; text-transform: uppercase; line-height: 1; letter-spacing: -0.005em; color: #fff; text-wrap: balance; }
+  .sub { margin-top: 20px; font-family: Inter, sans-serif; font-weight: 500; line-height: 1.25; color: #dedede; }
+  .foot { flex: none; display: flex; align-items: center; justify-content: space-between; margin: 0 64px; padding: 24px 0 44px; border-top: 1px solid rgba(255,255,255,0.16);
     font: 700 22px/1 Inter, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: #d8d8d8; }
   .foot .red { color: #ff5c5c; }
 </style></head><body>
   <div class="bg"></div><div class="glow"></div>
   <div class="card">
-    <div class="top"><img class="logo" src="data:image/png;base64,${a.logo}" alt=""><div class="kicker">${esc(kicker)}</div></div>
+    <div class="top"><img class="crown" src="data:image/svg+xml;base64,${a.crown}" alt="">${section ? `<span class="section">${section}</span>` : ''}</div>
     <div class="frame"><div class="fill"></div><img src="${art}" alt=""></div>
     <div class="head" id="head">
-      <div class="rule"></div>
       <div class="main" id="main">${esc(main)}</div>
       ${sub ? `<div class="sub" id="sub">${esc(sub)}</div>` : ''}
     </div>
     <div class="foot"><span>beunconventionalhq.com</span><span class="red">Link in bio</span></div>
   </div>
   <script>
-    /* Largest headline that fits its box: 120px down to 44px, the subtitle at
-       ~42% of it. A long title shrinks rather than being cut. Wrapped so a
+    /* Largest headline that fits its box: 210px down to 44px, the subtitle at
+       ~40% of it, up to 48px. A long title shrinks rather than being cut. Wrapped so a
        reused page can run it again (setContent keeps the window). */
     (() => {
       const head = document.getElementById('head'), main = document.getElementById('main'), sub = document.getElementById('sub');
-      for (let size = 120; size >= 44; size -= 2) {
+      for (let size = 210; size >= 44; size -= 2) {
         main.style.fontSize = size + 'px';
-        if (sub) sub.style.fontSize = Math.max(26, Math.round(size * 0.42)) + 'px';
+        if (sub) sub.style.fontSize = Math.max(26, Math.round(Math.min(size, 120) * 0.4)) + 'px';
         if (head.scrollHeight <= head.clientHeight) break;
       }
       document.body.dataset.ready = '1';

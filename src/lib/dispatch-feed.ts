@@ -29,6 +29,7 @@
  * not built yet gets the branded fallback (DISPATCH_FALLBACK_IMAGE), so the
  * FEATURED box always opens on a full-width image.
  */
+import { classifyArticle, coverageLabel } from './story-type.ts';
 import { articlePath } from '../data/sections.js';
 import { editorialPreview } from './editorial-text.ts';
 import { isChannelOriginal } from './channel-original.ts';
@@ -224,7 +225,11 @@ export function newsletterCopy(
 export function articleEntry(article: DispatchArticleInput, siteUrl: string): DispatchEntry | null {
   const pubDate = validDate(article.isoDate);
   if (!article.slug || !article.title || !pubDate) return null;
-  const type = String(article.contentType ?? '').trim() || 'Story';
+  /* Classified here, not trusted from the caller: the Instagram card builder
+     reads the raw store and the site reads articles.ts, and both must get the
+     same word. A piece nobody labelled goes out as "Story". */
+  const story = classifyArticle(article);
+  const type = story.stated ? coverageLabel(story.type) : 'Story';
   return {
     kind: 'article',
     title: article.title,

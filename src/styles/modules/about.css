@@ -33,7 +33,10 @@
   */
   grid-template-columns: minmax(240px, 1fr) 1.2fr;
   gap: 4rem;
-  max-width: 1536px;
+  /* The token, like the stat cards below it: a fixed 1536 sat squeezed in the
+     middle of a 4K screen while the rows under it ran to 2600 (owner,
+     2026-12-23). */
+  max-width: var(--page-max, 1536px);
   margin: 0 auto var(--space-section);
   padding: 0 2rem;
   align-items: center;
@@ -52,6 +55,22 @@
   height: auto;
   max-width: 600px;
   object-fit: contain;
+}
+
+/* Large monitors: the row is wider, so the logo and the copy grow with it.
+   The larger type keeps a line near 90 characters. */
+@media (min-width: 1920px) {
+  .about-hero {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .about-profile-img {
+    max-width: min(100%, 40vw, 1000px);
+  }
+
+  .about-hero .about-text {
+    font-size: 1.45rem;
+  }
 }
 
 /* NOTE: a JS-driven fade-in was tried here and reverted. It hid the logo in

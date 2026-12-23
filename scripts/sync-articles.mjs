@@ -4,6 +4,7 @@
  * AND exit nonzero so scheduled Actions cannot silently stop publishing.
  * See scripts/article-sync.md for the sources and operational checks.
  */
+import { labelProblem } from '../src/lib/story-type.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { withFileLock } from './file-lock.mjs';
@@ -155,6 +156,13 @@ export async function runArticleSync({
     log.log(`[articles] ${plan.added} new, ${plan.updated} updated, ${plan.merged.length} total after merge.`);
     for (const record of plan.merged.filter(r => !r.hasBody)) {
       log.warn(`[articles] No full body for "${record.title}"; its card links to Substack.`);
+    }
+    /* A post that names no format, or two, says so here (and as a yellow note
+       on the Actions run) while there is still time to fix its Substack tags. */
+    const known = new Map(existing.map((r) => [r.guid, JSON.stringify(r.tags)]));
+    for (const record of plan.merged.filter((r) => known.get(r.guid) !== JSON.stringify(r.tags))) {
+      const problem = labelProblem(record);
+      if (problem) log.warn(`${process.env.GITHUB_ACTIONS ? '::warning title=Story label::' : '[articles] '}"${record.title}" ${problem}`);
     }
     if (!execute) {
       log.log('[dry-run] Nothing written. Pass --execute to write src/data/articles.json.');

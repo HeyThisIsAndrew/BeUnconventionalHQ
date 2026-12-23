@@ -415,9 +415,10 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
             thumbnail rule (`object-fit: cover` on a 16:9 box) chopped the top
             and bottom off the Warner Bros shield and the DC disc, which is not
             something to do to somebody else's brand mark. Tagged here so the
-            stylesheet can treat the two cases differently.
+            stylesheet can treat the two cases differently. A TITLE's image is
+            its key art, not a logo, so it fills the box like a story's.
           */
-          img.className = item.type === 'hub' ? 'cmd-result-image is-mark' : 'cmd-result-image';
+          img.className = item.type === 'hub' && !String(item.url).startsWith('/titles/') ? 'cmd-result-image is-mark' : 'cmd-result-image';
           img.alt = '';
           img.loading = 'lazy';
           img.decoding = 'async';

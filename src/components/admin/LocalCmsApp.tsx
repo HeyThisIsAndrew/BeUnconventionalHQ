@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { urlFor } from '../../lib/local-content.ts';
 import { COVERAGE_TYPES, BRAND_LABELS, automaticBrand } from '../../lib/tags.ts';
+import { classifyArticle, coverageLabel, labelProblem } from '../../lib/story-type.ts';
 import { HOME_FEATURED_SETTINGS_ID, readHomeFeaturedSettings } from '../../lib/homepage-featured-selection.ts';
 import TitlesManager, {
   TitleAssociationsDrawerSection,
@@ -34,6 +35,8 @@ type Doc = {
     title?: string;
     excerpt?: string;
     /** THE HQ DISPATCH only: the one line under this story in the newsletter. */
+    /** The story type, when the Substack format tag is wrong (story-type.ts). */
+    contentType?: string;
     newsletterBlurb?: string;
     image?: string;
     category?: string;
@@ -48,7 +51,7 @@ type Doc = {
     /** The enforced brand tag (tags.ts reads it as an article's badge1). */
     brand?: string;
     /** Owner brief 2026-12-17 (P3/P4/P5/P8/P10). */
-    score?: { value: number; best: number };
+    score?: { value: number; best: number } | false;
     verdict?: string;
     disclosure?: { kinds: string[]; host?: string };
     imageCredit?: string;
@@ -3202,6 +3205,10 @@ function ArticleForm({
   onSaveTitles: () => Promise<void>;
 }) {
   const update = (field: keyof Doc, value: any) => updateDoc(doc._id, field, value);
+  const automaticType = classifyArticle({ ...doc, editorial: undefined });
+  const typeProblem = labelProblem(doc);
+  /* `false` is the "no score" switch, so only an object is a score. */
+  const editorScore = doc.editorial?.score || undefined;
   const updateEditorial = (field: keyof NonNullable<Doc['editorial']>, value: any) => {
     const next = { ...(doc.editorial || {}), [field]: value };
     // Clean up empty strings
@@ -3233,18 +3240,34 @@ function ArticleForm({
         </Field>
       </div>
 
+      <div className="rounded-lg border border-white/10 bg-white/[0.02] p-4 mb-5">
+        <Field label="Story type (enforced)">
+          <select value={doc.editorial?.contentType || ''} onChange={(e) => updateEditorial('contentType', e.target.value)} className={inputClass}>
+            <option value="">{`Automatic: ${coverageLabel(automaticType.type)}`}</option>
+            {COVERAGE_TYPES.map((type) => <option key={type} value={coverageLabel(type)}>{coverageLabel(type)}</option>)}
+          </select>
+        </Field>
+        <p className="text-xs text-gray-400 mt-2">
+          {typeProblem ? `This post ${typeProblem}` : 'Read from the Substack format tag. The site, social posts and newsletter all use it.'}
+        </p>
+      </div>
+
       <BrandTagField id={`brand-${doc._id}`} item={doc} value={doc.editorial?.brand || ''} onChange={(v) => updateEditorial('brand', v.trim() ? v : '')} />
 
       {/* Owner brief 2026-12-17: the trust fields. Each prints nothing on the
           site until it is filled in; none is ever inferred. */}
       <div className="grid grid-cols-1 @lg:grid-cols-2 gap-5 mb-5">
         <Field label="Review score (e.g. 8)">
-          <input type="number" min={0} step={0.5} value={doc.editorial?.score?.value ?? ''} onChange={(e) => updateEditorial('score', e.target.value === '' ? '' : { value: Number(e.target.value), best: doc.editorial?.score?.best ?? 10 })} className={inputClass} placeholder="No score: the piece reads ANALYSIS, not REVIEW" />
+          <input type="number" min={0} step={0.5} value={editorScore?.value ?? ''} onChange={(e) => updateEditorial('score', e.target.value === '' ? '' : { value: Number(e.target.value), best: editorScore?.best ?? 10 })} className={inputClass} placeholder="Blank uses your Letterboxd rating" />
         </Field>
         <Field label="Score out of">
-          <input type="number" min={1} value={doc.editorial?.score?.best ?? 10} onChange={(e) => doc.editorial?.score && updateEditorial('score', { value: doc.editorial.score.value, best: Number(e.target.value) || 10 })} className={inputClass} />
+          <input type="number" min={1} value={editorScore?.best ?? 10} onChange={(e) => editorScore && updateEditorial('score', { value: editorScore.value, best: Number(e.target.value) || 10 })} className={inputClass} />
         </Field>
       </div>
+      <label className="flex items-center gap-2 mb-5 text-sm text-gray-300">
+        <input type="checkbox" checked={doc.editorial?.score === false} onChange={(e) => updateEditorial('score', e.target.checked ? false : '')} />
+        Show no score on this review, even if I rated the film on Letterboxd
+      </label>
       <div className="mb-5">
         <Field label="Verdict (one or two sentences, shown with the score)">
           <textarea value={doc.editorial?.verdict || ''} onChange={(e) => updateEditorial('verdict', e.target.value)} rows={2} className={inputClass} />
@@ -3303,7 +3326,7 @@ function ArticleForm({
         </Field>
         <Field label="FYC Format">
           <select value={doc.editorial?.fycFormat || ''} onChange={(e) => updateEditorial('fycFormat', e.target.value)} className={inputClass}>
-            <option value="">(Infer from contentType)</option>
+            <option value="">(Use the story type)</option>
             <option value="REVIEW">Review</option>
             <option value="INTERVIEW">Interview</option>
             <option value="ANALYSIS">Analysis</option>

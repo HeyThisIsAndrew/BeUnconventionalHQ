@@ -691,6 +691,14 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   (`src/lib/title-art.ts`), so a "vs." graphic never stands for a film. Every
   "Updated" or "Latest" date comes from `getLatestCoverageDate()`, Shorts
   included. `scripts/title-art.test.mjs`, `scripts/e2e-featured-redesign.test.mjs`.
+- **The homepage hero rotates on every screen from the first load (owner,
+  2026-12-23).** Only Pause, a manual pick, touch, hover, focus or reduced motion
+  holds it. Stacked rows trade places by `transform` and `clip-path` in one shared
+  grid cell (end of home.css), never by `order` or height: in flow, each automatic
+  change scored 0.24 to 0.85 of layout shift on a phone.
+- **A title hub leads site search for the words its name opens on, with its own
+  art (owner, 2026-12-23)**: `HUB_OPENS_ON_QUERY` in `search-rank.ts`; the
+  picture is `getTitleArt()`. Two title hubs tie toward the film still to come.
 - **Link hovers and filters (owner, 2026-12-21).** A link has NO line at rest; on
   hover its words turn red and a red line draws on from the left (nav links,
   `.hub-text-link`, Read Article). Never a permanent underline. Filters never
@@ -782,7 +790,9 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   never read layout at page load (CinematicGallery builds itself when near,
   which is why tests scroll to it and wait for `infinite-marquee[data-ready]`);
   and `is:inline` scripts ship minified by a build hook, so write comments in
-  them freely. PageSpeed's mobile simulation and a real throttled phone
+  them freely. The same hook marks every module script `fetchpriority="low"` and
+  preloads its imports at low priority (`src/lib/low-priority-modules.mjs`), so
+  scripts load behind the fonts and the hero art. PageSpeed's mobile simulation and a real throttled phone
   disagree about two tempting changes, measured both ways: removing BOTH font
   preloads and externalising the inlined CSS each look better in one and worse
   in the other. Neither was done. `inlineStylesheets: 'auto'` was measured
@@ -837,6 +847,18 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   accreditation or endorsement. Inside the HQ uses the UNCROPPED portrait
   (`src/assets/andrew-portrait-wide.jpg`); the square headshot is a crop of
   it kept for /about, the author page and the byline.
+- **What a piece IS comes from one classifier, `src/lib/story-type.ts` (owner,
+  2026-12-22).** The site, `/dispatch.json` (social, Instagram card, newsletter)
+  and the article sync all read it. Two guessers once disagreed and an
+  editorial went out as ANNOUNCEMENT. Only an exact FORMAT tag decides: a topic
+  tag ("Trailer", "Premiere") never does. With no format stated, social says
+  "Story"; never let a guess name a format in a post. EDITORIAL is the tenth
+  type. The Instagram card names only its section (FILM, TV, GAMES,
+  EVENTS), never a kind: the crown left, that word right, both small like
+  metadata, the HQ's name only in the address at the foot, and the picture edge
+  to edge with square corners, never cropped (owner). Owner's guide:
+  `scripts/article-tagging-guide.md`.
+  `scripts/story-type.test.mjs`.
 - **A card's BRAND depends on the page it is on (owner, 2026-12-15).** One
   record, one TYPE everywhere, but the brand slot is contextual: on a hub
   page (`/featured/<slug>`) every card names THAT hub (`brandContext`, from
@@ -860,8 +882,7 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `editorial.brand` on an article (the sync preserves `editorial`), both
   edited through the CMS's "Brand tag (enforced)" field, which shows what
   the tags alone would print. It sets `forced`, and no FYC studio replaces
-  a forced brand. Inside a hub, the hub's brand wins. Q&A is a coverage type (the
-  ninth), set by `fycFormat`/`badge2` or an exact "Q&A" tag, never by an
+  a forced brand. Inside a hub, the hub's brand wins. Q&A is a coverage type, set by `fycFormat`/`badge2` or an exact "Q&A" tag, never by an
   event name such as "Hexed Q&A". `scripts/metadata-consistency.test.mjs`.
 - **Story headlines are Oswald SemiBold (`--font-story`), owner's call
   2026-12.** It covers the titles of a STORY: both heroes (home accordion,
@@ -894,6 +915,13 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   badges, /links badges, spotlight eyebrows and the FYC meta line keep the
   Inter plates, and no `typo-*.css` may restyle them.
   `scripts/typo-lab-baseline-tags.test.mjs` guards both.
+- **Review scores come from his Letterboxd ratings (owner, 2026-12-22).**
+  `scripts/sync-letterboxd.mjs` reads the public RSS feed (no API) into
+  `src/data/letterboxd-ratings.json`, hourly inside `sync-articles.yml`. Order:
+  the CMS score, one written in the article, then Letterboxd (`src/lib/letterboxd.ts`).
+  Matching is exact link first (his entry links to the /intel article), then the
+  name with a stated year, then the name alone when only one version is rated.
+  Unsure means no score: never loosen it, a remake would take the wrong one.
 - `docs/` is **gitignored** — put operator docs in `scripts/*.md`.
 - **Never type a content count into a test or a page (owner, 2026-12-22).**
   How many stories a hub, title or season has changes whenever he publishes:

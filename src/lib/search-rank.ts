@@ -19,7 +19,8 @@
  *   T1 1000  exact: a hub's or page's own name, an alias, a pinned query,
  *            or a title that IS the query.
  *   T2  600  strong title: the query as a phrase inside the title (a prefix
- *            scores higher), then every query word in the title.
+ *            scores higher, and a hub's highest of all), then every query
+ *            word in the title.
  *   T3  400  authoritative association: the item belongs to the hub the
  *            query names (`hubs`, resolved by src/lib/hub-match.ts at build),
  *            carries the query as one whole tag, or is FYC coverage by the
@@ -45,7 +46,7 @@
  * Pure: no JSON, no Astro, no network. `scripts/search-rank.test.mjs` runs it
  * under plain node against fixed fixtures.
  */
-import { getEventStatus } from './events.ts';
+import { getEventStatus, toYMD } from './events.ts';
 
 /** One row of the index. Optional fields are absent on older indexes. */
 export interface RankableEntry {
@@ -74,6 +75,8 @@ export interface RankableEntry {
   aliases?: string[];
   /** Verified FYC coverage for the active season (fyc-badge.ts). */
   fyc?: boolean;
+  /** A title hub's release, YYYY-MM-DD, when it has a confirmed one. */
+  releaseDate?: string;
 }
 
 export interface RankedResult<T extends RankableEntry = RankableEntry> {
@@ -408,6 +411,17 @@ function subjectHubSlugs(entries: RankableEntry[], subject: string): Set<string>
   return out;
 }
 
+/**
+ * A hub whose name opens on the query ("Spider-Man" -> Spider-Man: Beyond the
+ * Spider-Verse) leads the stories that open on it too. They used to tie, and
+ * a tie goes to the newest: a hub has no date, so it lost to every story
+ * (owner, 2026-12-23).
+ */
+const HUB_OPENS_ON_QUERY = 720;
+
+/** Between two title hubs, the film still to come leads the one already out. */
+const stillToCome = (e: RankableEntry, now: Date) => (e.releaseDate && e.releaseDate > toYMD(now) ? 1 : 0);
+
 function scoreEntry(e: RankableEntry, q: ParsedQuery, ctx: { hubSlugs: Set<string>; rawLower: string }): { tier: RankedResult['tier']; score: number } | null {
   const subject = q.subject;
   const subjectCompact = subject.replace(/\s+/g, '');
@@ -438,13 +452,13 @@ function scoreEntry(e: RankableEntry, q: ParsedQuery, ctx: { hubSlugs: Set<strin
   /* T2: the title. */
   if (subjTokensAll.length && hasPhrase(titleTokens, subjTokensAll)) {
     const prefix = titleTokens.slice(0, subjTokensAll.length).join(' ') === subjTokensAll.join(' ');
-    return { tier: 2, score: prefix ? 700 : 650 };
+    return { tier: 2, score: prefix ? (e.type === 'hub' ? HUB_OPENS_ON_QUERY : 700) : 650 };
   }
   if (subjectCompact.length >= 5) {
     for (let i = 0; i < titleTokens.length; i++) {
       let run = '';
       for (let j = i; j < titleTokens.length && run.length < subjectCompact.length; j++) run += titleTokens[j];
-      if (run === subjectCompact) return { tier: 2, score: i === 0 ? 690 : 640 };
+      if (run === subjectCompact) return { tier: 2, score: i === 0 ? (e.type === 'hub' ? HUB_OPENS_ON_QUERY : 690) : 640 };
     }
   }
   if (q.subjectTokens.length && q.subjectTokens.every((w) => titleTokens.includes(w))) {
@@ -544,6 +558,8 @@ export function rankSearch<T extends RankableEntry>(entries: T[], query: string,
     if (q.upcoming && a.item.type === 'event' && b.item.type === 'event') {
       return String(a.item.date).localeCompare(String(b.item.date));
     }
+    const ahead = stillToCome(b.item, now) - stillToCome(a.item, now);
+    if (ahead) return ahead;
     const dt = timeOf(b.item) - timeOf(a.item);
     if (dt) return dt;
     return String(a.item.id).localeCompare(String(b.item.id));

@@ -62,7 +62,10 @@ const extras = getTitleExtras(entry.slug);
 const aboutText = sanitizeDisplayCopy(extras.about);
 const aboutLead = aboutText.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? aboutText;
 const aboutRest = aboutText.slice(aboutLead.length).trim();
-const releaseLabel = formatEventDateRange(extras.releaseDate);
+/* No date in the registry, no line: formatEventDateRange('') says "Date TBD",
+   which printed "In theaters Date TBD" on films already out, a TV show and a
+   game. */
+const releaseLabel = extras.releaseDate ? formatEventDateRange(extras.releaseDate) : '';
 const verifiedMeta = getVerifiedTitleMeta(entry.slug);
 const videoMeta = getVideoMetaMap();
 

@@ -18,6 +18,7 @@
       ],
       "status": "draft",
       "reviewStatus": "needs-review",
+      "releaseDate": "2026-12-18",
       "logo": {
         "src": "image-100d4e9628df684750c0cac0be89753df7451781-3000x1196-png",
         "credit": "Marvel Studios",
@@ -101,7 +102,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseDate": "2026-11-06"
     },
     "grand-theft-auto-vi": {
       "id": "title:grand-theft-auto-vi",
@@ -136,7 +138,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseDate": "2026-11-25"
     },
     "lanterns": {
       "id": "title:lanterns",
@@ -220,7 +223,7 @@
       "relatedEvents": [],
       "status": "draft",
       "reviewStatus": "needs-review",
-      "intro": "There are so many questions I have. Will Miles be able to save his dad? How are they going to end this trilogy? And just how epic is this film going to be, especially since it is the first animated movie filmed for IMAX? Which is incredible. Spider-Man: Beyond the Spider-Verse releases in theaters June 18, 2027, and I can't wait to see it in IMAX.",
+      "intro": "There are so many questions I have. Will Miles be able to save his dad? How are they going to end this trilogy? And just how epic is this film going to be, especially since it is the first animated feature built and designed from the ground up for IMAX's expanded 1.43:1 format? Which is incredible. Spider-Man: Beyond the Spider-Verse releases in theaters June 18, 2027, and I can't wait to see it in IMAX.",
       "art": {
         "src": "/assets/titles/spider-man-beyond-the-spider-verse-art-1600.webp",
         "credit": "Sony Pictures Animation, Spider-Man: Beyond the Spider-Verse trailer",

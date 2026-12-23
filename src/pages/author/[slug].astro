@@ -37,8 +37,19 @@ const latestArticles = getArticleFeedItems().slice(0, 4);
 const latestKeys = new Set(latestArticles.map((a: any) => a.link));
 const reviews = getArticleFeedItems()
   .filter((a: any) => a.contentType === 'Review' && (a.category === 'Film' || a.category === 'TV'))
-  .filter((a: any) => !latestKeys.has(a.link))
-  .slice(0, 8);
+  .filter((a: any) => !latestKeys.has(a.link));
+/* One row of each shows; the rest waits behind a button (owner, 2026-12-23:
+   every review at once made the page far too long on a phone). */
+const REVIEWS_SHOWN = 4;
+const topReviews = reviews.slice(0, REVIEWS_SHOWN);
+const olderReviews = reviews.slice(REVIEWS_SHOWN);
+/* The rest of the archive, so every published piece is on this page once
+   (press brief, 2026-12-22): an accreditation reviewer saw 12 articles and no
+   sign of the others. The total is counted, never typed. It opens straight
+   under Latest Articles, so each list runs newest to oldest without a break. */
+const allArticles = getArticleFeedItems();
+const shownKeys = new Set([...latestArticles, ...reviews].map((a: any) => a.link));
+const moreArticles = allArticles.filter((a: any) => !shownKeys.has(a.link));
 const latestVideos = (await getVideoItems()).slice(0, 4);
 
 const founderSocials = [
@@ -134,9 +145,10 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
           
           <div class="founder-text">
             <p>
-              He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. He founded BE Unconventional HQ in {foundedDisplay()} and edits its film, television, and games coverage.
+              He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. He founded BE Unconventional HQ in {foundedDisplay()} and edits its film, television, and games coverage. He serves as its primary film and television critic.
             </p>
             {/* Owner brief P8: the founder's former employer, disclosed. */}
+            <p class="founder-archive-count">{allArticles.length} articles published on BE Unconventional HQ.</p>
             <p class="founder-disclosure">{SONY_DISCLOSURE}</p>
           </div>
           <div class="masthead-links">
@@ -157,6 +169,19 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
             <ContentCard item={item} index={index} />
           ))}
         </CardGrid>
+        {moreArticles.length > 0 && (
+          <details class="author-archive">
+            <summary>
+              <span class="archive-closed">Show {moreArticles.length} more {moreArticles.length === 1 ? 'article' : 'articles'}</span>
+              <span class="archive-open">Show fewer articles</span>
+            </summary>
+            <CardGrid columns={4}>
+              {moreArticles.map((item: any, index: number) => (
+                <ContentCard item={item} index={index} />
+              ))}
+            </CardGrid>
+          </details>
+        )}
       </section>
     )}
 
@@ -164,10 +189,23 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
       <section class="highlights-section" id="film-tv-reviews" data-contents="Film & TV Reviews">
         <SectionHeading title="FILM & TV REVIEWS" />
         <CardGrid columns={4}>
-          {reviews.map((item: any, index: number) => (
+          {topReviews.map((item: any, index: number) => (
             <ContentCard item={item} index={index} />
           ))}
         </CardGrid>
+        {olderReviews.length > 0 && (
+          <details class="author-archive">
+            <summary>
+              <span class="archive-closed">Show {olderReviews.length} more {olderReviews.length === 1 ? 'review' : 'reviews'}</span>
+              <span class="archive-open">Show fewer reviews</span>
+            </summary>
+            <CardGrid columns={4}>
+              {olderReviews.map((item: any, index: number) => (
+                <ContentCard item={item} index={index} />
+              ))}
+            </CardGrid>
+          </details>
+        )}
       </section>
     )}
 
@@ -193,7 +231,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
 
   .masthead-section {
     padding: 2rem 2rem 4rem 2rem;
-    max-width: 1536px;
+    max-width: var(--page-max, 1536px);
     margin: 0 auto;
   }
 
@@ -404,10 +442,33 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
 
   .highlights-section {
     padding: 0 2rem;
-    max-width: 1536px;
+    max-width: var(--page-max, 1536px);
     margin: 0 auto 4rem auto;
   }
 
+
+  .author-archive { margin-top: 1.5rem; }
+  .author-archive > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    list-style: none;
+  }
+  .author-archive > summary::-webkit-details-marker { display: none; }
+  .author-archive[open] > summary { margin-bottom: 1.5rem; }
+  .author-archive .archive-open,
+  .author-archive[open] .archive-closed { display: none; }
+  .author-archive[open] .archive-open { display: inline; }
+  @media (hover: hover) {
+    .author-archive > summary:hover { border-color: var(--color-accent); color: var(--color-accent-text); }
+  }
 
   @media (max-width: 768px) {
     .masthead-container {
@@ -454,5 +515,32 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
     border-left: 2px solid rgba(255, 255, 255, 0.18);
     padding-left: 0.85rem;
     margin: 0.5rem 0 1rem;
+  }
+
+  /* 4K: the box spans the same row as everything under it, so who he is sits
+     on the left and the bio on the right, never one 200-character line. */
+  @media (min-width: 2560px) {
+    .masthead-image-wrapper {
+      width: 280px;
+      height: 280px;
+    }
+    .masthead-bio {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      grid-template-rows: repeat(3, auto) 1fr;
+      column-gap: 4rem;
+    }
+    .masthead-bio > * {
+      grid-column: 1;
+      justify-self: start;
+    }
+    .masthead-bio > .founder-text {
+      grid-column: 2;
+      grid-row: 1 / -1;
+      align-self: center;
+    }
+    .founder-text p:first-child {
+      font-size: 1.35rem;
+    }
   }
 </style>

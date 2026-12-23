@@ -55,6 +55,16 @@ jobs:
             npm run sync-articles -- --execute
           fi
 
+      # His Letterboxd ratings become review scores (src/lib/letterboxd.ts).
+      # Non-fatal: with no feed, the stored ratings stand.
+      - name: Read Letterboxd ratings
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.execute }}" = "false" ]; then
+            npm run sync:letterboxd || true
+          else
+            npm run sync:letterboxd -- --execute || echo "letterboxd sync degraded; stored ratings stand"
+          fi
+
       # A missing rendition keeps its working original image URL. Retry missing
       # images on every execute run, even if no article text changed.
       - name: Build article image renditions
@@ -93,7 +103,7 @@ jobs:
           SYNC_BRANCH: ${{ github.ref_name }}
         run: |
           # Stage manifests WITH their images, including newly created files.
-          git add -A src/data/articles.json src/data/article-images.json public/article-images src/data/dispatch-images.json public/dispatch/images src/data/instagram-images.json public/dispatch/instagram
+          git add -A src/data/articles.json src/data/letterboxd-ratings.json src/data/article-images.json public/article-images src/data/dispatch-images.json public/dispatch/images src/data/instagram-images.json public/dispatch/instagram
           if git diff --cached --quiet; then
             echo "No content changes — nothing to sync."
             exit 0

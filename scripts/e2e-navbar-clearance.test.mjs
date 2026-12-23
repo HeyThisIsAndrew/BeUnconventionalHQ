@@ -9,6 +9,8 @@
  *   NAV-005: Header overlap check across representative templates, standalone no-nav routes,
  *            Back/Forward, drawer open/close, Contents anchors, and fragment links.
  *   NAV-006: Keyboard navigation & visible focus restoration.
+ *   NAV-007: On monitors up to 4K the section links stay centred under the
+ *            wordmark and the footer runs edge to edge.
  *
  * Runs against built `dist/client` on an ephemeral localhost port (or `BASE_URL`).
  */
@@ -550,8 +552,52 @@ try {
   assert.equal(subFocusNav.scrolled, false, 'NAV-006 focus-within subrow keeps Row 2 expanded');
   console.log('✓ NAV-006: keyboard drawer Escape focus restoration & subrow focus reveal');
 
+  // ── NAV-007: wide monitors (reported from a 4K screen, 2026-12-23) ──
+  for (const width of [1440, 1920, 2560, 3840]) {
+    await page.setViewport({ width, height: 1200 });
+    await page.goto(BASE + '/about', { waitUntil: 'networkidle0' });
+    const wide = await page.evaluate(() => {
+      const links = [...document.querySelectorAll('.nav-list--desktop .nav-item')].map((el) => el.getBoundingClientRect());
+      const shell = document.querySelector('.footer-shell').getBoundingClientRect();
+      const view = document.documentElement.clientWidth;
+      /* Against the wordmark and the bar's own box, never the window: Linux
+         reserves a scrollbar gutter that clientWidth does not report, which
+         moves the bar, wordmark and links 8px together (CI, 2026-12-23). */
+      const mid = (r) => (r.left + r.right) / 2;
+      const bar = document.querySelector('#navbar').getBoundingClientRect();
+      const mark = document.querySelector('#navbar .site-wordmark, #navbar a[href="/"]').getBoundingClientRect();
+      return {
+        offCentre: Math.abs((links[0].left + links.at(-1).right) / 2 - mid(mark)),
+        markOff: Math.abs(mid(mark) - mid(bar)),
+        barShort: view - bar.width,
+        left: shell.left,
+        right: view - shell.right,
+        overflow: document.documentElement.scrollWidth - view,
+      };
+    });
+    assert.ok(wide.offCentre <= 2, `NAV-007 ${width}px: links sit ${Math.round(wide.offCentre)}px off the wordmark's centre`);
+    assert.ok(wide.markOff <= 2, `NAV-007 ${width}px: the wordmark sits ${Math.round(wide.markOff)}px off the bar's centre`);
+    assert.ok(wide.barShort <= 20, `NAV-007 ${width}px: the bar stops ${Math.round(wide.barShort)}px short of the window`);
+    assert.ok(wide.left <= 64 && wide.right <= 64, `NAV-007 ${width}px: footer stops ${Math.round(wide.left)}px and ${Math.round(wide.right)}px short`);
+    assert.ok(wide.overflow <= 0, `NAV-007 ${width}px: page scrolls sideways`);
+  }
+  /* The founder's box spans the same row as the cards under it, on both pages. */
+  for (const [route, row] of [['/about', '.stats-grid'], ['/author/andrew-baxter', '.highlights-section .card-grid']]) {
+    for (const width of [1920, 2560, 3840]) {
+      await page.setViewport({ width, height: 1200 });
+      await page.goto(BASE + route, { waitUntil: 'networkidle0' });
+      const gap = await page.evaluate((sel) => {
+        const box = document.querySelector('.masthead-container').getBoundingClientRect();
+        const cards = document.querySelector(sel).getBoundingClientRect();
+        return Math.max(Math.abs(box.left - cards.left), Math.abs(box.right - cards.right));
+      }, row);
+      assert.ok(gap <= 2, `NAV-007 ${route} ${width}px: the founder's box is ${Math.round(gap)}px out of line with the row below`);
+    }
+  }
+  console.log('✓ NAV-007: links centred, footer edge to edge and pages in line up to 4K');
+
   assert.equal(pageErrors.length, 0, `Unexpected page errors: ${pageErrors.join(' | ')}`);
-  console.log('\n✅ All NAV-001..006 browser geometry checks passed.');
+  console.log('\n✅ All NAV-001..007 browser geometry checks passed.');
 } finally {
   await browser.close();
   if (ownServer) ownServer.server.close();
