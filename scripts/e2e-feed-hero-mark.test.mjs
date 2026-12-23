@@ -17,6 +17,8 @@ const fyc = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.
 const { studioKey } = fyc.seasons.flatMap((s) => s.titles ?? []).find((t) => t.key === 'michael');
 const STUDIO = fyc.companies.find((c) => c.key === studioKey);
 assert.equal(STUDIO?.key, 'lionsgate', 'Michael is a Lionsgate film');
+/* A studio with a hub of its own is what the button opens; without one, the FYC hub is. */
+const CTA = STUDIO.hubs?.length ? `EXPLORE ${STUDIO.label}` : 'EXPLORE FYC';
 const { base, stop } = await startPreviewServer();
 const browser = await launchTestBrowser();
 let passed = 0;
@@ -36,7 +38,7 @@ const assertMichael = (s, where) => {
   else assert.ok(!s.logo.includes('/logos/fyc/'), `${where}: another company's mark (${s.logo})`);
   assert.equal(s.alt.toUpperCase(), STUDIO.logo ? STUDIO.label : 'BE UNCONVENTIONAL HQ', `${where}: alt`);
   assert.equal(s.house, !STUDIO.logo, `${where}: house mark`);
-  assert.equal(s.cta.toUpperCase(), `EXPLORE ${STUDIO.label}`, `${where}: CTA`);
+  assert.equal(s.cta.toUpperCase(), CTA, `${where}: CTA`);
 };
 let code = 0;
 try {
@@ -59,7 +61,7 @@ try {
     await page.goto(`${base}/feed?play=${MICHAEL}`, { waitUntil: 'networkidle2' });
     await waitTitle(page, () => /Jaafar Jackson/.test(document.querySelector('#hero-title')?.textContent || ''));
     assertMichael(await read(page), `${vp.width}px ?play`);
-    pass(`${vp.width}px: /feed?play shows the right mark and ${STUDIO.label}'s CTA`);
+    pass(`${vp.width}px: /feed?play shows the right mark and CTA`);
 
     const other = await page.evaluate((id) => {
       const c = [...document.querySelectorAll('[data-action^="spotlight-"][data-video-id][data-brand]')].find((e) => e.dataset.videoId !== id);

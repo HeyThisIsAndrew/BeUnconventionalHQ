@@ -221,9 +221,12 @@ test('the FYC badge and its deep links name the same film and studio as the hub'
   assert.equal(badge.studioHref, '/fyc/oscars-2026?studio=lionsgate');
   assert.equal(badge.studioLabel, 'LIONSGATE');
   assert.equal(badge.studioDecided, true);
-  const slots = getDisplayTagSlots(video());
-  assert.equal(slots.house, true, 'its tags alone name two companies');
-  assert.equal(fycStudioWins(badge, slots), true, 'the decided studio is what every card shows');
+  const own = getDisplayTagSlots(video());
+  assert.ok(!own.house, 'its tags name one company now');
+  assert.equal(fycStudioWins(badge, own), true);
+  const both = getDisplayTagSlots(video({ youtubeTags: [...MICHAEL_TAGS, 'Universal Pictures'] }));
+  assert.equal(both.house, true, 'tags naming two companies are the house\'s');
+  assert.equal(fycStudioWins(badge, both), true, 'the decided studio is still what every card shows');
 });
 
 test('season rollover: the active season is chosen by date, a TBD season never activates', () => {
