@@ -844,8 +844,9 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   tag ("Trailer", "Premiere") never does. With no format stated, social says
   "Story"; never let a guess name a format in a post. EDITORIAL is the tenth
   type. The Instagram card names only its section (FILM, TV, GAMES,
-  EVENTS), never a kind: the crown left, that word right, and the HQ's name
-  only in the address at the foot (owner). Owner's guide:
+  EVENTS), never a kind: the crown left, that word right, both small like
+  metadata, the HQ's name only in the address at the foot, and the picture edge
+  to edge with square corners, never cropped (owner). Owner's guide:
   `scripts/article-tagging-guide.md`.
   `scripts/story-type.test.mjs`.
 - **A card's BRAND depends on the page it is on (owner, 2026-12-15).** One

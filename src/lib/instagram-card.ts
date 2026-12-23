@@ -21,7 +21,7 @@ export const INSTAGRAM_CARD_WIDTH = 1080;
 export const INSTAGRAM_CARD_HEIGHT = 1350;
 export const INSTAGRAM_CARD_PUBLIC_PATH = '/dispatch/instagram';
 /** Bump when the design changes, so every card is drawn again. */
-export const INSTAGRAM_CARD_DESIGN = 3;
+export const INSTAGRAM_CARD_DESIGN = 4;
 
 export interface InstagramCard {
   src: string;

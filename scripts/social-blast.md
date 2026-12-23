@@ -63,8 +63,9 @@ the page's own preview image. Links are the site URL for articles and the
 YouTube watch URL for videos (the same links /dispatch.xml carries).
 Instagram posts the story's **branded 4:5 card** (owner, 2026-12) with the
 text as its caption; captions cannot carry links, so the URL there is plain
-text. The card is 1080x1350: the logo and the story's kind at the top, the
-whole picture framed, the headline in Oswald, the address and "Link in bio"
+text. The card is 1080x1350: the crown and the story's section (Film,
+TV, Games, Events) small at the top, the
+whole picture edge to edge, the headline in Oswald, the address and "Link in bio"
 at the foot, over a blurred copy of the picture. It fills the feed and
 survives the profile grid's 3:4 crop, which a 16:9 picture does not.
 `npm run sync:dispatch-cards` (scripts/sync-instagram-images.mjs, design in
