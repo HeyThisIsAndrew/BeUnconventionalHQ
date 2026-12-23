@@ -283,7 +283,7 @@ try {
   const hubDates = [];
   const columns = async (width) => {
     await page.setViewport({ width, height: 900 });
-    return page.$eval('#titles-dir-grid', (g) => getComputedStyle(g).gridTemplateColumns.split(' ').length);
+    return page.$eval('#titles-dir-grid .tile-grid', (g) => getComputedStyle(g).gridTemplateColumns.split(' ').length);
   };
   const cols = [await columns(390), await columns(1024), await columns(1440)];
   check('/titles: 2, 3 and 3 across at 390, 1024 and 1440', () => assert.deepEqual(cols, [2, 3, 3]));

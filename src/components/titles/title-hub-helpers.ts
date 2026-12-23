@@ -216,6 +216,10 @@ interface RegistryEntry {
   artFocus?: 'left' | 'right';
   logo?: RegistryArt;
   releaseDate?: string;
+  /** The year it came or comes out, for a title with no exact `releaseDate` here. */
+  releaseYear?: number;
+  /** How its logo arrives (styles/modules/logo-glitch.css). */
+  logoEffect?: 'glitch';
   trailers?: TitleTrailer[];
   /** The owner's own words on the film, under the trailers. */
   about?: string;
@@ -233,8 +237,8 @@ const registryEntry = (slug: string) =>
 
 /** The registry's optional extras for a title the HQ is pushing. */
 export function getTitleExtras(slug: string) {
-  const { releaseDate = '', trailers = [], about = '', stills = [], officialSite = '', seoTitle = '', seoDescription = '', shareImage = '' } = registryEntry(slug) ?? {};
-  return { releaseDate, trailers, about, stills, officialSite, seoTitle, seoDescription, shareImage };
+  const { releaseDate = '', logoEffect, trailers = [], about = '', stills = [], officialSite = '', seoTitle = '', seoDescription = '', shareImage = '' } = registryEntry(slug) ?? {};
+  return { releaseDate, logoEffect, trailers, about, stills, officialSite, seoTitle, seoDescription, shareImage };
 }
 
 const ART_WIDTHS = [480, 760, 1200, 1600];
@@ -266,6 +270,12 @@ export function getTitleArt(slug: string): ResolvedTitleArt | null {
   const page = getTitlePages().find((p) => p.slug === slug);
   const piece = def && page ? pickArtPiece(page.pieces, def, TITLE_CATALOG) : null;
   return piece ? { ...getTitleThumbSources(piece), kind: 'article-art', credit: '', focus } : null;
+}
+
+/** The year a title came or comes out, from its date or its `releaseYear`; '' when neither is known. */
+export function getTitleYear(slug: string): string {
+  const { releaseDate, releaseYear } = registryEntry(slug) ?? {};
+  return releaseDate ? releaseDate.slice(0, 4) : releaseYear ? String(releaseYear) : '';
 }
 
 /** Every title, the one whose coverage moved last first, with its art. */

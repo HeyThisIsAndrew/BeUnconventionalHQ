@@ -46,6 +46,23 @@ const wall = page('/titles').match(/<div class="titles-wall"[\s\S]*?<\/div>/)?.[
 assert.ok(srcs(wall).length, '/titles has its wall');
 assert.deepEqual(srcs(browse), srcs(wall), 'the same wall, in the same order');
 
+/* /titles goes by year, newest first, and by name inside a year. */
+const groups = [...page('/titles').matchAll(/<section class="titles-year"[\s\S]*?<\/section>/g)].map(([html]) => ({
+  year: html.match(/titles-year-label"[^>]*>([^<]*)</)[1].trim(),
+  slugs: [...html.matchAll(/href="\/titles\/([^"]+)"/g)].map((m) => m[1]),
+}));
+assert.deepEqual(groups.map((g) => g.year), groups.map((g) => g.year).sort((a, b) => b.localeCompare(a)), 'years run newest first');
+for (const { year, slugs } of groups) {
+  const names = slugs.map((s) => titles[s].displayTitle);
+  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)), `${year} is alphabetical`);
+  for (const s of slugs) {
+    const known = titles[s].releaseDate?.slice(0, 4) ?? String(titles[s].releaseYear ?? '');
+    if (known) assert.equal(year, known, `${s} sits under its own year`);
+  }
+}
+const listed = groups.flatMap((g) => g.slugs);
+assert.equal(new Set(listed).size, listed.length, 'each title is listed once');
+
 const hq = home.match(/<a[^>]*data-slide-key="subscribe"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? '';
 assert.match(hq, /href="\/newsletter"/, 'the HQ slide opens the subscribe page');
 assert.doesNotMatch(hq, />\s*subscribe\s*</i, 'and its button does not say Subscribe');

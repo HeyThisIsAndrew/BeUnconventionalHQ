@@ -10,6 +10,7 @@ import { articleHref } from '../../lib/articles';
 import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
 import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
 import '../../styles/modules/hub-tiles.css';
+import '../../styles/modules/logo-glitch.css';
 import SectionHead from '../../components/tiles/SectionHead.astro';
 import TitleTrailers from '../../components/titles/TitleTrailers.astro';
 import { formatEventDateRange } from '../../lib/events';
@@ -250,7 +251,10 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
       <header class="title-header">
         <h1 class="title-heading" id="title-heading">
           {titleLogo
-            ? <img class="title-hero-logo" src={titleLogo.src} width={titleLogo.width} height={titleLogo.height} alt={entry.title} decoding="async" />
+            ? <span
+                class:list={['title-hero-logo-box', extras.logoEffect === 'glitch' && 'logo-glitch is-live']}
+                style={extras.logoEffect === 'glitch' ? `--glitch-src: url("${titleLogo.src}")` : undefined}
+              ><img class="title-hero-logo" src={titleLogo.src} width={titleLogo.width} height={titleLogo.height} alt={entry.title} decoding="async" /></span>
             : entry.title}
         </h1>
         {verifiedMeta && (
@@ -588,6 +592,7 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
   }
   .title-plates { margin-bottom: 16px; }
 
+  .title-hero-logo-box:not(.logo-glitch) { display: contents; }
   .title-hero-logo {
     display: block;
     width: auto;

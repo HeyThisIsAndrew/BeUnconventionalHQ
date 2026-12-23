@@ -2,15 +2,18 @@
 import Layout from '../../layouts/Layout.astro';
 import { site } from '../../data/site.js';
 import '../../styles/modules/hub-tiles.css';
+import '../../styles/modules/logo-glitch.css';
 import ArtTile from '../../components/tiles/ArtTile.astro';
 import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
 import { getTitlePages, type TitleKind } from '../../lib/title-pages';
 import {
   formatKindLabel,
   getTitleArt,
+  getTitleExtras,
   getTitleLogo,
   getTitlesByLatest,
   getTitleWall,
+  getTitleYear,
   pieceBadge,
   sanitizeDisplayCopy,
 } from '../../components/titles/title-hub-helpers';
@@ -31,8 +34,14 @@ const enrichedPages = pages.map((entry) => {
   return { entry, art: getTitleArt(entry.slug) };
 });
 
-/* What moved last. The grid below is alphabetical, so the hero is the one
-   place that says where the new coverage is. */
+/* The directory: by the year a title comes out, newest first, and by name
+   inside a year (Andrew, 2026-12-23). A title with no year yet goes last. */
+const years = [...new Set(enrichedPages.map((p) => getTitleYear(p.entry.slug)))]
+  .sort((a, b) => b.localeCompare(a))
+  .map((year) => ({ year, titles: enrichedPages.filter((p) => getTitleYear(p.entry.slug) === year) }));
+
+/* What moved last. The grid below goes by year and name, so the hero is the
+   one place that says where the new coverage is. */
 const byLatest = getTitlesByLatest();
 
 /* The hero's stories: the newest article or video of each title, newest first,
@@ -89,8 +98,13 @@ const breadcrumbSchema = {
     <section class="titles-hero hub-module" aria-labelledby="titles-dir-heading">
       <div class="titles-wall" aria-hidden="true">
         <div class="titles-wall-plane">
-          {wall.map(({ entry, art }) => (
-            <a href={`/titles/${entry.slug}`} tabindex="-1">
+          {wall.map(({ entry, art }, i) => (
+            <a
+              href={`/titles/${entry.slug}`}
+              tabindex="-1"
+              class:list={[getTitleExtras(entry.slug).logoEffect === 'glitch' && 'logo-glitch is-picture is-live']}
+              style={`--i:${i}; --glitch-src: url("${art.src}")`}
+            >
               <img src={art.src} srcset={art.srcset || undefined} sizes="(min-width: 900px) min(18vw, 340px), 32vw" alt="" width="1280" height="720" decoding="async" />
             </a>
           ))}
@@ -166,22 +180,29 @@ const breadcrumbSchema = {
         </div>
       )}
 
-      <ul class="tile-grid titles-dir-grid" id="titles-dir-grid" aria-label="Alphabetical titles directory">
-        {enrichedPages.map(({ entry, art }, index) => (
-          <li class="titles-dir-item" data-title-kind={entry.kind}>
-            <ArtTile
-              isName
-              title={entry.title}
-              link={{ href: `/titles/${entry.slug}`, class: 'titles-dir-link is-poster' }}
-              art={art}
-              logo={getTitleLogo(entry.slug, 52)}
-              format={formatKindLabel(entry.kind)}
-              sizes="(max-width: 599px) 62vw, (max-width: 899px) 48vw, 32vw"
-              eager={index < 3}
-            />
-          </li>
+      <div class="titles-dir-grid" id="titles-dir-grid">
+        {years.map(({ year, titles }, group) => (
+          <section class="titles-year" aria-labelledby={`titles-year-${year || 'tba'}`}>
+            <h2 class="titles-year-label" id={`titles-year-${year || 'tba'}`}>{year || 'Date to come'}</h2>
+            <ul class="tile-grid">
+              {titles.map(({ entry, art }, index) => (
+                <li class="titles-dir-item" data-title-kind={entry.kind}>
+                  <ArtTile
+                    isName
+                    title={entry.title}
+                    link={{ href: `/titles/${entry.slug}`, class: 'titles-dir-link is-poster' }}
+                    art={art}
+                    logo={getTitleLogo(entry.slug, 52)}
+                    format={formatKindLabel(entry.kind)}
+                    sizes="(max-width: 599px) 62vw, (max-width: 899px) 48vw, 32vw"
+                    eager={group === 0 && index < 3}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+      </div>
     </div>
   </main>
 </Layout>
@@ -219,6 +240,19 @@ const breadcrumbSchema = {
     border: 1px solid rgba(255, 255, 255, 0.16);
     transition: border-color 150ms ease;
   }
+  /* It arrives as the homepage banner's wall does. Only position moves, never
+     opacity: these pictures are the first thing a phone paints. */
+  @media (prefers-reduced-motion: no-preference) {
+    .titles-wall a {
+      animation: titles-tile-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+      animation-delay: calc(var(--i, 0) * 0.06s);
+    }
+    .titles-masthead-word { animation: titles-word-in 1s cubic-bezier(0.3, 0, 0.2, 1) backwards; }
+  }
+  @keyframes titles-tile-in { from { transform: translateY(22px) scale(0.86); } }
+  @keyframes titles-word-in { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+
+  .titles-wall a.logo-glitch { width: auto; }
   .titles-wall img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
   @media (hover: hover) {
     .titles-wall a:hover { border-color: var(--color-accent, #cc0000); }
@@ -244,6 +278,9 @@ const breadcrumbSchema = {
       gap: clamp(8px, 0.8vw, 14px);
       transform: rotateY(-20deg);
       transform-origin: right center;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .titles-wall-plane { animation: titles-wall-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
     }
     .titles-hero .titles-dir-header { width: 47%; }
   }
@@ -409,6 +446,26 @@ const breadcrumbSchema = {
     .titles-lead-headline { font-size: 19px; }
   }
 
+  @keyframes titles-wall-in { from { transform: rotateY(-58deg); } }
+
+  /* A year beside its titles, like the margin of a calendar; above them on a
+     narrow screen. */
+  .titles-year { padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, 0.18); }
+  .titles-year[hidden] { display: none; }
+  .titles-year + .titles-year { margin-top: 36px; }
+  .titles-year-label {
+    margin: 0 0 14px;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(30px, 3.4vw, 56px);
+    font-weight: 700;
+    line-height: 1;
+    color: #ffffff;
+  }
+  @media (min-width: 900px) {
+    .titles-year { display: grid; grid-template-columns: clamp(96px, 11vw, 190px) minmax(0, 1fr); }
+    .titles-year-label { position: sticky; top: calc(var(--nav-h, 116px) + 20px); align-self: start; margin: 0; }
+  }
+
   .titles-dir-filters {
     margin-bottom: 24px;
   }
@@ -481,6 +538,10 @@ const breadcrumbSchema = {
           items.forEach(function (item) {
             var match = kind === 'all' || item.getAttribute('data-title-kind') === kind;
             item.hidden = !match;
+          });
+          /* A year with nothing left in it goes too. */
+          grid.querySelectorAll('.titles-year').forEach(function (year) {
+            year.hidden = !year.querySelector('.titles-dir-item:not([hidden])');
           });
         });
       });

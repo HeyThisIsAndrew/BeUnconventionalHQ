@@ -731,6 +731,10 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   in the homepage's switching banner until the release date. It is a hub badge
   (`src/lib/title-series.ts`), never a second tag system, and never a takeover.
   The banner's HQ slide opens /newsletter and its button never says "Subscribe".
+- **/titles goes by year, newest first, then by name (owner, 2026-12-23).** The
+  year comes from `releaseDate`, else `releaseYear`, in title-registry.json: a new
+  title needs one of them, checked, never guessed. `"logoEffect": "glitch"` makes a
+  title's logo break up as it arrives (`logo-glitch.css`): twice, then still.
 - **Titles is live in every build (owner, 2026-12-21).** `/titles` and its hubs
   are indexable and in the sitemap. The one off switch is
   `PUBLIC_ENABLE_TITLES=false` (`titlesEnabled()` in

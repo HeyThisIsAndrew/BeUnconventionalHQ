@@ -1,0 +1,65 @@
+/*
+  THE GLITCH (Andrew, 2026-12-23): a title whose registry entry says
+  `"logoEffect": "glitch"` breaks up as it arrives, twice, then holds still.
+  The logo or picture itself never leaves or fades, so it can be read at every
+  moment; pink and blue slices of it jump beside it and are gone. Used by the
+  homepage banner, the wall on /titles and the title's own page.
+
+  `--glitch-src` is the picture. `.is-picture` tints the picture itself; a logo
+  is a cut-out, so its slices are the logo's shape in flat colour.
+*/
+.logo-glitch { position: relative; display: block; width: fit-content; max-width: 100%; }
+.logo-glitch::before,
+.logo-glitch::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.logo-glitch::before { --glitch-ink: #ff2bd1; }
+.logo-glitch::after { --glitch-ink: #19e3ff; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-glitch:is(.is-live, .spotlight-slide.is-current *)::before,
+  .logo-glitch:is(.is-live, .spotlight-slide.is-current *)::after {
+    background: var(--glitch-ink);
+    -webkit-mask: var(--glitch-src) left center / contain no-repeat;
+    mask: var(--glitch-src) left center / contain no-repeat;
+    animation: logo-glitch-a 2.6s step-end 0.35s 1;
+  }
+  .logo-glitch:is(.is-live, .spotlight-slide.is-current *).is-picture::before,
+  .logo-glitch:is(.is-live, .spotlight-slide.is-current *).is-picture::after {
+    -webkit-mask: none;
+    mask: none;
+    background: linear-gradient(var(--glitch-ink), var(--glitch-ink)), var(--glitch-src) center / cover;
+    background-blend-mode: multiply;
+  }
+  .logo-glitch:is(.is-live, .spotlight-slide.is-current *)::after { animation-name: logo-glitch-b; }
+  .logo-glitch:is(.is-live, .spotlight-slide.is-current *) > img { animation: logo-glitch-jolt 2.6s step-end 0.35s 1; }
+}
+
+@keyframes logo-glitch-a {
+  0% { opacity: 0.85; transform: translateX(-7px); clip-path: inset(12% 0 62% 0); }
+  4% { opacity: 0.85; transform: translateX(9px); clip-path: inset(58% 0 22% 0); }
+  8% { opacity: 0.85; transform: translateX(-4px); clip-path: inset(34% 0 48% 0); }
+  12%, 58% { opacity: 0; transform: none; clip-path: inset(0); }
+  62% { opacity: 0.85; transform: translateX(6px); clip-path: inset(70% 0 8% 0); }
+  66%, 100% { opacity: 0; transform: none; clip-path: inset(0); }
+}
+@keyframes logo-glitch-b {
+  0% { opacity: 0.85; transform: translateX(8px); clip-path: inset(44% 0 34% 0); }
+  4% { opacity: 0.85; transform: translateX(-8px); clip-path: inset(8% 0 74% 0); }
+  8% { opacity: 0.85; transform: translateX(5px); clip-path: inset(74% 0 6% 0); }
+  12%, 58% { opacity: 0; transform: none; clip-path: inset(0); }
+  62% { opacity: 0.85; transform: translateX(-6px); clip-path: inset(20% 0 60% 0); }
+  66%, 100% { opacity: 0; transform: none; clip-path: inset(0); }
+}
+@keyframes logo-glitch-jolt {
+  0% { transform: translateX(2px); }
+  4% { transform: translateX(-3px) skewX(-3deg); }
+  8% { transform: translateX(1px); }
+  12%, 58% { transform: none; }
+  62% { transform: translateX(-2px) skewX(2deg); }
+  66%, 100% { transform: none; }
+}

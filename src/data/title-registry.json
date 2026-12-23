@@ -38,7 +38,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2026
     },
     "coyote-vs-acme": {
       "id": "title:coyote-vs-acme",
@@ -51,7 +52,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2026
     },
     "deadpool-and-wolverine": {
       "id": "title:deadpool-and-wolverine",
@@ -69,7 +71,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2024
     },
     "dune-part-three": {
       "id": "title:dune-part-three",
@@ -87,7 +90,8 @@
         "src": "https://substackcdn.com/image/youtube/w_728,c_limit/uJqaGLmZpGo",
         "credit": "Warner Bros. Pictures, Dune: Part Three final trailer",
         "kind": "article-art"
-      }
+      },
+      "releaseYear": 2026
     },
     "godzilla-minus-zero": {
       "id": "title:godzilla-minus-zero",
@@ -124,7 +128,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2026
     },
     "hexed": {
       "id": "title:hexed",
@@ -154,7 +159,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2026
     },
     "michael": {
       "id": "title:michael",
@@ -173,7 +179,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2026
     },
     "mortal-kombat-2": {
       "id": "title:mortal-kombat-2",
@@ -191,7 +198,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2026
     },
     "resident-evil": {
       "id": "title:resident-evil",
@@ -206,7 +214,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2026
     },
     "spider-man-beyond-the-spider-verse": {
       "id": "title:spider-man-beyond-the-spider-verse",
@@ -291,7 +300,8 @@
           "name": "Prowler Miles",
           "focus": "67%"
         }
-      ]
+      ],
+      "logoEffect": "glitch"
     },
     "spider-man-brand-new-day": {
       "id": "title:spider-man-brand-new-day",
@@ -312,7 +322,8 @@
         "src": "/assets/titles/spider-man-brand-new-day-art-1600.webp",
         "credit": "Sony Pictures, Spider-Man: Brand New Day key art",
         "kind": "official-key-art"
-      }
+      },
+      "releaseYear": 2026
     },
     "spider-noir": {
       "id": "title:spider-noir",
@@ -330,7 +341,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2026
     },
     "superman": {
       "id": "title:superman",
@@ -345,7 +357,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2025
     },
     "the-invite": {
       "id": "title:the-invite",
@@ -358,7 +371,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseYear": 2026
     }
   }
 }
