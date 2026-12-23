@@ -238,10 +238,11 @@ export function getTitleExtras(slug: string) {
 
 const ART_WIDTHS = [480, 760, 1200, 1600];
 function artSources(raw: string): CardImageSources {
-  /* A committed file: /assets/titles/<name>-1600.webp, with one per width beside it. */
+  /* A committed file: /assets/titles/<name>-1600.webp, with one per width beside it;
+     1920 is for the title page's own stage at 2x. */
   if (raw.startsWith('/assets/titles/')) {
     const at = (w: number) => raw.replace(/-\d+\.webp$/, `-${w}.webp`);
-    return { src: at(760), srcset: ART_WIDTHS.map((w) => `${at(w)} ${w}w`).join(', ') };
+    return { src: at(760), srcset: [...ART_WIDTHS, 1920].map((w) => `${at(w)} ${w}w`).join(', ') };
   }
   if (isSanityImageRef(raw)) {
     const at = (w: number) => urlFor(raw).width(w).auto('format').url();

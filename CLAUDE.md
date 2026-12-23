@@ -710,7 +710,7 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
 - **Adding a title takes two edits**: the catalog in `src/lib/title-pages.ts`
   (what the site matches on, and its `intro`) and
   `src/data/title-registry.json` (its `art` and `logo`). A committed picture is
-  `/assets/titles/<name>-1600.webp` with 480, 760 and 1200 beside it; a
+  `/assets/titles/<name>-1600.webp` with 480, 760, 1200 and 1920 beside it; a
   committed logo ends in its size (`-857x340.webp`). Official art only.
   A title the HQ is pushing can also carry `releaseDate` (the hero counts down
   to it), `trailers` (the studio's own uploads only), `about`, `stills`, `officialSite`, `seoTitle`,

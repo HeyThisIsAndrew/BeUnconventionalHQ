@@ -71,7 +71,7 @@ test('titles still waiting for official art', () => {
       const value = registry[def.slug][field];
       if (value) assert.ok(value.src && value.credit && value.kind, `${def.slug}.${field} needs src, credit and kind`);
       if (!value?.src.startsWith('/assets/titles/')) continue;
-      const files = field === 'art' ? [480, 760, 1200, 1600].map((w) => value.src.replace(/-\d+\.webp$/, `-${w}.webp`)) : [value.src];
+      const files = field === 'art' ? [480, 760, 1200, 1600, 1920].map((w) => value.src.replace(/-\d+\.webp$/, `-${w}.webp`)) : [value.src];
       if (field === 'logo') assert.match(value.src, /-\d+x\d+\.webp$/, 'a committed logo names its size');
       for (const file of files) assert.ok(fs.existsSync(`public${file}`), `${file} is missing`);
     }
