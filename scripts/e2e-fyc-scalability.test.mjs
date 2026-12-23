@@ -218,7 +218,7 @@ test('FYC-006: Uncovered dataset titles stay in model but separate from covered 
   assert.match(collectionSrc, /No HQ Coverage Yet/);
 });
 
-test('FYC-007: Zero-result studios refused, Michael Universal attribution & Hexed coverage intact', () => {
+test('FYC-007: Zero-result studios refused, Michael Lionsgate attribution & Hexed coverage intact', () => {
   const liveInputs = {
     articles: ARTICLES.map((a) => ({
       ...a,
@@ -243,13 +243,13 @@ test('FYC-007: Zero-result studios refused, Michael Universal attribution & Hexe
     assert.equal(strip.find((s) => s.key === c.key)?.count, items.filter((i) => i.company?.key === c.key).length, c.key);
   }
 
-  // Michael attribution: Universal primary, Lionsgate factual distributor preserved
+  // Michael attribution: Lionsgate alone (owner, 2026-12-23)
   const michaelMeta = OSCARS.titles.find((t) => t.key === 'michael');
-  assert.equal(michaelMeta.studioKey, 'universal');
-  assert.deepEqual([...michaelMeta.distributors].sort(), ['lionsgate', 'universal']);
+  assert.equal(michaelMeta.studioKey, 'lionsgate');
+  assert.deepEqual(michaelMeta.distributors, ['lionsgate']);
   const michaelDossier = edition.filmCollection.find((d) => d.filmKey === 'michael');
-  assert.equal(michaelDossier.companyKey, 'universal');
-  assert.equal(michaelDossier.brandName, 'UNIVERSAL PICTURES');
+  assert.equal(michaelDossier.companyKey, 'lionsgate');
+  assert.equal(michaelDossier.brandName, 'LIONSGATE');
   assert.equal(michaelDossier.items.length, items.filter((i) => i.filmKey === 'michael').length);
 
   // Hexed intact: every entry, article cover image

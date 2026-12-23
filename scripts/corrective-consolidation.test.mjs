@@ -95,7 +95,7 @@ test('EVENT-001..004: visible More Upcoming Events heading and full multi-day da
   assert.equal(formatEventDateRange('2027-03-15', '2027-03-21', { year: true }), 'Mar 15–21, 2027');
 });
 
-test('FYC-001..003: mutually exclusive studio counts in season archive and Michael Universal attribution', () => {
+test('FYC-001..003: mutually exclusive studio counts in season archive and Michael Lionsgate attribution', () => {
   const config = JSON.parse(read('src/data/fyc.json'));
   const articles = JSON.parse(read('src/data/articles.json'));
   const videos = JSON.parse(read('src/data/videos.json'));
@@ -120,10 +120,10 @@ test('FYC-001..003: mutually exclusive studio counts in season archive and Micha
   assert.ok(exactCounts.get('ketchup-entertainment') > 0);
   assert.equal(fycStudioKey(items.find((i) => i.id === 'article:dune-part-three-vs-avengers-doomsday')), FYC_NO_STUDIO_KEY, 'a two-studio piece belongs to neither');
 
-  // Michael retains Universal attribution
+  // Michael is Lionsgate's (owner, 2026-12-23)
   const michael = items.find((i) => i.filmKey === 'michael');
   assert.ok(michael, 'Michael FYC item exists');
-  assert.equal(michael.company?.key, 'universal');
+  assert.equal(michael.company?.key, 'lionsgate');
 
   const archiveSrc = read('src/components/fyc/FycSeasonArchive.astro');
   assert.match(archiveSrc, /FYC_NO_STUDIO_KEY/);

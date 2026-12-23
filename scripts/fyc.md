@@ -71,9 +71,9 @@ One resolver for the hub, the badge, every card and the newsletter
   tags.ts. "FYC Q&A panel" and "Variety FYC Q&A" are Q&A; "Hexed Q&A" (an
   event name) is not.
 
-Michael (vb4YjO1vWw8) is the reference: film Michael, studio Universal
-Pictures (`studioKey`; Lionsgate domestic and Universal international are
-both in `distributors`), type Q&A. It also carries the explicit editorial
+Michael (vb4YjO1vWw8) is the reference: film Michael, studio Lionsgate
+(`studioKey`, and the only company in `distributors`: owner, 2026-12-23; it
+was filed under Universal Pictures until then), type Q&A. It also carries the explicit editorial
 override, so it holds even if its tags change.
 
 `node scripts/fyc-classify.mjs` prints how every piece of every dated season

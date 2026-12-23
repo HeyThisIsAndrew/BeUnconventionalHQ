@@ -3,12 +3,20 @@
  * Regression: Michael through /feed?play showed the HQ house mark under
  * EXPLORE UNIVERSAL PICTURES, because the client swap skipped the FYC studio
  * step the server render had (src/lib/hero-mark.ts now serves both).
+ * Michael is Lionsgate's since 2026-12-23. The studio, and whether it has a
+ * logo, are read from fyc.json: with a logo file the hero must show it, with
+ * none it shows the house mark, and never another company's.
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { launchTestBrowser } from './e2e-browser.mjs';
 import { startPreviewServer } from './e2e-server.mjs';
 
 const MICHAEL = 'vb4YjO1vWw8';
+const fyc = JSON.parse(readFileSync(new URL('../src/data/fyc.json', import.meta.url), 'utf8'));
+const { studioKey } = fyc.seasons.flatMap((s) => s.titles ?? []).find((t) => t.key === 'michael');
+const STUDIO = fyc.companies.find((c) => c.key === studioKey);
+assert.equal(STUDIO?.key, 'lionsgate', 'Michael is a Lionsgate film');
 const { base, stop } = await startPreviewServer();
 const browser = await launchTestBrowser();
 let passed = 0;
@@ -24,10 +32,11 @@ const waitTitle = async (page, pred) => { await page.waitForFunction(pred, { tim
 const isMichael = (s) => /Jaafar Jackson/.test(s.title);
 const assertMichael = (s, where) => {
   assert.ok(isMichael(s), `${where}: hero is not Michael (${s.title})`);
-  assert.match(s.logo, /\/logos\/fyc\/universal\.svg$/, `${where}: mark is ${s.logo}`);
-  assert.equal(s.alt, 'Universal Pictures', `${where}: alt`);
-  assert.equal(s.house, false, `${where}: shows the house mark`);
-  assert.equal(s.cta, 'EXPLORE UNIVERSAL PICTURES', `${where}: CTA`);
+  if (STUDIO.logo) assert.ok(s.logo.endsWith(STUDIO.logo), `${where}: mark is ${s.logo}`);
+  else assert.ok(!s.logo.includes('/logos/fyc/'), `${where}: another company's mark (${s.logo})`);
+  assert.equal(s.alt.toUpperCase(), STUDIO.logo ? STUDIO.label : 'BE UNCONVENTIONAL HQ', `${where}: alt`);
+  assert.equal(s.house, !STUDIO.logo, `${where}: house mark`);
+  assert.equal(s.cta.toUpperCase(), `EXPLORE ${STUDIO.label}`, `${where}: CTA`);
 };
 let code = 0;
 try {
@@ -50,7 +59,7 @@ try {
     await page.goto(`${base}/feed?play=${MICHAEL}`, { waitUntil: 'networkidle2' });
     await waitTitle(page, () => /Jaafar Jackson/.test(document.querySelector('#hero-title')?.textContent || ''));
     assertMichael(await read(page), `${vp.width}px ?play`);
-    pass(`${vp.width}px: /feed?play shows Universal's mark, name and CTA`);
+    pass(`${vp.width}px: /feed?play shows the right mark and ${STUDIO.label}'s CTA`);
 
     const other = await page.evaluate((id) => {
       const c = [...document.querySelectorAll('[data-action^="spotlight-"][data-video-id][data-brand]')].find((e) => e.dataset.videoId !== id);
@@ -65,13 +74,13 @@ try {
     await page.evaluate((id) => { const c = document.querySelector(`[data-action^="spotlight-"][data-video-id="${id}"][data-brand]`); c.scrollIntoView(); c.click(); }, MICHAEL);
     await waitTitle(page, () => /Jaafar Jackson/.test(document.querySelector('#hero-title')?.textContent || ''));
     assertMichael(await read(page), `${vp.width}px swap back`);
-    pass(`${vp.width}px: a client-side swap back to Michael restores Universal`);
+    pass(`${vp.width}px: a client-side swap back to Michael restores ${STUDIO.label}`);
 
     await page.goto(`${base}/about`, { waitUntil: 'networkidle2' });
     await page.goBack({ waitUntil: 'networkidle2' });
     await waitTitle(page, () => /Jaafar Jackson/.test(document.querySelector('#hero-title')?.textContent || ''));
     assertMichael(await read(page), `${vp.width}px Back`);
-    pass(`${vp.width}px: browser Back keeps Universal`);
+    pass(`${vp.width}px: browser Back keeps ${STUDIO.label}`);
     await context.close();
   }
   console.log(`\n✅ Feed hero mark: ${passed} checks passed.`);
