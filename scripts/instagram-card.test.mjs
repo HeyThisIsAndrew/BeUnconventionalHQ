@@ -13,7 +13,7 @@ import test from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import sharp from 'sharp';
 import {
-  cardSignature, instagramCardUrl, kickerOf, headlineOf,
+  cardSignature, instagramCardUrl, headlineOf,
   INSTAGRAM_CARD_WIDTH, INSTAGRAM_CARD_HEIGHT, INSTAGRAM_CARD_PUBLIC_PATH,
 } from '../src/lib/instagram-card.ts';
 import { plannedCards } from './sync-instagram-images.mjs';
@@ -26,10 +26,7 @@ const cardFor = (s, pic) => {
   return { src: `${INSTAGRAM_CARD_PUBLIC_PATH}/${sig}.jpg`, width: 1080, height: 1350, sig };
 };
 
-test('kicker and headline', () => {
-  assert.equal(kickerOf(['Review', 'Film']), 'REVIEW · FILM');
-  assert.equal(kickerOf(['Video']), 'VIDEO');
-  assert.equal(kickerOf(undefined), '');
+test('headline', () => {
   assert.deepEqual(headlineOf('Coyote vs. Acme | Looking Back Was It Worth The Drama?'), { main: 'Coyote vs. Acme', sub: 'Looking Back Was It Worth The Drama?' });
   assert.deepEqual(headlineOf('Spider-Man: Beyond the Spider-Verse'), { main: 'Spider-Man: Beyond the Spider-Verse', sub: '' });
   assert.deepEqual(headlineOf('A|B'), { main: 'A|B', sub: '' }, 'only the spaced separator splits');
@@ -40,14 +37,22 @@ test('a current card is offered as an absolute URL', () => {
   assert.equal(instagramCardUrl(story, picture, manifest, SITE), `${SITE}${manifest[story.guid].src}`);
 });
 
-test('a stale card is never offered: edited headline, edited kind, new picture, no picture, wrong size', () => {
+test('a stale card is never offered: edited headline, new picture, no picture, wrong size', () => {
   const manifest = { [story.guid]: cardFor(story, picture) };
   assert.equal(instagramCardUrl({ ...story, title: 'Coyote vs. Acme | Revisited' }, picture, manifest, SITE), null);
-  assert.equal(instagramCardUrl({ ...story, categories: ['Analysis', 'Film'] }, picture, manifest, SITE), null);
   assert.equal(instagramCardUrl(story, '/dispatch/images/other.jpg', manifest, SITE), null);
   assert.equal(instagramCardUrl(story, null, manifest, SITE), null);
   assert.equal(instagramCardUrl(story, picture, {}, SITE), null);
   assert.equal(instagramCardUrl(story, picture, { [story.guid]: { ...manifest[story.guid], width: 1200 } }, SITE), null);
+});
+
+test('the card carries the header lockup and no kind label', async () => {
+  const { instagramCardHtml } = await import('./instagram-image.mjs');
+  for (const categories of [['Announcement', 'Film'], ['Review', 'TV']]) {
+    const html = await instagramCardHtml({ ...story, categories }, 'data:,');
+    assert.match(html, /BE UNCONVENTIONAL<\/span><b>HQ<\/b>/);
+    assert.doesNotMatch(html, /class="kicker"|ANNOUNCEMENT|>REVIEW/i);
+  }
 });
 
 test('the sync plans one card per story with a composed picture', () => {

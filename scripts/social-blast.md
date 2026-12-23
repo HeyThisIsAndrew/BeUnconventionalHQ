@@ -157,7 +157,8 @@ minutes, so it applies from the next run. No code change.
   same content type, and different templates across platforms for one story.
 - Content type: a video uses `video`; an article in a `sectionMap` section
   (`Events`) uses `event`; otherwise `typeMap` by content type (Review,
-  Analysis, News/Announcement); anything else uses `story`.
+  Analysis, News); anything else, an Editorial or a piece with no format tag
+  included, uses `story`. The type comes from `src/lib/story-type.ts`.
 - Limits: Bluesky 300 graphemes, Threads 500, X 280 (a link counts as 23),
   Instagram 2,200; Facebook, Substack Notes and YouTube have house limits.
   Only `{{summary}}` is ever trimmed; a title that does not fit skips the

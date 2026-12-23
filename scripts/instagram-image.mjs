@@ -6,7 +6,8 @@
  * feed and loses only 34px a side in the grid, inside the margins.
  *
  * Layout, top to bottom:
- *   the logo, and the story's kind ("REVIEW · FILM") in the site's red;
+ *   the site header's own lockup, the crown and BE UNCONVENTIONAL HQ (no
+ *     kind label: owner, 2026-12-22);
  *   the story's picture, ALL of it (the newsletter rule: never cropped), in
  *     a framed 16:9 window;
  *   the headline in the site's story face (Oswald SemiBold), sized to fit;
@@ -23,7 +24,7 @@
  */
 import fs from 'node:fs/promises';
 import sharp from 'sharp';
-import { INSTAGRAM_CARD_WIDTH, INSTAGRAM_CARD_HEIGHT, kickerOf, headlineOf } from '../src/lib/instagram-card.ts';
+import { INSTAGRAM_CARD_WIDTH, INSTAGRAM_CARD_HEIGHT, headlineOf } from '../src/lib/instagram-card.ts';
 
 export const IG_WIDTH = INSTAGRAM_CARD_WIDTH;
 export const IG_HEIGHT = INSTAGRAM_CARD_HEIGHT;
@@ -38,7 +39,7 @@ async function loadAssets() {
   assets = {
     oswald: await b64('public/fonts/oswald-latin.woff2'),
     inter: await b64('public/fonts/inter.woff2'),
-    logo: (await sharp(new URL('src/assets/logo-mark.webp', ROOT).pathname).resize(900).png().toBuffer()).toString('base64'),
+    crown: await b64('src/assets/brand/beu-crown-a1-color.svg'),
   };
   return assets;
 }
@@ -50,7 +51,6 @@ async function loadAssets() {
 export async function instagramCardHtml(story, art) {
   const a = await loadAssets();
   const { main, sub } = headlineOf(story.title);
-  const kicker = kickerOf(story.categories);
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   @font-face { font-family: Oswald; src: url(data:font/woff2;base64,${a.oswald}) format('woff2'); font-weight: 200 700; }
   @font-face { font-family: Inter; src: url(data:font/woff2;base64,${a.inter}) format('woff2'); font-weight: 100 900; }
@@ -62,9 +62,11 @@ export async function instagramCardHtml(story, art) {
       radial-gradient(circle at 100% 0%, rgba(204,0,0,0.38) 0%, rgba(204,0,0,0.10) 32%, rgba(204,0,0,0) 60%),
       linear-gradient(180deg, rgba(10,10,10,0.35) 0%, rgba(10,10,10,0) 30%, rgba(10,10,10,0.55) 62%, rgba(10,10,10,0.92) 100%); }
   .card { position: absolute; inset: 0; padding: 64px 76px 60px; display: flex; flex-direction: column; }
-  .top { display: flex; align-items: center; justify-content: space-between; height: 128px; }
-  .logo { height: 128px; }
-  .kicker { font: 700 24px/1 Inter, sans-serif; letter-spacing: 0.24em; color: #ff5c5c; text-align: right; max-width: 460px; }
+  /* The header's lockup at 2.6x, same proportions (navbar.css .nav-logo-*). */
+  .top { display: flex; align-items: center; gap: 18px; height: 88px; }
+  .crown { width: 90px; height: auto; }
+  .name { display: inline-flex; align-items: baseline; gap: 0.24em; font: 600 58px/1 Oswald, sans-serif; letter-spacing: 0.045em; }
+  .name b { font-weight: 600; color: #f50000; }
   .frame { margin-top: 36px; width: 928px; height: 522px; border-radius: 14px; overflow: hidden; position: relative;
     box-shadow: 0 24px 60px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.12); background: #111; }
   .frame .fill { position: absolute; inset: -40px; background: url(${art}) center / cover; filter: blur(24px) brightness(0.5); }
@@ -80,7 +82,7 @@ export async function instagramCardHtml(story, art) {
 </style></head><body>
   <div class="bg"></div><div class="glow"></div>
   <div class="card">
-    <div class="top"><img class="logo" src="data:image/png;base64,${a.logo}" alt=""><div class="kicker">${esc(kicker)}</div></div>
+    <div class="top"><img class="crown" src="data:image/svg+xml;base64,${a.crown}" alt=""><div class="name"><span>BE UNCONVENTIONAL</span><b>HQ</b></div></div>
     <div class="frame"><div class="fill"></div><img src="${art}" alt=""></div>
     <div class="head" id="head">
       <div class="rule"></div>

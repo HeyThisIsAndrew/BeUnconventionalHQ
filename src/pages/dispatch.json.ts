@@ -68,7 +68,7 @@ export async function GET(context: { site?: URL | string }) {
       ...dispatchJsonItem(entry, imageUrl),
       workTitle: workTitleOf(entry.title, entry.tags, notAWork),
       instagramImageUrl: instagramCardUrl(
-        { guid: entry.link, title: entry.title, categories: entry.categories },
+        { guid: entry.link, title: entry.title },
         entry.imageSource ? images[entry.imageSource]?.src : null,
         instagramCards as InstagramCardManifest,
         siteUrl,

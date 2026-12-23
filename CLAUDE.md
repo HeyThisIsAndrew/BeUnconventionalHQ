@@ -837,6 +837,15 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   accreditation or endorsement. Inside the HQ uses the UNCROPPED portrait
   (`src/assets/andrew-portrait-wide.jpg`); the square headshot is a crop of
   it kept for /about, the author page and the byline.
+- **What a piece IS comes from one classifier, `src/lib/story-type.ts` (owner,
+  2026-12-22).** The site, `/dispatch.json` (social, Instagram card, newsletter)
+  and the article sync all read it. Two guessers once disagreed and an
+  editorial went out as ANNOUNCEMENT. Only an exact FORMAT tag decides: a topic
+  tag ("Trailer", "Premiere") never does. With no format stated, social says
+  "Story"; never let a guess name a format in a post. EDITORIAL is the tenth
+  type. The Instagram card prints no kind label at all and wears the header's
+  crown lockup (owner). Owner's guide: `scripts/article-tagging-guide.md`.
+  `scripts/story-type.test.mjs`.
 - **A card's BRAND depends on the page it is on (owner, 2026-12-15).** One
   record, one TYPE everywhere, but the brand slot is contextual: on a hub
   page (`/featured/<slug>`) every card names THAT hub (`brandContext`, from
@@ -860,8 +869,7 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `editorial.brand` on an article (the sync preserves `editorial`), both
   edited through the CMS's "Brand tag (enforced)" field, which shows what
   the tags alone would print. It sets `forced`, and no FYC studio replaces
-  a forced brand. Inside a hub, the hub's brand wins. Q&A is a coverage type (the
-  ninth), set by `fycFormat`/`badge2` or an exact "Q&A" tag, never by an
+  a forced brand. Inside a hub, the hub's brand wins. Q&A is a coverage type, set by `fycFormat`/`badge2` or an exact "Q&A" tag, never by an
   event name such as "Hexed Q&A". `scripts/metadata-consistency.test.mjs`.
 - **Story headlines are Oswald SemiBold (`--font-story`), owner's call
   2026-12.** It covers the titles of a STORY: both heroes (home accordion,

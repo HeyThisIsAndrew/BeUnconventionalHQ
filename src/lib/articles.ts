@@ -11,6 +11,7 @@
  */
 import snapshot from '../data/articles.json';
 import { ARTICLE_SECTION, articlePath } from '../data/sections.js';
+import { classifyArticle, coverageLabel, type CoverageType } from './story-type.ts';
 
 export interface ArticleRecord {
   guid: string;
@@ -31,8 +32,9 @@ export interface ArticleRecord {
   preview?: string[];
   image: string;
   category: string;
-  /** What KIND of piece — Review, Analysis, Dispatch… (see articles-transform). */
+  /** What KIND of piece it is: Review, Editorial, News… (story-type.ts). */
   contentType?: string;
+  coverageType?: CoverageType;
   /** Out-of-N score for reviews that state one. */
   score?: { value: number; best: number } | null;
   tags: string[];
@@ -81,15 +83,23 @@ const ALL: ArticleRecord[] = Array.isArray(snapshot) ? (snapshot as ArticleRecor
 
 /** Editorial overrides win over feed-derived values. A missing override is normal. */
 function applyEditorial(record: ArticleRecord): ArticleRecord {
+  /* The type is worked out here, once, from the tags and the editor's word, so
+     a label stored by an older sync can never reach a reader. */
+  const story = classifyArticle(record);
+  const contentType = coverageLabel(story.type);
+  /* Only a STATED type travels as `coverageType`, which reads as the editor's
+     word: a guess carried that way would stop social saying "Story". */
+  const coverageType = story.stated ? story.type : undefined;
   const e = record.editorial;
-  if (!e) return record;
+  if (!e) return { ...record, contentType, coverageType };
   return {
     ...record,
     title: e.title ?? record.title,
     excerpt: e.excerpt ?? record.excerpt,
     image: e.image ?? record.image,
     category: e.category ?? record.category,
-    contentType: e.contentType ?? (record as any).contentType,
+    contentType,
+    coverageType,
     score: e.score ?? record.score,
     featured: e.featured ?? record.featured,
   };

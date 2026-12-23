@@ -48,7 +48,9 @@ const article = (over = {}) => ({
   excerpt: 'The standfirst.',
   image: 'https://example.com/a.jpg',
   category: 'TV',
+  /* The format tag decides (story-type.ts); a stored contentType alone does not. */
   contentType: 'Review',
+  tags: ['Review'],
   ...over,
 });
 const video = (over = {}) => ({
@@ -68,7 +70,7 @@ test('an article: absolute slash-free link, [type, section], its own summary', (
   assert.deepEqual(e.categories, ['Review', 'TV']);
   assert.equal(e.summary, 'The standfirst.');
   // No type falls back to Story; a "General" section says nothing, so it goes.
-  assert.deepEqual(articleEntry(article({ contentType: '', category: 'General' }), SITE).categories, ['Story']);
+  assert.deepEqual(articleEntry(article({ contentType: '', tags: [], category: 'General' }), SITE).categories, ['Story']);
 });
 
 test('a video: Video first (the Watch now button), then its section', () => {

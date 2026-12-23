@@ -5,7 +5,7 @@
     "Review": "review",
     "Analysis": "analysis",
     "News": "news",
-    "Announcement": "news",
+    "Editorial": "story",
     "Video": "video"
   },
   "sectionMap": {

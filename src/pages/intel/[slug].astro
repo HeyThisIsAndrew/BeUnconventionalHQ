@@ -365,7 +365,7 @@ const publisher = {
 
 const articleNode: Record<string, any> = {
   '@type':
-    article.contentType === 'Dispatch' || article.contentType === 'Announcement' ? 'NewsArticle' : 'Article',
+    article.contentType === 'News' || article.contentType === 'Event' ? 'NewsArticle' : 'Article',
   '@id': articleId,
   headline: article.title,
   description: metaDescription,

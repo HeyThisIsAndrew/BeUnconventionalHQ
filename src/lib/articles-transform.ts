@@ -9,6 +9,7 @@
  * against a fixture feed, with no network.
  */
 import { PUBLISH_TIME_ZONE } from './publish-timezone.js';
+import { classifyArticle, coverageLabel } from './story-type.ts';
 import sanitizeHtml from 'sanitize-html';
 import { CATEGORIES, categoryTagAliases } from '../data/constants.js';
 
@@ -395,62 +396,10 @@ export function mapCategory(tags: string[] = [], text = ''): string {
  * piece — a Review can carry a rating and appear in rich results, while news
  * belongs in NewsArticle. See the schema selection in src/pages/intel/[slug].
  *
- * Detection order mirrors mapCategory(): explicit tag first, then keywords in
- * the title. Tagging a Substack post `Review` is the reliable path; the title
- * scan is a fallback so untagged posts still get something sensible.
+ * The rule is story-type.ts, shared with the site's cards and social posts.
  */
-export const CONTENT_TYPES = ['Review', 'Analysis', 'Dispatch', 'Announcement', 'Interview', 'Commentary', 'Reaction', 'News', 'Event Coverage'] as const;
-export type ContentType = (typeof CONTENT_TYPES)[number];
-
-const CONTENT_TYPE_KEYWORDS: Record<string, string[]> = {
-  /* CONTENT-007: the compound tags Substack posts actually carry ("Movie
-     Review" normalises to moviereview) count, or The Invite read as Analysis. */
-  Review: ['review', 'reviewed', 'verdict', 'rating', 'moviereview', 'moviereviews', 'filmreview', 'filmreviews', 'tvreview', 'tvreviews', 'gamereview', 'gamereviews', 'episodereview', 'seriesreview'],
-  Commentary: ['commentary', 'comments', 'thoughts'],
-  Reaction: ['reaction', 'reacts', 'first impression'],
-  // "Dispatch" is on-the-ground reporting: conventions, premieres, set visits.
-  Dispatch: ['dispatch', 'onlocation', 'hallh', 'sdcc', 'd23', 'nycc', 'premiere', 'recap', 'coverage'],
-  Announcement: ['announced', 'announcement', 'revealed', 'confirms', 'confirmed', 'trailer', 'release date'],
-  Interview: ['interview', 'sitdown', 'conversation with', 'talks'],
-  News: ['news', 'update', 'breaking'],
-  // Analysis is the default for opinion/essay pieces, so its keywords are the
-  // broadest and it is checked last.
-  Analysis: ['analysis', 'why', 'explained', 'breakdown', 'deepdive', 'essay', 'the case for'],
-};
-
-/** Default when nothing matches — most editorial writing is analysis. */
-const FALLBACK_CONTENT_TYPE: ContentType = 'Analysis';
-
-export function mapContentType(tags: string[] = [], text = '', category?: string): ContentType {
-  const normalizedTags = tags.map(normalizeToken).filter(Boolean);
-
-  // 1. An explicit tag naming the type outright.
-  for (const type of CONTENT_TYPES) {
-    if (normalizedTags.includes(normalizeToken(type))) return type;
-  }
-
-  // 2. A tag matching that type's keyword set.
-  for (const [type, keywords] of Object.entries(CONTENT_TYPE_KEYWORDS)) {
-    if (normalizedTags.some((t) => keywords.map(normalizeToken).includes(t))) {
-      return type as ContentType;
-    }
-  }
-
-  // 3. Title/description scan. Checked in CONTENT_TYPES order so the more
-  //    specific types win over the broad Analysis keywords.
-  const haystack = ` ${String(text).toLowerCase()} `;
-  for (const type of CONTENT_TYPES) {
-    const keywords = CONTENT_TYPE_KEYWORDS[type] ?? [];
-    if (keywords.some((k) => haystack.includes(` ${k} `) || haystack.includes(k))) {
-      return type as ContentType;
-    }
-  }
-
-  if (category === 'Events') {
-    return 'Event Coverage';
-  }
-
-  return FALLBACK_CONTENT_TYPE;
+export function mapContentType(tags: string[] = [], title = '', category?: string): string {
+  return coverageLabel(classifyArticle({ tags, title, category }).type);
 }
 
 /**
@@ -753,7 +702,7 @@ export function buildArticleRecord(item: RawFeedItem, now = new Date()): Article
     preview: buildPreview(bodyHtml, excerptSource),
     image: item.enclosureUrl || firstImage(item.contentEncoded ?? ''),
     category: mapCategory(tags, `${title} ${toPlainText(item.description ?? '')}`),
-    contentType: mapContentType(tags, `${title} ${toPlainText(item.description ?? '')}`, mapCategory(tags, `${title} ${toPlainText(item.description ?? '')}`)),
+    contentType: mapContentType(tags, title, mapCategory(tags, `${title} ${toPlainText(item.description ?? '')}`)),
     score: extractScore(bodyHtml),
     tags,
     bodyHtml,

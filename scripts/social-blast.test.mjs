@@ -139,7 +139,8 @@ test('validation lists bad variables, platforms, duplicate ids and dangling maps
 
 test('content type: video is always video, Events section is event coverage, else by type', () => {
   assert.equal(contentTypeOf(item(), TEMPLATES), 'review');
-  assert.equal(contentTypeOf(item({ categories: ['Announcement'] }), TEMPLATES), 'news');
+  assert.equal(contentTypeOf(item({ categories: ['Editorial', 'Film'] }), TEMPLATES), 'story', 'an editorial never goes out in news wording');
+  assert.equal(contentTypeOf(item({ categories: ['Story', 'Film'] }), TEMPLATES), 'story');
   assert.equal(contentTypeOf(item({ categories: ['Review', 'Events'] }), TEMPLATES), 'event');
   assert.equal(contentTypeOf(item({ kind: 'video', categories: ['Video', 'Events'] }), TEMPLATES), 'video');
   assert.equal(contentTypeOf(item({ categories: ['Mystery'] }), TEMPLATES), 'story');

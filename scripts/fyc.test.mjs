@@ -198,7 +198,7 @@ test('groups: by company, own reviews and interviews first, unbadged last', () =
     companies: COMPANIES,
     articles: [
       article({ slug: 'old-review', isoDate: '2026-12-08T10:00:00Z' }),
-      article({ slug: 'new-news', isoDate: '2026-12-20T10:00:00Z', contentType: 'News' }),
+      article({ slug: 'new-news', title: 'Studio News', isoDate: '2026-12-20T10:00:00Z', contentType: 'News' }),
       article({ slug: 'no-company', tags: ['FYC Oscars 2026'], isoDate: '2026-12-25T10:00:00Z' }),
     ],
     videos: [video()],
