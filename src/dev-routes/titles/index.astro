@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import { site } from '../../data/site.js';
 import '../../styles/modules/hub-tiles.css';
 import '../../styles/modules/logo-glitch.css';
+import { TITLES_PATH } from '../../lib/outline-words';
 import ArtTile from '../../components/tiles/ArtTile.astro';
 import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
 import { getTitlePages, type TitleKind } from '../../lib/title-pages';
@@ -137,9 +138,9 @@ const breadcrumbSchema = {
                 </linearGradient>
               </defs>
               {[27, 21, 16, 11, 7].map((width) => (
-                <text class="titles-masthead-glow" textLength="1030" lengthAdjust="spacingAndGlyphs" stroke-width={width}>TITLES</text>
+                <path class="titles-masthead-glow" d={TITLES_PATH} stroke-width={width} />
               ))}
-              <text class="titles-masthead-line" textLength="1030" lengthAdjust="spacingAndGlyphs">TITLES</text>
+              <path class="titles-masthead-line" d={TITLES_PATH} />
             </svg>
           </h1>
           {leadStory && (
@@ -323,7 +324,7 @@ const breadcrumbSchema = {
     -webkit-mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.62) 100%);
     mask-image: linear-gradient(to bottom, #000 45%, rgba(0, 0, 0, 0.62) 100%);
   }
-  .titles-masthead-word text { fill: none; stroke-linejoin: round; }
+  .titles-masthead-word path { fill: none; stroke-linejoin: round; }
   .titles-masthead-glow { stroke: url(#titles-glow); }
   .titles-masthead-line { stroke: url(#titles-edge); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 

@@ -731,6 +731,13 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   in the homepage's switching banner until the release date. It is a hub badge
   (`src/lib/title-series.ts`), never a second tag system, and never a takeover.
   The banner's HQ slide opens /newsletter and its button never says "Subscribe".
+- **The big outlined words are shapes, never stretched text (2026-12-23).**
+  UNCONVENTIONAL, HQ and TITLES are paths in `src/lib/outline-words.ts`. As SVG
+  `<text textLength>` iPhone Safari cut the name off at UNCONVENTION and filled
+  TITLES solid, while Chrome drew both right, so a Chrome-only check passed.
+  Look at any new drawn or animated piece in iPhone Safari, both ways up. Banner
+  art is sized in `cqh`, never `%`: Safari takes the slide's padding out of a
+  percentage. `scripts/outline-words.test.mjs`.
 - **/titles goes by year, newest first, then by name (owner, 2026-12-23).** The
   year comes from `releaseDate`, else `releaseYear`, in title-registry.json: a new
   title needs one of them, checked, never guessed. `"logoEffect": "glitch"` makes a

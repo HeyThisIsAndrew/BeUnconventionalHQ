@@ -54,6 +54,7 @@ import { featuredCollections, type PromotionConfig } from '../lib/promotion';
 import promotionConfig from '../data/promotion.json';
 import { getTitleSeries } from '../lib/title-series';
 import '../styles/modules/logo-glitch.css';
+import { HQ_PATH, TITLES_PATH, UNCONVENTIONAL_PATH } from '../lib/outline-words';
 import { isTitlesEnabled } from '../lib/titles-flag';
 import { getTitleArt, getTitleExtras, getTitleLogo, getTitleWall } from './titles/title-hub-helpers';
 import fycConfig from '../data/fyc.json';
@@ -651,7 +652,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
                       <stop offset="1" stop-color="#f0f0f0" stop-opacity="0.46" />
                     </linearGradient>
                   </defs>
-                  <text textLength="1030" lengthAdjust="spacingAndGlyphs">TITLES</text>
+                  <path d={TITLES_PATH} />
                 </svg>
               </span>
             ) : slide.fycMonogram ? (
@@ -745,10 +746,10 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
                     </linearGradient>
                   </defs>
                   {[34, 25, 17, 10].map((width) => (
-                    <text class="spotlight-hq-glow" textLength="2400" lengthAdjust="spacingAndGlyphs" stroke-width={width}>UNCONVENTIONAL</text>
+                    <path class="spotlight-hq-glow" d={UNCONVENTIONAL_PATH} stroke-width={width} />
                   ))}
-                  <text class="spotlight-hq-line" textLength="2400" lengthAdjust="spacingAndGlyphs">UNCONVENTIONAL</text>
-                  <text class="spotlight-hq-end" x="2452" textLength="340" lengthAdjust="spacingAndGlyphs">HQ</text>
+                  <path class="spotlight-hq-line" d={UNCONVENTIONAL_PATH} />
+                  <path class="spotlight-hq-end" d={HQ_PATH} />
                 </svg>
               </span>
             </span>
@@ -835,6 +836,8 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   .spotlight--banner .spotlight-frame {
     height: 25vh;
     min-height: 25vh;
+    /* The art inside is sized from this box (cqh). */
+    container-type: size;
   }
 
   .spotlight-frame {
@@ -1011,7 +1014,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     font-size: 400px;
     font-weight: 700;
   }
-  .spotlight-hq-word text { fill: none; stroke-linejoin: round; }
+  .spotlight-hq-word path { fill: none; stroke-linejoin: round; }
   .spotlight-hq-word .spotlight-hq-glow { stroke: url(#spotlight-hq-glow); }
   .spotlight-hq-word .spotlight-hq-line { stroke: url(#spotlight-hq-edge); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
   .spotlight-hq-word .spotlight-hq-end { fill: var(--color-accent, #cc0000); }
@@ -1059,7 +1062,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     margin: 4px 0 0 -1.6%;
     font-size: 400px;
   }
-  .spotlight-browse-word text {
+  .spotlight-browse-word path {
     fill: none;
     stroke: url(#spotlight-titles-edge);
     stroke-width: 1.5px;
@@ -1069,6 +1072,10 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   .spotlight-wall {
     flex: 0 0 auto;
     align-self: stretch;
+    /* Safari sizes this box to the pictures, wider than the wall drawn in it,
+       so the wall holds the right edge itself. */
+    display: flex;
+    justify-content: flex-end;
     margin-left: auto;
     perspective: 900px;
     perspective-origin: 0% 50%;
@@ -1128,7 +1135,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     [data-slide-key='titles'] .spotlight-eyebrow { display: none; }
     .spotlight-browse { font-size: clamp(14px, 4.4vw, 24px); }
     .spotlight-browse-word { width: clamp(104px, 34vw, 200px); }
-    .spotlight-wall { order: -1; flex: 0 0 100%; height: 48%; }
+    .spotlight-wall { order: -1; flex: 0 0 100%; height: 56%; }
     .spotlight-wall-plane { margin-left: auto; }
     .spotlight-wall + .spotlight-cta { margin-left: auto; }
   }
@@ -1196,7 +1203,9 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   .spotlight--banner [data-art-focus='thumbnail'] .spotlight-art:not(.spotlight-art--fill) {
     inset: 0 0 0 auto;
     width: auto;
-    height: 100%;
+    /* Not 100%: Safari takes the slide's padding out of that, and the picture
+       stopped short of the band's foot on a hard edge. */
+    height: 100cqh;
     aspect-ratio: 16 / 9;
     max-width: 100%;
     object-fit: cover;
@@ -1214,7 +1223,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   @media (max-width: 480px) {
     .spotlight--banner [data-art-wordmark] .spotlight-art:not(.spotlight-art--fill) {
       inset: 0 0 auto auto;
-      height: 62%;
+      height: 62cqh;
       -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 12%), linear-gradient(to top, transparent 0%, #000 24%);
       mask-image: linear-gradient(to right, transparent 0%, #000 12%), linear-gradient(to top, transparent 0%, #000 24%);
       -webkit-mask-composite: source-in;
