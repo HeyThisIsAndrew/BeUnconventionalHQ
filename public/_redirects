@@ -39,6 +39,17 @@
 # Short video slug redirect for Hexed so /videos/hexed lands on the canonical review page.
 /videos/hexed               /videos/disneys-hexed-review-an-original-story-that-earns-its-magic  301
 /videos/hexed/              /videos/disneys-hexed-review-an-original-story-that-earns-its-magic  301
+# ADDRESSES GOOGLE FOUND THAT WERE NEVER PAGES (Search Console, 2026-12-23).
+# /category and /author were read out of an inline script (fixed in
+# Layout.astro); Google keeps asking, so each goes to its nearest real page.
+# The two /intel ones are story links cut off mid-address where they were
+# shared, so readers follow them too.
+/category                   /feed                   301
+/category/                  /feed                   301
+/author                     /author/andrew-baxter   301
+/author/                    /author/andrew-baxter   301
+/intel/hexed-how-                        /intel/hexed-how-walt-disney-animation-studios   301
+/intel/infinity-vision-why-marvel-and-   /intel/infinity-vision-why-marvel-and-disneys    301
 # On Cloudflare's edge the dynamic rule below LOST to the generic slash rule:
 # production answered POST /_actions/subscribe/ with a 301 (measured
 # 2026-12-17), which a browser follows as a GET, so the newsletter form and
