@@ -11,7 +11,6 @@ on:
       - social-blast-worker/**
       - src/lib/automation-email.mjs
       - src/lib/automation-auth.mjs
-      - src/lib/letterboxd.ts
       - .github/workflows/deploy-social-blast.yml
   workflow_dispatch:
 

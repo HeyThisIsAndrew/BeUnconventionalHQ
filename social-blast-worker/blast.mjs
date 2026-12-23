@@ -22,15 +22,6 @@
  * MAX_AGE_HOURS (a backfill, a re-dated post) is recorded as skipped and
  * reported, never posted.
  *
- * ─── A FILM REVIEW WAITS FOR ITS SCORE ───────────────────────────────────
- * Owner, 2026-12-23: a film review is posted only once its Letterboxd score is
- * on the article, however long that takes. The site marks one `awaitingScore`
- * (src/lib/dispatch-feed.ts; TV and games never are). Holding it picks no
- * copy, takes no queue slot, and stops it ageing out. The owner is emailed
- * when the wait starts and once a day after. While anything waits, every run
- * reads his Letterboxd feed and asks for an article sync when it has changed
- * (checkLetterboxd). A story already posted anywhere is never held.
- *
  * ─── DRY RUN IS THE DEFAULT, PER PLATFORM ────────────────────────────────
  * LIVE_PLATFORMS lists the platforms allowed to post for real
  * ("bluesky,threads"). Empty, the default, means every platform is a
@@ -48,15 +39,10 @@
  */
 import { ALL_PLATFORMS, CARD_PLATFORMS, DRAFT_PLATFORMS, LIVE_PLATFORMS, SAME_TEXT_AS, threadsTopic, contentTypeOf, pickVariant, sharedVariant, trackedLink, validateTemplates } from './copy-engine.mjs';
 import { PLATFORM_SECRETS, PostError, blueskySession, instagramPicture, scrub } from './platforms.mjs';
-import { buildReport, buildWaitingEmail, isProblem } from './report.mjs';
-import { parseLetterboxdFeed } from '../src/lib/letterboxd.ts';
+import { buildReport, isProblem } from './report.mjs';
 
 export const MAX_ATTEMPTS = 3;
 const DEFAULTS = { MAX_AGE_HOURS: 72, MAX_ITEMS_PER_RUN: 3 };
-
-const REMIND_EVERY_MS = 24 * 3600 * 1000;
-/** With Letterboxd unreadable from here, a sync is asked for at most this often. */
-const BLIND_SYNC_EVERY_MS = 3600 * 1000;
 
 const itemKey = (guid) => `item:${guid}`;
 const LEGACY_PLATFORMS = ['bluesky', 'threads', 'facebook', 'x', 'youtube'];
@@ -76,8 +62,7 @@ function positive(value, fallback) {
 /** Checks the feed's shape. A malformed feed stops the run; it never posts half a story. */
 export function validateFeed(feed) {
   if (!feed || !Array.isArray(feed.items)) throw new Error('dispatch.json: no items array');
-  if (feed.olderFilmReviews !== undefined && !Array.isArray(feed.olderFilmReviews)) throw new Error('dispatch.json: olderFilmReviews is not a list');
-  for (const item of [...feed.items, ...(feed.olderFilmReviews ?? [])]) {
+  for (const item of feed.items) {
     if (!item?.guid || !item.title || !/^https?:\/\//.test(item.link ?? '') || !Number.isFinite(Date.parse(item.pubDate))) {
       throw new Error(`dispatch.json: incomplete item ${JSON.stringify(item?.guid ?? item?.title ?? null)}`);
     }
@@ -112,12 +97,6 @@ function hasPending(record) {
     plannedFor(record).some((p) => !settled(record.platforms?.[p]));
 }
 
-/** Is this story waiting for its score? Never once any platform has a result for it. */
-function isHeld(item, record) {
-  return item.awaitingScore === true && item.noSocial !== true &&
-    !record?.skipped && !record?.seeded && !Object.keys(record?.platforms ?? {}).length;
-}
-
 /** A store that reads through to `store` and keeps every write in memory: inspection mode. */
 function overlay(store) {
   const writes = new Map();
@@ -140,8 +119,6 @@ function overlay(store) {
  *   threadsToken () => current Threads token
  *   blueskySession  (env, fetch) => session; one per run (platforms.mjs)
  *   now         () => ms
- *   fetchLetterboxd () => the Letterboxd feed's XML (checkLetterboxd)
- *   requestSync (items) => asks GitHub for an article sync; throws if refused
  *   inspect     true: save nothing, post nothing, return the report
  *   repost      a story's guid: re-queue it on the platforms now live (see
  *               requeueForLive); never re-posts what already went up
@@ -152,8 +129,7 @@ export async function runBlast(deps) {
   const now = deps.now ?? Date.now;
   const store = inspect ? overlay(deps.store) : deps.store;
   const doc = validateTemplates(templates);
-  const feed = await fetchFeed();
-  const items = validateFeed(feed);
+  const items = validateFeed(await fetchFeed());
 
   if (!await store.get('seeded')) {
     for (const item of items) {
@@ -178,22 +154,10 @@ export async function runBlast(deps) {
 
   // Oldest first, so the posts land in the order the stories were published.
   const queue = [];
-  const waiting = [];
-  const older = new Set(feed.olderFilmReviews ?? []);
-  for (const item of [...items, ...older].sort((a, b) => Date.parse(a.pubDate) - Date.parse(b.pubDate))) {
-    let record = await store.get(itemKey(item.guid));
-    // Off the end of the list: only a review that was being held is still ours.
-    if (older.has(item) && !record?.waitingSince) continue;
-    if (isHeld(item, record) && (record || now() - Date.parse(item.pubDate) <= maxAgeMs)) {
-      record ??= { guid: item.guid, title: item.title, link: item.link, firstSeenAt: now(), planned: [...ALL_PLATFORMS], platforms: {} };
-      record.waitingSince ??= now();
-      const remind = now() - (record.remindedAt ?? 0) >= REMIND_EVERY_MS;
-      if (remind) record.remindedAt = now();
-      await store.put(itemKey(item.guid), record);
-      waiting.push({ item, since: record.waitingSince, remind });
-      continue;
-    }
-    if (queue.length < maxItems && (!record || hasPending(record))) queue.push({ item, record });
+  for (const item of [...items].sort((a, b) => Date.parse(a.pubDate) - Date.parse(b.pubDate))) {
+    const record = await store.get(itemKey(item.guid));
+    if (!record || hasPending(record)) queue.push({ item, record });
+    if (queue.length >= maxItems) break;
   }
 
   let bluesky = null;
@@ -307,7 +271,7 @@ export async function runBlast(deps) {
     entries.push({ item, type, results });
   }
 
-  return { action: entries.length ? 'processed' : waiting.length ? 'waiting' : 'nothing-new', entries, waiting, problems: entries.reduce((n, e) => n + Object.values(e.results).filter(isProblem).length, 0) };
+  return { action: entries.length ? 'processed' : 'nothing-new', entries, problems: entries.reduce((n, e) => n + Object.values(e.results).filter(isProblem).length, 0) };
 }
 
 /**
@@ -319,59 +283,19 @@ export async function runAndReport(deps) {
   const { store, env, send, inspect = false } = deps;
   if (!inspect) await flushOutbox(store, send);
   const result = await runBlast(deps);
-  const waiting = result.waiting ?? [];
-  if (inspect) {
-    if (!result.entries.length && !waiting.length) return result;
-    return { ...result, report: buildReport(result.entries, env, { inspect, waiting }) };
-  }
-  const deliver = async (email) => {
-    try {
-      await send(email);
-    } catch (error) {
-      const outbox = (await store.get('outbox')) ?? [];
-      outbox.push(email);
-      await store.put('outbox', outbox.slice(-10));
-      result.reportError = String(error?.message ?? error);
-    }
-  };
-  if (result.entries.length) {
-    const key = await digest(JSON.stringify(result.entries.map((e) => [e.item.guid, e.results])));
-    await deliver({ ...buildReport(result.entries, env), key });
-  }
-  const due = waiting.filter((w) => w.remind);
-  if (due.length) {
-    const now = (deps.now ?? Date.now)();
-    const key = await digest(`waiting ${now} ${due.map((w) => w.item.guid).join(' ')}`);
-    await deliver({ ...buildWaitingEmail(due, env, now), key });
-  }
-  // Last, and never fatal: whatever happens here, the next run looks again.
-  if (waiting.length && deps.requestSync) {
-    try { result.letterboxd = await checkLetterboxd(waiting, deps); }
-    catch (error) { result.letterboxd = `failed: ${scrub(error?.message ?? error, env)}`; }
+  if (!result.entries.length) return result;
+  const report = buildReport(result.entries, env, { inspect });
+  if (inspect) return { ...result, report };
+  const key = await digest(JSON.stringify(result.entries.map((e) => [e.item.guid, e.results])));
+  try {
+    await send({ ...report, key });
+  } catch (error) {
+    const outbox = (await store.get('outbox')) ?? [];
+    outbox.push({ ...report, key });
+    await store.put('outbox', outbox.slice(-10));
+    result.reportError = String(error?.message ?? error);
   }
   return result;
-}
-
-/**
- * While a review waits, see whether his Letterboxd ratings changed, and ask
- * for an article sync when they did: the sync puts the score on the article,
- * the deploy after it calls this Worker again. The first look always asks,
- * because the rating may have landed since the last sync. What was seen is
- * saved only after the request was accepted, so a refused one is tried again.
- */
-export async function checkLetterboxd(waiting, { store, fetchLetterboxd, requestSync, now = Date.now }) {
-  let seen = null;
-  try {
-    const ratings = parseLetterboxdFeed(await fetchLetterboxd());
-    if (ratings.length) seen = await digest(JSON.stringify(ratings));
-  } catch { /* unreadable from here: fall back to asking on a timer */ }
-  const last = (await store.get('letterboxd:seen')) ?? {};
-  const fresh = waiting.some((w) => !(last.guids ?? []).includes(w.item.guid));
-  const ask = fresh || (seen ? seen !== last.seen : now() - (last.at ?? 0) >= BLIND_SYNC_EVERY_MS);
-  if (!ask) return 'unchanged';
-  await requestSync(waiting.map((w) => w.item));
-  await store.put('letterboxd:seen', { seen: seen ?? last.seen ?? null, at: now(), guids: waiting.map((w) => w.item.guid) });
-  return 'sync requested';
 }
 
 async function flushOutbox(store, send) {

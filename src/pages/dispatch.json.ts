@@ -17,8 +17,6 @@ import {
   dispatchImageUrl,
   dispatchJsonItem,
   dispatchKitPost,
-  DISPATCH_FEED_LIMIT,
-  type DispatchEntry,
   type DispatchImageManifest,
 } from '../lib/dispatch-feed.ts';
 import { createBoxRenderer } from '../lib/dispatch-boxes.ts';
@@ -46,8 +44,7 @@ export async function GET(context: { site?: URL | string }) {
   /* Same eligibility as dispatch.xml.ts (and rss.xml.ts before it). */
   const articles = getPublishedArticles().filter((post) => !RESERVED_SLUGS.has(post.slug));
   const videos = await getVideosUnified();
-  const everything = selectDispatchEntries(articles, videos, siteUrl, Infinity);
-  const entries = everything.slice(0, DISPATCH_FEED_LIMIT);
+  const entries = selectDispatchEntries(articles, videos, siteUrl);
   const images = manifest as DispatchImageManifest;
   const renderer = createBoxRenderer({
     post: postTemplate,
@@ -64,9 +61,10 @@ export async function GET(context: { site?: URL | string }) {
     events: getEventsLocal().map((e: any) => e.title).filter(Boolean),
   };
 
-  const socialItem = (entry: DispatchEntry) => {
+  const items = [];
+  for (const entry of entries) {
     const imageUrl = dispatchImageUrl(entry, images, siteUrl);
-    return {
+    items.push({
       ...dispatchJsonItem(entry, imageUrl),
       workTitle: workTitleOf(entry.title, entry.tags, notAWork),
       instagramImageUrl: instagramCardUrl(
@@ -75,25 +73,10 @@ export async function GET(context: { site?: URL | string }) {
         instagramCards as InstagramCardManifest,
         siteUrl,
       ),
-    };
-  };
-
-  const items = [];
-  for (const entry of entries) {
-    items.push({
-      ...socialItem(entry),
       topic: topicOf(entry.categories),
-      ...(await renderer.boxes(dispatchKitPost(entry, dispatchImageUrl(entry, images, siteUrl)))),
+      ...(await renderer.boxes(dispatchKitPost(entry, imageUrl))),
     });
   }
-
-  /* Film reviews that have left the list. A review may wait for its score with
-     no time limit, so newer stories can push it off the end: the social Worker
-     still finds it here. It only ever acts on one it was already holding. */
-  const olderFilmReviews = everything
-    .slice(DISPATCH_FEED_LIMIT)
-    .filter((e) => e.kind === 'article' && e.categories[0] === 'Review' && e.categories[1] === 'Film')
-    .map(socialItem);
 
   /* The newsletter's Events slot falls back to the next event on the
      calendar when no event story ran (dispatch-topics.ts). Its card says only
@@ -180,7 +163,6 @@ export async function GET(context: { site?: URL | string }) {
     ...(await renderer.issuePieces()),
     upcomingEvent,
     items,
-    olderFilmReviews,
   };
   return new Response(JSON.stringify(body), {
     headers: { 'Content-Type': 'application/json; charset=utf-8' },

@@ -67,8 +67,6 @@ export interface DispatchArticleInput {
   category?: string;
   contentType?: string;
   tags?: string[];
-  /** The score the article page shows, already resolved by articles.ts. */
-  score?: { value: number; best: number } | null;
   editorial?: unknown;
 }
 
@@ -130,9 +128,6 @@ export interface DispatchEntry {
   newsletter: NewsletterCopy;
   /** The story's own tags (Substack or YouTube), for workTitleOf(). */
   tags?: string[];
-  /** Film reviews only: the score on the article, or that it has none yet (filmReviewScore). */
-  score?: { value: number; best: number };
-  awaitingScore?: true;
 }
 
 /** One manifest entry, keyed by the source URL. */
@@ -227,17 +222,6 @@ export function newsletterCopy(
   return { subtitle, lede, blurb, missing };
 }
 
-/**
- * A film review goes to social WITH its score, and waits until it has one
- * (owner, 2026-12-23). Films only: TV and games have nowhere to get a score.
- * The CMS "no score" switch (`editorial.score: false`) means it never waits.
- */
-function filmReviewScore(article: DispatchArticleInput, isReview: boolean): Pick<DispatchEntry, 'score' | 'awaitingScore'> {
-  if (!isReview || article.category !== 'Film') return {};
-  if (article.score) return { score: { value: article.score.value, best: article.score.best } };
-  return (article.editorial as { score?: unknown } | null | undefined)?.score === false ? {} : { awaitingScore: true };
-}
-
 export function articleEntry(article: DispatchArticleInput, siteUrl: string): DispatchEntry | null {
   const pubDate = validDate(article.isoDate);
   if (!article.slug || !article.title || !pubDate) return null;
@@ -258,7 +242,6 @@ export function articleEntry(article: DispatchArticleInput, siteUrl: string): Di
     imageSource: article.image ? String(article.image) : null,
     newsletter: newsletterCopy(article, 'article'),
     tags: Array.isArray(article.tags) ? article.tags.map(String) : [],
-    ...filmReviewScore(article, type === 'Review'),
   };
 }
 
@@ -383,10 +366,6 @@ export interface DispatchJsonItem {
   /** True for a channel original (src/lib/channel-original.ts): the social
       Worker records it as skipped and never posts it. Absent otherwise. */
   noSocial?: true;
-  /** A film review's score, which its posts carry. Absent on everything else. */
-  score?: { value: number; best: number };
-  /** True for a film review with no score yet: the social Worker holds it. */
-  awaitingScore?: true;
 }
 
 /**
@@ -406,7 +385,5 @@ export function dispatchJsonItem(entry: DispatchEntry, imageUrl: string): Dispat
     imageUrl,
     newsletter: entry.newsletter,
     ...(isChannelOriginal(entry.tags) ? { noSocial: true as const } : {}),
-    ...(entry.score ? { score: entry.score } : {}),
-    ...(entry.awaitingScore ? { awaitingScore: true as const } : {}),
   };
 }

@@ -14,10 +14,6 @@
     "ALERT_EMAIL": "andrew@beunconventionalhq.com",
     "ALERT_FROM": "noreply@beunconventionalhq.com",
     "YOUTUBE_COMMUNITY_URL": "",
-    // A film review waits for its score: this feed is read while one waits, and
-    // the article sync is asked for (by its Substack address) when it changes.
-    "LETTERBOXD_FEED": "https://letterboxd.com/beunconhq/rss/",
-    "SUBSTACK_URL": "https://beunconventionalhq.substack.com",
     // Only the owner changes this. Comma list of platforms allowed to post for
     // real: bluesky, threads, facebook, instagram, x, substack, linkedin. Empty =
     // preview everything (X, Substack Notes and LinkedIn are then emailed as drafts).
