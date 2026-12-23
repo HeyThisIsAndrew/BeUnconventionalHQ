@@ -41,6 +41,7 @@
  * ─── HOW TO RESTYLE IT ────────────────────────────────────────────────────
  * `.intel-magazine` and `.intel-feature-*` in src/styles/modules/intel.css.
  */
+import { DEFAULT_BYLINE } from '../data/sections.js';
 import { fycStudioWins } from '../lib/fyc.ts';
 import MagazineRail from './MagazineRail.astro';
 import { Image } from 'astro:assets';
@@ -296,6 +297,7 @@ const activeSlug = feature?.slug ?? '';
 
             {/* h2: the page <h1> is the "THE INTEL" title in the header. */}
             <FeatureHeading class="intel-feature-title" id="intel-feature-title">{feature.title}</FeatureHeading>
+            {!compact && <p class="intel-feature-byline">By {DEFAULT_BYLINE.name}</p>}
 
             {/*
               THE LEDE — several real paragraphs, not a one-line teaser.

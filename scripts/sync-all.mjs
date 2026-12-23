@@ -43,6 +43,11 @@ const SYNCS = [
     script: 'scripts/sync-articles.mjs',
   },
   {
+    name: 'letterboxd',
+    nodeArgs: [],
+    script: 'scripts/sync-letterboxd.mjs',
+  },
+  {
     name: 'youtube',
     nodeArgs: [],
     script: 'scripts/sync-youtube.mjs',

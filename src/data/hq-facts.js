@@ -46,6 +46,21 @@ export const AUDIENCE = {
 export const hasAudience = () => Boolean(AUDIENCE.asOf) && AUDIENCE.figures.length > 0;
 
 /**
+ * Website and newsletter reach for /media-kit, under NETWORK REACH. Same
+ * shape and same rule as AUDIENCE: TODO(owner) reads the figures off GA4 and
+ * Kit, e.g. { label: 'Website users, 30 days', value: '4,120', source: 'Google
+ * Analytics' } and { label: 'Newsletter subscribers', value: '310', source:
+ * 'Kit' }. Until there is a date and a figure, the kit shows nothing. Three
+ * figures fill the row.
+ */
+/** @type {{ asOf: string, figures: Array<{ label: string, value: string, source: string }> }} */
+export const WEB_REACH = {
+  asOf: '', // 'YYYY-MM-DD', the day the figures were read
+  figures: [],
+};
+export const hasWebReach = () => Boolean(WEB_REACH.asOf) && WEB_REACH.figures.length > 0;
+
+/**
  * Events the HQ has been credentialed at. TODO(owner): each entry is
  * { name, year } and only events where press credentials were actually
  * issued. Empty renders no "Credentialed at" list.

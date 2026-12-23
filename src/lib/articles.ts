@@ -10,6 +10,8 @@
  * reaches the site bundle.
  */
 import snapshot from '../data/articles.json';
+import letterboxdRatings from '../data/letterboxd-ratings.json';
+import { letterboxdScore } from './letterboxd.ts';
 import { ARTICLE_SECTION, articlePath } from '../data/sections.js';
 import { classifyArticle, coverageLabel, type CoverageType } from './story-type.ts';
 
@@ -62,7 +64,7 @@ export interface ArticleRecord {
     isMock?: boolean;
     /** Owner brief P3: the review's score, e.g. { value: 8, best: 10 }. Only a
         scored piece is labelled REVIEW (tags.ts). */
-    score?: { value: number; best: number };
+    score?: { value: number; best: number } | false;
     /** Owner brief P3: one or two sentences for the verdict box. */
     verdict?: string;
     /** Owner brief P4: how the HQ came to cover it (see src/lib/disclosure.ts). */
@@ -91,16 +93,19 @@ function applyEditorial(record: ArticleRecord): ArticleRecord {
      word: a guess carried that way would stop social saying "Story". */
   const coverageType = story.stated ? story.type : undefined;
   const e = record.editorial;
-  if (!e) return { ...record, contentType, coverageType };
+  const category = e?.category ?? record.category;
+  /* `false` is his "no score" switch. Otherwise his CMS score, else one written in the article, else his Letterboxd rating. */
+  const scored = { score: e?.score === false ? undefined : e?.score ?? record.score ?? letterboxdScore({ ...record, title: e?.title ?? record.title, category, contentType }, letterboxdRatings) };
+  if (!e) return { ...record, contentType, coverageType, ...scored };
   return {
     ...record,
     title: e.title ?? record.title,
     excerpt: e.excerpt ?? record.excerpt,
     image: e.image ?? record.image,
-    category: e.category ?? record.category,
+    category,
     contentType,
     coverageType,
-    score: e.score ?? record.score,
+    ...scored,
     featured: e.featured ?? record.featured,
   };
 }

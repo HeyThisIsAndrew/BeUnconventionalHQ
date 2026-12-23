@@ -905,6 +905,13 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   badges, /links badges, spotlight eyebrows and the FYC meta line keep the
   Inter plates, and no `typo-*.css` may restyle them.
   `scripts/typo-lab-baseline-tags.test.mjs` guards both.
+- **Review scores come from his Letterboxd ratings (owner, 2026-12-22).**
+  `scripts/sync-letterboxd.mjs` reads the public RSS feed (no API) into
+  `src/data/letterboxd-ratings.json`, hourly inside `sync-articles.yml`. Order:
+  the CMS score, one written in the article, then Letterboxd (`src/lib/letterboxd.ts`).
+  Matching is exact link first (his entry links to the /intel article), then the
+  name with a stated year, then the name alone when only one version is rated.
+  Unsure means no score: never loosen it, a remake would take the wrong one.
 - `docs/` is **gitignored** — put operator docs in `scripts/*.md`.
 - **Never type a content count into a test or a page (owner, 2026-12-22).**
   How many stories a hub, title or season has changes whenever he publishes:

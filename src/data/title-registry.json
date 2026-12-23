@@ -18,6 +18,7 @@
       ],
       "status": "draft",
       "reviewStatus": "needs-review",
+      "releaseDate": "2026-12-18",
       "logo": {
         "src": "image-100d4e9628df684750c0cac0be89753df7451781-3000x1196-png",
         "credit": "Marvel Studios",
@@ -101,7 +102,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseDate": "2026-11-06"
     },
     "grand-theft-auto-vi": {
       "id": "title:grand-theft-auto-vi",
@@ -136,7 +138,8 @@
       "relatedHubs": [],
       "relatedEvents": [],
       "status": "draft",
-      "reviewStatus": "needs-review"
+      "reviewStatus": "needs-review",
+      "releaseDate": "2026-11-25"
     },
     "lanterns": {
       "id": "title:lanterns",

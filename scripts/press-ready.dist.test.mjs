@@ -1,0 +1,42 @@
+/**
+ * What an accreditation reviewer checks, read off the BUILT site (press brief,
+ * 2026-12-22): every article on the author page once, a byline on /intel, no
+ * "Date TBD" on a title page, and an ethics page that matches the reviews.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+
+const dist = ['dist/client', 'dist'].find((d) => existsSync(`${d}/index.html`));
+const page = (path) => {
+  const file = [`${dist}/${path}.html`, `${dist}/${path}/index.html`].find(existsSync);
+  assert.ok(file, `${path} was not built`);
+  const html = readFileSync(file, 'utf8');
+  return html.slice(html.indexOf('<main'), html.lastIndexOf('</main>'));
+};
+const intelPages = readdirSync(`${dist}/intel`).map((f) => f.replace(/\.html$/, '')).filter((f) => !/^\d+$/.test(f) && f !== 'topic' && f !== 'index');
+
+test('the author page lists every article, each once, and counts them', () => {
+  const html = page('author/andrew-baxter');
+  const cards = [...html.matchAll(/<a class="card-hit" href="(\/intel\/[^"]+)"|<a[^>]*class="[^"]*content-card[^"]*"[^>]*href="(\/intel\/[^"]+)"|<a[^>]*href="(\/intel\/[^"]+)"[^>]*class="[^"]*content-card /g)].map((m) => m[1] || m[2] || m[3]);
+  assert.equal(new Set(cards).size, cards.length, 'an article is on the page twice');
+  assert.deepEqual([...new Set(cards)].sort(), intelPages.map((s) => `/intel/${s}`).sort());
+  assert.match(html, new RegExp(`>${cards.length} articles published`));
+});
+
+test('/intel names the writer on its cards', () => {
+  const html = page('intel');
+  assert.match(html, /intel-feature-byline[^>]*>By Andrew Baxter/);
+  assert.match(html, /intel-rail-byline[^>]*>By Andrew Baxter/);
+  assert.match(html, /content-card-byline[^>]*>By Andrew Baxter/);
+});
+
+test('no title page prints a release line without a date', () => {
+  if (!existsSync(`${dist}/titles`)) return;
+  for (const f of readdirSync(`${dist}/titles`)) assert.doesNotMatch(page(`titles/${f.replace(/\.html$/, '')}`), /Date TBD/, f);
+});
+
+test('/ethics allows a review with no score', () => {
+  assert.doesNotMatch(page('ethics'), /without a score is labelled/);
+  assert.match(page('ethics'), /A review without a score is still a review/);
+});

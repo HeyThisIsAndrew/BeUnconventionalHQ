@@ -42,7 +42,7 @@ import ContentCard from '../components/ContentCard.astro';
 import Pagination from '../components/Pagination.astro';
 import EmptyState from '../components/EmptyState.astro';
 import GooglePreferredSourceDeeplink from '@puralex/astro-google-preferred-source/components/GooglePreferredSourceDeeplink.astro';
-import { ARTICLE_SECTION } from '../data/sections.js';
+import { ARTICLE_SECTION, DEFAULT_BYLINE } from '../data/sections.js';
 import { LABELS } from '../data/content.js';
 import { getCardImageSources } from '../lib/card-images.js';
 import { ogImageFromItems } from '../lib/seo-meta.ts';
@@ -230,7 +230,7 @@ const isEmpty = !hasMagazine && !hasArchive;
         <SectionHeading title={archiveHeading} id="intel-archive-head" />
         <CardGrid>
           {page.data.map((item: any, index: number) => (
-            <ContentCard item={item} index={index} />
+            <ContentCard item={item} index={index} byline={DEFAULT_BYLINE.name} />
           ))}
         </CardGrid>
       </section>

@@ -430,6 +430,13 @@
   overflow-wrap: break-word;
 }
 
+.intel-feature-byline {
+  margin-block: 0.6rem 0;
+  margin-inline-start: max(0px, calc((100% - var(--feature-measure)) / 2));
+  font-size: var(--fs-meta);
+  color: rgba(255, 255, 255, 0.78);
+}
+
 /* ── The standfirst ─────────────────────────────────────────────────────────
 
    A FIXED NUMBER OF LINES, SO EVERY ARTICLE CUTS AT THE SAME PLACE.

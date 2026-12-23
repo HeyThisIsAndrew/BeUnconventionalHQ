@@ -37,8 +37,13 @@ const latestArticles = getArticleFeedItems().slice(0, 4);
 const latestKeys = new Set(latestArticles.map((a: any) => a.link));
 const reviews = getArticleFeedItems()
   .filter((a: any) => a.contentType === 'Review' && (a.category === 'Film' || a.category === 'TV'))
-  .filter((a: any) => !latestKeys.has(a.link))
-  .slice(0, 8);
+  .filter((a: any) => !latestKeys.has(a.link));
+/* The rest of the archive, so every published piece is on this page once
+   (press brief, 2026-12-22): an accreditation reviewer saw 12 articles and no
+   sign of the others. The total is counted, never typed. */
+const allArticles = getArticleFeedItems();
+const shownKeys = new Set([...latestArticles, ...reviews].map((a: any) => a.link));
+const moreArticles = allArticles.filter((a: any) => !shownKeys.has(a.link));
 const latestVideos = (await getVideoItems()).slice(0, 4);
 
 const founderSocials = [
@@ -134,9 +139,10 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
           
           <div class="founder-text">
             <p>
-              He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. He founded BE Unconventional HQ in {foundedDisplay()} and edits its film, television, and games coverage.
+              He spent more than a decade in games and technology, including time at Sony Interactive Entertainment as a software engineer and in quality assurance. He founded BE Unconventional HQ in {foundedDisplay()} and edits its film, television, and games coverage. He serves as its primary film and television critic.
             </p>
             {/* Owner brief P8: the founder's former employer, disclosed. */}
+            <p class="founder-archive-count">{allArticles.length} articles published on BE Unconventional HQ.</p>
             <p class="founder-disclosure">{SONY_DISCLOSURE}</p>
           </div>
           <div class="masthead-links">
@@ -168,6 +174,23 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
             <ContentCard item={item} index={index} />
           ))}
         </CardGrid>
+      </section>
+    )}
+
+    {moreArticles.length > 0 && (
+      <section class="highlights-section" id="more-articles" data-contents="More Articles">
+        <SectionHeading title="MORE ARTICLES" />
+        <details class="author-archive">
+          <summary>
+            <span class="archive-closed">Show {moreArticles.length} more {moreArticles.length === 1 ? 'article' : 'articles'}</span>
+            <span class="archive-open">Show fewer articles</span>
+          </summary>
+          <CardGrid columns={4}>
+            {moreArticles.map((item: any, index: number) => (
+              <ContentCard item={item} index={index} />
+            ))}
+          </CardGrid>
+        </details>
       </section>
     )}
 
@@ -408,6 +431,28 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
     margin: 0 auto 4rem auto;
   }
 
+
+  .author-archive > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    list-style: none;
+  }
+  .author-archive > summary::-webkit-details-marker { display: none; }
+  .author-archive[open] > summary { margin-bottom: 1.5rem; }
+  .author-archive .archive-open,
+  .author-archive[open] .archive-closed { display: none; }
+  .author-archive[open] .archive-open { display: inline; }
+  @media (hover: hover) {
+    .author-archive > summary:hover { border-color: var(--color-accent); color: var(--color-accent-text); }
+  }
 
   @media (max-width: 768px) {
     .masthead-container {

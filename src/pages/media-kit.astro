@@ -104,6 +104,8 @@ const sourceNote = [
 const hasImpressions = impressions > 0;
 const headlineMetricValue = hasImpressions ? compact(impressions) : lifetimeViews.formatted;
 const headlineMetricLabel = hasImpressions ? 'Total Impressions' : 'Total Views';
+import { WEB_REACH, hasWebReach } from '../data/hq-facts.js';
+import { formatYmdLong } from '../lib/article-dates.ts';
 import { breadcrumbSchema, jsonLd } from '../lib/seo-meta.ts';
 /* SEO-001: what this document is, and where it sits. Facts only: the name,
    the URL and the publisher, never a metric. */
@@ -1053,9 +1055,21 @@ const kitSchema = [
                     <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">TIKTOK FOLLOWERS</div>
                 </div>
             </div>
+            {/* Website and newsletter reach: hidden until hq-facts.js has real,
+                dated figures. */}
+            {hasWebReach() && (
+                <div class="mini-platform-grid" style={`display: grid; grid-template-columns: repeat(${WEB_REACH.figures.length}, 1fr); gap: 0.1in; margin-top: 0.1in; text-align: center;`}>
+                    {WEB_REACH.figures.map((f) => (
+                        <div style="border: 1px solid rgba(255,255,255,0.05); padding: 0.1in; background: rgba(255,255,255,0.02);">
+                            <div style="font-family: var(--font-display); font-size: 0.15in; font-weight: 800; letter-spacing: -0.02em; color: #fff;">{f.value}</div>
+                            <div style="font-family: var(--font-body); font-size: 0.08in; color: var(--text-muted); text-transform: uppercase; margin-top: 0.02in;">{f.label}</div>
+                        </div>
+                    ))}
+                </div>
+            )}
             {/* P11: the source and date sit directly under the numbers they
                 describe. */}
-            <p class="metric-source">Sources: {sourceNote}</p>
+            <p class="metric-source">Sources: {sourceNote}{hasWebReach() && ` Website and newsletter (${[...new Set(WEB_REACH.figures.map((f) => f.source))].join(", ")}), retrieved ${formatYmdLong(WEB_REACH.asOf)}.`}</p>
         </div>
 
         <!-- 4 & 5. Audience & Coverage Capabilities -->
