@@ -53,12 +53,12 @@ test('a stale card is never offered: edited headline, moved section, new picture
   assert.equal(instagramCardUrl(story, picture, { [story.guid]: { ...manifest[story.guid], width: 1200 } }, SITE), null);
 });
 
-test('the card carries the original logo, the crown, and no kind label or typed name', async () => {
+test('the card carries the crown and the section, no kind label and no typed name', async () => {
   const { instagramCardHtml } = await import('./instagram-image.mjs');
   for (const categories of [['Announcement', 'Film'], ['Review', 'TV']]) {
     const html = await instagramCardHtml({ ...story, categories }, 'data:,');
     assert.match(html, new RegExp(`class="section">${categories[1].toUpperCase()}<`));
-    assert.match(html, /class="logo"[^>]*><img class="crown"/);
+    assert.match(html, /<div class="top"><img class="crown"[^>]*><span class="section"/);
     assert.doesNotMatch(html, />\s*BE UNCONVENTIONAL/);
     assert.doesNotMatch(html, /class="kicker"|ANNOUNCEMENT|>REVIEW/i);
   }
