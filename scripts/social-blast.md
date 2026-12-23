@@ -132,12 +132,11 @@ minutes, so it applies from the next run. No code change.
   template also carries `"approvedOn"`, the date the owner approved it; the
   tests fail on an approved template without one. Unapproved templates still
   appear in dry-run previews and in X / YouTube drafts.
-- **2026-11-07:** the owner picked 122 templates on a picking page (written
-  by Claude, ChatGPT, Gemini Argon and Muse, each shown filled in with real
-  stories) and those are the approved ones: 12 to 14 short posts and 6 to 10
-  YouTube Community posts per content type. The original placeholder drafts
-  are kept with `"retired": true`. To add or drop one later, edit the file on
-  GitHub (or `node scripts/social-templates.mjs --approve <id>`).
+- **2026-12-22:** the owner replaced the set with templates in his own words
+  (ids start `andrew-`), keeping six older ones. Every older YouTube Community
+  template was removed. The 2026-11-07 set sounded like AI wrote it: do not
+  bring it back, and never reword his. The original placeholder drafts are kept
+  with `"retired": true`. To drop one, edit the file on GitHub.
 - `"platforms": ["youtube"]` limits a template to some platforms. A platform
   with templates of its own uses only those (that is how YouTube gets
   question-style posts).
@@ -156,9 +155,8 @@ minutes, so it applies from the next run. No code change.
 - `"retired": true` stops using a template without deleting it.
 - `"paused": "YYYY-MM-DD"` rests a template and keeps its approval: it is
   never picked, live or in a preview. Delete the field to bring it back.
-  **2026-12-22:** the owner paused the weak ones until their rewrites are in.
 - Rotation: never the template used last time on the same platform for the
-  same content type, and different templates across platforms for one story.
+  same content type (unless it is the only one that fits the story), and different templates across platforms for one story.
 - Content type: a video uses `video`; an article in a `sectionMap` section
   (`Events`) uses `event`; otherwise `typeMap` by content type (Review,
   Analysis, News); anything else, an Editorial or a piece with no format tag

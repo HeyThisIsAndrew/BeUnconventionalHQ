@@ -99,11 +99,16 @@ function deps({ store, items, env = {}, templates = TEMPLATES, publishers, now =
 
 // ─── templates.json ──────────────────────────────────────────────────────
 
-test('templates.json is valid and has at least 10 general variants per content type (#281)', () => {
+test('templates.json is valid and has enough approved templates per content type (#281)', () => {
   validateTemplates(TEMPLATES);
   for (const [type, list] of Object.entries(TEMPLATES.templates)) {
-    const general = list.filter((t) => !t.platforms && !t.retired);
-    assert.ok(general.length >= 10, `${type} has ${general.length}`);
+    /* The owner's set (2026-12-22): fewer, in his own words. Six platforms
+       post a story, and two must fit a story that has no summary. */
+    const general = list.filter((t) => !t.platforms && !t.retired && !t.paused && t.approved);
+    assert.ok(general.length >= 6, `${type} has ${general.length}`);
+    assert.ok(general.filter((t) => !t.text.includes('{{summary}}')).length >= 2, `${type}: too few without a summary`);
+    const youtube = list.filter((t) => t.platforms?.includes('youtube') && !t.retired && !t.paused && t.approved);
+    assert.ok(youtube.some((t) => !t.text.includes('{{summary}}')), `${type}: no YouTube text for a story with no summary`);
   }
 });
 
@@ -212,6 +217,20 @@ test('a platform with templates of its own uses only those (YouTube question var
   assert.ok(pick.template.platforms?.includes('youtube'), `${pick.template.id} is not a YouTube template`);
   const x = pickVariant(TEMPLATES, item({ kind: 'video', categories: ['Video', 'Film'] }), 'x');
   assert.equal(x.template.platforms, undefined);
+});
+
+test('YouTube: a story with no summary still gets text, whichever template was used last', () => {
+  const categories = { review: ['Review', 'Film'], analysis: ['Analysis', 'TV'], news: ['News', 'Games'], event: ['News', 'Events'], video: ['Video', 'Film'], story: ['Editorial', 'Film'] };
+  for (const [type, list] of Object.entries(TEMPLATES.templates)) {
+    const story = item({ kind: type === 'video' ? 'video' : 'article', categories: categories[type], summary: '' });
+    for (const last of [null, ...list.filter((t) => t.platforms).map((t) => t.id)]) {
+      const pick = pickVariant(TEMPLATES, story, 'youtube', { lastUsed: last });
+      assert.equal(pick.type, type);
+      assert.ok(pick.text, `${type} after ${last}: ${pick.blocked}`);
+      assert.ok(!pick.text.includes('{{'));
+      assert.equal(pick.text.split(story.link).length, 2, 'one link');
+    }
+  }
 });
 
 test('live picks use approved templates only, and block when none are', () => {

@@ -314,8 +314,9 @@ export function pickVariant(doc, item, platform, { lastUsed = null, usedNow = ne
   const passes = [
     (t) => t.id !== lastUsed && !usedNow.has(t.id),
     (t) => t.id !== lastUsed,
-    // One template is all there is: repeating it is the only honest option.
-    () => pool.length === 1,
+    // Only the last one used fits (one template, or the others need a summary
+    // the story lacks): repeating it beats posting nothing.
+    () => true,
   ];
   for (const allowed of passes) {
     for (const template of ordered) {
