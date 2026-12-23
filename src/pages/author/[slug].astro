@@ -45,7 +45,8 @@ const topReviews = reviews.slice(0, REVIEWS_SHOWN);
 const olderReviews = reviews.slice(REVIEWS_SHOWN);
 /* The rest of the archive, so every published piece is on this page once
    (press brief, 2026-12-22): an accreditation reviewer saw 12 articles and no
-   sign of the others. The total is counted, never typed. */
+   sign of the others. The total is counted, never typed. It opens straight
+   under Latest Articles, so each list runs newest to oldest without a break. */
 const allArticles = getArticleFeedItems();
 const shownKeys = new Set([...latestArticles, ...reviews].map((a: any) => a.link));
 const moreArticles = allArticles.filter((a: any) => !shownKeys.has(a.link));
@@ -168,6 +169,19 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
             <ContentCard item={item} index={index} />
           ))}
         </CardGrid>
+        {moreArticles.length > 0 && (
+          <details class="author-archive">
+            <summary>
+              <span class="archive-closed">Show {moreArticles.length} more {moreArticles.length === 1 ? 'article' : 'articles'}</span>
+              <span class="archive-open">Show fewer articles</span>
+            </summary>
+            <CardGrid columns={4}>
+              {moreArticles.map((item: any, index: number) => (
+                <ContentCard item={item} index={index} />
+              ))}
+            </CardGrid>
+          </details>
+        )}
       </section>
     )}
 
@@ -180,7 +194,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
           ))}
         </CardGrid>
         {olderReviews.length > 0 && (
-          <details class="author-archive author-archive--under">
+          <details class="author-archive">
             <summary>
               <span class="archive-closed">Show {olderReviews.length} more {olderReviews.length === 1 ? 'review' : 'reviews'}</span>
               <span class="archive-open">Show fewer reviews</span>
@@ -192,23 +206,6 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
             </CardGrid>
           </details>
         )}
-      </section>
-    )}
-
-    {moreArticles.length > 0 && (
-      <section class="highlights-section" id="more-articles" data-contents="More Articles">
-        <SectionHeading title="MORE ARTICLES" />
-        <details class="author-archive">
-          <summary>
-            <span class="archive-closed">Show {moreArticles.length} more {moreArticles.length === 1 ? 'article' : 'articles'}</span>
-            <span class="archive-open">Show fewer articles</span>
-          </summary>
-          <CardGrid columns={4}>
-            {moreArticles.map((item: any, index: number) => (
-              <ContentCard item={item} index={index} />
-            ))}
-          </CardGrid>
-        </details>
       </section>
     )}
 
@@ -450,6 +447,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
   }
 
 
+  .author-archive { margin-top: 1.5rem; }
   .author-archive > summary {
     display: inline-flex;
     align-items: center;
@@ -465,7 +463,6 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
   }
   .author-archive > summary::-webkit-details-marker { display: none; }
   .author-archive[open] > summary { margin-bottom: 1.5rem; }
-  .author-archive--under { margin-top: 1.5rem; }
   .author-archive .archive-open,
   .author-archive[open] .archive-closed { display: none; }
   .author-archive[open] .archive-open { display: inline; }

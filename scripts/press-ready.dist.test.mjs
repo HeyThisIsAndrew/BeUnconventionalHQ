@@ -32,6 +32,19 @@ test('the author page opens short: one row a section, the rest behind a button',
   }
 });
 
+test('every list on the author page runs newest to oldest', () => {
+  const published = new Map(JSON.parse(readFileSync('src/data/articles.json', 'utf8')).map((a) => [`/intel/${a.slug}`, Date.parse(a.isoDate)]));
+  let lists = 0;
+  for (const section of page('author/andrew-baxter').split('<section').slice(1)) {
+    const dates = [...new Set([...section.matchAll(/href="(\/intel\/[^"]+)"/g)].map((m) => m[1]))].map((href) => published.get(href));
+    if (!dates.length) continue;
+    lists++;
+    assert.ok(!dates.includes(undefined), 'a card has no published date');
+    assert.deepEqual(dates, [...dates].sort((a, b) => b - a));
+  }
+  assert.ok(lists >= 2);
+});
+
 test('/intel names the writer on its cards', () => {
   const html = page('intel');
   assert.match(html, /intel-feature-byline[^>]*>By Andrew Baxter/);
