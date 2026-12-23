@@ -200,6 +200,69 @@ async function runTests() {
     pass('two automatic slides cause no layout shift');
     await still.close();
 
+    /* PHONES AND TABLETS ROTATE FROM THE FIRST LOAD (owner, 2026-12-23: a
+       phone arrived paused). Nobody touches the page; the rows trade places
+       without a layout shift, and the toggle stops and restarts it. */
+    const touch = async ({ name, reduced, ...viewport }) => {
+      const p = await browser.newPage();
+      await p.setViewport({ isMobile: true, hasTouch: true, ...viewport });
+      if (reduced) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await p.evaluateOnNewDocument(() => {
+        window.__shift = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) window.__shift += entry.value;
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      await p.goto(`${BASE}/`, { waitUntil: 'load' });
+      if (reduced) {
+        await wait(8500);
+        assert.equal((await state(p)).open, 0, 'reduced motion must hold the first story');
+        assert.ok(await p.$eval('[data-acc-toggle]', (t) => t.hidden), 'reduced motion shows no rotation control');
+        await p.close();
+        return;
+      }
+      await wait(1000);
+      let t = await state(p);
+      assert.equal(t.toggle, 'Pause rotation', `${name}: it should load playing`);
+      assert.ok(t.fill > 0, `${name}: the progress bar should be moving`);
+      await wait(7000);
+      assert.equal((await state(p)).open, 1, `${name}: it should have moved to the second story`);
+      const rows = await p.evaluate(() => {
+        const track = document.querySelector('.hero-acc-track').getBoundingClientRect();
+        return [...document.querySelectorAll('.acc-panel:not(.is-open) .acc-trigger')].map((el) => {
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1));
+          return { inside: r.top >= track.top - 1 && r.bottom <= track.bottom + 1, y: Math.round(r.top), reachable: r.top > innerHeight - 4 || el.contains(hit) };
+        });
+      });
+      assert.equal(new Set(rows.map((r) => r.y)).size, rows.length, `${name}: closed rows overlap: ${JSON.stringify(rows)}`);
+      assert.ok(rows.every((r) => r.inside && r.reachable), `${name}: every closed row should show and be tappable: ${JSON.stringify(rows)}`);
+      const shift = await p.evaluate(() => window.__shift);
+      assert.ok(shift < 0.01, `${name}: an automatic slide shifted the layout by ${shift.toFixed(4)}`);
+      await p.tap('[data-acc-toggle]');
+      const held = await state(p);
+      assert.equal(held.toggle, 'Play rotation', `${name}: Pause should pause`);
+      await wait(1000);
+      t = await state(p);
+      assert.ok(t.open === held.open && Math.abs(t.fill - held.fill) < 0.02, `${name}: it moved while paused`);
+      await p.tap('[data-acc-toggle]');
+      await wait(1000);
+      t = await state(p);
+      assert.ok(t.toggle === 'Pause rotation' && t.fill > held.fill, `${name}: Play should resume it`);
+      await p.close();
+    };
+    /* One at a time: a background tab gets no animation frames. */
+    for (const v of [
+      { name: 'phone', width: 390, height: 844 },
+      { name: 'phone on its side', width: 844, height: 390 },
+      { name: 'tablet', width: 820, height: 1180 },
+    ]) {
+      await touch(v);
+      pass(`${v.name}: plays on load, no layout shift, every row tappable, pause and play work`);
+    }
+    await touch({ name: 'reduced motion', width: 390, height: 844, reduced: true });
+    pass('phone with reduced motion: stays on the first story');
+
     await page.close();
     console.log(`\n✅ Hero Rotation E2E tests passed (${passed} checks).`);
   } catch (error) {

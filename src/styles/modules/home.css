@@ -2383,3 +2383,105 @@
   }
 }
 
+/* ─── STACKED: THE ROWS TRADE PLACES WITHOUT MOVING IN LAYOUT ─────────────
+   The rotation runs on phones too (owner, 2026-12-23). In flow, each change
+   sent the opened row to the top (`order: -1`) and moved every other row, and
+   Chrome scored each automatic change 0.24 to 0.85 of layout shift; over 0.25
+   is "poor". The desktop's answer, stood on its end: all five panels share one
+   grid cell, the open one gives it its height, and `transform` and `clip-path`
+   alone say where a closed row sits and how much of it shows. The picture on
+   screen is the same. --at: the panel's own place. --rank: its place among the
+   closed ones. Guarded by scripts/e2e-hero-rotation.test.mjs. */
+@media (max-width: 1024px), (orientation: landscape) and (max-height: 520px) {
+  .home-v4 .acc-panel { --at: 0; --rank: var(--at); }
+  .home-v4 .acc-panel:nth-child(2) { --at: 1; }
+  .home-v4 .acc-panel:nth-child(3) { --at: 2; }
+  .home-v4 .acc-panel:nth-child(4) { --at: 3; }
+  .home-v4 .acc-panel:nth-child(5) { --at: 4; }
+  .home-v4 .acc-panel.is-open ~ .acc-panel { --rank: calc(var(--at) - 1); }
+}
+@media (max-width: 1024px) and (min-height: 521px), (max-width: 767px) and (orientation: portrait) {
+  .home-v4 .hero-acc-track {
+    --row: 52px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-bottom: calc(4 * (var(--row) + 4px));
+  }
+  .home-v4 .acc-panel,
+  .home-v4 .acc-panel.is-open {
+    grid-area: 1 / 1;
+    order: 0;
+    justify-content: flex-start;
+  }
+  .home-v4 .acc-panel:not(.is-open) {
+    height: auto;
+    transform: translateY(calc(100% + 4px + var(--rank) * (var(--row) + 4px)));
+    clip-path: inset(0 0 calc(100% - var(--row)) 0);
+  }
+  /* The same box open or closed; a row shows the middle slice of its art. */
+  .home-v4 .acc-panel:not(.is-open) .acc-media {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 30svh;
+    transform: translateY(calc(var(--row) / 2 - 50%));
+  }
+  .home-v4 .acc-panel:not(.is-open) .acc-body {
+    position: static;
+    height: auto;
+  }
+  .home-v4 .acc-panel:not(.is-open) .acc-trigger {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    height: var(--row);
+    padding: 0 1rem;
+  }
+  .home-v4 .acc-panel:not(.is-open)::after {
+    bottom: auto;
+    height: var(--row);
+  }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .home-v4 .hero-acc-track {
+    --row: 72px;
+  }
+}
+/* On its side: the open story fills the left column and gives every panel its
+   box; a closed one is moved into the right-hand stack and clipped to a row. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .home-v4 .hero-acc-track {
+    container-type: inline-size;
+  }
+  .home-v4 .acc-panel,
+  .home-v4 .acc-panel:not(.is-open),
+  .home-v4 .acc-panel.is-open {
+    --side: clamp(170px, 30cqw, 260px);
+    --row: calc((100% - 12px) / 4);
+    grid-area: 1 / 1 / -1 / 2;
+    order: 0;
+  }
+  .home-v4 .acc-panel:not(.is-open) {
+    transform: translate(calc(100% + 4px), calc(var(--rank) * (var(--row) + 4px)));
+    clip-path: inset(0 calc(100% - var(--side)) calc(100% - var(--row)) 0);
+  }
+  .home-v4 .acc-panel:not(.is-open) .acc-media {
+    transform: translate(calc((var(--side) - 100%) / 2), calc((var(--row) - 100%) / 2));
+  }
+  .home-v4 .acc-panel:not(.is-open) .acc-trigger {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--side);
+    height: var(--row);
+    padding: 0 0.75rem;
+  }
+  .home-v4 .acc-panel:not(.is-open)::after {
+    inset: 0 auto auto 0;
+    width: var(--side);
+    height: var(--row);
+  }
+}

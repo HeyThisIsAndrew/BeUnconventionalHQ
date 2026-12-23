@@ -691,6 +691,14 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   (`src/lib/title-art.ts`), so a "vs." graphic never stands for a film. Every
   "Updated" or "Latest" date comes from `getLatestCoverageDate()`, Shorts
   included. `scripts/title-art.test.mjs`, `scripts/e2e-featured-redesign.test.mjs`.
+- **The homepage hero rotates on every screen from the first load (owner,
+  2026-12-23).** Only Pause, a manual pick, touch, hover, focus or reduced motion
+  holds it. Stacked rows trade places by `transform` and `clip-path` in one shared
+  grid cell (end of home.css), never by `order` or height: in flow, each automatic
+  change scored 0.24 to 0.85 of layout shift on a phone.
+- **A title hub leads site search for the words its name opens on, with its own
+  art (owner, 2026-12-23)**: `HUB_OPENS_ON_QUERY` in `search-rank.ts`; the
+  picture is `getTitleArt()`. Two title hubs tie toward the film still to come.
 - **Link hovers and filters (owner, 2026-12-21).** A link has NO line at rest; on
   hover its words turn red and a red line draws on from the left (nav links,
   `.hub-text-link`, Read Article). Never a permanent underline. Filters never

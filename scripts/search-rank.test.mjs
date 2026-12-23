@@ -91,6 +91,22 @@ test('"DC Studios" returns only DC things: no Disney, no PlayStation', () => {
   assert.ok(r.includes('v-clayface') && r.includes('v-lanterns'), 'DC hub members belong');
 });
 
+test('a title hub leads the newer stories that open on the same words', () => {
+  const hub = (slug, title, releaseDate) => ({ id: `title-${slug}`, type: 'hub', label: 'Title Hub', title: `${title} Coverage`, url: `/titles/${slug}`, aliases: [title.toLowerCase()], excludeFromDefault: true, releaseDate });
+  const set = [
+    ...FIXTURE,
+    hub('spider-man-a-released', 'Spider-Man: A Released Film', '2026-07-31'),
+    hub('spider-man-beyond-the-spider-verse', 'Spider-Man: Beyond the Spider-Verse', '2027-06-18'),
+    { id: 'a-spidey-new', type: 'article', title: 'Spider-Man: Something Published Today', url: '/intel/spidey-new', date: '2026-12-15' },
+  ];
+  const run = (q) => rankSearch(set, q, { now: NOW }).map((r) => r.item.id);
+  for (const q of ['Spider-Man', 'spider man', 'Spiderman', 'Spider-M']) {
+    assert.equal(run(q)[0], 'title-spider-man-beyond-the-spider-verse', `"${q}": the film still to come leads`);
+    assert.ok(run(q).includes('a-spidey-new') && run(q).includes('v-spidey'), `"${q}": the stories are still listed`);
+  }
+  assert.equal(run('Spider-Man review')[0], 'v-spidey', 'an asked-for review still leads');
+});
+
 test('pages answer to their names and aliases', () => {
   assert.equal(ids('editorial standards')[0], 'ethics');
   assert.equal(ids('masthead')[0], 'about');

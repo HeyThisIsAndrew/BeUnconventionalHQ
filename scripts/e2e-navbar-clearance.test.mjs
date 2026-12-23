@@ -560,14 +560,24 @@ try {
       const links = [...document.querySelectorAll('.nav-list--desktop .nav-item')].map((el) => el.getBoundingClientRect());
       const shell = document.querySelector('.footer-shell').getBoundingClientRect();
       const view = document.documentElement.clientWidth;
+      /* Against the wordmark and the bar's own box, never the window: Linux
+         reserves a scrollbar gutter that clientWidth does not report, which
+         moves the bar, wordmark and links 8px together (CI, 2026-12-23). */
+      const mid = (r) => (r.left + r.right) / 2;
+      const bar = document.querySelector('#navbar').getBoundingClientRect();
+      const mark = document.querySelector('#navbar .site-wordmark, #navbar a[href="/"]').getBoundingClientRect();
       return {
-        offCentre: Math.abs((links[0].left + links.at(-1).right) / 2 - view / 2),
+        offCentre: Math.abs((links[0].left + links.at(-1).right) / 2 - mid(mark)),
+        markOff: Math.abs(mid(mark) - mid(bar)),
+        barShort: view - bar.width,
         left: shell.left,
         right: view - shell.right,
         overflow: document.documentElement.scrollWidth - view,
       };
     });
-    assert.ok(wide.offCentre <= 2, `NAV-007 ${width}px: links sit ${Math.round(wide.offCentre)}px off centre`);
+    assert.ok(wide.offCentre <= 2, `NAV-007 ${width}px: links sit ${Math.round(wide.offCentre)}px off the wordmark's centre`);
+    assert.ok(wide.markOff <= 2, `NAV-007 ${width}px: the wordmark sits ${Math.round(wide.markOff)}px off the bar's centre`);
+    assert.ok(wide.barShort <= 20, `NAV-007 ${width}px: the bar stops ${Math.round(wide.barShort)}px short of the window`);
     assert.ok(wide.left <= 64 && wide.right <= 64, `NAV-007 ${width}px: footer stops ${Math.round(wide.left)}px and ${Math.round(wide.right)}px short`);
     assert.ok(wide.overflow <= 0, `NAV-007 ${width}px: page scrolls sideways`);
   }

@@ -25,6 +25,7 @@ import { matchesHub } from './hub-match';
 import { dedupeEntries, isValidEntry, type RankableEntry } from './search-rank.ts';
 import { getTitlePages } from './title-pages.ts';
 import { isTitlesEnabled } from './titles-flag.ts';
+import { getTitleArt, getTitleExtras } from '../components/titles/title-hub-helpers';
 import { getVideoPages } from './video-pages.ts';
 
 /**
@@ -115,6 +116,20 @@ function categoryOf(raw: unknown): string | undefined {
   if (c === 'gaming' || c === 'game') return 'games';
   if (c === 'event') return 'events';
   return c;
+}
+
+/** A title's own picture (the one its page and tile use), at the smallest size
+    that is sharp in the palette's 96px box on a 3x phone. */
+function titleImage(slug: string): string | null {
+  const art = getTitleArt(slug);
+  if (!art?.src) return null;
+  const rungs = art.srcset
+    .split(/,\s+/)
+    .map((c) => c.trim().match(/^(\S+)\s+(\d+)w$/))
+    .filter((m): m is RegExpMatchArray => m !== null)
+    .map((m) => ({ src: m[1], w: Number(m[2]) }))
+    .sort((a, b) => a.w - b.w);
+  return rungs.find((r) => r.w >= 288)?.src ?? art.src;
 }
 
 /** Build the index. Async only because `getVideosUnified()` is. */
@@ -313,7 +328,8 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       type: 'hub',
       label: 'Title Hub',
       url: `/titles/${t.slug}`,
-      image: null,
+      image: titleImage(t.slug),
+      releaseDate: getTitleExtras(t.slug).releaseDate || undefined,
       excludeFromDefault: true,
       tags: [t.title, t.kind],
       aliases: [t.title.toLowerCase()],

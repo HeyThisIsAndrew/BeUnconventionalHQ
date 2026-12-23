@@ -24,8 +24,10 @@
  * running, so a pause resumes with the time that was left. Paused by hover,
  * focus inside, and a touch in progress; the toggle pauses it outright; the
  * first manual panel choice stops it for good (the toggle can restart it).
- * Off by default while stacked (through 1024px), and never with
- * prefers-reduced-motion.
+ * It runs on phones too, from the first load (owner, 2026-12-23: a phone used
+ * to arrive paused), and never with prefers-reduced-motion. Stacked, the rows
+ * trade places by transform alone (end of home.css): in layout, each automatic
+ * change scored 0.24 to 0.85 of layout shift on a phone.
  */
 import ChalkIcon from './ChalkIcon.astro';
 import HeroAccordionPanel from './HeroAccordionPanel.astro';
@@ -86,8 +88,8 @@ const { panels } = Astro.props;
   import { createAutoAdvance } from '../../lib/auto-advance';
 
   const DURATION = 7000;
-  /* Stacked (phones, and tablets through 1024px): rotation is off by default (the toggle
-     starts it). The landscape query matches home.css's stacked layout. */
+  /* Stacked (phones, and tablets through 1024px): art is fetched one panel at
+     a time. The landscape query matches home.css's stacked layout. */
   const MOBILE = '(max-width: 1024px), (orientation: landscape) and (max-height: 520px)';
 
   let teardown: (() => void) | null = null;
@@ -141,8 +143,7 @@ const { panels } = Astro.props;
       advance and the hero is on screen, and caps a frame at 100ms so a hidden
       tab does not flip the panel the moment the reader returns. The two
       reasons that belong to this hero are named holds:
-        'user'    the pause toggle, and the phone default (rotation is off on
-                  phones until the toggle starts it);
+        'user'    the pause toggle;
         'stopped' a manual choice stops it for good (until Play).
     */
     const clock = createAutoAdvance({
@@ -150,9 +151,13 @@ const { panels } = Astro.props;
       duration: DURATION,
       count: () => panels.length,
       onAdvance: () => open(current + 1),
-      onProgress: setFill,
+      onProgress: (ratio) => {
+        setFill(ratio);
+        /* Stacked screens fetch full art per panel, so the next one is asked
+           for halfway: the rotation never opens onto a soft image. */
+        if (ratio > 0.5 && mobile.matches) sharpen(panels[(current + 1) % panels.length]);
+      },
       onCapabilityChange: () => syncToggle(),
-      initialHolds: mobile.matches ? ['user'] : [],
     });
 
     /* A closed panel's art is rendered at HERO_CLOSED_SIZES (the small rung,
@@ -237,10 +242,7 @@ const { panels } = Astro.props;
       syncToggle();
     };
 
-    const onMedia = () => {
-      if (mobile.matches) clock.hold('user', true);
-      syncToggle();
-    };
+    const onMedia = () => syncToggle();
 
     /*
       ─── THE INLINE PLAYER ──────────────────────────────────────────────────
@@ -349,7 +351,7 @@ const { panels } = Astro.props;
     /* Desktop shows every strip and rotates through them, so once the page
        has loaded (the LCP image is long done) and gone idle, fetch the full
        art for all of them: a click or a rotation never opens onto a soft
-       image. Phones sharpen only the panel the reader opens. */
+       image. Phones sharpen the open panel, and the next one in turn. */
     let idle = 0;
     let idleTimer = 0;
     const sharpenAll = () => {

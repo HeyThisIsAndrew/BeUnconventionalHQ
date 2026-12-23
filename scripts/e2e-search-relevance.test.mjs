@@ -101,7 +101,8 @@ test('Search Relevance', async (t) => {
     { query: 'lanterns', mustMatchQuery: true },
     { query: 'god of war', mustMatchQuery: true },
     { query: 'mortal kombat', mustMatchQuery: true },
-    { query: 'spider-man', mustMatchQuery: true },
+    /* The owner's own report (2026-12-23): the hub, with its art, first. */
+    { query: 'spider-man', expectedTopId: 'title-spider-man-beyond-the-spider-verse', expectedType: 'hub' },
     { query: 'the boys', mustMatchQuery: true },
   ];
 
@@ -230,6 +231,18 @@ test('Query matrix: every result is relevant (P@5, P@10, MRR)', async (t) => {
   }
   console.log('\n' + report.join('\n'));
   console.log(`MRR over ${MATRIX.length} queries: ${(mrrSum / MATRIX.length).toFixed(3)}`);
+});
+
+test('A title hub carries its own art, never the crown', () => {
+  const registry = JSON.parse(fs.readFileSync('src/data/title-registry.json', 'utf8')).titles;
+  for (const row of searchData.filter((e) => e.url.startsWith('/titles/'))) {
+    const art = registry[row.url.slice('/titles/'.length)]?.art?.src;
+    if (!art) continue;
+    assert.ok(row.image, `${row.title} has art on file and none in search`);
+    if (!art.startsWith('/assets/titles/')) continue;
+    assert.equal(row.image.replace(/-\d+\.webp$/, ''), art.replace(/-\d+\.webp$/, ''), `${row.title} shows someone else's picture`);
+    assert.ok(fs.existsSync(path.join('dist/client', row.image)), `${row.image} was not built`);
+  }
 });
 
 test('Nonsense and stopwords return nothing', () => {
