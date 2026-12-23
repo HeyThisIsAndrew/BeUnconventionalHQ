@@ -38,6 +38,14 @@ for (const t of running) {
   assert.equal(mine.length, t.releaseDate > toYMD() ? 1 : 0, 'one banner slide, until the release');
 }
 
+/* The /titles slide shows the page's own wall, never a list of its own. */
+const srcs = (html) => [...html.matchAll(/<img[^>]*?\s(?:data-defer-)?src="([^"]+)"/g)].map((m) => m[1]);
+const browse = home.match(/<a[^>]*data-slide-key="titles"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? '';
+assert.match(browse, /href="\/titles"/, 'the Browse Titles slide opens /titles');
+const wall = page('/titles').match(/<div class="titles-wall"[\s\S]*?<\/div>/)?.[0] ?? '';
+assert.ok(srcs(wall).length, '/titles has its wall');
+assert.deepEqual(srcs(browse), srcs(wall), 'the same wall, in the same order');
+
 const hq = home.match(/<a[^>]*data-slide-key="subscribe"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? '';
 assert.match(hq, /href="\/newsletter"/, 'the HQ slide opens the subscribe page');
 assert.doesNotMatch(hq, />\s*subscribe\s*</i, 'and its button does not say Subscribe');

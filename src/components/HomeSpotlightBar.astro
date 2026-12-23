@@ -53,7 +53,8 @@ import { getCardImageSources } from '../lib/card-images';
 import { featuredCollections, type PromotionConfig } from '../lib/promotion';
 import promotionConfig from '../data/promotion.json';
 import { getTitleSeries } from '../lib/title-series';
-import { getTitleArt, getTitleExtras, getTitleLogo } from './titles/title-hub-helpers';
+import { isTitlesEnabled } from '../lib/titles-flag';
+import { getTitleArt, getTitleExtras, getTitleLogo, getTitleWall } from './titles/title-hub-helpers';
 import fycConfig from '../data/fyc.json';
 import { activeSeason, seasonInfo, FYC_HOME_ART, type FycSeason } from '../lib/fyc.ts';
 
@@ -80,6 +81,8 @@ interface Slide {
   external: boolean;
   /** The slide that promotes the HQ itself: its name, drawn, instead of art. */
   brand?: boolean;
+  /** The /titles slide: its masthead for a title, its wall of art for a picture. */
+  wall?: SlideArt[];
   /**
    * WHAT KIND OF PICTURE IT IS, which decides where the band crops it.
    * A YouTube thumbnail and a key-art poster are composed differently and a
@@ -103,7 +106,7 @@ interface Slide {
   detail?: string;
 }
 
-type SlideKind = 'event' | 'title' | 'latest' | 'fyc' | 'series' | 'subscribe';
+type SlideKind = 'event' | 'title' | 'titles' | 'latest' | 'fyc' | 'series' | 'subscribe';
 
 interface Props {
   /**
@@ -400,6 +403,24 @@ if (fycSeason && wants('fyc')) {
   });
 }
 
+/*
+  BROWSE TITLES (Andrew, 2026-12-23): the /titles hero in one slide, its
+  masthead on the left and its wall of art, turned in perspective, on the
+  right. The same wall, from the same function, so the two never disagree.
+*/
+const titleWall = wants('titles') && isTitlesEnabled() ? getTitleWall() : [];
+if (titleWall.length >= 6) slides.push({
+  key: 'titles',
+  eyebrow: 'Film, TV and Games',
+  title: 'Browse Titles',
+  href: '/titles',
+  cta: 'See every title',
+  art: null,
+  accent: null,
+  external: false,
+  wall: titleWall.map(({ art }) => ({ src: art.src, srcset: art.srcset || undefined })),
+});
+
 if (featured && wants('series')) {
   slides.push({
     key: 'series',
@@ -614,7 +635,22 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
               hide it and the slide announces its eyebrow and its CTA and
               never says which series it is about.
             */}
-            {slide.fycMonogram ? (
+            {slide.wall ? (
+              <span class="spotlight-browse">
+                Browse<span class="sr-only"> Titles</span>
+                <svg class="spotlight-browse-word" viewBox="-14 -340 1056 354" aria-hidden="true" focusable="false">
+                  <defs>
+                    <linearGradient id="spotlight-titles-edge" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1030" y2="0">
+                      <stop offset="0" stop-color="#ef4444" />
+                      <stop offset="0.3" stop-color="#cc0000" />
+                      <stop offset="0.62" stop-color="#f0f0f0" stop-opacity="0.62" />
+                      <stop offset="1" stop-color="#f0f0f0" stop-opacity="0.46" />
+                    </linearGradient>
+                  </defs>
+                  <text textLength="1030" lengthAdjust="spacingAndGlyphs">TITLES</text>
+                </svg>
+              </span>
+            ) : slide.fycMonogram ? (
               <span class="spotlight-fyc">
                 <svg
                   class="spotlight-fyc-svg"
@@ -670,6 +706,16 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
               <span class="spotlight-detail">{slide.detail}</span>
             )}
           </span>
+
+          {slide.wall && (
+            <span class="spotlight-wall" aria-hidden="true">
+              <span class="spotlight-wall-plane">
+                {slide.wall.map((tile) => (
+                  <img {...artSources(tile, index)} sizes="(min-width: 1800px) 190px, 130px" alt="" width="1280" height="720" loading="lazy" fetchpriority="low" decoding="async" />
+                ))}
+              </span>
+            </span>
+          )}
 
           {slide.brand && (
             <span class="spotlight-hq" aria-hidden="true">
@@ -975,6 +1021,90 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
   }
   @media (prefers-reduced-motion: reduce) {
     .spotlight-hq-plane { transition: none; }
+  }
+
+  /*
+    ─── BROWSE TITLES ──────────────────────────────────────────────────────
+    Every picture whole, so the wall is as wide as its rows are tall. It sits
+    in the row between the copy and the button, over neither.
+  */
+  [data-slide-key='titles'] {
+    background: radial-gradient(60% 130% at 78% 100%, rgba(204, 0, 0, 0.16), transparent 70%) #0a0a0a;
+  }
+  [data-slide-key='titles'] .spotlight-scrim { display: none; }
+  .spotlight-browse {
+    display: block;
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(18px, 1.7vw, 34px);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    text-transform: uppercase;
+    color: #ffffff;
+  }
+  .spotlight-browse-word {
+    display: block;
+    width: clamp(210px, 21vw, 400px);
+    height: auto;
+    margin: 4px 0 0 -1.6%;
+    font-size: 400px;
+  }
+  .spotlight-browse-word text {
+    fill: none;
+    stroke: url(#spotlight-titles-edge);
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .spotlight-wall {
+    flex: 0 0 auto;
+    align-self: stretch;
+    margin-left: auto;
+    perspective: 900px;
+    perspective-origin: 0% 50%;
+  }
+  .spotlight-wall + .spotlight-cta { margin-left: clamp(0.5rem, 2vw, 2.5rem); }
+  .spotlight-wall-plane {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-content: center;
+    gap: clamp(3px, 0.4vw, 8px);
+    height: 100%;
+    aspect-ratio: 16 / 9;
+    transform: rotateY(-20deg);
+    transform-origin: right center;
+  }
+  .spotlight-wall img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    outline: 1px solid rgba(255, 255, 255, 0.16);
+    outline-offset: -1px;
+  }
+  /* Two rows where the band is short or narrow, as /titles does on a phone. */
+  @media (max-height: 500px) and (orientation: landscape), (max-width: 899px) and (orientation: portrait) {
+    .spotlight-wall img:nth-child(n + 7) { display: none; }
+    .spotlight-wall-plane { aspect-ratio: 48 / 18; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    [data-slide-key='titles'] .spotlight-body { gap: 0.1rem; }
+    .spotlight-browse { font-size: 12px; }
+    .spotlight-browse-word { width: 26vh; margin-top: 2px; }
+  }
+  @media (max-width: 899px) and (orientation: portrait) {
+    [data-slide-key='titles'] .spotlight-inner {
+      flex-wrap: wrap;
+      align-content: space-between;
+      gap: 0 1rem;
+    }
+    [data-slide-key='titles'] .spotlight-eyebrow { display: none; }
+    .spotlight-browse { font-size: clamp(14px, 4.4vw, 24px); }
+    .spotlight-browse-word { width: clamp(104px, 34vw, 200px); }
+    .spotlight-wall { order: -1; flex: 0 0 100%; height: 48%; }
+    .spotlight-wall-plane { margin-left: auto; }
+    .spotlight-wall + .spotlight-cta { margin-left: auto; }
   }
 
   /*

@@ -9,6 +9,8 @@ import {
   formatKindLabel,
   getTitleArt,
   getTitleLogo,
+  getTitlesByLatest,
+  getTitleWall,
   pieceBadge,
   sanitizeDisplayCopy,
 } from '../../components/titles/title-hub-helpers';
@@ -31,10 +33,7 @@ const enrichedPages = pages.map((entry) => {
 
 /* What moved last. The grid below is alphabetical, so the hero is the one
    place that says where the new coverage is. */
-const byLatest = enrichedPages
-  .map((p) => ({ ...p, day: getLatestCoverageDate(p.entry.pieces) }))
-  .filter((p) => p.day)
-  .sort((a, b) => b.day.localeCompare(a.day));
+const byLatest = getTitlesByLatest();
 
 /* The hero's stories: the newest article or video of each title, newest first,
    one story once even when two titles share it. Chosen by date alone. */
@@ -63,9 +62,7 @@ const stories = byLatest
     href: piece.href.startsWith('/') ? piece.href : `/titles/${entry.slug}`,
   }));
 const [leadStory, ...moreStories] = stories;
-/* The hero's wall: whole rows of three, nine at most. */
-const wall = byLatest.filter((p) => p.art).slice(0, 9);
-wall.length -= wall.length % 3;
+const wall = getTitleWall();
 
 const title = `Browse Titles | ${site.name}`;
 const description =
@@ -94,7 +91,7 @@ const breadcrumbSchema = {
         <div class="titles-wall-plane">
           {wall.map(({ entry, art }) => (
             <a href={`/titles/${entry.slug}`} tabindex="-1">
-              <img src={art!.src} srcset={art!.srcset || undefined} sizes="(min-width: 900px) min(18vw, 340px), 32vw" alt="" width="1280" height="720" decoding="async" />
+              <img src={art.src} srcset={art.srcset || undefined} sizes="(min-width: 900px) min(18vw, 340px), 32vw" alt="" width="1280" height="720" decoding="async" />
             </a>
           ))}
         </div>
