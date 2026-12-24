@@ -1,31 +1,28 @@
 /*
-  Google Tag Manager is loaded ONCE.
+  Google Tag Manager is loaded ONCE, and only after the visitor taps Accept.
 
-  ─── 2026-12-11: THE LOADER CAME BACK INTO THE LAYOUT ─────────────────────
-  Cloudflare's Google tag gateway stopped injecting the loader: the live
-  homepage carried only the <noscript> iframe, so GTM and GA4 never ran (0
-  users). The gateway still SERVES the container at /nlsh/gtm.js. Layout.astro
-  now loads it once, from /nlsh on beunconventionalhq.com and from
-  googletagmanager.com elsewhere, and skips the load if a copy is already on
-  the page. Everything below the original bug report still holds: no
-  Partytown, no /api/proxy relay, one start push, page_view per navigation.
+  ─── 2026-12-24: NOTHING TRACKS BEFORE A YES ──────────────────────────────
+  Layout.astro used to load the container on the visitor's first tap, scroll
+  or key, or 12 seconds after load, and carried a <noscript> frame as well.
+  Both are gone. The one loader is now src/consent/consent.ts, started by the
+  cookie bar (src/consent/CookieConsent.astro) and by nothing else. Before a
+  yes there is no script, no frame, no start event and no dataLayer on the
+  page: this is NOT Google's "consent mode", which loads Google first.
 
-  ─── THE BUG THIS GUARDS ──────────────────────────────────────────────────
-  Cloudflare's Google tag gateway injects GTM-PDDF3D6K into every production
-  HTML response and serves it first-party from /nlsh. Layout.astro ALSO
-  loaded the container, through Partytown, so every page ran two copies:
-  TikTok logged "Duplicate Pixel ID", and the Partytown copy was fetched via
-  /api/proxy, which went on serving a container version Google had already
-  replaced. A GA4 measurement-ID fix was published in GTM and Realtime still
-  showed zero, because half the site never received it.
+  ─── THE OLDER BUGS THIS STILL GUARDS ─────────────────────────────────────
+  Cloudflare's Google tag gateway serves the container first party from /nlsh
+  and has, at times, also injected it into every page. Layout once loaded a
+  second copy through Partytown: TikTok logged "Duplicate Pixel ID", and the
+  Partytown copy came through /api/proxy, which served a container Google had
+  already replaced. And without the gtm.js start event, sent BEFORE the
+  container, GA4 never loads at all.
 
   So, pinned here:
-    1. Nothing in the layout loads gtm.js or runs Partytown.
-    2. The integration is gone from the Astro config and package.json.
-    3. /api/proxy no longer relays tag scripts.
-    4. The page_view push the GTM container triggers on is still there,
-       bound to astro:page-load, which fires on the first load AND after
-       every ClientRouter navigation.
+    1. No page or component loads Tag Manager. Only consent.ts does.
+    2. It starts on Accept, and on nothing else.
+    3. The start event goes first, a second copy is refused, and each page
+       is counted once.
+    4. Partytown is gone, and /api/proxy does not relay tag scripts.
 */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,178 +34,227 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 /** Source with comments stripped, so prose about a pattern never trips a check. */
 const code = (s) =>
-  s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  s
+    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
 
 let failures = 0;
-function check(name, fn) {
-  try { fn(); console.log(`  ✓ ${name}`); }
+async function check(name, fn) {
+  try { await fn(); console.log(`  ✓ ${name}`); }
   catch (error) { failures += 1; console.error(`  ✗ ${name}\n      ${error.message}`); }
 }
 
 const layout = code(read('src/layouts/Layout.astro'));
+const standalone = code(read('src/components/analytics/GtmStandalone.astro'));
 const config = code(read('astro.config.mjs'));
 const pkg = JSON.parse(read('package.json'));
 const proxy = code(read('src/pages/api/proxy.js'));
 
-console.log('\nGTM single loader');
+const walk = (dir) =>
+  fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) =>
+    d.isDirectory() ? walk(path.join(dir, d.name)) : /\.(astro|ts|tsx|js|mjs)$/.test(d.name) ? [path.join(dir, d.name)] : [],
+  ).map((rel) => rel.split(path.sep).join('/'));
 
-check('the layout loads the container exactly once, first party on production, and never twice', () => {
-  const loaders = layout.match(/gtm\.js\?id=/g) ?? [];
-  // One selector (the duplicate check) and the two halves of one src.
-  assert.equal(loaders.length, 3, `expected the one loader's three gtm.js?id= references, found ${loaders.length}`);
-  assert.ok(!/<script[^>]*src=[^>]*gtm\.js/.test(layout), 'no static <script src=gtm.js>: the guarded loader is the only one');
-  assert.ok(/'\/nlsh\/gtm\.js\?id='/.test(layout), 'production loads the container first party, from the gateway path /nlsh');
-  assert.ok(/'https:\/\/www\.googletagmanager\.com\/gtm\.js\?id='/.test(layout), 'previews load it from googletagmanager.com (no gateway there)');
-  assert.ok(/script\[src\*="gtm\.js\?id='/.test(layout) && /window\.google_tag_manager\[gtmId\]/.test(layout) && /if \(loaded\) return;/.test(layout),
-    'the loader must skip when a copy is already on the page (the gateway may inject again)');
-  const start = layout.indexOf("'gtm.start'");
-  const load = layout.indexOf("document.createElement('script')", start);
-  assert.ok(start > -1 && load > start, 'the gtm.js start event is pushed BEFORE the container loads, as in Google\'s snippet');
-  assert.ok(!/gtag\/js\?id=/.test(layout), 'one install only: GTM. No gtag.js beside it');
-  assert.ok(/ns\.html\?id=\$\{gtmId\}/.test(layout), 'the <noscript> iframe stays for no-JS visitors');
-});
+console.log('\nTag Manager: one loader, after Accept only');
 
-/*
-  2026-12-22: the container waits for the visitor. Its tags cost 250-400ms of
-  main thread on desktop, so it loads on the first real action or 12 seconds
-  after window.load. RUN the shipped script rather than read it.
-*/
-function bootLayoutScript({ alreadyLoaded = false } = {}) {
-  const source = read('src/layouts/Layout.astro');
-  const body = source.match(/<script is:inline data-gtm-id=\{gtmId\}>([\s\S]*?)<\/script>/)?.[1];
-  assert.ok(body, 'the GTM script is not where this test looks for it');
-  const listeners = [];
-  const timers = [];
-  const idle = [];
-  const log = [];
-  const win = {
-    dataLayer: { push: (e) => log.push(e.event) },
-    location: { href: 'https://x/', pathname: '/', hostname: 'beunconventionalhq.com' },
-    addEventListener: (type, fn, options) => listeners.push({ type, fn, options }),
-    removeEventListener: (type, fn, options) => {
-      const i = listeners.findIndex((l) => l.type === type && l.fn === fn && Boolean(l.options?.capture) === Boolean(options?.capture));
-      if (i > -1) listeners.splice(i, 1);
-    },
-    requestIdleCallback: (fn, options) => idle.push({ fn, options }),
-  };
-  const doc = {
-    currentScript: { getAttribute: () => 'GTM-TEST' },
-    addEventListener: () => {},
-    querySelector: () => (alreadyLoaded ? {} : null),
-    createElement: () => ({}),
-    head: { appendChild: (tag) => log.push(tag.src) },
-  };
-  new Function('window', 'document', 'location', 'requestIdleCallback', 'setTimeout', 'clearTimeout', body)(
-    win, doc, win.location, win.requestIdleCallback,
-    (fn, ms) => timers.push({ fn, ms }),
-    (id) => { if (timers[id - 1]) timers[id - 1].cleared = true; },
-  );
-  const fire = (type) => listeners.filter((l) => l.type === type).forEach((l) => l.fn({ type }));
-  const flushIdle = () => idle.splice(0).forEach((i) => i.fn());
-  return { listeners, timers, idle, log, fire, flushIdle };
-}
-const SRC = '/nlsh/gtm.js?id=GTM-TEST';
-const WAKE = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'];
-
-check('window.load pushes gtm.start and loads nothing', () => {
-  const t = bootLayoutScript();
-  assert.deepEqual(t.log, [], 'nothing before window.load');
-  t.fire('load');
-  t.flushIdle();
-  assert.deepEqual(t.log, ['gtm.js'], 'gtm.start goes out on load, and the container does not');
-  const waiting = t.listeners.filter((l) => l.type !== 'load');
-  assert.deepEqual(waiting.map((l) => l.type).sort(), [...WAKE].sort(), 'never `scroll`: the page can fire that by itself');
-  assert.ok(waiting.every((l) => l.options?.passive === true), 'every listener is passive');
-});
-
-check('each first action loads the container once, in idle time, after gtm.start', () => {
-  for (const type of WAKE) {
-    const t = bootLayoutScript();
-    t.fire('load');
-    t.fire(type);
-    assert.deepEqual(t.log, ['gtm.js'], `${type}: the load must not run inside the visitor's own tap`);
-    assert.equal(t.idle[0].options.timeout, 1000);
-    t.flushIdle();
-    assert.deepEqual(t.log, ['gtm.js', SRC], type);
-    assert.deepEqual(t.listeners.filter((l) => l.type !== 'load'), [], `${type}: every listener is removed`);
-    assert.ok(t.timers[0].cleared, 'the fallback is cancelled');
-    for (const again of WAKE) t.fire(again);
-    t.timers[0].fn();
-    t.flushIdle();
-    assert.equal(t.log.filter((e) => e === SRC).length, 1, 'never a second copy');
+await check('Layout and the standalone documents load nothing themselves', () => {
+  for (const [name, src] of [['Layout.astro', layout], ['GtmStandalone.astro', standalone]]) {
+    for (const trace of ['gtm.js', 'gtm.start', 'ns.html', 'googletagmanager.com', 'gtag/js', 'dataLayer']) {
+      assert.ok(!src.includes(trace), `${name} contains "${trace}": only the cookie bar may load Tag Manager`);
+    }
   }
 });
 
-check('with no action at all the container loads 12 seconds after window.load', () => {
-  const t = bootLayoutScript();
-  t.fire('load');
-  assert.equal(t.timers.length, 1);
-  assert.equal(t.timers[0].ms, 12000);
-  t.timers[0].fn();
-  t.flushIdle();
-  assert.deepEqual(t.log, ['gtm.js', SRC]);
-  assert.deepEqual(t.listeners.filter((l) => l.type !== 'load'), []);
+await check('no other file in src loads a tracker or sends the start event', () => {
+  const traces = /gtm\.js\?id=|gtm\.start|ns\.html|gtag\/js|fbevents\.js|analytics\.tiktok\.com\/i18n|clarity\.ms\/tag|adsbygoogle\.js/;
+  const loaders = walk('src').filter((rel) => traces.test(code(read(rel))));
+  assert.deepEqual(loaders, ['src/consent/consent.ts'], 'exactly one file may load trackers');
 });
 
-check('a container already on the page is never loaded again', () => {
-  const t = bootLayoutScript({ alreadyLoaded: true });
-  t.fire('load');
-  t.fire('pointerdown');
-  t.flushIdle();
-  assert.deepEqual(t.log, ['gtm.js']);
+await check('the cookie bar is on every page once, inside the wrapper that goes inert', () => {
+  assert.equal((layout.match(/<CookieConsent trackers=\{TRACKERS\} \/>/g) ?? []).length, 1);
+  const at = layout.indexOf('<CookieConsent');
+  assert.ok(at > layout.indexOf('id="app-wrapper"') && at < layout.indexOf('<Navbar />'), 'first inside #app-wrapper, before the navbar');
+  assert.equal((standalone.match(/<CookieConsent trackers=\{TRACKERS\} \/>/g) ?? []).length, 1);
+  for (const rel of ['src/pages/media-kit.astro', 'src/pages/press/kit.astro']) {
+    const page = read(rel);
+    assert.ok(!/import Layout\b/.test(page), `${rel} renders Layout now: drop GtmStandalone, Layout already has the bar`);
+    assert.equal((page.match(/<GtmStandalone\b[^>]*>/g) ?? []).length, 1, `${rel}: the bar once`);
+    assert.ok(page.indexOf('<GtmStandalone />') > page.indexOf('<body'), `${rel}: the bar is content, so it belongs in <body>`);
+  }
 });
 
-check('nothing runs through Partytown', () => {
+await check('the tracker list keeps the container id, the kill switch and the first-party path', () => {
+  const list = code(read('src/data/trackers.ts'));
+  assert.match(list, /PUBLIC_DISABLE_ANALYTICS === 'true'/);
+  assert.match(list, /import\.meta\.env\.PUBLIC_GTM_ID/);
+  assert.match(list, /domain: 'beunconventionalhq\.com', path: '\/nlsh\/gtm\.js'/);
+});
+
+/*
+  The loader itself is RUN, not read. Everything it touches is a stand-in, and
+  `log` is what a visitor's browser would have done, in order.
+*/
+let copies = 0;
+async function boot({ saved = null, gpc = false, script = false, registered = false, host = 'beunconventionalhq.com', router = true } = {}) {
+  const log = [];
+  const idle = [];
+  const timers = [];
+  const on = { window: {}, document: {} };
+  const listen = (where) => (type, fn) => (on[where][type] ||= []).push(fn);
+  const node = () => ({ hidden: true, dataset: {}, style: { setProperty() {}, removeProperty() {} }, setAttribute() {}, focus() {}, contains: () => false, textContent: '' });
+  const parts = {};
+  const bar = {
+    ...node(),
+    dataset: { trackers: JSON.stringify([{ id: 'gtm', name: 'GTM', purpose: '', load: { kind: 'gtm', container: 'GTM-TEST', firstParty: { domain: 'beunconventionalhq.com', path: '/nlsh/gtm.js' } }, hosts: [], cookies: ['_ga'], storage: [] }]) },
+    querySelectorAll: () => [node(), node()],
+    querySelector: (s) => (parts[s] ||= node()),
+    getBoundingClientRect: () => ({ height: 80 }),
+  };
+  const store = new Map(saved ? [['cookie-choice', saved]] : []);
+  const location = { hostname: host, href: `https://${host}/`, pathname: '/', reload: () => log.push('reload') };
+  const document = {
+    title: 'Page', readyState: 'complete', cookie: '', scripts: [], activeElement: null,
+    documentElement: node(),
+    addEventListener: listen('document'),
+    querySelector: (s) => {
+      if (s === '[data-consent]') return bar;
+      if (s.startsWith('meta[name="astro-view')) return router ? {} : null;
+      if (s.startsWith('script[src*="gtm.js?id=')) return script ? {} : null;
+      return null;
+    },
+    createElement: () => ({}),
+    head: { appendChild: (tag) => log.push(tag.src), append: () => log.push('wall') },
+  };
+  const window = {
+    addEventListener: listen('window'),
+    requestIdleCallback: (fn) => idle.push(fn),
+    localStorage: {}, sessionStorage: {},
+  };
+  if (registered) window.google_tag_manager = { 'GTM-TEST': {} };
+  /* Any push is written down, whoever makes the array. */
+  let layer;
+  Object.defineProperty(window, 'dataLayer', {
+    configurable: true,
+    get: () => layer,
+    set: (value) => { layer = value; layer.push = (item) => { log.push(item.event); return Array.prototype.push.call(layer, item); }; },
+  });
+  class ElementStandIn {}
+  const globals = {
+    window, document, location,
+    navigator: { globalPrivacyControl: gpc },
+    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+    requestIdleCallback: window.requestIdleCallback,
+    ResizeObserver: class { observe() {} disconnect() {} },
+    Element: ElementStandIn,
+    setTimeout: (fn) => timers.push(fn),
+  };
+  const before = Object.fromEntries(Object.keys(globals).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  /* Imported BEFORE the stand-ins go in, so Node's own loader never sees them. */
+  const mod = await import(`../src/consent/consent.ts?copy=${++copies}`);
+  const inPage = (fn) => {
+    for (const [k, value] of Object.entries(globals)) Object.defineProperty(globalThis, k, { value, configurable: true, writable: true });
+    try { return fn(); }
+    finally { for (const [k, d] of Object.entries(before)) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } }
+  };
+  const settle = () => inPage(() => { for (let i = 0; i < 5; i += 1) { idle.splice(0).forEach((fn) => fn()); timers.splice(0).forEach((fn) => fn()); } });
+  const fire = (where, type, event = {}) => inPage(() => (on[where][type] ?? []).forEach((fn) => fn({ type, ...event })));
+  const press = (answer) => {
+    const target = Object.assign(new ElementStandIn(), { closest: () => ({ dataset: { consentAnswer: answer }, hasAttribute: () => false }) });
+    fire('document', 'click', { target });
+    settle();
+  };
+  const show = (pathname = '/') => { location.pathname = pathname; fire('document', 'astro:page-load'); settle(); };
+  inPage(() => mod.startConsent());
+  settle();
+  if (router) show('/');
+  return { mod, log, bar, on, press, show, settle, fire, hasLayer: () => layer !== undefined, saved: () => JSON.parse(store.get('cookie-choice') ?? 'null') };
+}
+const SRC = '/nlsh/gtm.js?id=GTM-TEST';
+const YES = JSON.stringify({ answer: 'yes', trackers: ['gtm'], until: Date.now() + 1e9 });
+
+await check('before an answer nothing is loaded or queued, whatever the visitor does', async () => {
+  const t = await boot();
+  for (const where of ['window', 'document']) {
+    for (const type of ['load', 'pointermove', 'pointerdown', 'touchstart', 'wheel', 'scroll', 'mousemove']) t.fire(where, type);
+  }
+  t.fire('document', 'keydown', { key: 'a' });
+  t.fire('document', 'click', { target: Object.assign({}, {}) });
+  t.settle();
+  t.show('/about');
+  assert.deepEqual(t.log, []);
+  assert.equal(t.hasLayer(), false, 'not even an empty dataLayer');
+  assert.equal(t.bar.hidden, false, 'the bar is asking');
+  /* The old loader listened for the first tap, move or key anywhere. */
+  const heard = [...Object.keys(t.on.window), ...Object.keys(t.on.document)];
+  assert.deepEqual(heard.filter((type) => /pointer|touch|wheel|scroll|mouse/.test(type)), [], 'nothing waits for a movement');
+});
+
+await check('Accept sends the start event, then loads one container, then counts the page', async () => {
+  const t = await boot();
+  t.press('yes');
+  assert.deepEqual(t.log, ['gtm.js', SRC, 'page_view']);
+  assert.equal(t.saved().answer, 'yes');
+  t.press('yes');
+  assert.equal(t.log.filter((e) => e === SRC).length, 1, 'never a second copy');
+});
+
+await check('each page is counted once after a client-side navigation, with no second container', async () => {
+  const t = await boot();
+  t.press('yes');
+  t.show('/about');
+  t.show('/intel');
+  assert.deepEqual(t.log, ['gtm.js', SRC, 'page_view', 'page_view', 'page_view']);
+});
+
+await check('a saved yes loads it on the next visit, and a document without the router counts once', async () => {
+  assert.deepEqual((await boot({ saved: YES })).log, ['gtm.js', SRC, 'page_view']);
+  assert.deepEqual((await boot({ saved: YES, router: false })).log, ['gtm.js', SRC, 'page_view']);
+});
+
+await check('No thanks and Global Privacy Control load nothing, even over a saved yes', async () => {
+  const no = await boot();
+  no.press('no');
+  no.show('/about');
+  assert.deepEqual(no.log, []);
+  const gpc = await boot({ gpc: true, saved: YES });
+  gpc.show('/about');
+  assert.deepEqual(gpc.log, []);
+  assert.equal(gpc.bar.hidden, true, 'and the bar does not ask');
+});
+
+await check('a container already on the page is never loaded again', async () => {
+  for (const already of [{ script: true }, { registered: true }]) {
+    const t = await boot(already);
+    t.press('yes');
+    assert.deepEqual(t.log.filter((e) => /gtm\.js/.test(e)), [], JSON.stringify(already));
+  }
+});
+
+await check('previews, which have no gateway, load it from Google', async () => {
+  const t = await boot({ host: 'preview.workers.dev' });
+  t.press('yes');
+  assert.equal(t.log[1], 'https://www.googletagmanager.com/gtm.js?id=GTM-TEST');
+});
+
+await check('changing yes to no blocks the page and reloads it', async () => {
+  const t = await boot({ saved: YES });
+  t.press('no');
+  assert.deepEqual(t.log.slice(-2), ['wall', 'reload']);
+});
+
+await check('nothing runs through Partytown', () => {
   assert.ok(!/text\/partytown/.test(layout), 'Layout.astro still has a text/partytown script');
   assert.ok(!/partytown/i.test(config), 'astro.config.mjs still configures Partytown');
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   assert.ok(!('@astrojs/partytown' in deps), '@astrojs/partytown is still a dependency');
 });
 
-check('/api/proxy does not relay tag scripts', () => {
+await check('/api/proxy does not relay tag scripts', () => {
   for (const host of ['googletagmanager.com', 'google-analytics.com', 'connect.facebook.net', 'analytics.tiktok.com', 'clarity.ms']) {
     assert.ok(!proxy.includes(host), `/api/proxy still allows ${host}`);
-  }
-});
-
-check('the gtm.js start event is pushed exactly once', () => {
-  /* Without this push the Google tag never loads and GA4 records nothing,
-     while TikTok and Meta look fine. */
-  const pushes = layout.match(/'gtm\.start':\s*new Date\(\)\.getTime\(\),\s*event:\s*'gtm\.js'/g) ?? [];
-  assert.equal(pushes.length, 1, `expected one gtm.js start push in Layout.astro, found ${pushes.length}`);
-  const guard = layout.indexOf("window['setup'] = true");
-  assert.ok(guard > -1 && layout.indexOf("'gtm.start'") > guard, 'the start push must sit inside the once-per-session guard');
-});
-
-check('page_view is pushed on astro:page-load with path and title', () => {
-  const at = layout.indexOf("addEventListener('astro:page-load'");
-  assert.ok(at > -1, 'no astro:page-load listener in Layout.astro');
-  const body = layout.slice(at, at + 1200);
-  for (const key of ["event: 'page_view'", 'page_location:', 'page_path:', 'page_title:']) {
-    assert.ok(body.includes(key), `the page_view push is missing ${key}`);
-  }
-  assert.match(body, /requestIdleCallback\(pushGA,\s*\{\s*timeout:/, 'the idle callback needs a timeout, or a busy page never reports');
-});
-
-/*
-  The two print documents render no <Layout>, so they got no GTM at all and
-  their visits never reached GA4. GtmStandalone.astro is the same guarded
-  loader for them; it must never sit on a page that also renders Layout.
-*/
-const standalone = code(read('src/components/analytics/GtmStandalone.astro'));
-check('standalone documents load the same container through the same guard', () => {
-  assert.ok(/'\/nlsh\/gtm\.js\?id='/.test(standalone), 'first party from /nlsh on production');
-  assert.ok(/'https:\/\/www\.googletagmanager\.com\/gtm\.js\?id='/.test(standalone), 'googletagmanager.com on previews');
-  assert.ok(/script\[src\*="gtm\.js\?id='/.test(standalone) && /window\.google_tag_manager\[gtmId\]/.test(standalone), 'it refuses a second copy');
-  assert.ok(/import\.meta\.env\.PUBLIC_GTM_ID/.test(standalone) && /PUBLIC_DISABLE_ANALYTICS/.test(standalone), 'same container id and kill switch as Layout');
-  assert.equal((standalone.match(/event: 'page_view'/g) ?? []).length, 1, 'exactly one page_view: a standalone document has no astro:page-load');
-  assert.equal((standalone.match(/'gtm\.start'/g) ?? []).length, 1, 'exactly one start event');
-  assert.ok(!/gtag\/js\?id=/.test(standalone), 'GTM only, no gtag.js');
-  for (const rel of ['src/pages/media-kit.astro', 'src/pages/press/kit.astro']) {
-    const page = read(rel);
-    assert.ok(!/import Layout\b/.test(page), `${rel} renders Layout now: drop GtmStandalone, Layout already loads GTM`);
-    assert.equal((page.match(/<GtmStandalone \/>/g) ?? []).length, 1, `${rel}: one loader in <head>`);
-    assert.equal((page.match(/<GtmStandalone noscript \/>/g) ?? []).length, 1, `${rel}: one noscript fallback in <body>`);
   }
 });
 

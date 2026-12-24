@@ -389,7 +389,6 @@ const IFRAME_FILES = [
   // Internal Typography Design Lab preview frames (allowfullscreen so embedded previews can fullscreen).
   'src/dev-routes/design-lab/typography.astro',
   'src/components/FeaturedHighlights.astro',
-  'src/pages/videos/[slug].astro',
   'src/dev-routes/titles/[slug].astro',
   // The hub's Latest and In Focus boxes and every Shorts rail.
   'src/lib/inline-player.ts',
@@ -397,8 +396,7 @@ const IFRAME_FILES = [
 for (const rel of IFRAME_FILES) {
   test(`${rel}: every iframe allows fullscreen`, () => {
     const SRC = code(read(rel));
-    /* Google Tag Manager's <noscript> frame is not a player. */
-    const tags = (SRC.match(/<iframe\b[\s\S]*?>/g) ?? []).filter((t) => !/googletagmanager/.test(t));
+    const tags = SRC.match(/<iframe\b[\s\S]*?>/g) ?? [];
     for (const tag of tags) {
       assert.ok(/\ballowfullscreen\b/i.test(tag), `an <iframe> without allowfullscreen: ${tag.slice(0, 80)}`);
     }
@@ -414,12 +412,9 @@ test('no other file writes an iframe the list above does not cover', () => {
     fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((d) =>
       d.isDirectory() ? walk(path.join(dir, d.name)) : /\.(astro|ts|tsx)$/.test(d.name) ? [path.join(dir, d.name)] : [],
     );
-  /* GTM's <noscript> ns.html frame is not a player: the per-file check above
-     already drops it, and the standalone print documents' GTM component
-     (analytics/GtmStandalone.astro) writes nothing else. */
-  const writesPlayer = (src) =>
-    /createElement\('iframe'\)/.test(src) ||
-    (src.match(/<iframe\b[\s\S]*?>/g) ?? []).some((t) => !/googletagmanager/.test(t));
+  /* No exemption for Google Tag Manager's <noscript> frame any more: nothing
+     tracks before Accept, so there is none (gtm-single-loader.test.mjs). */
+  const writesPlayer = (src) => /createElement\('iframe'\)/.test(src) || /<iframe\b/.test(src);
   const writers = walk('src').filter((rel) => writesPlayer(code(read(rel))));
   /* articles-transform READS Substack's iframes (a regex) and replaces them;
      it writes none. */
@@ -428,6 +423,17 @@ test('no other file writes an iframe the list above does not cover', () => {
     .map((rel) => rel.split(path.sep).join('/'))
     .filter((rel) => !IFRAME_FILES.includes(rel) && !READERS.includes(rel));
   assert.deepEqual(missing, [], 'a new player: add it to IFRAME_FILES so its fullscreen is checked');
+});
+
+test('a video page plays through the shared tile, and keeps its own way out', () => {
+  /* /videos/<slug> used to write a YouTube iframe into the page, which
+     contacted YouTube before anyone pressed anything (2026-12-24). It uses the
+     article tile now, so its fullscreen is checked above, in YouTubeEmbed. */
+  const SRC = code(read('src/pages/videos/[slug].astro'));
+  assert.ok(!/<iframe\b|createElement\('iframe'\)/.test(SRC), 'the page must not write a player of its own');
+  assert.match(SRC, /<youtube-embed\b[^>]*video-id=/, 'the shared tile is missing');
+  assert.equal((SRC.match(/<YouTubeEmbed \/>/g) ?? []).length, 1, 'the tile needs its component once');
+  assert.match(SRC, /Watch on YouTube/, 'the page link to YouTube is always on screen');
 });
 
 test('every /fyc section that plays carries the stage escape link and note', () => {

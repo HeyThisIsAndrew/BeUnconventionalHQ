@@ -79,12 +79,20 @@ test('the API load is NOT fired directly from DOMContentLoaded', () => {
   );
 });
 
-test('the API load is gated behind an IntersectionObserver', () => {
+test('the API load is gated behind an IntersectionObserver AND a yes', () => {
+  /* Since 2026-12-24 YouTube is contacted only after the visitor taps Accept:
+     whenAllowed() runs the start at once if they already have, later if they
+     do, and never if they do not. Near the viewport, and allowed. */
   assert.match(
     HIGHLIGHTS,
-    /IntersectionObserver\([\s\S]*?startPlayers\(\)/,
-    'nothing defers the player fetch until the section approaches the viewport',
+    /new IntersectionObserver\(\(entries\)[\s\S]{0,240}?apiObserver\.disconnect\(\);\s*whenAllowed\(startPlayers\);/,
+    'nothing defers the player fetch until the section approaches the viewport and the visitor has said yes',
   );
+});
+
+test('no path starts the players without asking', () => {
+  assert.match(HIGHLIGHTS, /import\s*\{\s*whenAllowed\s*\}\s*from\s*'\.\.\/consent\/consent'/);
+  assert.ok(!/startPlayers\(\)/.test(HIGHLIGHTS), 'a direct startPlayers() call contacts YouTube before Accept');
 });
 
 test('the gate uses rootMargin, so the API is in flight before the section is seen', () => {
@@ -98,8 +106,8 @@ test('the gate uses rootMargin, so the API is in flight before the section is se
 test('a browser without IntersectionObserver still gets a player', () => {
   assert.match(
     HIGHLIGHTS,
-    /IntersectionObserver'\s+in\s+window[\s\S]*?\}\s*else\s*\{\s*startPlayers\(\);/,
-    'the deferral must degrade to an immediate load, never to no video at all',
+    /IntersectionObserver'\s+in\s+window[\s\S]*?\}\s*else\s*\{\s*whenAllowed\(startPlayers\);/,
+    'the deferral must degrade to loading as soon as it is allowed, never to no video at all',
   );
 });
 
