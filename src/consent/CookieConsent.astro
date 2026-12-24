@@ -3,18 +3,21 @@
  * CookieConsent (@andrew/ui): the cookie bar every site shares. Put it once in
  * the site's layout, straight after the skip link, so it is an early Tab stop.
  *
- * It ships hidden. consent.ts shows it only when the site has trackers and the
+ * It ships hidden. It is shown only when the site has trackers and the
  * visitor has not answered, or when they press "Cookie settings" in the footer.
  * It reads the shared tokens, so it takes each site's own look; a site can
  * adjust it with the --consent-* properties.
  */
 import type { Tracker } from './trackers';
+import { STORAGE_KEY, WORDS, askEarly, readRecord } from './consent';
 
 interface Props {
   /** The site's list (src/data/trackers.ts). Empty: the bar never shows by itself. */
   trackers: Tracker[];
 }
 const { trackers } = Astro.props;
+/* The bar appears with the page, not when the scripts arrive: see askEarly. */
+const early = `(${askEarly})(document.currentScript.previousElementSibling, ${readRecord}, ${JSON.stringify(STORAGE_KEY)}, ${JSON.stringify(WORDS.ask)})`;
 ---
 {/* A div, not a <section>: sites style every section, and this must stay solid. */}
 <div class="consent" data-consent data-trackers={JSON.stringify(trackers)} role="region" aria-label="Cookie choices" hidden>
@@ -27,6 +30,7 @@ const { trackers } = Astro.props;
     </div>
   </div>
 </div>
+<script is:inline set:html={early}></script>
 
 <script>
   import { startConsent } from './consent';

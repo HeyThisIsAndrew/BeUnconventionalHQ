@@ -80,7 +80,7 @@ const browser = await launchTestBrowser({
 });
 
 /** A new visitor: empty storage, every outside request answered and written down. */
-export async function visitor({ view = 'desktop', gpc = false, reduce = false, saveData = false } = {}) {
+export async function visitor({ view = 'desktop', gpc = false, reduce = false, saveData = false, slow = false } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   await page.setViewport(VIEWS[view]);
@@ -89,6 +89,9 @@ export async function visitor({ view = 'desktop', gpc = false, reduce = false, s
   if (saveData) await page.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true }) }));
   /* hits: asked of a tracker. youtube: asked of YouTube. other: any other outside address that is not a picture. */
   const seen = { hits: [], youtube: [], other: [] };
+  /* slow: the site's own script files wait until release() is called, as on a bad connection. */
+  let release = () => {};
+  const scripts = slow ? new Promise((r) => { release = r; }) : null;
   await page.setRequestInterception(true);
   page.on('request', async (request) => {
     const url = new URL(request.url());
@@ -96,7 +99,10 @@ export async function visitor({ view = 'desktop', gpc = false, reduce = false, s
       if (!/^https?:$/.test(url.protocol)) return await request.continue();
       if (url.origin === origin) {
         const html = request.method() === 'GET' && ['document', 'fetch'].includes(request.resourceType()) && !/\.\w+$/.test(url.pathname) && !url.pathname.startsWith('/api/');
-        if (!html) return await request.continue();
+        if (!html) {
+          if (scripts && url.pathname.endsWith('.js')) await scripts;
+          return await request.continue();
+        }
         const res = await fetch(url, { headers: { accept: 'text/html' } });
         const headers = Object.fromEntries(res.headers);
         for (const name of ['content-encoding', 'content-length', 'transfer-encoding', 'connection', 'keep-alive', 'strict-transport-security']) delete headers[name];
@@ -137,7 +143,7 @@ export async function visitor({ view = 'desktop', gpc = false, reduce = false, s
     ...await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('_ga'))),
   ];
   return {
-    page, seen, go, settle, bar, press, left,
+    page, seen, go, settle, bar, press, left, release, base,
     answer: (a) => press(`[data-consent-answer="${a}"]`),
     clear: () => { for (const list of Object.values(seen)) list.length = 0; },
     close: () => context.close(),

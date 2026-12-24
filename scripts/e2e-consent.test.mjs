@@ -40,6 +40,50 @@ await suite(async () => {
     });
   }
 
+  /* On a slow phone the page shows long before its scripts arrive (2026-12-24). */
+  const early = async (v, to) => {
+    v.page.goto(new URL(to, v.base).href).catch(() => {});
+    await v.page.waitForFunction((path) => location.pathname === path && document.readyState !== 'loading', { timeout: 20_000 }, to);
+  };
+  await check('the bar is there with the page, before any script file has arrived', { view: 'phone', slow: true }, async (v) => {
+    for (const to of ['/', '/privacy', '/media-kit']) {
+      await early(v, to);
+      const bar = await v.bar();
+      assert.ok(bar.shown, `${to}: no bar until the scripts load`);
+      assert.match(bar.text, /Nothing is tracked unless you say yes/);
+    }
+  });
+  for (const [said, loads] of [['yes', LOADED], ['no', []]]) {
+    await check(`"${said}" tapped before the scripts arrive still counts, once`, { view: 'phone', slow: true }, async (v) => {
+      await early(v, '/about');
+      await v.answer(said);
+      assert.equal((await v.bar()).shown, false, 'the tap did nothing');
+      assert.deepEqual(v.seen.hits, []);
+      v.release();
+      await v.settle(4000);
+      assert.equal((await v.bar()).shown, false, 'it asked again');
+      assert.deepEqual(v.seen.hits.filter((h) => !h.startsWith('page_view')).sort(), loads);
+      assert.equal(views(v).length, loads.length ? 1 : 0);
+      await v.go('/privacy');
+      assert.equal((await v.bar()).shown, false, 'the answer was not kept');
+    });
+  }
+  await check('it never flashes up for someone who has answered, or whose browser says no', { view: 'phone' }, async (v) => {
+    await v.page.evaluateOnNewDocument(() => {
+      const look = () => { const b = document.querySelector('[data-consent]'); if (b && !b.hidden) window.flashed = true; };
+      new MutationObserver(look).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+    });
+    await v.go('/about');
+    assert.equal(await v.page.evaluate(() => window.flashed), true, 'the watcher is not watching');
+    await v.answer('no');
+    await v.go('/privacy');
+    assert.equal(await v.page.evaluate(() => window.flashed), undefined);
+    await v.page.evaluate(() => localStorage.clear());
+    await v.page.evaluateOnNewDocument(() => Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true }));
+    await v.go('/about');
+    assert.equal(await v.page.evaluate(() => window.flashed), undefined, 'Global Privacy Control');
+  });
+
   await check('waiting half a minute is not a yes', {}, async (v) => {
     await v.go('/');
     await v.settle(31_000);

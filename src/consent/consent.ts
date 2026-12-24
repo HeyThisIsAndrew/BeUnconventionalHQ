@@ -60,6 +60,33 @@ export function readRecord(raw: string | null, ids: string[], now: number): Answ
   }
 }
 
+/**
+ * Asks the question the moment the page paints, before any script file has
+ * arrived: on a slow phone that wait was over a second. CookieConsent.astro
+ * writes this function and readRecord INTO the page as text, so neither may use
+ * anything outside itself. It loads nothing and saves nothing: a tap is only
+ * noted, and startConsent acts on it.
+ */
+export function askEarly(bar: HTMLElement, read: typeof readRecord, key: string, ask: string): void {
+  const ids = JSON.parse(bar.dataset.trackers || '[]').map((t: { id: string }) => t.id);
+  if (!ids.length || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true) return;
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(key);
+  } catch {
+    /* Storage is blocked: ask. */
+  }
+  if (read(raw, ids, Date.now()) !== null) return;
+  bar.querySelector('[data-consent-text]')!.textContent = ask;
+  bar.hidden = false;
+  bar.onclick = (event) => {
+    const hit = (event.target as Element).closest<HTMLElement>('[data-consent-answer]');
+    if (!hit) return;
+    bar.dataset.early = hit.dataset.consentAnswer;
+    bar.hidden = true;
+  };
+}
+
 export function nameMatches(name: string, patterns: string[]): boolean {
   return patterns.some((p) => (p.endsWith('*') ? name.startsWith(p.slice(0, -1)) : name === p));
 }
@@ -268,6 +295,9 @@ export function startConsent(): void {
   if (!bar || started) return;
   started = true;
   trackers = JSON.parse(bar.dataset.trackers || '[]');
+  // From here the listeners below answer, not askEarly's.
+  bar.onclick = null;
+  const early = bar.dataset.early as Answer | undefined;
 
   document.addEventListener('click', (event) => {
     const hit = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-consent-open], [data-consent-answer], [data-consent-close]') : null;
@@ -309,6 +339,10 @@ export function startConsent(): void {
 
   const saved = currentAnswer();
   if (saved === 'yes') return grant();
+  if (saved === null && early) return answer(early);
   forget();
-  if (saved === null) show(false);
+  if (saved !== null) return;
+  // Written again even if askEarly already did, so a screen reader announces it.
+  bar.querySelector('[data-consent-text]')!.textContent = '';
+  show(false);
 }
