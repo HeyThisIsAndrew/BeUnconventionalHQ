@@ -217,7 +217,10 @@
   color: rgba(255, 255, 255, 0.25);
 }
 
-.footer-privacy-link {
+/* "Cookie settings" is a button with its own reset, so it is named here too: it
+   has to look exactly like the links beside it. */
+.footer-privacy-link,
+.footer-copy .cookie-settings.footer-privacy-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -232,7 +235,9 @@
 }
 
 .footer-privacy-link:hover,
-.footer-privacy-link:focus-visible {
+.footer-privacy-link:focus-visible,
+.footer-copy .cookie-settings.footer-privacy-link:hover,
+.footer-copy .cookie-settings.footer-privacy-link:focus-visible {
   color: #fff;
 }
 
@@ -392,7 +397,8 @@
     display: inline;
   }
 
-  .footer-privacy-link {
+  .footer-privacy-link,
+  .footer-copy .cookie-settings.footer-privacy-link {
     min-height: 44px;
     font-size: 0.72rem;
     letter-spacing: 0.04em;
@@ -457,6 +463,7 @@
   .footer-social-link,
   .footer-col-link,
   .footer-privacy-link,
+  .footer-copy .cookie-settings.footer-privacy-link,
   .footer-logo {
     transition: none;
   }
