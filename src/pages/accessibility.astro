@@ -1,0 +1,44 @@
+---
+/*
+  What we aim for, what we know is not right yet, and how to reach a person.
+  The words are AccessibilityStatement.astro's; this page gives it HQ's
+  layout, fonts and colors, the known problems and the contact.
+
+  It never says the site is compliant or certified. When one of the known
+  problems is fixed, take it off the list and change the date.
+*/
+import Layout from '../layouts/Layout.astro';
+import AccessibilityStatement from '../components/AccessibilityStatement.astro';
+import { site } from '../data/site.js';
+import { PRESS_EMAIL } from '../data/hq-facts.js';
+import { formatYmdLong } from '../lib/article-dates.ts';
+
+const ACCESSIBILITY_UPDATED = '2026-12-24';
+
+const known = [
+  'Some of our videos may have no captions, or only the automatic ones YouTube makes.',
+  'Video players, Instagram posts and the newsletter check come from other companies, so we cannot fix everything inside them.',
+  'We have not yet tested every page with a screen reader.',
+];
+
+const title = `Accessibility | ${site.name}`;
+const description = `What ${site.name} aims for in accessibility, what we know is not right yet, and how to tell us when something on the site gets in your way.`;
+---
+
+<Layout title={title} description={description}>
+  <main class="accessibility-page">
+    <AccessibilityStatement
+      known={known}
+      contact={{ label: PRESS_EMAIL, href: `mailto:${PRESS_EMAIL}` }}
+      updated={formatYmdLong(ACCESSIBILITY_UPDATED)}
+    />
+  </main>
+</Layout>
+
+<style>
+  /* The statement's own name for the text color; its fonts are already HQ's. */
+  .accessibility-page {
+    --ink: var(--color-white);
+    --nav-bar-h: var(--nav-h, 116px);
+  }
+</style>

@@ -258,7 +258,7 @@ const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
           return (
             <li {...attrs}>
               {r.isVideo ? (
-                <button type="button" class="fyc-archive-row__link" data-archive-play={r.item.id} aria-label={`Play in the Film Collection: ${r.item.title}`}>{body}</button>
+                <button type="button" class="fyc-archive-row__link" data-archive-play={r.item.id}><span class="sr-only">Play in the Film Collection: </span>{body}</button>
               ) : (
                 <a class="fyc-archive-row__link" href={r.item.href} {...(r.item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{body}</a>
               )}

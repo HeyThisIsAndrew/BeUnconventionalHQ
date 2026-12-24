@@ -255,7 +255,12 @@ async function run() {
       });
       assert.deepEqual(state, { frames: 0, door: true });
 
-      await page.goto(`${baseUrl}/featured/dc-comics`, { waitUntil: 'domcontentloaded' });
+      /* The trailer waits for a yes to cookies, and nobody has given one here:
+         "Play trailer" is how it starts (scripts/e2e-consent.test.mjs). */
+      await page.goto(`${baseUrl}/featured/dc-comics`, { waitUntil: 'load' });
+      await settle(5000); // longer than the stage's own lead-in
+      assert.equal(await page.$eval('.hub-stage-iframe', (f) => f.src.includes('/embed/')), false, 'no trailer before a yes or a press');
+      await page.$eval('.hub-stage-replay', (el) => el.click());
       await page.waitForFunction(() => document.querySelector('.hub-stage-iframe').src.includes('/embed/'), { timeout: 15000 });
       const stage = await page.evaluate(async () => {
         const frame = document.querySelector('.hub-stage-iframe');

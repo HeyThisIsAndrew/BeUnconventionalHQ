@@ -684,14 +684,17 @@
 /* Desktop: the chips' fixed home, the open panel's top-left corner (see the
    note at .acc-title-box). They anchor to the panel body (absolute), which
    is why they live outside the animated copy block. */
-/* Only the open panel shows its chips (they sit outside .acc-content). */
+/* Only the open panel shows its chips (they sit outside .acc-content). Hidden,
+   not just faded out: the Tab key stopped on a closed panel's links. */
 .home-v4 .acc-panel:not(.is-open) .acc-chips {
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.2s ease-out;
+  transition: opacity 0.2s ease-out, visibility 0s 0.2s;
 }
 .home-v4 .acc-panel.is-open .acc-chips {
   opacity: 1;
+  visibility: visible;
   pointer-events: auto;
   transition: opacity 0.4s ease-in 0.2s;
 }
@@ -828,6 +831,15 @@
 @media (min-width: 1025px), (min-width: 768px) and (max-height: 520px) {
   .home-v4 .acc-panel.is-open .acc-trigger {
     margin: 0;
+  }
+  /* The open panel's button is only as big as its art, and the art is taken out
+     of it below, so its own focus ring was a dot by the headline. */
+  .home-v4 .acc-panel.is-open .acc-trigger:focus-visible {
+    outline: none;
+  }
+  .home-v4 .acc-panel.is-open .acc-trigger:focus-visible .acc-art {
+    outline: 2px solid var(--home-crimson);
+    outline-offset: 4px;
   }
   .home-v4 .acc-panel.is-open .acc-art,
   .home-v4 .acc-panel.is-open .acc-art--logo {

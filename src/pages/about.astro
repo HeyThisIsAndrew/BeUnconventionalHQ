@@ -216,20 +216,17 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
     <section class="stats-section">
       <div class="stats-grid">
         {/*
-          The button takes an EXPLICIT name rather than computing one from its
-          contents. Both faces of the card live inside it, so left to itself it
-          announced the value, the label, the sub-line and then the whole
-          back-face paragraph as a single run. `aria-label` fixes what is read;
-          `aria-describedby` then offers the back copy as the description,
-          which is what it actually is.
+          Named by its own words, both faces in the order they are on screen.
+          It used to carry an aria-label that put them in another order, so
+          someone using their voice could not press a card by reading it out
+          (WCAG 2.5.3). The back is on screen as soon as the card has focus,
+          and a screen reader read it either way, as the description.
         */}
         {
           pillars.map((pillar, index) => (
             <button
               class="stat-card flip-card "
               data-delay={100 + index * 100}
-              aria-label={`${pillar.label}: ${pillar.value}. ${pillar.desc}`}
-              aria-describedby={`pillar-back-${index}`}
             >
               <div class="flip-card-inner">
                 <div class="flip-card-front">
@@ -240,8 +237,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
                   <p class="pillar-desc">{pillar.desc}</p>
                   {/* The affordance. Nothing previously signalled that these
                       cards had a back at all. `aria-hidden` because the
-                      description below already tells a screen reader what is
-                      there, in words rather than a glyph. */}
+                      back's own words follow, rather than a glyph. */}
                   <span class="flip-hint" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M2 12a10 10 0 0 1 17-7.1L22 8" />
@@ -250,7 +246,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
                   </span>
                 </div>
                 <div class="flip-card-back">
-                  <p id={`pillar-back-${index}`}>{pillar.backText}</p>
+                  <p>{pillar.backText}</p>
                 </div>
               </div>
             </button>

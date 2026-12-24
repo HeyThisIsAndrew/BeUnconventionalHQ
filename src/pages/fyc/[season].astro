@@ -1708,15 +1708,16 @@ const fycStructuredData = [
   }
 
   /* The reveal (script above). Only sections still below the fold at load
-     are marked, so nothing a reader can already see ever blinks. */
+     are marked, so nothing a reader can already see ever blinks. A section
+     holding keyboard focus is shown whatever the scroll says (WCAG 2.4.7). */
   .fyc-page.fyc-reveal [data-fyc-reveal] > * {
     transition: opacity 0.8s cubic-bezier(0.22, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.22, 0.7, 0.2, 1);
   }
-  .fyc-page.fyc-reveal [data-fyc-reveal]:not(.is-revealed) > * {
+  .fyc-page.fyc-reveal [data-fyc-reveal]:not(.is-revealed, :focus-within) > * {
     opacity: 0;
     transform: translateY(26px);
   }
-  .fyc-page.fyc-reveal [data-fyc-reveal]:not(.is-revealed) > *:nth-child(2) {
+  .fyc-page.fyc-reveal [data-fyc-reveal]:not(.is-revealed, :focus-within) > *:nth-child(2) {
     transform: translateY(40px);
   }
   @media (prefers-reduced-motion: reduce) {

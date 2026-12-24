@@ -5,6 +5,7 @@ import '../styles/theme-red.css';
 // The site design (Prototype E, 2026-12-15): rules gated on <html data-typo="e">.
 import '../styles/typo-e.css';
 import CommandPalette from '../components/CommandPalette.astro';
+import CookieConsent from '../consent/CookieConsent.astro';
 import FloatingPageNav from '../components/FloatingPageNav.astro';
 import Footer from '../components/Footer.astro';
 import Navbar from '../components/Navbar.astro';
@@ -12,6 +13,7 @@ import BrandGlow from '../components/BrandGlow.astro';
 import VideoDebugOverlay from '../components/VideoDebugOverlay.astro';
 import InAppEscape from '../components/InAppEscape.astro';
 import { site, OFFICIAL_SOCIALS } from '../data/site.js';
+import { TRACKERS } from '../data/trackers';
 import { ClientRouter } from 'astro:transitions';
 import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
 import logoImage from '../assets/logo.webp';
@@ -144,9 +146,6 @@ const structuredData = {
     },
   ],
 };
-
-const disableAnalytics = import.meta.env.PUBLIC_DISABLE_ANALYTICS === 'true';
-const gtmId = disableAnalytics ? undefined : import.meta.env.PUBLIC_GTM_ID;
 
 /*
   The brand mark used behind any card that has no usable cover image.
@@ -399,107 +398,6 @@ const fallbackMark = await getImage({
         root.setProperty('--vv-top', Math.max(0, Math.round((vv && vv.offsetTop) || 0)) + 'px');
       })();
     </script>
-    {/*
-      GTM IS LOADED HERE, ONCE (2026-12-11). Cloudflare's Google tag gateway
-      used to inject the container loader into every production HTML
-      response. It stopped: measured on 2026-12-11, the live homepage carried
-      only the <noscript> iframe below and no loader, so GTM, and with it GA4
-      (G-FWG8KL9Z5M), never ran and GA4 recorded 0 users. The gateway itself
-      is still on: /nlsh/gtm.js?id=GTM-PDDF3D6K answers 200 with the
-      container, first party (see public/_routes.json, which keeps /nlsh off
-      this Worker).
-
-      So the loader below fetches the container from /nlsh on the production
-      host (first party, as the gateway intended) and from
-      www.googletagmanager.com anywhere else (branch previews: the gateway is
-      a zone feature and has no /nlsh on workers.dev). It refuses to load a
-      second copy: if a gtm.js script for this container is already on the
-      page, or the container has already registered itself, it does nothing,
-      so the gateway switching injection back on cannot double every tag.
-      Partytown and /api/proxy stay out (they served a stale container, see
-      scripts/gtm-single-loader.test.mjs, which guards all of this).
-      ONE install: GTM. No gtag.js snippet, because the GA4 tag lives in the
-      container next to Meta and TikTok.
-
-      THE gtm.js START EVENT IS OURS TO SEND, and it is sent before the
-      loader, exactly as Google's own snippet orders them. Without it GA4
-      never loads: measured on production earlier, the Google tag registered
-      G-FWG8KL9Z5M as a bootstrap stub, page_view sat in the dataLayer, and no
-      hit left the page, while TikTok and Meta fired normally.
-    */}
-
-    <!-- Google Tag Manager: start event, and page_view for every navigation -->
-    {gtmId && (
-      <script is:inline data-gtm-id={gtmId}>
-        if (typeof window !== 'undefined') {
-          if (!window['setup']) {
-            window['setup'] = true;
-            window.dataLayer = window.dataLayer || [];
-            var gtmId = (document.currentScript && document.currentScript.getAttribute('data-gtm-id')) || '';
-
-            // gtm.start is pushed on window.load, but the container itself
-            // waits for the visitor's first action, or 12 seconds: its tags
-            // (GA4, Meta, TikTok, Clarity) cost 250-400ms of main thread on
-            // desktop. Nothing is lost meanwhile, GTM replays the dataLayer.
-            // `scroll` is not in the list: the page can fire that by itself.
-            window.addEventListener('load', function() {
-              window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-              if (!gtmId) return;
-              var wakeEvents = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'];
-              var wakeOptions = { passive: true, capture: true };
-              var woken = false;
-              var fallback = setTimeout(wake, 12000);
-              wakeEvents.forEach(function (name) { window.addEventListener(name, wake, wakeOptions); });
-
-              function wake() {
-                if (woken) return;
-                woken = true;
-                clearTimeout(fallback);
-                wakeEvents.forEach(function (name) { window.removeEventListener(name, wake, wakeOptions); });
-                if ('requestIdleCallback' in window) requestIdleCallback(appendContainer, { timeout: 1000 });
-                else setTimeout(appendContainer, 200);
-              }
-
-              function appendContainer() {
-                var loaded = document.querySelector('script[src*="gtm.js?id=' + gtmId + '"]') ||
-                  (window.google_tag_manager && window.google_tag_manager[gtmId]);
-                if (loaded) return;
-                var firstParty = /(^|\.)beunconventionalhq\.com$/.test(location.hostname);
-                var tag = document.createElement('script');
-                tag.async = true;
-                tag.src = (firstParty ? '/nlsh/gtm.js?id=' : 'https://www.googletagmanager.com/gtm.js?id=') + gtmId;
-                document.head.appendChild(tag);
-              }
-            });
-
-            // ClientRouter swaps pages without full reloads, so this script only
-            // runs once per session. astro:page-load fires on the initial load
-            // AND after every client-side navigation — the GA4 tag in the GTM
-            // dashboard triggers on this event (not "All Pages") to avoid
-            // double-counting the first view.
-            document.addEventListener('astro:page-load', function () {
-              const pushGA = () => {
-                window.dataLayer = window.dataLayer || [];
-                window.dataLayer.push({
-                  event: 'page_view',
-                  page_location: window.location.href,
-                  page_path: window.location.pathname,
-                  page_title: document.title,
-                });
-              };
-              // The timeout matters: without one a busy or hidden page never
-              // goes idle, and the view is not counted until it does.
-              if ('requestIdleCallback' in window) {
-                requestIdleCallback(pushGA, { timeout: 2000 });
-              } else {
-                setTimeout(pushGA, 200);
-              }
-            });
-          }
-        }
-      </script>
-    )}
-
     <meta name="theme-color" content="#000000" />
     <meta name="description" content={metaDescription} />
     {prevHref && <link rel="prev" href={prevHref} />}
@@ -697,6 +595,7 @@ const fallbackMark = await getImage({
           'media-kit': '/about',
           'ethics': '/about',
           'privacy': '/about',
+          'accessibility': '/about',
           'newsletter': '/about',
         };
 
@@ -884,25 +783,16 @@ const fallbackMark = await getImage({
     </script>
 
     <a href="#page-content" class="skip-link">Skip to main content</a>
-    {
-      gtmId && (
-        <noscript>
-          <iframe
-            src={`https://www.googletagmanager.com/ns.html?id=${gtmId}`}
-            height="0"
-            width="0"
-            style="display:none;visibility:hidden"
-            title="Google Tag Manager"
-          />
-        </noscript>
-      )
-    }
     <div class="safe-area-blackout"></div>
     <!-- Navbar and Footer are siblings of #page-content, so inert-ing only
          #page-content would still let Tab reach them. Wrap all three in
          #app-wrapper and inert THAT while a modal is open — the modals live
          outside the wrapper, so they stay reachable. -->
     <div id="app-wrapper" class="min-h-[100svh] w-full flex flex-col" data-home={isHomePage ? 'true' : undefined}>
+      {/* The cookie bar. It is the ONLY thing that loads Tag Manager, and only
+          after Accept (src/consent/consent.ts). Inside the wrapper, so it goes
+          inert with the rest of the page while a dialog is open. */}
+      <CookieConsent trackers={TRACKERS} />
       <Navbar />
       <div id="page-content" class="flex-1 w-full flex flex-col">
         <slot />

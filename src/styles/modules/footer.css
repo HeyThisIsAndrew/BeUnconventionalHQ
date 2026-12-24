@@ -217,7 +217,18 @@
   color: rgba(255, 255, 255, 0.25);
 }
 
-.footer-privacy-link {
+/* The three links are one piece: they never break apart onto two lines. */
+.footer-legal-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+/* "Cookie settings" is a button with its own reset, so it is named here too: it
+   has to look exactly like the links beside it. */
+.footer-privacy-link,
+.footer-copy .cookie-settings.footer-privacy-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -232,7 +243,9 @@
 }
 
 .footer-privacy-link:hover,
-.footer-privacy-link:focus-visible {
+.footer-privacy-link:focus-visible,
+.footer-copy .cookie-settings.footer-privacy-link:hover,
+.footer-copy .cookie-settings.footer-privacy-link:focus-visible {
   color: #fff;
 }
 
@@ -378,11 +391,6 @@
   }
 
   .footer-copy {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    justify-content: center;
-    align-items: center;
-    gap: 0.4rem;
     font-size: 0.72rem;
     line-height: 1.4;
     white-space: nowrap;
@@ -392,7 +400,8 @@
     display: inline;
   }
 
-  .footer-privacy-link {
+  .footer-privacy-link,
+  .footer-copy .cookie-settings.footer-privacy-link {
     min-height: 44px;
     font-size: 0.72rem;
     letter-spacing: 0.04em;
@@ -453,10 +462,70 @@
   }
 }
 
+/* ── Phones both ways up, and tablets: copyright on its own line, the three
+   links on one line under it (owner, 2026-12-24). Each link keeps its 44px tap
+   height; only the empty part of it overlaps the lines around it, which are
+   plain text, so the lines sit close together. ── */
+@media (max-width: 1024px) {
+  .site-footer {
+    padding-bottom: 0.75rem;
+  }
+
+  .footer-copy {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 0;
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+
+  .footer-legal-sep--first {
+    display: none;
+  }
+
+  .footer-legal-links {
+    gap: 0.4rem;
+    margin-block: -9px;
+  }
+
+  .footer-privacy-link,
+  .footer-copy .cookie-settings.footer-privacy-link {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+  }
+
+  .footer-credit {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 768px) {
+  .footer-copy {
+    align-items: center;
+  }
+}
+
+@media (max-width: 374px) {
+  .footer-legal-links {
+    gap: 0.25rem;
+  }
+
+  .footer-privacy-link,
+  .footer-copy .cookie-settings.footer-privacy-link {
+    letter-spacing: 0;
+  }
+
+  .footer-credit {
+    letter-spacing: 0.12em;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .footer-social-link,
   .footer-col-link,
   .footer-privacy-link,
+  .footer-copy .cookie-settings.footer-privacy-link,
   .footer-logo {
     transition: none;
   }

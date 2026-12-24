@@ -355,3 +355,25 @@
     bottom: -14px;
   }
 }
+
+/*
+  WHAT HAS KEYBOARD FOCUS IS ON SCREEN (WCAG 2.4.7).
+
+  `.reveal` and `.animate-on-scroll` content waits at opacity 0 for a scroll to
+  bring it in. The Tab key can land on it first, and at the edge of a rail the
+  scroll never came: focus sat on a card nobody could see. A mouse can only
+  click what is already showing, so this changes nothing for anyone else.
+*/
+.reveal:not([data-state='active']):focus-within,
+.reveal:not([data-state='active']):focus-visible,
+.animate-on-scroll:not([data-state='active']):focus-within {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* A pop-up makes the page behind it inert (#app-wrapper). The skip link sits
+   outside that wrapper, so the Tab key still found it behind the pop-up. */
+.skip-link:has(~ #app-wrapper[inert]) {
+  visibility: hidden;
+}

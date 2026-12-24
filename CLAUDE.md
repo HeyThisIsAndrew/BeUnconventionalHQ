@@ -580,26 +580,35 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   from a review or a tag, and only `approved` entries render. The newsletter
   issue line is the ISO week of publication ("2027 | WEEK 01",
   `src/lib/issue-week.ts`), never a send count.
-- **Google Tag Manager is loaded ONCE, by Layout.astro (since 2026-12-11).**
-  It used to be injected by Cloudflare's Google tag gateway and the repo
-  loaded nothing. Measured on 2026-12-11, the gateway still SERVES
-  `/nlsh/gtm.js?id=GTM-PDDF3D6K` (200) but no longer INJECTS the loader:
-  production pages carried only the noscript iframe, so GTM never ran and
-  GA4 property 538897774 (G-FWG8KL9Z5M, inside the container) read 0 users.
-  Layout now pushes the `gtm.js` start event and appends ONE loader on
-  `load`: first party from `/nlsh/gtm.js` on beunconventionalhq.com,
-  `www.googletagmanager.com` everywhere else (previews), and NOTHING if a
-  `gtm.js?id=` script or `google_tag_manager[id]` already exists, so a
-  gateway that resumes injecting cannot make a second copy. Never add
-  gtag.js beside it (the container already holds GA4, Meta and TikTok), and
-  never a second loader: Partytown once ran a copy alongside the gateway's
-  (TikTok "Duplicate Pixel ID", a stale container through `/api/proxy`).
-  `/nlsh` is the gateway's path, excluded from the Worker in
-  `public/_routes.json`: never redirect, route or 404 it. Pages push
-  `{ event: 'page_view' }` on `astro:page-load`. Local dev loads no GTM.
-  The two print documents (`/media-kit`, `/press/kit`) have
-  no Layout and load the same container through `GtmStandalone.astro`.
-  `scripts/gtm-single-loader.test.mjs` guards it.
+- **Nothing tracks before Accept, and Google Tag Manager is loaded ONCE, by
+  `src/consent/consent.ts` (since 2026-12-24).** The cookie bar
+  (`src/consent/CookieConsent.astro`, rendered first inside Layout's
+  `#app-wrapper`, and by `GtmStandalone.astro` in the two print documents that
+  have no Layout) is the only thing that starts a tracker, and only on a yes.
+  Before it there is no script, no `<noscript>` frame, no start event and no
+  `dataLayer`. This is not Google's consent mode, which loads Google first:
+  never add that. No thanks, Escape and Global Privacy Control all mean no, an
+  answer lasts six months, and "Cookie settings" in the footer changes it.
+  **A new tracker is one entry in `src/data/trackers.ts`**, never a script in a
+  page, and `/privacy` has to name it. Anything else that contacts a third
+  party by itself goes through `whenAllowed()` or `isAllowed()`: the homepage
+  Featured player and the hub and event trailers do. A press on Play is the
+  reader's own act and needs no yes.
+  On a yes it pushes the `gtm.js` start event and appends ONE loader: first
+  party from `/nlsh/gtm.js` on beunconventionalhq.com, from
+  `www.googletagmanager.com` elsewhere (previews), and NOTHING if a
+  `gtm.js?id=` script or `google_tag_manager[id]` already exists. It counts one
+  `page_view` per `astro:page-load`. **Cloudflare's Google tag gateway must
+  serve `/nlsh` and never INJECT the container** (it has done both), and Web
+  Analytics' automatic script must stay off: either would track before a yes,
+  outside this code. Never add gtag.js beside it (the container already holds
+  GA4, Meta and TikTok), and never a second loader: Partytown once ran a copy
+  alongside the gateway's (TikTok "Duplicate Pixel ID", a stale container
+  through `/api/proxy`). `/nlsh` is excluded from the Worker in
+  `public/_routes.json`: never redirect, route or 404 it. A build with
+  `PUBLIC_DISABLE_ANALYTICS=true` has no trackers, so it shows no bar and
+  nothing self-starts. `scripts/gtm-single-loader.test.mjs`,
+  `scripts/consent.test.mjs` and `scripts/e2e-consent.test.mjs` guard it.
   **GTM's YouTube trigger defines `window.onYouTubeIframeAPIReady` on every
   production page and then waits for a jsapi player to appear.** A loader that
   takes that callback as "the API is already coming" injects nothing, and the
@@ -979,9 +988,9 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   self-canonical and in the sitemap; since 2026-12-14 the press kit is too.
   It canonicalised to `/media-kit` for two weeks, but the two are different
   documents, and a canonical across non-duplicates is a hint Google discards).
-  Neither renders `<Layout>`, so each loads GTM itself through
-  `src/components/analytics/GtmStandalone.astro` (one loader, one
-  page_view); until then both sent GA4 nothing.
+  Neither renders `<Layout>`, so each gets the cookie bar, and after a yes
+  GTM, through `src/components/analytics/GtmStandalone.astro` (one loader,
+  one page_view); the bar never prints.
 - **Every trailing slash is ONE 301**, from the last hand-written rule in
   `public/_redirects` (`/*/  /:splat  301`). Workers assets'
   drop-trailing-slash answers 307 otherwise. Rules above it win; `/` never

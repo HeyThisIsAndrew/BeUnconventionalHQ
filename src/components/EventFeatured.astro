@@ -1169,6 +1169,7 @@ const breadcrumbs = breadcrumbSchema([
 </script>
 
 <script>
+  import { isAllowed } from '../consent/consent';
   import { playWhenReady } from '../lib/youtube-start';
 
   /*
@@ -1329,21 +1330,33 @@ const breadcrumbs = breadcrumbSchema([
     const src = frame?.dataset.src;
     if (!frame || !src) return;
 
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    /*
+      WHAT STOPS THE TRAILER THAT STARTS BY ITSELF, AND ONLY THAT ONE.
+
+      Three things: no yes to cookies yet, Reduce motion, and Save-Data. None
+      of them may `return` here: everything below also wires "Play trailer",
+      and an early return left that button doing nothing for a reader with
+      Reduce motion on. A press is the reader asking, so it always plays.
+    */
     const conn = (navigator as unknown as { connection?: { saveData?: boolean } }).connection;
-    if (conn?.saveData) return;
+    const wantsStill = Boolean(
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || conn?.saveData,
+    );
+    const startsItself = isAllowed() && !wantsStill;
 
     /*
-      PAST EVERY GUARD, SO A TRAILER IS GENUINELY COMING.
+      IS A TRAILER GENUINELY COMING?
 
-      initHubRail reads this to decide whether to wait for the handover or do
-      it immediately. Expressed as a marker rather than re-tested there,
-      because the reasons a trailer never plays are all up here — no trailer
-      on the hub, no frame, reduced motion, Save-Data — and duplicating five
-      conditions in a second function is how two lists drift apart. This one
-      is set at the single point where all five have already passed.
+      initHubRail reads these to decide what the stage does next, so the
+      reasons live here and are not re-tested there.
+        stageArmed: a trailer is about to start; the rail waits for it to end.
+        stageRests: only the cookie answer is missing. The stage rests on its
+                    still picture and the rail selects nothing by itself.
+        neither:    Reduce motion or Save-Data. The rail selects its first
+                    tile at once.
     */
-    stage.dataset.stageArmed = '1';
+    if (startsItself) stage.dataset.stageArmed = '1';
+    else if (!wantsStill) stage.dataset.stageRests = '1';
 
     const timers: number[] = [];
     const clearAll = () => {
@@ -1479,7 +1492,7 @@ const breadcrumbs = breadcrumbSchema([
       }
     };
 
-    arm(HUB_LEAD_IN_MS);
+    if (startsItself) arm(HUB_LEAD_IN_MS);
 
     /*
       THE READER TOOK THE STAGE: STAND DOWN, SILENTLY.
@@ -1610,12 +1623,14 @@ const breadcrumbs = breadcrumbSchema([
     };
 
     /*
-      NOT ARMED MEANS NOTHING IS COMING. No frame, reduced motion, or
-      Save-Data — initHubStage sets `stageArmed` only once all of those have
-      passed. A trailer that will never play has nothing to hand over FROM, so
-      the rail selects immediately rather than sitting inert forever. Reduced
-      motion lands here too, which is the right outcome: a reader who asked
-      for less movement gets the end state without the transition.
+      NOT ARMED MEANS NOTHING IS COMING BY ITSELF. For Reduce motion or
+      Save-Data the rail selects its first tile straight away: a reader who
+      asked for less movement gets the end state without the transition.
+      Where only the cookie answer is missing (`stageRests`) the stage keeps
+      its still picture instead.
+
+      The idle listener is on in every case, because "Play trailer" works in
+      every case, and the trailer it starts hands over when it ends.
 
       NO TRAILER AT ALL IS DIFFERENT: nothing selects. The handover exists to
       replace a trailer that has finished; a stage that never had one rests on
@@ -1625,11 +1640,8 @@ const breadcrumbs = breadcrumbSchema([
       shows a pane exactly as it does everywhere else.
     */
     if (cards.length > 0 && stage.dataset.trailer) {
-      if (stage.dataset.stageArmed === '1') {
-        stage.addEventListener('hub:stage-idle', handOver);
-      } else {
-        handOver();
-      }
+      stage.addEventListener('hub:stage-idle', handOver);
+      if (stage.dataset.stageArmed !== '1' && stage.dataset.stageRests !== '1') handOver();
     }
 
     /*

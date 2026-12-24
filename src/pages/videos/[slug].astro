@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import YouTubeEmbed from '../../components/YouTubeEmbed.astro';
 import { site } from '../../data/site.js';
 import { SOCIAL_ICONS } from '../../data/icons.js';
 import { DEFAULT_BYLINE } from '../../data/sections.js';
@@ -113,13 +114,7 @@ const breadcrumbSchema = {
       </header>
 
       <div class="video-page-player">
-        <iframe
-          src={embedUrl}
-          title={entry.title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
-          allowfullscreen
-          loading="eager"
-        ></iframe>
+        <youtube-embed video-id={entry.youtubeId} video-title={entry.title}></youtube-embed>
       </div>
 
       <div class="video-page-actions">
@@ -161,6 +156,7 @@ const breadcrumbSchema = {
       )}
     </div>
   </main>
+  <YouTubeEmbed />
 </Layout>
 
 <style>
@@ -222,21 +218,20 @@ const breadcrumbSchema = {
     color: var(--color-accent-text, #ef4444);
   }
 
-  .video-page-player {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: #000;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    overflow: hidden;
+  /* The tile (YouTubeEmbed.astro) is the box. Nothing here may clip it once it
+     becomes a player (hard rule 3), and the page already has its own "Watch on
+     YouTube" link below, so the tile's copy is not shown twice. */
+  .video-page-player :global(youtube-embed),
+  .video-page-player :global(.yt-embed-footer) {
+    margin: 0;
   }
 
-  .video-page-player iframe {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
+  .video-page-player :global(.yt-embed-watch) {
+    display: none;
+  }
+
+  .video-page-player :global(.yt-embed-note) {
+    margin-top: 0.75rem;
   }
 
   .video-page-actions {

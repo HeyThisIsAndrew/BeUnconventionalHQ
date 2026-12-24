@@ -197,6 +197,8 @@ export async function buildSearchIndex(): Promise<SearchEntry[]> {
       aliases: ['ethics', 'editorial standards', 'standards', 'ethics and editorial standards'] },
     { id: 'privacy', title: 'Privacy Policy', type: 'page', url: '/privacy', excludeFromDefault: true,
       aliases: ['privacy'] },
+    { id: 'accessibility', title: 'Accessibility', type: 'page', url: '/accessibility', excludeFromDefault: true,
+      aliases: ['accessibility statement', 'a11y'] },
     { id: 'feed', title: 'Feed', type: 'page', url: '/feed', excludeFromDefault: true,
       aliases: ['latest', 'all coverage'] },
     { id: 'category-film', title: 'Film', type: 'page', url: '/category/film', excludeFromDefault: true, aliases: ['movies', 'films'] },
