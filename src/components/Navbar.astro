@@ -55,11 +55,12 @@ const isHome = currentPath === `${base}/` || currentPath === '/';
     </div>
 
     <div class="nav-center-slot">
-      <a href="/" class="nav-logo nav-logo-wordmark" aria-label="BE Unconventional HQ">
+      {/* Named by its own words, so the spoken name is what is on screen. */}
+      <a href="/" class="nav-logo nav-logo-wordmark">
         <span class="nav-logo-crown" aria-hidden="true">
           <CrownMark aria-hidden="true" focusable="false" />
         </span>
-        <span class="nav-logo-text" aria-hidden="true">
+        <span class="nav-logo-text">
           <span class="nav-logo-name">BE UNCONVENTIONAL</span>
           <span class="nav-logo-hq">HQ</span>
         </span>

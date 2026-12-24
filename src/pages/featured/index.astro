@@ -640,12 +640,13 @@ ${activeFonts
                           <a
                             class={`deck-card ${bIndex === 0 ? "active" : bIndex === 1 ? "next-1" : bIndex === 2 ? "next-2" : "hidden"}`}
                             href={brand.fyc ? brand.fyc.href : `/featured/${brand.slug?.current}`}
-                            aria-label={`Enter the ${brand.title} hub`}
                             data-index={bIndex}
                             data-brand-rgb={metaCard.rgb}
                             style={`--brand-rgb: ${metaCard.rgb};`}
                           >
 
+                            {/* The link is named by its own words, this one first: the
+                                name of the hub, then what is written on the card. */}
                             <div class="peeking-spine">
                                <span class="spine-text">{brand.title}</span>
                             </div>
@@ -706,7 +707,7 @@ ${activeFonts
                             )}
 
                             {brand.fyc && (
-                              <div class="fyc-deck-centerpiece" aria-hidden="true">
+                              <div class="fyc-deck-centerpiece">
                                 <FycMonogram align="center" size="card" mark={brand.fyc.mark} subline={brand.fyc.monogramSubline} />
                               </div>
                             )}
@@ -731,7 +732,7 @@ ${activeFonts
                             */}
                             <span class="deck-card-scrim" aria-hidden="true"></span>
 
-                            <span class="deck-card-plate" aria-hidden="true">
+                            <span class="deck-card-plate">
                               {!brand.fyc && (
                                 brand.logo ? (
                                   /* HARD RULE 6: the shadow is on the WRAPPER,
@@ -755,7 +756,7 @@ ${activeFonts
                               {countLabel(brand.slug?.current) && <span class="deck-card-count">{countLabel(brand.slug?.current)}</span>}
                             </span>
 
-                            <span class="deck-card-enter" aria-hidden="true">
+                            <span class="deck-card-enter">
                               <span>Enter</span>
                               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                 <path d="M5 12h13M13 6l6 6-6 6" />

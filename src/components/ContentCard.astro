@@ -619,7 +619,7 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
     <HubBadges badges={hubBadges} variant="overlay"><span class="content-card-format tile-format" aria-hidden="true">{isVideo ? 'VIDEO' : 'ARTICLE'}</span></HubBadges>
   )}
   {videoPageHref && (
-    <a class="card-companion-link" href={videoPageHref} aria-label={`Watch and read coverage: ${item.title}`}>Watch &amp; read</a>
+    <a class="card-companion-link" href={videoPageHref} aria-label={`Watch & read: ${item.title}`}>Watch &amp; read</a>
   )}
   {/*
     Every style here is a class, not an inline `style` attribute.
