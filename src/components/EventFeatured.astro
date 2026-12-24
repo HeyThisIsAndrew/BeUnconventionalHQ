@@ -945,7 +945,7 @@ const breadcrumbs = breadcrumbSchema([
 
     {/* 2. BOTTOM HALF: Article Layout View */}
     <div class="container" style="padding-top: 5rem; padding-bottom: 4rem;">
-      <div class="article-layout">
+      <div class:list={['article-layout', { 'article-layout--no-coverage': unifiedContent.length === 0 }]}>
         
         {/* LEFT RAIL: Navigation */}
         <aside class="article-rail article-rail-left">
@@ -1142,11 +1142,21 @@ const breadcrumbs = breadcrumbSchema([
             </div>
             
             {/* Affiliate / Support Cards */}
+            {unifiedContent.length > 0 && (
+              <div class="article-rail-support mt-10">
+                <ReferralLinks compact />
+              </div>
+            )}
+
+          </div>
+
+          {/* No coverage yet: on a wide screen this sits under Details, so the
+              rail does not run on past a short column (article.css). */}
+          {unifiedContent.length === 0 && (
             <div class="article-rail-support mt-10">
               <ReferralLinks compact />
             </div>
-
-          </div>
+          )}
         </aside>
 
 
