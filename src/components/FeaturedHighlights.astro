@@ -613,6 +613,9 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     let autoPlayTimeout: ReturnType<typeof setTimeout> | null = null;
     let isPaused = false;
     let isInteracting = false;
+    /* Reduce motion: the shelf neither rotates nor previews a video by itself.
+       Rows and the play button work as always (startInPlace needs no API). */
+    const wantsStill = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     /*
       ─── ONE PLAYER FOR THE WHOLE SHELF ───────────────────────────────────
 
@@ -1053,7 +1056,7 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     }
 
     function startAutoPlay() {
-      if (isPaused) return;
+      if (isPaused || wantsStill) return;
       if (autoPlayTimeout) return;
 
       const duration = getDurationForIndex(currentIndex);
@@ -1310,7 +1313,7 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
     /* YouTube is contacted only after Accept (whenAllowed, below). The yes can
        come later, on another page, so check this shelf is still on screen. */
     const startPlayers = () => {
-      if (!section.isConnected) return;
+      if (!section.isConnected || wantsStill) return;
       loadYouTubeAPI().then(() => {
         if (!section.isConnected) return;
         /* The reader already pressed play in place before the API arrived:
