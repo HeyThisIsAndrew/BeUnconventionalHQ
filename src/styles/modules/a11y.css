@@ -371,3 +371,9 @@
   transform: none;
   filter: none;
 }
+
+/* A pop-up makes the page behind it inert (#app-wrapper). The skip link sits
+   outside that wrapper, so the Tab key still found it behind the pop-up. */
+.skip-link:has(~ #app-wrapper[inert]) {
+  visibility: hidden;
+}
