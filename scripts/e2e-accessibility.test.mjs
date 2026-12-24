@@ -134,6 +134,27 @@ await suite(async () => {
     assert.equal(await here(), 'the card');
   });
 
+  await check('the three footer links share one line, close under the copyright, phone both ways up', {}, async (v) => {
+    await v.go('/privacy');
+    for (const [width, height] of [[320, 640], [390, 844], [430, 932], [740, 340], [852, 393], [932, 430]]) {
+      await v.page.setViewport({ width, height, isMobile: true, hasTouch: true });
+      await v.settle(250);
+      const at = await v.page.$eval('.footer-copy', (copy) => {
+        const middle = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+        const links = [...copy.querySelectorAll('.footer-privacy-link')];
+        return {
+          rows: new Set(links.map((l) => Math.round(middle(l)))).size,
+          gap: middle(links[0]) - middle(copy.firstElementChild),
+          line: parseFloat(getComputedStyle(links[0]).fontSize),
+          out: links.some((l) => l.getBoundingClientRect().left < 0 || l.getBoundingClientRect().right > innerWidth),
+        };
+      });
+      assert.equal(at.rows, 1, `${width}px: the links broke onto ${at.rows} lines`);
+      assert.equal(at.out, false, `${width}px: a link runs off the screen`);
+      assert.ok(at.gap > at.line && at.gap < at.line * 2.2, `${width}px: ${at.gap}px between the two lines`);
+    }
+  });
+
   await check('"Cookie settings" looks like the links beside it', {}, async (v) => {
     for (const view of ['desktop', 'phone']) {
       await v.page.setViewport({ width: view === 'phone' ? 390 : 1366, height: 900 });
