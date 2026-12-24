@@ -172,9 +172,21 @@ const { items } = Astro.props;
       return first ? originals[0].offsetLeft - first.offsetLeft : 0;
     };
 
+    /* A card in view that holds keyboard focus. Only the real cards take
+       focus, so moving back a set would swap it for its copy and leave the
+       focused one off screen (reported 2026-12-24, from the eighth card on).
+       It waits: the next scroll or arrow after focus moves on does the jump. */
+    const holdsFocus = () => {
+      const active = document.activeElement;
+      if (!active || !track.contains(active)) return false;
+      const card = active.getBoundingClientRect();
+      const row = track.getBoundingClientRect();
+      return card.right > row.left && card.left < row.right;
+    };
+
     /* Move the scroll back into the real set by whole sets. */
     const recentre = () => {
-      if (!looping) return;
+      if (!looping || holdsFocus()) return;
       const w = setWidth();
       if (!w) return;
       const k = Math.round((track.scrollLeft - homeOffset()) / w);
