@@ -109,6 +109,31 @@ await suite(async () => {
     });
   }
 
+  await check('the video pop-up keeps the Tab key, closes with Escape and gives focus back', { reduce: true }, async (v) => {
+    await v.go('/intel');
+    await v.answer('no');
+    const here = () => v.page.evaluate(() => {
+      const el = document.activeElement;
+      return el === document.body || el.closest('#video-modal') ? 'pop-up' : el.dataset.opener ?? el.className;
+    });
+    await v.page.evaluate(() => {
+      const el = [...document.querySelectorAll('button.card-hit')].find((b) => /^Play video/.test(b.getAttribute('aria-label') || b.textContent.trim()));
+      el.dataset.opener = 'the card';
+      el.focus();
+    });
+    await v.page.keyboard.press('Enter');
+    await v.page.waitForFunction(() => !document.getElementById('video-modal').inert, { timeout: 5000 });
+    await v.settle(500);
+    for (let i = 0; i < 12; i += 1) {
+      await v.page.keyboard.press('Tab');
+      assert.equal(await here(), 'pop-up');
+    }
+    await v.page.keyboard.press('Escape');
+    await v.page.waitForFunction(() => document.getElementById('video-modal').inert, { timeout: 5000 });
+    await v.settle(500);
+    assert.equal(await here(), 'the card');
+  });
+
   await check('"Cookie settings" looks like the links beside it', {}, async (v) => {
     for (const view of ['desktop', 'phone']) {
       await v.page.setViewport({ width: view === 'phone' ? 390 : 1366, height: 900 });

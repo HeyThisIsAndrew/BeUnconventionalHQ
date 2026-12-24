@@ -146,6 +146,33 @@ await suite(async () => {
     await until('the player script on the next visit', asked);
   });
 
+  for (const [how, options] of [['before any answer', {}], ['with Reduce motion on', { reduce: true }]]) {
+    await check(`the homepage Featured video plays on a press, ${how}`, options, async (v) => {
+      await v.go('/');
+      await v.page.$eval('.featured-highlights', (s) => s.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const row = await v.page.$('.fh-row.is-video');
+      if (!row) return; // the owner's pick holds no video today
+      await row.click();
+      await v.settle();
+      assert.deepEqual(v.seen.youtube, [], 'choosing a story is not a press on Play');
+      await v.press('.fh-hero-card.active .play-button-wrapper');
+      await until('the video', () => embeds(v).length);
+      assert.equal(await v.page.$eval('#video-modal', (m) => m.inert), true, 'it plays in the box');
+      assert.deepEqual(v.seen.hits, []);
+    });
+  }
+
+  await check('with Reduce motion on, the homepage Featured shelf stays where it is, even after a yes', { reduce: true }, async (v) => {
+    await v.go('/');
+    await v.answer('yes');
+    await v.page.$eval('.featured-highlights', (s) => s.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const active = () => v.page.$$eval('.fh-row', (rows) => rows.findIndex((r) => r.classList.contains('is-active')));
+    const before = await active();
+    await v.settle(17_000); // a video row holds for 15 seconds, a story for 8
+    assert.equal(await active(), before);
+    assert.deepEqual(v.seen.youtube, []);
+  });
+
   await check('a yes given on a later page does not start the homepage player behind it', {}, async (v) => {
     await v.go('/');
     await v.page.$eval('.featured-highlights', (s) => s.scrollIntoView({ block: 'center', behavior: 'instant' }));

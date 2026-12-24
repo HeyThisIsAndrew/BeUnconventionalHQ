@@ -67,7 +67,7 @@ export const first = (dir) => fs.readdirSync(path.join(DIST, dir), { withFileTyp
 export const PAGES = [
   '/', '/about', '/intel', `/intel/${first('intel')}`, '/events', '/events/avengers-doomsday-premiere', '/events/sdcc-2026',
   '/featured', '/featured/marvel-comics', '/feed', `/category/${first('category')}`, `/videos/${first('videos')}`,
-  '/fyc', '/fyc/oscars-2026', '/titles', `/titles/${first('titles')}`, '/newsletter', '/links', '/privacy', '/accessibility', '/media-kit', '/press/kit',
+  '/fyc', '/fyc/oscars-2026', '/titles', `/titles/${first('titles')}`, '/newsletter', '/links', '/privacy', '/accessibility', '/ethics', '/author/andrew-baxter', '/404', '/media-kit', '/press/kit',
 ];
 
 /* E2E_BASE points both suites at a server that is already running. */
