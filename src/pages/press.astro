@@ -126,7 +126,7 @@ const headlineStats = [
             </p>
             <a
               href="mailto:press@beunconventionalhq.com"
-              class="press-kit-email hero-subtitle-style">press@beunconventionalhq.com</a
+              class="press-kit-email hero-subtitle-style">press@<wbr />beunconventionalhq.com</a
             >
           </div>
         </div>
@@ -247,6 +247,16 @@ const headlineStats = [
     transition:
       color 0.3s ease,
       text-shadow 0.3s ease;
+  }
+
+  /* A phone's card is narrower than the address at full size, and it broke
+     inside "UNCONVENTIONAL". Smaller and tighter it fits on one line; on the
+     narrowest phones the <wbr> breaks it after the @. */
+  @media (max-width: 767px) {
+    .press-kit-email {
+      font-size: clamp(0.75rem, 3.3vw, 1rem);
+      letter-spacing: 0.04em;
+    }
   }
 
   .press-kit-email::after {
