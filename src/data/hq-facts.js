@@ -92,4 +92,4 @@ export const ETHICS_TEXT = {
 };
 
 /** The day /ethics and /privacy were last changed, YYYY-MM-DD. */
-export const POLICY_UPDATED = '2026-12-17';
+export const POLICY_UPDATED = '2026-12-24';
