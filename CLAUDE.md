@@ -594,18 +594,19 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   party by itself goes through `whenAllowed()` or `isAllowed()`: the homepage
   Featured player and the hub and event trailers do. A press on Play is the
   reader's own act and needs no yes.
-  On a yes it pushes the `gtm.js` start event and appends ONE loader: first
-  party from `/nlsh/gtm.js` on beunconventionalhq.com, from
-  `www.googletagmanager.com` elsewhere (previews), and NOTHING if a
+  On a yes it pushes the `gtm.js` start event and appends ONE loader, from
+  `www.googletagmanager.com` on every host, and NOTHING if a
   `gtm.js?id=` script or `google_tag_manager[id]` already exists. It counts one
   `page_view` per `astro:page-load`. **Cloudflare's Google tag gateway must
-  serve `/nlsh` and never INJECT the container** (it has done both), and Web
-  Analytics' automatic script must stay off: either would track before a yes,
-  outside this code. Never add gtag.js beside it (the container already holds
-  GA4, Meta and TikTok), and never a second loader: Partytown once ran a copy
-  alongside the gateway's (TikTok "Duplicate Pixel ID", a stale container
-  through `/api/proxy`). `/nlsh` is excluded from the Worker in
-  `public/_routes.json`: never redirect, route or 404 it. A build with
+  stay OFF**: it injects the container into every page, and on 2026-12-24 the
+  live site tracked people who had said No thanks. Web Analytics' automatic
+  script must stay off too: either tracks before a yes, outside this code.
+  **Check the live site in a real browser, never with curl**: the gateway
+  only injects for browsers, so a plain download looked clean. Never add
+  gtag.js beside it (the container already holds GA4, Meta and TikTok), and
+  never a second loader: Partytown once ran a copy alongside the gateway's
+  (TikTok "Duplicate Pixel ID", a stale container through `/api/proxy`).
+  `/nlsh` was the gateway's path: nothing on the site may ask for it. A build with
   `PUBLIC_DISABLE_ANALYTICS=true` has no trackers, so it shows no bar and
   nothing self-starts. `scripts/gtm-single-loader.test.mjs`,
   `scripts/consent.test.mjs` and `scripts/e2e-consent.test.mjs` guard it.

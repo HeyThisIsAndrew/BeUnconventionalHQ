@@ -10,8 +10,10 @@
   page: this is NOT Google's "consent mode", which loads Google first.
 
   ─── THE OLDER BUGS THIS STILL GUARDS ─────────────────────────────────────
-  Cloudflare's Google tag gateway serves the container first party from /nlsh
-  and has, at times, also injected it into every page. Layout once loaded a
+  Cloudflare's Google tag gateway served the container first party from /nlsh
+  and also injected it into every page, so on 2026-12-24 the live site tracked
+  people who had said No thanks. The gateway is off, and the container comes
+  from Google. Layout once loaded a
   second copy through Partytown: TikTok logged "Duplicate Pixel ID", and the
   Partytown copy came through /api/proxy, which served a container Google had
   already replaced. And without the gtm.js start event, sent BEFORE the
@@ -86,11 +88,11 @@ await check('the cookie bar is on every page once, inside the wrapper that goes 
   }
 });
 
-await check('the tracker list keeps the container id, the kill switch and the first-party path', () => {
+await check('the tracker list keeps the container id, the kill switch, and never the tag gateway', () => {
   const list = code(read('src/data/trackers.ts'));
   assert.match(list, /PUBLIC_DISABLE_ANALYTICS === 'true'/);
   assert.match(list, /import\.meta\.env\.PUBLIC_GTM_ID/);
-  assert.match(list, /domain: 'beunconventionalhq\.com', path: '\/nlsh\/gtm\.js'/);
+  assert.ok(!/nlsh|firstParty/.test(list), 'the gateway injects the container before an answer, so nothing may depend on it');
 });
 
 /*
@@ -108,7 +110,7 @@ async function boot({ saved = null, gpc = false, script = false, registered = fa
   const parts = {};
   const bar = {
     ...node(),
-    dataset: { trackers: JSON.stringify([{ id: 'gtm', name: 'GTM', purpose: '', load: { kind: 'gtm', container: 'GTM-TEST', firstParty: { domain: 'beunconventionalhq.com', path: '/nlsh/gtm.js' } }, hosts: [], cookies: ['_ga'], storage: [] }]) },
+    dataset: { trackers: JSON.stringify([{ id: 'gtm', name: 'GTM', purpose: '', load: { kind: 'gtm', container: 'GTM-TEST' }, hosts: [], cookies: ['_ga'], storage: [] }]) },
     querySelectorAll: () => [node(), node()],
     querySelector: (s) => (parts[s] ||= node()),
     getBoundingClientRect: () => ({ height: 80 }),
@@ -172,7 +174,7 @@ async function boot({ saved = null, gpc = false, script = false, registered = fa
   if (router) show('/');
   return { mod, log, bar, on, press, show, settle, fire, hasLayer: () => layer !== undefined, saved: () => JSON.parse(store.get('cookie-choice') ?? 'null') };
 }
-const SRC = '/nlsh/gtm.js?id=GTM-TEST';
+const SRC = 'https://www.googletagmanager.com/gtm.js?id=GTM-TEST';
 const YES = JSON.stringify({ answer: 'yes', trackers: ['gtm'], until: Date.now() + 1e9 });
 
 await check('before an answer nothing is loaded or queued, whatever the visitor does', async () => {
@@ -233,10 +235,12 @@ await check('a container already on the page is never loaded again', async () =>
   }
 });
 
-await check('previews, which have no gateway, load it from Google', async () => {
-  const t = await boot({ host: 'preview.workers.dev' });
-  t.press('yes');
-  assert.equal(t.log[1], 'https://www.googletagmanager.com/gtm.js?id=GTM-TEST');
+await check('the live site and previews load it from the same place', async () => {
+  for (const host of ['beunconventionalhq.com', 'www.beunconventionalhq.com', 'preview.workers.dev']) {
+    const t = await boot({ host });
+    t.press('yes');
+    assert.equal(t.log[1], SRC, host);
+  }
 });
 
 await check('changing yes to no blocks the page and reloads it', async () => {
