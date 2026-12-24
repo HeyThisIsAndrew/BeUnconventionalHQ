@@ -199,13 +199,13 @@
 /downloads/be-unconventional-hq-logo-pack.zip
   Content-Disposition: attachment; filename="BE-Unconventional-HQ-Logo-Pack.zip"
 
-# THE SITE'S OTHER COPIES STAY OUT OF GOOGLE (2026-12-23). The production
-# Worker also answers on its workers.dev address and the old Pages project on
-# pages.dev, both a full 200 copy with nothing telling a crawler to skip it.
-# Cloudflare adds noindex to PREVIEW addresses by itself, never to these two.
-# Host rules never match beunconventionalhq.com. Responses the Worker renders
-# do not read this file: src/middleware.ts stamps the same header on them.
-https://:worker.:account.workers.dev/*
-  X-Robots-Tag: noindex
+# THE OLD PAGES COPY STAYS OUT OF GOOGLE (2026-12-23). The Pages project on
+# pages.dev serves a full second copy of the site. It is a separate project, so
+# its headers cannot reach the real one.
+# NEVER add the same rule for workers.dev, here or in src/middleware.ts. The
+# Worker answers there AND on beunconventionalhq.com out of ONE cache, keyed by
+# path and not by host: a page opened on workers.dev first was then served on
+# the real domain with noindex. Measured on production 2026-12-23. The
+# canonical on every page already points that copy at the real address.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex

@@ -13,7 +13,8 @@
    4. Googlebot reads path-shaped text inside inline scripts as links. The
       page-transition script held '/category' and '/author', which are not
       pages, and Google reported both as 404 on every crawl;
-   5. the site's copies on workers.dev and pages.dev say noindex.
+   5. the old copy on pages.dev says noindex, and there is NO such rule for
+      workers.dev, which shares its cache with the real site.
 */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -91,14 +92,12 @@ for (const [route, html] of pages) {
 
 /* 5: the copies. */
 const headers = fs.readFileSync(path.join(root, '_headers'), 'utf8');
-for (const host of ['workers.dev', 'pages.dev']) {
-  const block = new RegExp(`^https://\\S*\\.${host.replace('.', '\\.')}/\\*[ \\t]*\\n(?:[ \\t]+.*\\n)*?[ \\t]+X-Robots-Tag: noindex`, 'm');
-  if (!block.test(headers)) report(`_headers does not mark the ${host} copy noindex`, '_headers');
-}
+if (!/^https:\/\/\S*\.pages\.dev\/\*[ \t]*\n[ \t]+X-Robots-Tag: noindex/m.test(headers)) report('_headers does not mark the pages.dev copy noindex', '_headers');
+if (/^https?:\S*workers\.dev/m.test(headers)) report('_headers has a workers.dev rule, which leaks onto the real domain through the shared cache', '_headers');
 
 if (problems.size) {
   console.error(`indexing-health: ${problems.size} problem(s):`);
   for (const [what, where] of problems) console.error(`  ${what}  [${where.length} place(s), e.g. ${where[0]}]`);
   process.exit(1);
 }
-console.log(`indexing-health: ${listed.size} sitemap pages all indexable and self-canonical, ${links} links go straight to their page, no phantom paths in scripts, both copies noindex.`);
+console.log(`indexing-health: ${listed.size} sitemap pages all indexable and self-canonical, ${links} links go straight to their page, no phantom paths in scripts, pages.dev noindex, no workers.dev rule.`);
