@@ -29,7 +29,7 @@ are left out on purpose: this repository is public.
 | 6 | Redirect error | 1 | `/events/`, fixed earlier. Google last looked on Sep 11 | Waiting on Google |
 | 7 | Forbidden (403) | 2 | Both now forward to a page that answers 200 | Done |
 | 8 | Discovered, not indexed | 1 | The Blue Eye Samurai Season 2 story. Google reached it through a Bluesky link with tracking tags, kept that version, and has never fetched the clean address | Request one crawl |
-| 9 | Not in the report | all | `workers.dev` and `pages.dev` served a full second copy of the site without noindex | **Fixed** |
+| 9 | Not in the report | all | `workers.dev` and `pages.dev` served a full second copy of the site without noindex | **Fixed** for `pages.dev`. `workers.dev` relies on its canonicals (see section 3) |
 
 Why noindex pages were in the sitemap: `/media-kit` was noindex until December
 2026 and joined the sitemap when it became indexable. Google's copy is older
@@ -58,7 +58,7 @@ The four fixed addresses take one hop (after PR 328 is live):
 for p in category author intel/hexed-how- intel/infinity-vision-why-marvel-and-; do curl -sIL -o /dev/null -w '%{http_code} %{num_redirects} %{url_effective}\n' "https://beunconventionalhq.com/$p"; done
 ```
 
-The copies say noindex and the real site does not (after PR 328 is live):
+`pages.dev` says noindex; the real site and `workers.dev` do not:
 
 ```bash
 for h in beunconventionalhq.heythisisandrewb.workers.dev beunconventionalhq.pages.dev beunconventionalhq.com; do echo "$h: $(curl -sI https://$h/ | grep -i x-robots-tag)"; done
@@ -76,9 +76,11 @@ In Search Console, URL Inspection then **Test Live URL** on `/media-kit`,
   `/author/andrew-baxter`, and the two cut-off story links to their stories.
 
 **P1, duplicates (done in PR 328)**
-- `public/_headers`: `X-Robots-Tag: noindex` for the `workers.dev` and
-  `pages.dev` hosts only.
-- `src/middleware.ts`: the same header on responses the Worker renders there.
+- `public/_headers`: `X-Robots-Tag: noindex` for the `pages.dev` host only.
+- PR 328 also had a `workers.dev` rule. It was removed the same day: that
+  address and the real domain share one cache, so a page opened there first was
+  served on the real domain with noindex. Every page's canonical already names
+  the real address, which is what keeps that copy out of the results.
 - Our own links already went straight to the final address. No change needed.
 
 **P1, search titles (done in PR 328)**

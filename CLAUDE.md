@@ -1003,9 +1003,10 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   branch preview with curl, never only locally.
 - **Googlebot reads path-shaped text in inline scripts as links (2026-12-23).**
   `'/category'` in the page-transition script became a 404 in Search Console.
-  Never quote a path that is not a page. The workers.dev and pages.dev copies
-  are noindex by host (`public/_headers`, `src/middleware.ts`), never the real
-  domain. `scripts/indexing-health.dist.test.mjs`; which Search Console reports
+  Never quote a path that is not a page. The old pages.dev copy
+  is noindex by host (`public/_headers`). **Never send a header that depends on
+  the host from the Worker**: workers.dev and the real domain share one cache,
+  and a workers.dev noindex rule reached the real pages. `scripts/indexing-health.dist.test.mjs`; which Search Console reports
   are normal: `scripts/gsc-coverage-2026-12-23.md`.
 - The muted-grey text palette is a deliberate design trade-off; don't "fix" it
   without the owner. It does NOT, however, fail WCAG the way this note used to

@@ -10,9 +10,10 @@ import { defineMiddleware } from 'astro:middleware';
   untouched: their headers stay in _headers.
 
   Only headers a response does not already set are added, so a route that
-  chose its own value keeps it. /api/* and /_actions/* are never indexed, and
-  neither is anything on the site's workers.dev and pages.dev copies (the
-  static half of that rule is at the end of public/_headers).
+  chose its own value keeps it. /api/* and /_actions/* are never indexed.
+
+  Nothing here may depend on the HOST: workers.dev and the real domain share
+  one cache, so a header meant for one is served on the other (public/_headers).
 */
 const BASELINE: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',
@@ -23,18 +24,14 @@ const BASELINE: Record<string, string> = {
   'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
 };
 
-export function isSiteCopy(hostname: string): boolean {
-  return /\.(workers|pages)\.dev$/.test(hostname);
-}
-
-export function securityHeadersFor(pathname: string, hostname = ''): Record<string, string> {
+export function securityHeadersFor(pathname: string): Record<string, string> {
   const out = { ...BASELINE };
-  if (pathname.startsWith('/api/') || pathname.startsWith('/_actions/') || isSiteCopy(hostname)) out['X-Robots-Tag'] = 'noindex';
+  if (pathname.startsWith('/api/') || pathname.startsWith('/_actions/')) out['X-Robots-Tag'] = 'noindex';
   return out;
 }
 
-export function applySecurityHeaders(response: Response, pathname: string, hostname = ''): Response {
-  const wanted = securityHeadersFor(pathname, hostname);
+export function applySecurityHeaders(response: Response, pathname: string): Response {
+  const wanted = securityHeadersFor(pathname);
   try {
     for (const [name, value] of Object.entries(wanted)) {
       if (!response.headers.has(name)) response.headers.set(name, value);
@@ -53,5 +50,5 @@ export function applySecurityHeaders(response: Response, pathname: string, hostn
 export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
   if (context.isPrerendered) return response;
-  return applySecurityHeaders(response, context.url.pathname, context.url.hostname);
+  return applySecurityHeaders(response, context.url.pathname);
 });
