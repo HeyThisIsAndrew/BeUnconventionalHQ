@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import logoImage from '../assets/logo-mark.webp';
+import CookieSettingsLink from '../consent/CookieSettingsLink.astro';
 import { site, OFFICIAL_SOCIALS } from '../data/site.js';
 import { SOCIAL_ICONS } from '../data/icons.js';
 import { PRESS_EMAIL } from '../data/hq-facts.js';
@@ -116,6 +117,10 @@ const fycHref = fycNavSeason ? `/fyc/${fycNavSeason.slug}` : '/fyc';
         <span>&copy; {new Date().getFullYear()} BE Unconventional HQ</span>
         <span class="footer-legal-sep" aria-hidden="true">&middot;</span>
         <a href="/privacy" class="footer-privacy-link">Privacy Policy</a>
+        <span class="footer-legal-sep" aria-hidden="true">&middot;</span>
+        <a href="/accessibility" class="footer-privacy-link">Accessibility</a>
+        <span class="footer-legal-sep" aria-hidden="true">&middot;</span>
+        <CookieSettingsLink class="footer-privacy-link" />
       </p>
       <p class="footer-credit">Where nerd culture gets cinematic</p>
     </div>
