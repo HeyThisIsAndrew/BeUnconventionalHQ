@@ -155,8 +155,6 @@ const kitSchema = [
          noindex as a share-only print document; /press/kit
          now canonicalises here. -->
     <link rel="canonical" href={new URL('/media-kit', Astro.site).href}>
-    <!-- GTM: this document has no <Layout>, so it loads the container itself. -->
-    <GtmStandalone />
     <Font cssVariable="--font-display" preload={true} />
     <Font cssVariable="--font-body" preload={false} />
     <style is:global>
@@ -985,7 +983,7 @@ const kitSchema = [
     <TypographyLabBoot />
 </head>
 <body class="mk-body" style={`--bgUrl: url('${optimizedBg.src}')`}>
-    <GtmStandalone noscript />
+    <GtmStandalone />
     {/* A11Y-009: the document's main landmark and its action bar. Roles on
         the existing boxes, so the print layout is untouched. */}
     <div class="page" role="main" id="main-content">
