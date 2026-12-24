@@ -81,6 +81,15 @@ In Search Console, URL Inspection then **Test Live URL** on `/media-kit`,
 - `src/middleware.ts`: the same header on responses the Worker renders there.
 - Our own links already went straight to the final address. No change needed.
 
+**P1, search titles (done in PR 328)**
+- `/titles`: "Movie, TV and Game Coverage by Title". The masthead is unchanged.
+- The 10 title pages without one now have a `seoTitle` and `seoDescription` in
+  `title-registry.json`, written only from what each page lists.
+- Three articles have a new search title in `seo-overrides.json`. Headlines on
+  the page are untouched.
+- A one-day premiere that has happened gives its date in the title and a
+  past-tense description (`src/lib/event-seo.ts`).
+
 **P2, quality (no code yet)**
 - `/category/tv` lists 3 written stories; the rest are videos. More TV writing
   is what gives Google a reason to keep it. That is an editorial decision.
@@ -111,6 +120,9 @@ After PR 328 is live:
    - `https://beunconventionalhq.com/intel/blue-eye-samurai-season-2-trailer`
    - `https://beunconventionalhq.com/media-kit`
    - `https://beunconventionalhq.com/category/tv`
+   - `https://beunconventionalhq.com/titles`
+   - `https://beunconventionalhq.com/titles/spider-man-beyond-the-spider-verse`
+   - the premiere page and the three articles with new search titles
 2. **Not found (404)**: press Validate fix. This is the only one to press.
 3. **Redirect error**: already being checked. Leave it.
 4. **noindex, Page with redirect, Alternate canonical, Crawled not indexed**:
@@ -122,7 +134,7 @@ After PR 328 is live:
 
 | When | Look for |
 |---|---|
-| Day 3 to 7 | The three requested pages show a new crawl date |
+| Day 3 to 7 | The requested pages show a new crawl date |
 | Day 14 | 404 validation passed, or only new addresses left in it |
 | Day 28 | Indexed pages rising toward the sitemap's total; `/events/` gone from Redirect error |
 | Any time | A **sitemap** page under noindex, 404 or redirect. That is the one real alarm |

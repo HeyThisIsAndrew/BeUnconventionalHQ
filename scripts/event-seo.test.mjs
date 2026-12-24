@@ -179,6 +179,29 @@ test('no shipped event leaks a placeholder into its metadata', () => {
 
 console.log('\nevent titles');
 
+test('a premiere that has happened says when it was, in the past tense', () => {
+  const premiere = {
+    title: 'Avengers: Doomsday Premiere', eventType: 'premiere', startDate: '2026-12-14', endDate: '2026-12-14',
+    location: { city: 'Los Angeles', region: 'CA', country: 'USA' },
+  };
+  const before = new Date('2026-12-01T20:00:00Z');
+  const after = new Date('2026-12-20T20:00:00Z');
+  const past = buildEventDescription(premiere, undefined, after);
+  assert.match(past, /^The Avengers: Doomsday Premiere took place on December 14, 2026 in Los Angeles, CA\./);
+  assert.ok(past.length >= 120 && past.length <= 160, `${past.length}: ${past}`);
+  assert.equal(buildEventPageTitleName(premiere, { ended: true, now: after }), 'Avengers: Doomsday Premiere, December 14, 2026');
+
+  /* Not before it happens, not when it never did, and not for a convention. */
+  assert.doesNotMatch(buildEventDescription(premiere, undefined, before), /took place/);
+  assert.equal(buildEventPageTitleName(premiere, { now: before }), 'Avengers: Doomsday Premiere Event Guide');
+  for (const status of ['cancelled', 'postponed']) {
+    assert.doesNotMatch(buildEventDescription({ ...premiere, status }, undefined, after), /took place/, status);
+  }
+  const con = { ...premiere, title: 'San Diego Comic Con', eventType: 'convention-expo' };
+  assert.doesNotMatch(buildEventDescription(con, undefined, after), /took place/);
+  assert.equal(buildEventPageTitleName(con, { ended: true, now: after }), 'San Diego Comic Con 2026');
+});
+
 test('the title carries the real brand, and says it once', () => {
   /*
     Layout renders <title> verbatim and appends nothing, so the pages shipped

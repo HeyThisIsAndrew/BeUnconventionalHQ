@@ -13,7 +13,7 @@
  * built here, because building it needs urlFor(), which lives in
  * local-content.ts, which does import the store.
  */
-import { formatEventDateRange, formatLocation, getEventTypeLabel } from './events.ts';
+import { formatEventDateFull, formatEventDateRange, formatLocation, getEventStatus, getEventTypeLabel } from './events.ts';
 
 /**
  * Values an editor types to mean "not filled in yet".
@@ -40,6 +40,21 @@ export const DESCRIPTION_MIN = 120;
 export const DESCRIPTION_MAX = 160;
 
 /**
+ * The day of a premiere that has already HAPPENED ("December 14, 2026"), or
+ * '' for anything else. People search "when is the Doomsday premiere", so a
+ * concluded one says when it was, in the title and in the past tense in the
+ * description (owner, 2026-12-23). One-day premieres only: every other event
+ * keeps its year in the title and its date range in the description.
+ */
+function concludedPremiereDay(event: any, now?: Date): string {
+  if (String(event?.eventType ?? '').toLowerCase() !== 'premiere') return '';
+  const start = String(event?.startDate ?? '').slice(0, 10);
+  const end = String(event?.endDate || start).slice(0, 10);
+  if (end !== start || getEventStatus(event, now) !== 'completed') return '';
+  return formatEventDateFull(start);
+}
+
+/**
  * A sentence about THIS event, not a template with a name dropped in.
  *
  * The pages shipped with `Coverage of ${event.title}` — 26 characters for
@@ -48,7 +63,7 @@ export const DESCRIPTION_MAX = 160;
  * actually knows (kind, place, dates) and degrades one clause at a time when
  * a field is missing, rather than emitting an empty gap.
  */
-export function buildEventDescription(event: any, siteName = 'BE Unconventional HQ'): string {
+export function buildEventDescription(event: any, siteName = 'BE Unconventional HQ', now?: Date): string {
   const title = String(event?.title ?? '').trim() || 'this event';
   /* A title that already names its kind ("Avengers: Doomsday Premiere")
      does not repeat it: it read "...Premiere. Premiere in Los Angeles"
@@ -93,6 +108,18 @@ export function buildEventDescription(event: any, siteName = 'BE Unconventional 
   const sentences = [lead, middle, dates].filter(Boolean);
   let out = `${sentences.join('. ')}.`;
 
+  const day = concludedPremiereDay(event, now);
+  if (day) {
+    const name = /^the\b/i.test(title) ? title : `The ${title}`;
+    out = `${name} took place on ${day}${where ? ` ${where}` : ''}.`;
+    const tails = [
+      ' See the articles, videos and everything we published, in one place.',
+      ' See everything we published about it, in one place.',
+      ' See everything we published.',
+    ];
+    out += tails.find((tail) => out.length + tail.length <= DESCRIPTION_MAX) ?? '';
+  }
+
   /*
     ─── THE TAIL IS ALL OR NOTHING ─────────────────────────────────────────
 
@@ -103,7 +130,7 @@ export function buildEventDescription(event: any, siteName = 'BE Unconventional 
     description simply stays short, because a truthful short sentence beats a
     long one that stops in the middle of itself.
   */
-  if (out.length < DESCRIPTION_MIN) {
+  if (!day && out.length < DESCRIPTION_MIN) {
     const tails = [
       ' News, video coverage and everything we publish, in one place.',
       ' News, video and everything we publish, in one place.',
@@ -168,7 +195,7 @@ export function buildEventEditionName(event: any): string {
 
 export function buildEventPageTitleName(
   event: any,
-  opts: { ended?: boolean; takenTitles?: Iterable<string> } = {},
+  opts: { ended?: boolean; takenTitles?: Iterable<string>; now?: Date } = {},
 ): string {
   const title = String(event?.title ?? '').trim();
   if (!title) return 'Event Guide';
@@ -181,6 +208,8 @@ export function buildEventPageTitleName(
     the two pages never share a title.
   */
   if (!opts.ended) return `${name} Event Guide`;
+  const day = concludedPremiereDay(event, opts.now);
+  if (day) return `${name}, ${day}`;
   const key = (t: string) => t.trim().toLowerCase();
   const taken = new Set([...(opts.takenTitles ?? [])].map(key));
   return taken.has(key(name)) ? `${name} Event` : name;

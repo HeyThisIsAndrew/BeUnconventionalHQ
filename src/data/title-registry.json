@@ -23,7 +23,9 @@
         "src": "image-100d4e9628df684750c0cac0be89753df7451781-3000x1196-png",
         "credit": "Marvel Studios",
         "kind": "official-logo"
-      }
+      },
+      "seoTitle": "Avengers: Doomsday Review, Reactions and Analysis",
+      "seoDescription": "Read the Avengers: Doomsday review, watch the reactions, and see our take on Infinity Vision, the popcorn buckets and RDJ's Doctor Doom, all in one place."
     },
     "clayface": {
       "id": "title:clayface",
@@ -39,7 +41,9 @@
       "relatedEvents": [],
       "status": "draft",
       "reviewStatus": "needs-review",
-      "releaseYear": 2026
+      "releaseYear": 2026,
+      "seoTitle": "Clayface Review, Theater Reaction and DCU Analysis",
+      "seoDescription": "Is Clayface the best DCU movie yet? Read the review, watch the theater reaction, and see Shorts on its Gotham, its horror marketing and its emotional core."
     },
     "coyote-vs-acme": {
       "id": "title:coyote-vs-acme",
@@ -91,7 +95,9 @@
         "credit": "Warner Bros. Pictures, Dune: Part Three final trailer",
         "kind": "article-art"
       },
-      "releaseYear": 2026
+      "releaseYear": 2026,
+      "seoTitle": "Dune: Part Three Early Reactions and Trailer Analysis",
+      "seoDescription": "Early screening reactions to Dune: Part Three, analysis of the final trailer and its viral marketing, and how it stacks up against Avengers: Doomsday."
     },
     "godzilla-minus-zero": {
       "id": "title:godzilla-minus-zero",
@@ -107,7 +113,9 @@
       "relatedEvents": [],
       "status": "draft",
       "reviewStatus": "needs-review",
-      "releaseDate": "2026-11-06"
+      "releaseDate": "2026-11-06",
+      "seoTitle": "Godzilla Minus Zero Review and LA Premiere Reaction",
+      "seoDescription": "Read the Godzilla Minus Zero review, watch the LA premiere reaction and full breakdown, and see Shorts on the ending, IMAX and Godzilla Minus One."
     },
     "grand-theft-auto-vi": {
       "id": "title:grand-theft-auto-vi",
@@ -129,7 +137,9 @@
       "relatedEvents": [],
       "status": "draft",
       "reviewStatus": "needs-review",
-      "releaseYear": 2026
+      "releaseYear": 2026,
+      "seoTitle": "Grand Theft Auto VI (GTA 6) Analysis and Predictions",
+      "seoDescription": "Our Grand Theft Auto VI analysis: the Netflix first look, the world's biggest out-of-office sweepstakes, and why it was our Game of the Year prediction."
     },
     "hexed": {
       "id": "title:hexed",
@@ -144,7 +154,9 @@
       "relatedEvents": [],
       "status": "draft",
       "reviewStatus": "needs-review",
-      "releaseDate": "2026-11-25"
+      "releaseDate": "2026-11-25",
+      "seoTitle": "Disney's Hexed Review, Reactions and Filmmaker Q&A",
+      "seoDescription": "Read the Hexed review, watch the filmmaker Q&A from inside Walt Disney Animation Studios, and see Shorts on the score, the story and the box office."
     },
     "lanterns": {
       "id": "title:lanterns",
@@ -160,7 +172,9 @@
       "relatedEvents": [],
       "status": "draft",
       "reviewStatus": "needs-review",
-      "releaseYear": 2026
+      "releaseYear": 2026,
+      "seoTitle": "Lanterns Episode Reviews, Finale and DCU Analysis",
+      "seoDescription": "Lanterns episode reviews through the finale, plus Shorts and analysis on John Stewart, Hal Jordan, Sinestro and why the HBO Max series works for the DCU."
     },
     "michael": {
       "id": "title:michael",
@@ -199,7 +213,9 @@
       "relatedEvents": [],
       "status": "draft",
       "reviewStatus": "needs-review",
-      "releaseYear": 2026
+      "releaseYear": 2026,
+      "seoTitle": "Mortal Kombat II Review and Premiere Reaction",
+      "seoDescription": "Did Mortal Kombat 2 deliver? Read the Mortal Kombat II review, watch the video review, and see a spoiler-free first reaction from the premiere."
     },
     "resident-evil": {
       "id": "title:resident-evil",
@@ -215,7 +231,9 @@
       "relatedEvents": [],
       "status": "draft",
       "reviewStatus": "needs-review",
-      "releaseYear": 2026
+      "releaseYear": 2026,
+      "seoTitle": "Resident Evil (2026) Breakdown and Early Reaction",
+      "seoDescription": "A full breakdown of Zach Cregger's Resident Evil, an early screening reaction, and why it feels like playing the games, plus Shorts on the ending."
     },
     "spider-man-beyond-the-spider-verse": {
       "id": "title:spider-man-beyond-the-spider-verse",
@@ -323,7 +341,9 @@
         "credit": "Sony Pictures, Spider-Man: Brand New Day key art",
         "kind": "official-key-art"
       },
-      "releaseYear": 2026
+      "releaseYear": 2026,
+      "seoTitle": "Spider-Man: Brand New Day Review and Re-Release Take",
+      "seoDescription": "Read and watch the Spider-Man: Brand New Day review, see why the re-release owes fans more respect, and look ahead to Spider-Man's big year in 2027."
     },
     "spider-noir": {
       "id": "title:spider-noir",

@@ -75,7 +75,9 @@ const stories = byLatest
 const [leadStory, ...moreStories] = stories;
 const wall = getTitleWall();
 
-const title = `Browse Titles | ${site.name}`;
+/* The SEARCH title only: nobody searches "Browse Titles", which stays the
+   page's masthead (owner, 2026-12-23). */
+const title = `Movie, TV and Game Coverage by Title | ${site.name}`;
 const description =
   'Every film, series and game BE Unconventional HQ covers in depth, with its reviews, analysis, videos and Shorts in one place.';
 
