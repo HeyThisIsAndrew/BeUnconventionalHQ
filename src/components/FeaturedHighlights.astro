@@ -573,6 +573,7 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
 <script>
   /* Never trust an existing onYouTubeIframeAPIReady as a load in flight: GTM
      defines one on production and waits for US (src/lib/youtube-iframe-api.ts). */
+  import { whenAllowed } from '../consent/consent';
   import { loadYouTubeAPI } from '../lib/youtube-iframe-api';
   import { playWhenReady } from '../lib/youtube-start';
 
@@ -1306,7 +1307,10 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
       evidence for this change is the PageSpeed trace above, not a local
       number. Verify it on a deployed URL.
     */
+    /* YouTube is contacted only after Accept (whenAllowed, below). The yes can
+       come later, on another page, so check this shelf is still on screen. */
     const startPlayers = () => {
+      if (!section.isConnected) return;
       loadYouTubeAPI().then(() => {
         if (!section.isConnected) return;
         /* The reader already pressed play in place before the API arrived:
@@ -1332,12 +1336,12 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
       const apiObserver = new IntersectionObserver((entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
         apiObserver.disconnect();
-        startPlayers();
+        whenAllowed(startPlayers);
       }, { rootMargin: '300px 0px' });
       apiObserver.observe(section);
       document.addEventListener('astro:before-swap', () => apiObserver.disconnect(), { once: true });
     } else {
-      startPlayers();
+      whenAllowed(startPlayers);
     }
 
     document.addEventListener('astro:before-swap', () => {
