@@ -13,8 +13,8 @@
           "key": "michael",
           "title": "Michael",
           "kind": "film",
-          "studioKey": "universal",
-          "distributors": ["lionsgate", "universal"],
+          "studioKey": "lionsgate",
+          "distributors": ["lionsgate"],
           "aliases": ["Michael movie", "Michael 2026", "Michael Jackson movie", "Michael Jackson biopic", "Michael FYC screening", "Michael FYC"]
         },
         { "key": "hexed", "title": "Hexed", "kind": "film", "match": "\\bhexed\\b" },
@@ -244,8 +244,8 @@
     {
       "key": "lionsgate",
       "label": "LIONSGATE",
-      "logo": null,
-      "tags": ["lionsgate", "lionsgate films"]
+      "logo": "/logos/fyc/lionsgate.svg",
+      "tags": ["lionsgate", "lionsgate films", "lionsgate entertainment"]
     }
   ],
   "otherGroup": { "label": "Independent & Other" },

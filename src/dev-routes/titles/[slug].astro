@@ -3,12 +3,14 @@ import Layout from '../../layouts/Layout.astro';
 import CinematicPlayMark from '../../components/CinematicPlayMark.astro';
 import { site } from '../../data/site.js';
 import { SOCIAL_ICONS } from '../../data/icons.js';
+import { getTitleSeries } from '../../lib/title-series';
 import { TITLE_CATALOG, getTitlePages, type TitlePageEntry } from '../../lib/title-pages';
 import { getVideoPages } from '../../lib/video-pages';
 import { articleHref } from '../../lib/articles';
 import { formatPublishDate, toPublishZoneIso } from '../../lib/article-dates';
 import { formatCoverageDay, getLatestCoverageDate } from '../../lib/latest-coverage';
 import '../../styles/modules/hub-tiles.css';
+import '../../styles/modules/logo-glitch.css';
 import SectionHead from '../../components/tiles/SectionHead.astro';
 import TitleTrailers from '../../components/titles/TitleTrailers.astro';
 import { formatEventDateRange } from '../../lib/events';
@@ -65,6 +67,7 @@ const aboutRest = aboutText.slice(aboutLead.length).trim();
 /* No date in the registry, no line: formatEventDateRange('') says "Date TBD",
    which printed "In theaters Date TBD" on films already out, a TV show and a
    game. */
+const series = getTitleSeries().find((s) => s.slug === entry.slug);
 const releaseLabel = extras.releaseDate ? formatEventDateRange(extras.releaseDate) : '';
 const verifiedMeta = getVerifiedTitleMeta(entry.slug);
 const videoMeta = getVideoMetaMap();
@@ -242,12 +245,16 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
           <a class="meta-plate meta-plate--lead" href="/titles">Titles</a>
         </nav>
         <span class="meta-plate">{kindLabel}</span>
+        {series && <span class="meta-plate">{series.name}</span>}
       </div>
 
       <header class="title-header">
         <h1 class="title-heading" id="title-heading">
           {titleLogo
-            ? <img class="title-hero-logo" src={titleLogo.src} width={titleLogo.width} height={titleLogo.height} alt={entry.title} decoding="async" />
+            ? <span
+                class:list={['title-hero-logo-box', extras.logoEffect === 'glitch' && 'logo-glitch is-live']}
+                style={extras.logoEffect === 'glitch' ? `--glitch-src: url("${titleLogo.src}")` : undefined}
+              ><img class="title-hero-logo" src={titleLogo.src} width={titleLogo.width} height={titleLogo.height} alt={entry.title} decoding="async" /></span>
             : entry.title}
         </h1>
         {verifiedMeta && (
@@ -585,6 +592,7 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
   }
   .title-plates { margin-bottom: 16px; }
 
+  .title-hero-logo-box:not(.logo-glitch) { display: contents; }
   .title-hero-logo {
     display: block;
     width: auto;

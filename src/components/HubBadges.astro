@@ -20,9 +20,11 @@ import type { HubBadge } from '../lib/hub-badges';
 interface Props {
   badges: HubBadge[];
   variant?: 'overlay' | 'inline';
+  /** Print a badge's name in full (an article page's metadata line). */
+  full?: boolean;
   class?: string;
 }
-const { badges = [], variant = 'overlay', class: className = '' } = Astro.props;
+const { badges = [], variant = 'overlay', full = false, class: className = '' } = Astro.props;
 ---
 {badges.length > 0 && (
   <span class:list={['hub-badges', `hub-badges--${variant}`, className]} data-hub-badges-slot>
@@ -31,7 +33,7 @@ const { badges = [], variant = 'overlay', class: className = '' } = Astro.props;
     <slot />
     {badges.map((b) => (
       <a class:list={['hub-badge', `hub-badge--${b.kind}`]} href={b.href} data-hub-badge={b.key}>
-        <span class="hub-badge-chip">{b.label}</span><span class="sr-only">{b.name}</span>
+        <span class="hub-badge-chip">{(full && b.full) || b.label}</span><span class="sr-only">{b.name}</span>
       </a>
     ))}
   </span>

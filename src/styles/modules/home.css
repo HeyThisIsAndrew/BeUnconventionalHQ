@@ -1216,6 +1216,12 @@
     text-decoration: none;
   }
 }
+/* Any hub but the awards season is the quieter dark chip with a red edge, as
+   on every tile (modules/hub-badge.css). */
+.home-v4 .acc-chip--hub:not(.acc-chip--fyc) {
+  background: rgba(10, 10, 10, 0.88);
+  box-shadow: inset 3px 0 0 #e60000;
+}
 .home-v4 .acc-chip--hub:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;

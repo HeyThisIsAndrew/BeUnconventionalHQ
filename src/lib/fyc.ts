@@ -646,8 +646,8 @@ export function companyFor(tags: unknown[], hubs: unknown[], companies: FycCompa
   if (hits.length === 1) return hits[0];
   /* Several named, exactly one of them is the item's own hub association
      (the brief's precedence step 3, "a reliable existing studio or hub
-     association"). Michael names Universal and Lionsgate and is filed under
-     the Universal hub. A genuine comparison (Dune vs. Doomsday) carries no
+     association"): a piece naming Universal and Lionsgate but filed under
+     the Universal hub is Universal's. A genuine comparison (Dune vs. Doomsday) carries no
      single hub, so it stays neutral. */
   const hubbed = hits.filter(byHub);
   return hubbed.length === 1 ? hubbed[0] : null;
@@ -1698,7 +1698,7 @@ export interface FycBadgeInfo {
    * True when the studio was DECIDED for this piece (an editor's fycOutlet or
    * the season title's verified primary studio), not inferred from tags.
    * A decided studio beats the house rule for a piece whose tags name two
-   * distributors of the same film (Michael: Lionsgate and Universal); an
+   * distributors of the same film (Lionsgate and Universal, say); an
    * inferred one never does, so a real comparison stays neutral.
    */
   studioDecided?: boolean;

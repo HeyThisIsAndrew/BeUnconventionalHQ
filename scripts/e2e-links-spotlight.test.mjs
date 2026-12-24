@@ -19,6 +19,11 @@
     - the CTA a reader can click is the current slide's, and it goes where
       that slide goes.
 
+  And on the homepage banner as well as here: ONE MOVE PER PICTURE. Reported
+  (owner, 2026-12-23): on an iPhone the banner's cards folded out twice. Two
+  effects were moving the same pictures, and Safari ran them one after the
+  other. Chrome drops one of them, so it never showed there.
+
   It reads whatever slides the build actually has (event eligibility is
   decided at build time), so it never hardcodes an event.
 */
@@ -102,6 +107,26 @@ const legibleTitles = (page) =>
     }).length
   );
 
+/* Every picture a slide change moves, and the slides whose pictures carry two
+   movers: a transform transition of their own AND a keyframe animation that
+   also moves them. Read from the styles, because Chrome drops one of the two
+   and leaves nothing running to count. */
+const picturesMovedTwice = (page) =>
+  page.evaluate(() => {
+    const root = document.querySelector('[data-spotlight]');
+    const moved = new Set();
+    const twice = new Set();
+    for (const a of root.getAnimations({ subtree: true })) {
+      const el = a.effect?.target;
+      if (el?.tagName !== 'IMG' || !a.effect.getKeyframes().some((k) => k.transform)) continue;
+      moved.add(el);
+      const c = getComputedStyle(el);
+      const fans = /transform|all/.test(c.transitionProperty) && c.transitionDuration.split(',').some((d) => parseFloat(d) > 0);
+      if (a instanceof CSSAnimation && fans) twice.add(el.closest('[data-slide]').dataset.slideKey);
+    }
+    return { moved: moved.size, twice: [...twice] };
+  });
+
 async function run() {
   const { stop } = await startPreviewServer();
   const browser = await launchTestBrowser();
@@ -151,6 +176,30 @@ async function run() {
       }
       console.log(`  ✓ ${vp.width}x${vp.height}: ${first.count} slide(s), no overlaps, one headline at a time, card ${[...sizes][0]}`);
       await page.close();
+    }
+    for (const path of ['/', '/links']) {
+      for (const vp of VIEWPORTS) {
+        const page = await browser.newPage();
+        await page.setViewport(vp);
+        await page.goto(`http://localhost:4321${path}`, { waitUntil: 'networkidle2' });
+        const count = await page.evaluate(() => {
+          const root = document.querySelector('[data-spotlight]');
+          root?.scrollIntoView({ block: 'center' });
+          return root?.querySelectorAll('[data-slide]').length ?? 0;
+        });
+        await new Promise((r) => setTimeout(r, 1500));
+        let moved = 0;
+        for (let i = 0; count > 1 && i < count; i++) {
+          await page.evaluate(() => document.querySelector('[data-spotlight] [data-next]').click());
+          await new Promise((r) => setTimeout(r, 60));
+          const m = await picturesMovedTwice(page);
+          moved += m.moved;
+          assert.deepEqual(m.twice, [], `${path} ${vp.width}x${vp.height}: two effects move the same pictures on "${m.twice.join(', ')}"`);
+          await new Promise((r) => setTimeout(r, 1500));
+        }
+        console.log(`  ✓ ${path} ${vp.width}x${vp.height}: ${count} slide(s), ${moved} pictures moved, each by one effect`);
+        await page.close();
+      }
     }
     console.log('\n✅ Links spotlight E2E passed.');
   } catch (e) {

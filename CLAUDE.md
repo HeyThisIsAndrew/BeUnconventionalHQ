@@ -725,6 +725,33 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   `seoDescription` and `shareImage`. Beyond the Spider-Verse is the priority
   title (owner, 2026-12-22): it gets a premiere event page, as Doomsday has,
   once Sony announces the date. Never publish a rumored one.
+- **A title the HQ is following runs as a SERIES (owner, 2026-12-23).** `series`
+  in title-registry.json ("Road to Beyond the Spider-Verse") puts one small dark
+  tag on every piece that title's page lists, linking to the page, and one slide
+  in the homepage's switching banner until the release date. It is a hub badge
+  (`src/lib/title-series.ts`), never a second tag system, and never a takeover.
+  The banner's HQ slide opens /newsletter and its button never says "Subscribe".
+- **The big outlined words are shapes, never stretched text (2026-12-23).**
+  UNCONVENTIONAL, HQ and TITLES are paths in `src/lib/outline-words.ts`. As SVG
+  `<text textLength>` iPhone Safari cut the name off at UNCONVENTION and filled
+  TITLES solid, while Chrome drew both right, so a Chrome-only check passed.
+  Look at any new drawn or animated piece in iPhone Safari, both ways up. `scripts/outline-words.test.mjs`.
+- **/links waits on nobody (owner, 2026-12-23).** Its QR code is drawn into the
+  page (`src/assets/press-qr.svg`, made by `scripts/press-qr.mjs`), never fetched
+  from another site. Latest Coverage is ArtTiles, and on a phone's small tiles
+  the picture stays clear: the date sits beneath it. The spotlight card shows an
+  event on the banner's flying screen, never words over its art.
+- **The banner's pictures are flying screens, never a blurred band (owner,
+  2026-12-23).** An event or a followed film shows its art whole and sharp on a
+  screen turned in perspective, its trail behind it (`.spotlight-screen`,
+  HomeSpotlightBar); an event's days are drawn big in outline. TITLES and those
+  days blink on letter by letter, out of order, then the word blinks twice and
+  holds (`outline-blink.css`): once on arrival, never looping, never more than
+  three blinks a second, and still under reduced motion.
+- **/titles goes by year, newest first, then by name (owner, 2026-12-23).** The
+  year comes from `releaseDate`, else `releaseYear`, in title-registry.json: a new
+  title needs one of them, checked, never guessed. `"logoEffect": "glitch"` makes a
+  title's logo break up as it arrives (`logo-glitch.css`): twice, then still.
 - **Titles is live in every build (owner, 2026-12-21).** `/titles` and its hubs
   are indexable and in the sitemap. The one off switch is
   `PUBLIC_ENABLE_TITLES=false` (`titlesEnabled()` in
@@ -974,6 +1001,12 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   a duplicate path (Cloudflare refuses to deploy it), a static rule below a
   dynamic one, or an action without its 308. Verify redirect changes on the
   branch preview with curl, never only locally.
+- **Googlebot reads path-shaped text in inline scripts as links (2026-12-23).**
+  `'/category'` in the page-transition script became a 404 in Search Console.
+  Never quote a path that is not a page. The workers.dev and pages.dev copies
+  are noindex by host (`public/_headers`, `src/middleware.ts`), never the real
+  domain. `scripts/indexing-health.dist.test.mjs`; which Search Console reports
+  are normal: `scripts/gsc-coverage-2026-12-23.md`.
 - The muted-grey text palette is a deliberate design trade-off; don't "fix" it
   without the owner. It does NOT, however, fail WCAG the way this note used to
   claim: an automated pass over six routes found zero failures at rest.

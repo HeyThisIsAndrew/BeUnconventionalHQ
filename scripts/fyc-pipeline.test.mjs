@@ -1,9 +1,10 @@
 /**
  * The FYC pipeline (brief, 2026-12-16): film identity, studio attribution,
  * coverage type, the creator's FYC playlist, and editorial survival across
- * syncs. Michael (vb4YjO1vWw8) is the real-world fixture: it names BOTH of
- * its distributors (Lionsgate domestic, Universal international), its tags
- * say "Movie Review" and it is a filmmaker Q&A panel.
+ * syncs. Michael (vb4YjO1vWw8) is the real-world fixture: a Lionsgate film
+ * (owner, 2026-12-23), its tags say "Movie Review" and it is a filmmaker Q&A
+ * panel. It was tagged Universal Pictures too until then, so both tag lists
+ * are checked.
  *
  * Offline. Run: node scripts/fyc-pipeline.test.mjs
  */
@@ -32,7 +33,7 @@ const FYC_PLAYLIST = 'PLU1mAdUdtCEc';
 const MICHAEL_TAGS = ['Movies', 'Film', 'FYC 2026', 'FYC', 'Oscars 2026', 'Award Season', 'Event', 'Movie Review', 'Review',
   'Michael movie', 'Michael 2026', 'Michael Jackson movie', 'Michael Jackson biopic', 'Jaafar Jackson', 'Michael FYC screening',
   'Variety FYC Q&A', 'WME Variety screening', 'Antoine Fuqua', 'Graham King', 'For Your Consideration', 'Oscar consideration',
-  'Michael Jackson movie review', 'FYC Q&A panel', 'Lionsgate', 'Universal Pictures'];
+  'Michael Jackson movie review', 'FYC Q&A panel', 'Lionsgate', 'Lionsgate Entertainment'];
 
 const video = (over = {}) => ({
   youtubeId: 'vb4YjO1vWw8',
@@ -40,35 +41,41 @@ const video = (over = {}) => ({
   link: 'https://www.youtube.com/watch?v=vb4YjO1vWw8',
   publishedAt: '2026-12-17T00:08:22Z',
   youtubeTags: MICHAEL_TAGS,
-  hubs: ['universal'],
+  hubs: [],
   durationSeconds: 875,
   ...over,
 });
 const cover = (videos, shorts = [], extra = {}) =>
   collectSeasonCoverage(OSCARS, { articles: [], videos, shorts, ...lineup, allowMock: false, ...extra });
 
-test('Michael from its tags alone: film Michael, Universal, Q&A (no override needed)', () => {
+test('Michael from its tags alone: film Michael, Lionsgate, Q&A (no override needed)', () => {
   const [m] = cover([video()]);
   assert.equal(m.filmKey, 'michael');
   assert.equal(m.filmTitle, 'Michael', 'never the whole headline');
   assert.equal(m.filmResolvedBy, 'title-data');
-  assert.equal(m.company?.key, 'universal');
+  assert.equal(m.company?.key, 'lionsgate');
   assert.equal(m.companyResolvedBy, 'title-data');
-  assert.equal(m.brandName, 'UNIVERSAL PICTURES');
-  assert.equal(m.brandLogo, '/logos/fyc/universal.svg');
+  assert.equal(m.brandName, 'LIONSGATE');
+  assert.equal(m.brandLogo, '/logos/fyc/lionsgate.svg', 'its own mark');
   assert.equal(m.typeLabel, 'Q&A', 'a Q&A panel tag beats the generic "Movie Review" tag');
   assert.equal(m.title, video().title, 'the YouTube headline is kept as the piece title');
 });
 
+test('Michael stays Lionsgate even with a Universal tag and the Universal hub', () => {
+  const [m] = cover([video({ youtubeTags: [...MICHAEL_TAGS, 'Universal Pictures'], hubs: ['universal'] })]);
+  assert.equal(m.company?.key, 'lionsgate');
+  assert.equal(m.brandName, 'LIONSGATE');
+});
+
 test('Michael with the stored editorial override resolves the same way, marked as an override', () => {
-  const [m] = cover([video({ editorial: { fycSeason: 'oscars-2026', fycFilm: 'michael', fycOutlet: 'universal', fycFormat: 'Q&A' } })]);
+  const [m] = cover([video({ editorial: { fycSeason: 'oscars-2026', fycFilm: 'michael', fycOutlet: 'lionsgate', fycFormat: 'Q&A' } })]);
   assert.equal(m.filmResolvedBy, 'override');
   assert.equal(m.companyResolvedBy, 'override');
-  assert.equal(m.company?.key, 'universal');
+  assert.equal(m.company?.key, 'lionsgate');
   assert.equal(m.typeLabel, 'Q&A');
 });
 
-test('the live store: Michael is on the hub as Michael / Universal / Q&A, and in the FYC playlist', () => {
+test('the live store: Michael is on the hub as Michael / Lionsgate / Q&A, and in the FYC playlist', () => {
   const doc = store.find((d) => d._id === 'youtube-vb4YjO1vWw8');
   assert.ok(doc, 'Michael is in the store');
   assert.deepEqual(doc.playlists, [FYC_PLAYLIST]);
@@ -77,19 +84,20 @@ test('the live store: Michael is on the hub as Michael / Universal / Q&A, and in
   assert.deepEqual(mapped.playlists, [FYC_PLAYLIST], 'the field survives mapping');
   const [m] = cover([mapped]);
   assert.equal(m.filmTitle, 'Michael');
-  assert.equal(m.company?.key, 'universal');
+  assert.equal(m.company?.key, 'lionsgate');
+  assert.ok(!doc.hubs.includes('universal'), 'and off the Universal hub');
   assert.equal(getDisplayTagSlots(mapped).type, 'Q&A', 'every card reads Q&A too');
 });
 
-test('Lionsgate keeps its factual association, its lineup tile and a text fallback (no logo yet)', () => {
+test('Lionsgate keeps its factual association, its lineup tile and its own logo', () => {
   const title = OSCARS.titles.find((t) => t.key === 'michael');
-  assert.deepEqual([...title.distributors].sort(), ['lionsgate', 'universal']);
+  assert.deepEqual(title.distributors, ['lionsgate']);
   const lionsgate = fyc.companies.find((c) => c.key === 'lionsgate');
   assert.ok(lionsgate, 'Lionsgate stays in the lineup');
-  assert.equal(lionsgate.logo, null, 'no logo file is substituted');
+  assert.equal(lionsgate.logo, '/logos/fyc/lionsgate.svg');
   const [m] = cover([video({ hubs: [], youtubeTags: ['FYC 2026', 'Lionsgate'], title: 'Some Lionsgate film Q&A' })]);
   assert.equal(m.company?.key, 'lionsgate');
-  assert.equal(m.brandLogo, undefined, 'the name renders as text, never another company\'s mark');
+  assert.equal(m.brandLogo, lionsgate.logo, 'its own mark, never another company\'s');
   assert.equal(m.brandName, 'LIONSGATE');
 });
 
@@ -101,7 +109,7 @@ test('future Michael coverage groups under ONE dossier; the bare word "Michael" 
   const films = buildFilmCollection(items, OSCARS, lineup.companies).filter((d) => d.filmKey === 'michael');
   assert.equal(films.length, 1);
   assert.equal(films[0].items.length, 2);
-  assert.equal(films[0].brandName, 'UNIVERSAL PICTURES', 'the dossier takes the title\'s primary studio');
+  assert.equal(films[0].brandName, 'LIONSGATE', 'the dossier takes the title\'s primary studio');
   assert.equal(titleFor('Michael Bay talks Transformers', ['Michael', 'Michael Bay'], OSCARS.titles), null);
   assert.equal(titleFor('Michael', ['Michael Jackson biopic'], OSCARS.titles)?.key, 'michael');
 });
@@ -195,7 +203,7 @@ test('playlist sync: pages, dedupes, drops third-party and private entries, surv
 test('editorial overrides and playlist membership survive repeated syncs', () => {
   const yt = { id: 'vb4YjO1vWw8', title: 'Retitled on YouTube', description: '', thumbnail: '', durationSeconds: 875, isShort: false, isLive: false,
     isEvent: true, viewCount: 10, publishedAt: '2026-12-17T00:08:22Z', tags: MICHAEL_TAGS };
-  const match = { topicIds: ['film'], hubIds: ['universal'], requiresReview: false };
+  const match = { topicIds: ['film'], hubIds: [], requiresReview: false };
   let doc = store.find((d) => d._id === 'youtube-vb4YjO1vWw8');
   const editorial = structuredClone(doc.editorial);
   const failed = new Map([[FYC_PLAYLIST, { ok: false }]]);
@@ -210,12 +218,15 @@ test('the FYC badge and its deep links name the same film and studio as the hub'
   const index = buildFycBadgeIndex('/fyc/oscars-2026', items, buildFilmCollection(items, OSCARS, lineup.companies));
   const badge = fycBadgeFor(index, video());
   assert.equal(badge.href, '/fyc/oscars-2026?film=michael');
-  assert.equal(badge.studioHref, '/fyc/oscars-2026?studio=universal');
-  assert.equal(badge.studioLabel, 'UNIVERSAL PICTURES');
+  assert.equal(badge.studioHref, '/fyc/oscars-2026?studio=lionsgate');
+  assert.equal(badge.studioLabel, 'LIONSGATE');
   assert.equal(badge.studioDecided, true);
-  const slots = getDisplayTagSlots(video());
-  assert.equal(slots.house, true, 'its tags alone name two companies');
-  assert.equal(fycStudioWins(badge, slots), true, 'the decided studio is what every card shows');
+  const own = getDisplayTagSlots(video());
+  assert.ok(!own.house, 'its tags name one company now');
+  assert.equal(fycStudioWins(badge, own), true);
+  const both = getDisplayTagSlots(video({ youtubeTags: [...MICHAEL_TAGS, 'Universal Pictures'] }));
+  assert.equal(both.house, true, 'tags naming two companies are the house\'s');
+  assert.equal(fycStudioWins(badge, both), true, 'the decided studio is still what every card shows');
 });
 
 test('season rollover: the active season is chosen by date, a TBD season never activates', () => {

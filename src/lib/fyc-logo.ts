@@ -21,6 +21,7 @@ export const FYC_LOGO_ASPECT: Record<string, number> = {
   '/logos/fyc/disney.svg': 6.162,
   '/logos/fyc/focus-features.svg': 3.656,
   '/logos/fyc/ketchup-entertainment.png': 3.083,
+  '/logos/fyc/lionsgate.svg': 7.89,
   '/logos/fyc/mubi.svg': 3.263,
   '/logos/fyc/neon.svg': 3.552,
   '/logos/fyc/netflix.svg': 3.7,

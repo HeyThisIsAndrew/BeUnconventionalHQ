@@ -198,3 +198,14 @@
   Content-Disposition: attachment; filename="BE-Unconventional-HQ-Press-Kit.pdf"
 /downloads/be-unconventional-hq-logo-pack.zip
   Content-Disposition: attachment; filename="BE-Unconventional-HQ-Logo-Pack.zip"
+
+# THE SITE'S OTHER COPIES STAY OUT OF GOOGLE (2026-12-23). The production
+# Worker also answers on its workers.dev address and the old Pages project on
+# pages.dev, both a full 200 copy with nothing telling a crawler to skip it.
+# Cloudflare adds noindex to PREVIEW addresses by itself, never to these two.
+# Host rules never match beunconventionalhq.com. Responses the Worker renders
+# do not read this file: src/middleware.ts stamps the same header on them.
+https://:worker.:account.workers.dev/*
+  X-Robots-Tag: noindex
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex

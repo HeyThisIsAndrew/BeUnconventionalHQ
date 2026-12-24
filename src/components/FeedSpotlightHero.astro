@@ -174,7 +174,7 @@ const overrideLogo = latestVideo.customHeroLogo ? urlFor(latestVideo.customHeroL
 /* An FYC piece whose studio the hub DECIDED (an editor's fycOutlet or the
    season title's primary studio) shows that studio's mark, with the same
    name as its alt text and the brand chip (pipeline brief, 2026-12-16:
-   Michael is Universal Pictures, not the HQ crown). A studio with no logo
+   Michael is Lionsgate, whatever else its tags name). A studio with no logo
    file keeps falling through, never to another company's mark. */
 const fycDecided = heroLinks.fyc?.studioDecided && fycStudioWins(heroLinks.fyc, { house: heroIsHouse, forced: heroSlots.forced });
 const fycLogo = fycDecided ? fycStudioLogo(heroLinks.fyc!.studioKey)?.src || null : null;

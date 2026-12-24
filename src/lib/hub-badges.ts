@@ -7,7 +7,8 @@
  *
  *   FYC   the active awards season (src/lib/fyc-badge.ts), deep-linked to
  *         the piece's film on the season hub
- *   hub   src/data/hub-badges.json (Harry Potter), linking to /featured/<slug>
+ *   hub   src/data/hub-badges.json (Harry Potter), linking to /featured/<slug>,
+ *         and a title's own series (src/lib/title-series.ts), linking to its page
  *
  * Rendered by src/components/HubBadges.astro (server) and, where a script
  * repaints a hero or opens the video modal, from the `data-hub-badges` JSON
@@ -18,6 +19,7 @@ import hubBadgeConfig from '../data/hub-badges.json';
 import { fycBadge } from './fyc-badge';
 import { matchesHub } from './hub-match';
 import { fycStudioWins, type FycBadgeInfo } from './fyc.ts';
+import { titleSeriesFor } from './title-series';
 import { getDisplayTagSlots, type DisplayTagSlots } from './tags';
 
 export interface HubBadge {
@@ -27,6 +29,8 @@ export interface HubBadge {
   /** The visible chip. */
   label: string;
   href: string;
+  /** The name in full, where there is room for it (HubBadges `full`). */
+  full?: string;
   /** Read after the label: "FYC: For Your Consideration. See the awards season hub". */
   name: string;
 }
@@ -47,6 +51,9 @@ export async function getItemHubLinks(item: unknown): Promise<ItemHubLinks> {
     if (item && matchesHub(item, hub.slug)) {
       badges.push({ kind: 'hub', key: hub.slug, label: hub.label, href: `/featured/${hub.slug}`, name: `: ${hub.name}` });
     }
+  }
+  for (const series of titleSeriesFor(item)) {
+    badges.push({ kind: 'hub', key: series.slug, label: series.badge, full: series.name, href: series.href, name: ': see everything on this film' });
   }
   return { badges, fyc };
 }

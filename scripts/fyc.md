@@ -71,9 +71,9 @@ One resolver for the hub, the badge, every card and the newsletter
   tags.ts. "FYC Q&A panel" and "Variety FYC Q&A" are Q&A; "Hexed Q&A" (an
   event name) is not.
 
-Michael (vb4YjO1vWw8) is the reference: film Michael, studio Universal
-Pictures (`studioKey`; Lionsgate domestic and Universal international are
-both in `distributors`), type Q&A. It also carries the explicit editorial
+Michael (vb4YjO1vWw8) is the reference: film Michael, studio Lionsgate
+(`studioKey`, and the only company in `distributors`: owner, 2026-12-23; it
+was filed under Universal Pictures until then), type Q&A. It also carries the explicit editorial
 override, so it holds even if its tags change.
 
 `node scripts/fyc-classify.mjs` prints how every piece of every dated season
@@ -102,7 +102,7 @@ formats.
 curated PRIMARY lineup, `companies` in `fyc.json`, in this order: Walt Disney
 Studios, Warner Bros., Universal Pictures, Sony Pictures, Paramount Pictures,
 Netflix, Amazon MGM Studios, Apple Original Films, A24, NEON, Focus Features,
-Lionsgate (no logo file yet, so it shows its wordmark). Then ONE tile,
+Lionsgate (the wordmark lionsgate.com uses; from Wikimedia Commons, "Lionsgate Logo.svg"). Then ONE tile,
 "Independent & Other" (`otherGroup`), for every piece outside the lineup.
 
 - **No tile is ever created by coverage.** A distributor that turns up in the

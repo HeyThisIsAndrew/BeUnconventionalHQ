@@ -684,14 +684,20 @@ const fallbackMark = await getImage({
           (it replaced /feed/<category>), an author page belongs to Intel,
           and the footer's pages belong to About.
         */
+        /*
+          NO LEADING SLASH ON THESE KEYS. Googlebot reads path-shaped text in
+          an inline script as a link: '/category' and '/author' are not pages,
+          and Search Console listed both as 404 on every crawl (2026-12-23).
+          scripts/indexing-health.dist.test.mjs guards every inline script.
+        */
         var SECTION_OF = {
-          '/category': '/feed',
-          '/author': '/intel',
-          '/press': '/about',
-          '/media-kit': '/about',
-          '/ethics': '/about',
-          '/privacy': '/about',
-          '/newsletter': '/about',
+          'category': '/feed',
+          'author': '/intel',
+          'press': '/about',
+          'media-kit': '/about',
+          'ethics': '/about',
+          'privacy': '/about',
+          'newsletter': '/about',
         };
 
         /* One spelling per path: /intel/ and /intel are the same place. */
@@ -705,8 +711,8 @@ const fallbackMark = await getImage({
           if (exact !== -1) return exact;
           /* A sub-route belongs to its section: /intel/some-article is Intel,
              so moving to it from Feed still reads as going right. */
-          var section = '/' + path.split('/')[1];
-          var prefix = NAV_ORDER.indexOf(SECTION_OF[section] || section);
+          var section = path.split('/')[1];
+          var prefix = NAV_ORDER.indexOf(SECTION_OF[section] || '/' + section);
           return prefix !== -1 ? prefix : NAV_ORDER.length;
         }
 
@@ -717,7 +723,7 @@ const fallbackMark = await getImage({
           var path = clean(pathname);
           if (path === '/') return 0;
           var parts = path.split('/').length - 1;
-          return SECTION_OF['/' + path.split('/')[1]] ? parts + 1 : parts;
+          return SECTION_OF[path.split('/')[1]] ? parts + 1 : parts;
         }
 
         /*

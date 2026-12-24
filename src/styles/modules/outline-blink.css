@@ -1,0 +1,20 @@
+/*
+  THE BLINK (Andrew, 2026-12-23): an outlined word comes on like a sign with a
+  bad tube. Its letters light one at a time, out of order, each with a stutter;
+  then the whole word blinks twice and holds. Used by TITLES on /titles, and by
+  TITLES and the event date in the homepage banner.
+
+  `.outline-blink` is the word (`--letters`), `.outline-letter` one letter
+  (`--k`, its turn, from blinkTurns() in src/lib/outline-words.ts). The word
+  blinks twice, a third of a second apart: never more than three in a second.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  .outline-blink:is(.is-live, .spotlight-slide.is-current *) {
+    animation: outline-word-blink 0.76s step-end calc(0.35s + var(--letters, 6) * 0.15s) 1;
+  }
+  .outline-blink:is(.is-live, .spotlight-slide.is-current *) .outline-letter {
+    animation: outline-letter-blink 0.3s step-end calc(0.2s + var(--k, 0) * 0.15s) 1 backwards;
+  }
+}
+@keyframes outline-letter-blink { 0% { opacity: 0; } 1% { opacity: 1; } 35% { opacity: 0; } 60%, 100% { opacity: 1; } }
+@keyframes outline-word-blink { 0% { opacity: 0; } 22% { opacity: 1; } 50% { opacity: 0; } 72%, 100% { opacity: 1; } }

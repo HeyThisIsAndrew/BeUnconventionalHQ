@@ -94,6 +94,30 @@ check('HSTS covers subdomains, in _headers and on Worker responses alike', () =>
   assert.match(mw, /'Strict-Transport-Security': 'max-age=31536000; includeSubDomains'/);
 });
 
+check("only the workers.dev and pages.dev copies are noindex as a whole, never the real domain", () => {
+  /* A host rule that caught beunconventionalhq.com would take the whole site
+     out of Google, so every one must end in a Cloudflare copy's address and
+     carry nothing but the robots header. */
+  const lines = raw.split('\n');
+  const hosts = lines.map((l, i) => [l, i]).filter(([l]) => /^https?:/.test(l));
+  assert.equal(hosts.length, 2, 'one host rule each for workers.dev and pages.dev');
+  for (const [line, i] of hosts) {
+    assert.match(line.trim(), /\.(workers|pages)\.dev\/\*$/);
+    const body = [];
+    for (let j = i + 1; /^\s+\S/.test(lines[j] ?? ''); j++) body.push(lines[j].trim());
+    assert.deepEqual(body, ['X-Robots-Tag: noindex']);
+  }
+  const everyPage = raw.slice(raw.indexOf('\n/*\n'), raw.indexOf('\n/admin\n'));
+  assert.doesNotMatch(everyPage, /^\s+X-Robots-Tag/m, 'the /* block must never carry a robots header');
+
+  const mw = fs.readFileSync(new URL('../src/middleware.ts', import.meta.url), 'utf8');
+  const body = mw.match(/function isSiteCopy\(hostname: string\): boolean \{\s*return (\/.+\/)\.test\(hostname\);/);
+  assert.ok(body, 'isSiteCopy not found in middleware.ts');
+  const re = new RegExp(body[1].slice(1, -1));
+  for (const host of ['beunconventionalhq.com', 'www.beunconventionalhq.com', 'localhost']) assert.equal(re.test(host), false, host);
+  for (const host of ['beunconventionalhq.example.workers.dev', 'beunconventionalhq.pages.dev']) assert.equal(re.test(host), true, host);
+});
+
 check("script-src does NOT allow data:, whatever a QA report says", () => {
   /*
     ─── A FIX THAT WAS ASKED FOR, MEASURED, AND DECLINED ────────────────────
