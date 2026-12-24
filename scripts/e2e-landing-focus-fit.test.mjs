@@ -106,6 +106,51 @@ try {
     await page.close();
   }
 
+  /* 2b. The same row, tabbed fast, backwards from below, and with a scroll
+     coming to rest before the focused card has arrived (what a slow machine
+     does: GitHub's, 2026-12-24). Wherever Tab stops, the card is in view. */
+  {
+    const page = await open('/', 1440, 900);
+    const where = () => page.evaluate(() => {
+      const track = document.querySelector('[data-watching-track]');
+      const li = document.activeElement.closest('[data-watching-item]');
+      if (!li) return null;
+      const c = li.getBoundingClientRect(), t = track.getBoundingClientRect();
+      return { n: [...track.querySelectorAll('[data-watching-item]')].indexOf(li), ok: c.left >= t.left - 2 && c.right <= t.right + 2, left: Math.round(c.left - t.left) };
+    });
+    const last = await page.$$eval('[data-watching-item]', (c) => c.length - 1);
+    /* Backwards, straight onto the last card of a row not yet built. */
+    await page.evaluate(() => {
+      const below = document.getElementById('field-dispatches');
+      below.tabIndex = -1;
+      below.focus({ preventScroll: true });
+    });
+    /* The Next arrow first, then the card. */
+    await page.keyboard.down('Shift'); await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.up('Shift');
+    await sleep(1500);
+    const back = await where();
+    check(back?.n === last && back.ok, `Shift+Tab onto the last card: ${JSON.stringify(back)}`);
+    for (const presses of [6, 11, 17]) {
+      await page.evaluate(() => document.querySelector('[data-watching-prev]').focus());
+      await sleep(900);
+      for (let i = 0; i < presses; i++) await page.keyboard.press('Tab');
+      await sleep(1500);
+      const at = await where();
+      check(!at || at.ok, `${presses} quick Tabs: card ${at?.n + 1} has focus ${at?.left}px from the left`);
+    }
+    for (let n = 0; n <= last; n++) {
+      await page.evaluate((i) => {
+        const track = document.querySelector('[data-watching-track]');
+        track.querySelectorAll('[data-watching-item]')[i].querySelector('a[href], button, [tabindex="0"]').focus({ preventScroll: true });
+        track.dispatchEvent(new Event('scrollend'));
+      }, n);
+      await sleep(900);
+      const at = await where();
+      check(at?.ok, `scroll at rest before card ${n + 1} arrives: ${at?.left}px from the left`);
+    }
+    await page.close();
+  }
+
   /* 3. The press address: one line, or a break right after the @. */
   for (const w of [320, 360, 375, 390, 430, 768, 1440]) {
     const page = await open('/press', w, 800);
