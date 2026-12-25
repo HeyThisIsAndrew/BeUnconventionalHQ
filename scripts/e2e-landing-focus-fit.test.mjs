@@ -151,6 +151,25 @@ try {
     await page.close();
   }
 
+  /* 2c. The Instagram row builds itself when near, then jumps to its middle
+     copy. Tab can get there first; the post it is on must not be left behind
+     (GitHub's machine, 2026-12-24). */
+  {
+    const page = await open('/', 1440, 900);
+    const at = await page.evaluate(async () => {
+      const rail = document.querySelector('infinite-marquee');
+      const before = rail.dataset.ready;
+      const tile = rail.querySelector('.ig-marquee-group a[href]');
+      tile.focus();
+      await new Promise((r) => setTimeout(r, 1500));
+      const c = tile.getBoundingClientRect();
+      return { before, ready: rail.dataset.ready, focused: document.activeElement === tile, left: Math.round(c.left), ok: c.right > 0 && c.left < innerWidth };
+    });
+    check(!at.before && at.ready === '1' && at.focused, `the Instagram row was not built around a focused post: ${JSON.stringify(at)}`);
+    check(at.ok, `Instagram post has focus ${at.left}px from the left, off screen`);
+    await page.close();
+  }
+
   /* 3. The press address: one line, or a break right after the @. */
   for (const w of [320, 360, 375, 390, 430, 768, 1440]) {
     const page = await open('/press', w, 800);

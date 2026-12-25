@@ -454,6 +454,17 @@ const { items = [], profileUrl = 'https://instagram.com/' } = Astro.props;
       });
 
       const centreOnMiddleGroup = () => {
+        /* Tab got here before the rail was built or re-measured. Jumping to
+           the middle copy would leave the post with focus off screen, so stay
+           with it: the loop's own wrap takes over once focus moves on. */
+        const focused = document.activeElement;
+        if (focused instanceof HTMLElement && track.contains(focused)) {
+          focusPaused = true;
+          focused.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+          exactScrollLeft = track.scrollLeft;
+          lastAppliedScroll = exactScrollLeft;
+          return;
+        }
         exactScrollLeft = groupWidth * Math.floor(groups.length / 2);
         track.scrollLeft = exactScrollLeft;
         lastAppliedScroll = track.scrollLeft;
