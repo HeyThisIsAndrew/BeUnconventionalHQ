@@ -186,6 +186,19 @@ const { items = [], profileUrl = 'https://instagram.com/' } = Astro.props;
       let groups = Array.from(track.querySelectorAll('.ig-marquee-group'));
       if (groups.length === 0) return;
       
+      /* A post the keyboard lands on is shown whole. The browser leaves one
+         that is partly in view where it is, so it could keep the focus with
+         most of it past the row's edge. Keyboard only: a mouse press focuses
+         too, and the row must not slide out from under it. */
+      track.addEventListener('focusin', (e) => {
+        const tile = e.target;
+        if (!(tile instanceof HTMLElement) || !tile.matches(':focus-visible')) return;
+        const box = tile.getBoundingClientRect();
+        const row = track.getBoundingClientRect();
+        if (box.left < row.left) track.scrollLeft -= Math.ceil(row.left - box.left);
+        else if (box.right > row.right) track.scrollLeft += Math.ceil(box.right - row.right);
+      });
+
       const isMobileTouch = window.matchMedia('(hover: none) and (pointer: coarse)').matches || window.innerWidth <= 768;
 
       if (isMobileTouch) {

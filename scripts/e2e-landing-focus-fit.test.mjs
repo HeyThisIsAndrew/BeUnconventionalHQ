@@ -170,6 +170,56 @@ try {
     await page.close();
   }
 
+  /* 2d. A post that takes the keyboard's focus is wholly in the row, not a
+     slice at its edge, forwards and backwards (Claude Duet, 2026-12-24). */
+  for (const width of [1440, 1920]) {
+    const page = await open('/', width, 900);
+    await page.evaluate(() => document.querySelector('infinite-marquee').scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForSelector('infinite-marquee[data-ready]');
+    await new Promise((r) => setTimeout(r, 500));
+    await page.evaluate(() => {
+      const first = document.querySelector('infinite-marquee a[href]');
+      const stops = [...document.querySelectorAll('a[href], button')].filter((e) => e.tabIndex >= 0 && e.getClientRects().length);
+      stops[stops.indexOf(first) - 1].focus({ preventScroll: true });
+    });
+    const cut = [];
+    let stops = 0;
+    for (const back of [false, true]) {
+      for (let i = 0; i < 80; i += 1) {
+        if (back) await page.keyboard.down('Shift');
+        await page.keyboard.press('Tab');
+        if (back) await page.keyboard.up('Shift');
+        await new Promise((r) => setTimeout(r, 60));
+        const at = await page.evaluate(() => {
+          const tile = document.activeElement?.closest('.ig-carousel-track a[href]');
+          if (!tile) return null;
+          const c = tile.getBoundingClientRect();
+          const row = tile.closest('.ig-carousel-track').getBoundingClientRect();
+          return { left: Math.round(c.left - row.left), right: Math.round(row.right - c.right) };
+        });
+        if (!at) { if (stops) break; continue; }
+        stops += 1;
+        if (at.left < -1 || at.right < -1) cut.push(`${back ? 'back' : 'forward'} ${JSON.stringify(at)}`);
+      }
+    }
+    check(stops > 4, `${width}: only ${stops} Instagram posts took focus`);
+    check(!cut.length, `${width}: ${cut.length} of ${stops} focused Instagram posts are cut off: ${cut.slice(0, 3).join('; ')}`);
+    await page.close();
+  }
+
+  /* 2e. Every official channel shows its whole name, at every width. */
+  for (const path of ['/links', '/newsletter', '/about']) {
+    const page = await open(path, 1440, 1000);
+    const cut = [];
+    for (const width of [320, 360, 390, 430, 479, 480, 520, 560, 600, 640, 700, 768, 834, 1023, 1024, 1060, 1100, 1180, 1280, 1366, 1440, 1920]) {
+      await page.setViewport({ width, height: 1000 });
+      await new Promise((r) => setTimeout(r, 60));
+      cut.push(...await page.evaluate((w) => [...document.querySelectorAll('.hq-social-label')].filter((l) => l.scrollWidth > l.clientWidth).map((l) => `${l.textContent} at ${w}`), width));
+    }
+    check(!cut.length, `${path}: channel names are cut off: ${cut.join(', ')}`);
+    await page.close();
+  }
+
   /* 3. The press address: one line, or a break right after the @. */
   for (const w of [320, 360, 375, 390, 430, 768, 1440]) {
     const page = await open('/press', w, 800);
