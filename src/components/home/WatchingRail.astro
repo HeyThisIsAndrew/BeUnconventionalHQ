@@ -172,9 +172,34 @@ const { items } = Astro.props;
       return first ? originals[0].offsetLeft - first.offsetLeft : 0;
     };
 
+    /*
+      THE CARD WITH FOCUS STAYS ON SCREEN. Only the real cards take focus, so
+      moving back a set swaps the focused one for its copy (reported
+      2026-12-24, from the eighth card on). While a card holds focus the row
+      does not jump, and comes to rest with that card in view. Asking "is it
+      in view yet" instead lost it whenever a scroll ended before the card
+      arrived. The reader moving the row by hand or by arrow lets go.
+    */
+    let held = false;
+    const heldCard = () => {
+      const active = document.activeElement;
+      return held && active && track.contains(active) ? active.closest<HTMLElement>('[data-watching-item]') : null;
+    };
+    const showHeld = () => {
+      const card = heldCard();
+      if (!card) return;
+      const c = card.getBoundingClientRect();
+      const row = track.getBoundingClientRect();
+      if (c.left >= row.left - 1 && c.right <= row.right + 1) return;
+      card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    };
+    const onFocusIn = () => { held = true; };
+    const letGo = () => { held = false; };
+
     /* Move the scroll back into the real set by whole sets. */
     const recentre = () => {
       if (!looping) return;
+      if (heldCard()) return showHeld();
       const w = setWidth();
       if (!w) return;
       const k = Math.round((track.scrollLeft - homeOffset()) / w);
@@ -200,6 +225,7 @@ const { items } = Astro.props;
       track.style.scrollSnapType = 'none';
       track.scrollLeft = homeOffset();
       track.style.scrollSnapType = prevSnap;
+      showHeld();
       sync();
     };
 
@@ -241,6 +267,7 @@ const { items } = Astro.props;
     };
 
     const page = (dir: 1 | -1) => () => {
+      letGo();
       recentre();
       const by = dir * (step || track.clientWidth * 0.9);
       if (looping) track.scrollBy({ left: by, behavior: reduced() ? 'auto' : 'smooth' });
@@ -254,6 +281,9 @@ const { items } = Astro.props;
     next.addEventListener('click', onNext);
     track.addEventListener('scroll', onScroll, { passive: true });
     track.addEventListener('scrollend', onScrollEnd);
+    track.addEventListener('focusin', onFocusIn);
+    track.addEventListener('wheel', letGo, { passive: true });
+    track.addEventListener('touchmove', letGo, { passive: true });
     const onResize = () => {
       if (started) fit();
       sync();
@@ -299,6 +329,9 @@ const { items } = Astro.props;
       next.removeEventListener('click', onNext);
       track.removeEventListener('scroll', onScroll);
       track.removeEventListener('scrollend', onScrollEnd);
+      track.removeEventListener('focusin', onFocusIn);
+      track.removeEventListener('wheel', letGo);
+      track.removeEventListener('touchmove', letGo);
       window.removeEventListener('resize', onResize);
       desktop.removeEventListener('change', onMedia);
     };

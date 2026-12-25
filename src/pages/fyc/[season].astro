@@ -843,7 +843,8 @@ const fycStructuredData = [
           const activeCard = behindSection.querySelector<HTMLElement>('[data-behind-card].is-active');
           const activeVisible = Boolean(activeCard && !activeCard.closest<HTMLElement>('[data-fyc-behind-item]')?.hidden);
           if (!activeVisible || key === null) {
-            const firstIdx = Number(visibleBehind[0].querySelector<HTMLElement>('[data-behind-card]')?.dataset.behindCard);
+            /* The list item IS the card: its number is on it, never inside it. */
+            const firstIdx = Number(visibleBehind[0].dataset.behindCard);
             if (!Number.isNaN(firstIdx)) {
               behindSection.dispatchEvent(new CustomEvent('fyc:behind-select', { detail: { index: firstIdx } }));
             }

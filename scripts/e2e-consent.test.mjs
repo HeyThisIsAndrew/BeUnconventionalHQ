@@ -323,6 +323,48 @@ await suite(async () => {
     });
   }
 
+  /* While the bar was up, every click on the page counted as "Cookie settings":
+     the bar took the focus, which shut the menu 4ms after it opened and took
+     the typing out of a field (Andrew, 2026-12-24). Real clicks, because a
+     scripted .click() on a menu link works on a menu that is already shut. */
+  for (const view of ['phone', 'desktop']) {
+    await check(`${view}: with the question unanswered, the menu opens and stays open, and leads somewhere`, { view }, async (v) => {
+      for (const to of ['/', '/events']) {
+        await v.go(to);
+        const words = (await v.bar()).text;
+        await v.press('#navbar .nav-toggle');
+        await v.settle(700);
+        const menu = await v.page.evaluate(() => ({ open: document.getElementById('navbar').classList.contains('menu-open'), height: document.getElementById('primary-nav-drawer').getBoundingClientRect().height, focus: document.activeElement.className }));
+        assert.ok(menu.open && menu.height > 100, `${to}: the menu shut again (focus went to "${menu.focus}")`);
+        assert.deepEqual(await v.bar(), { shown: true, text: words }, `${to}: opening the menu changed the cookie bar`);
+      }
+      await v.press('#primary-nav-drawer a[href="/about"]');
+      await until('/about', () => v.page.url().endsWith('/about'));
+      assert.ok((await v.bar()).shown, 'the question went away unanswered');
+      assert.deepEqual(v.seen.hits, []);
+    });
+    await check(`${view}: with the question unanswered, a field can be clicked and typed in`, { view }, async (v) => {
+      await v.go('/newsletter');
+      const field = 'main input[type="email"]';
+      await v.press(field);
+      await v.settle(300);
+      await v.page.keyboard.type('reader@example.com');
+      assert.equal(await v.page.$eval(field, (i) => i.value), 'reader@example.com', 'the typing went somewhere else');
+      await v.go('/about');
+      /* On a phone, search is inside the menu. */
+      if (view === 'phone') { await v.press('#navbar .nav-toggle'); await v.settle(700); }
+      await v.press(view === 'phone' ? '#primary-nav-drawer [data-action="open-search"]' : '#navbar .nav-search-btn');
+      await v.settle(700);
+      await v.page.keyboard.type('marvel');
+      assert.equal(await v.page.evaluate(() => document.activeElement.value), 'marvel', 'search did not get the typing');
+      await v.page.keyboard.press('Escape');
+      await v.settle(500);
+      await v.page.mouse.click(5, 400);
+      assert.equal(await v.page.evaluate(() => document.activeElement.hasAttribute('data-consent-text')), false, 'a click on nothing moved the focus to the bar');
+      assert.ok((await v.bar()).shown);
+    });
+  }
+
   await check('it cannot be reached behind an open pop-up, and works again after', {}, async (v) => {
     await v.go('/about');
     await v.page.$eval('#app-wrapper', (el) => { el.inert = true; });

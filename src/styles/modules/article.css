@@ -486,6 +486,36 @@
 }
 
 /*
+  AN EVENT WITH NO COVERAGE YET has a short column beside a long rail, which
+  left up to 600px of nothing under Details (The Oscars, 2026-12-24). Beside a
+  rail, Support The HQ moves into that space. Stacked, below 1200px, the rail
+  keeps its own order.
+*/
+@media (min-width: 1201px) {
+  .article-layout--no-coverage {
+    grid-template-areas:
+      "toc column support"
+      "toc more support";
+    grid-template-rows: auto 1fr;
+    row-gap: 0;
+  }
+  .article-layout--no-coverage > .article-rail-right {
+    display: contents;
+  }
+  .article-layout--no-coverage > .article-rail-right > .article-rail-sticky {
+    grid-area: support;
+    position: sticky;
+    top: 7rem;
+  }
+  .article-layout--no-coverage > .article-rail-right > .article-rail-support {
+    grid-area: more;
+    justify-self: center;
+    width: 100%;
+    max-width: 53rem;
+  }
+}
+
+/*
   ─── BELOW 1200px: THE TOC GOES, THE SUPPORT RAIL STACKS ───────────────────
 
   Both rails used to be hidden here, which meant a phone or tablet reader saw

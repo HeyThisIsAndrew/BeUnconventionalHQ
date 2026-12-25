@@ -97,12 +97,53 @@ async function run() {
         check(!off.note && off.pressed.length === 0, `${tag}: the empty-studio note outlived the filter: "${off.note}"`);
       }
 
+      /* 3b. The big Inside Awards Season tile follows the filter. The list
+         changed and the tile kept the first piece (reported 2026-12-24:
+         Lionsgate, then Independent & Other, still showed Lionsgate). Every
+         studio in turn, so each press starts from another studio's piece,
+         then Show All. */
+      const stage = () => page.evaluate(() => {
+        const s = document.querySelector('[data-fyc-section="behind"]');
+        if (!s || s.hidden) return null;
+        const list = [...s.querySelectorAll('[data-behind-card]')].filter((c) => !c.hidden);
+        const text = (el) => el?.textContent.trim().replace(/\s+/g, ' ') ?? '';
+        return {
+          title: text(s.querySelector('[data-behind-title]')),
+          alt: s.querySelector('[data-behind-img]')?.alt.trim().replace(/\s+/g, ' ') ?? '',
+          picked: list.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => text(c.querySelector('.fyc-pick__title'))),
+          list: list.map((c) => text(c.querySelector('.fyc-pick__title'))),
+        };
+      });
+      const checkStage = async (when) => {
+        const s = await stage();
+        if (!s) return;
+        check(s.list.includes(s.title), `${tag}: ${when}, the Inside Awards Season tile shows "${s.title}", which is not in its list ${JSON.stringify(s.list)}`);
+        check(s.picked.length === 1 && s.picked[0] === s.title && s.alt === s.title, `${tag}: ${when}, tile, picture and selected row disagree ${JSON.stringify(s)}`);
+      };
+      const atStart = await stage();
+      await checkStage('before any filter');
+      for (const key of [...live, ...live.slice(0, -1).reverse()]) {
+        await press(key); await sleep(150);
+        await checkStage(`after pressing ${key}`);
+      }
+      await page.evaluate(() => document.querySelector('#fyc-active-clear [data-fyc-reset]').click()); await sleep(200);
+      const shownAll = await stage();
+      check(shownAll?.title === atStart?.title, `${tag}: Show All left the tile on "${shownAll?.title}", it opened on "${atStart?.title}"`);
+
       /* 4. A deep link is the same state as the press. */
       await page.goto(`http://localhost:4321${PATH}?studio=${studio}`, { waitUntil: 'load' });
       await sleep(500);
       const deep = await snap(page);
       check(JSON.stringify(deep.sections) === JSON.stringify(on.sections) && JSON.stringify(deep.pressed) === JSON.stringify(on.pressed) && deep.active === on.active,
         `${tag}: deep link differs from the press ${JSON.stringify({ deep, on })}`);
+
+      for (const key of live) {
+        await page.goto(`http://localhost:4321${PATH}?studio=${key}`, { waitUntil: 'load' });
+        await sleep(400);
+        await checkStage(`opened at ?studio=${key}`);
+      }
+      await page.goto(`http://localhost:4321${PATH}?studio=${studio}`, { waitUntil: 'load' });
+      await sleep(500);
 
       /* 5. Back from a story returns to the same filtered page. */
       const href = await page.evaluate(() => [...document.querySelectorAll('[data-fyc-section] a[href^="/intel/"]')].find((a) => !a.closest('[hidden]'))?.getAttribute('href'));

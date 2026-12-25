@@ -259,7 +259,10 @@ function show(settings: boolean): void {
   const root = document.documentElement;
   const measure = () => root.style.setProperty('--consent-h', `${Math.ceil(bar.getBoundingClientRect().height)}px`);
   measure();
-  root.dataset.consentOpen = '';
+  /* Its own name, never the button's data-consent-open: with one name for both,
+     <html> matched the click handler below, so every click on the page counted
+     as "Cookie settings" and took the focus. It shut the menu as it opened. */
+  root.dataset.consentShowing = '';
   sizes?.disconnect();
   sizes = new ResizeObserver(measure);
   sizes.observe(bar);
@@ -272,7 +275,7 @@ function hide(): void {
   const hadFocus = bar.contains(document.activeElement);
   sizes?.disconnect();
   bar.hidden = true;
-  delete document.documentElement.dataset.consentOpen;
+  delete document.documentElement.dataset.consentShowing;
   document.documentElement.style.removeProperty('--consent-h');
   if (hadFocus) {
     const target = opener?.isConnected ? opener : document.querySelector<HTMLElement>('main');

@@ -112,6 +112,9 @@ test('future Michael coverage groups under ONE dossier; the bare word "Michael" 
   assert.equal(films[0].brandName, 'LIONSGATE', 'the dossier takes the title\'s primary studio');
   assert.equal(titleFor('Michael Bay talks Transformers', ['Michael', 'Michael Bay'], OSCARS.titles), null);
   assert.equal(titleFor('Michael', ['Michael Jackson biopic'], OSCARS.titles)?.key, 'michael');
+  /* An article tagged with the person, not the film's own tag, became a film of
+     its own named after the headline (2026-12-24). */
+  assert.equal(titleFor('Michael and The Secret AI Dubbing', ['Michael', 'michael jackson', 'Lionsgate'], OSCARS.titles)?.key, 'michael');
 });
 
 test('a genuine multi-studio comparison stays neutral (no hub, no title): the house rule holds', () => {

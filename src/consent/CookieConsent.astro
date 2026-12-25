@@ -97,6 +97,6 @@ const early = `(${askEarly})(document.currentScript.previousElementSibling, ${re
     .consent-text { flex-basis: 100%; font-size: 14px; }
   }
   @media print { .consent { display: none; } }
-  :global(html[data-consent-open]) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 8px); }
-  :global(html[data-consent-open] body) { margin-bottom: var(--consent-h, 0px); }
+  :global(html[data-consent-showing]) { scroll-padding-bottom: calc(var(--consent-h, 0px) + 8px); }
+  :global(html[data-consent-showing] body) { margin-bottom: var(--consent-h, 0px); }
 </style>

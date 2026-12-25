@@ -15,7 +15,7 @@
           "kind": "film",
           "studioKey": "lionsgate",
           "distributors": ["lionsgate"],
-          "aliases": ["Michael movie", "Michael 2026", "Michael Jackson movie", "Michael Jackson biopic", "Michael FYC screening", "Michael FYC"]
+          "aliases": ["Michael movie", "Michael 2026", "Michael Jackson", "Michael Jackson movie", "Michael Jackson biopic", "Michael FYC screening", "Michael FYC"]
         },
         { "key": "hexed", "title": "Hexed", "kind": "film", "match": "\\bhexed\\b" },
         { "key": "dune-part-three", "title": "Dune: Part Three", "kind": "film", "match": "dune:?\\s*part\\s*three" },

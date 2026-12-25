@@ -228,8 +228,62 @@ const pageList = !shell && items.length >= MIN_ENTRIES
       window.requestAnimationFrame(tick);
     };
 
+    /*
+      LAND WHERE WE AIMED. A section under `content-visibility: auto` has a
+      guessed height until it is near the screen, so a jump past several of
+      them aimed at the wrong place: on a fresh homepage, Field Dispatches
+      ended up under the navbar (2026-12-24). So the sections on the way are
+      laid out for real first, and once the scroll rests the landing is
+      checked, because a rail or gallery may still build itself as it passes.
+      The reader scrolling for themselves ends it.
+    */
+    const layOutSectionsAbove = (heading: HTMLElement) => {
+      for (let node: Element | null = heading; node && node.id !== 'page-content'; node = node.parentElement) {
+        for (let el: Element | null = node; el; el = el.previousElementSibling) {
+          if (el instanceof HTMLElement && getComputedStyle(el).contentVisibility === 'auto') el.style.contentVisibility = 'visible';
+        }
+      }
+    };
+    let landing: AbortController | null = null;
+    const checkLanding = (heading: HTMLElement) => {
+      landing?.abort();
+      const watch = new AbortController();
+      landing = watch;
+      const stop = () => watch.abort();
+      window.addEventListener('wheel', stop, { passive: true, signal: watch.signal });
+      window.addEventListener('touchmove', stop, { passive: true, signal: watch.signal });
+      window.addEventListener('keydown', stop, { signal: watch.signal });
+      const started = performance.now();
+      let previous = window.scrollY;
+      let moved = false;
+      let still = 0;
+      let fixes = 0;
+      const tick = () => {
+        if (watch.signal.aborted || !heading.isConnected) return;
+        const elapsed = performance.now() - started;
+        const now = window.scrollY;
+        const resting = Math.abs(now - previous) <= 1;
+        if (!resting) moved = true;
+        still = resting ? still + 1 : 0;
+        previous = now;
+        if (still >= 6 && (moved || elapsed > 600)) {
+          const aim = (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)
+            + (parseFloat(getComputedStyle(heading).scrollMarginTop) || 0);
+          if (Math.abs(heading.getBoundingClientRect().top - aim) <= 2 || fixes >= 3) return stop();
+          fixes += 1;
+          still = 0;
+          heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+        }
+        if (elapsed > 5000) return stop();
+        window.requestAnimationFrame(tick);
+      };
+      window.requestAnimationFrame(tick);
+    };
+    teardownCallbacks.push(() => landing?.abort());
+
     links.forEach((link) => {
       link.addEventListener('click', (event) => {
+        landing?.abort();
         const id = link.dataset.tocLink;
         const behavior: ScrollBehavior = reducedMotion() ? 'auto' : 'smooth';
         if (id === TOP) {
@@ -249,6 +303,7 @@ const pageList = !shell && items.length >= MIN_ENTRIES
 
         event.preventDefault();
 
+        layOutSectionsAbove(heading);
         const offsetOf = () => heading.getBoundingClientRect().top + window.scrollY;
         let previous = offsetOf();
 
@@ -257,6 +312,7 @@ const pageList = !shell && items.length >= MIN_ENTRIES
           if (Math.abs(now - previous) <= 1 || attempt >= 8) {
             armReleaseWhenSettled();
             heading.scrollIntoView({ block: 'start', behavior });
+            checkLanding(heading);
             return;
           }
           previous = now;

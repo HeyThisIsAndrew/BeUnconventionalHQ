@@ -170,9 +170,40 @@
 
 /* ── inline (/links): four across once the column allows it ─────────────── */
 
-@media (min-width: 480px) {
+/* Measured on the column, not the window: on an upright iPad Pro /links is a
+   narrow column in a wide window, and "Letterboxd" was cut to "Letterb...".
+   Four across only where every name fits, drawn closer while it is tight. */
+.hq-socials--inline {
+  container-type: inline-size;
+}
+
+@container (min-width: 455px) {
   .hq-socials--inline .hq-socials-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* The smallest phones, two across. */
+@container (max-width: 279px) {
+  .hq-socials--inline .hq-social-card {
+    gap: 0.5rem;
+    padding-inline: 0.6rem;
+  }
+}
+
+@container (min-width: 455px) and (max-width: 537px) {
+  .hq-socials--inline .hq-socials-grid {
+    gap: 0.5rem;
+  }
+
+  .hq-socials--inline .hq-social-card {
+    gap: 0.35rem;
+    padding-inline: 0.4rem;
+    justify-content: center;
+  }
+
+  .hq-socials--inline .hq-social-label {
+    letter-spacing: 0.02em;
   }
 }
 
