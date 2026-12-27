@@ -147,6 +147,19 @@ test('a page Lighthouse could not measure fails the gate, never passes as N/A', 
   assert.match(check, /const failed = score === null \|\|/);
 });
 
+test('a transient null/NO_NAVSTART trace is retried, and majority nulls still fail', () => {
+  assert.match(
+    check,
+    /if \(CATEGORIES\.some\(\(cat\) => scores\[cat\] === null \|\| scores\[cat\] < THRESHOLD\)\)/,
+    'confirmation loop must retry null (N/A / NO_NAVSTART) results',
+  );
+  assert.match(
+    check,
+    /const nulls = values\.filter\(\(v\) => v === null\)\.length;\s*if \(nulls > values\.length \/ 2\) return null;/,
+    'median must return null when a majority of samples failed to measure',
+  );
+});
+
 test('the warn band does NOT fail the build', () => {
   const tail = check.slice(check.indexOf('if (anyFailed) {'));
   const warnBranch = tail.slice(tail.indexOf('} else if (anyWarned) {'), tail.indexOf('} else {'));

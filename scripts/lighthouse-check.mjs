@@ -417,6 +417,8 @@ async function run() {
     */
     const CONFIRM_SAMPLES = 3;
     const median = (values) => {
+      const nulls = values.filter((v) => v === null).length;
+      if (nulls > values.length / 2) return null;
       const sorted = values.filter((v) => v !== null).sort((a, b) => a - b);
       if (!sorted.length) return null;
       return sorted[Math.floor(sorted.length / 2)];
@@ -465,18 +467,18 @@ async function run() {
          above the loop. Only failing pages pay the extra runtime. */
       let samples = null;
       let confirmed = runnerResult;
-      if (CATEGORIES.some((cat) => scores[cat] !== null && scores[cat] < THRESHOLD)) {
+      if (CATEGORIES.some((cat) => scores[cat] === null || scores[cat] < THRESHOLD)) {
         samples = {};
         for (const cat of CATEGORIES) samples[cat] = [scores[cat]];
 
         for (let attempt = 2; attempt <= CONFIRM_SAMPLES; attempt++) {
-          console.log(`[lighthouse-check] ${pagePath} scored below ${THRESHOLD * 100}% — confirming (${attempt}/${CONFIRM_SAMPLES})...`);
+          console.log(`[lighthouse-check] ${pagePath} scored below ${THRESHOLD * 100}% or failed to measure — confirming (${attempt}/${CONFIRM_SAMPLES})...`);
           const retry = await lighthouse(url, lighthouseFlags);
           for (const cat of CATEGORIES) samples[cat].push(retry.lhr.categories[cat]?.score ?? null);
           /* Keep the worst run's report on disk: if the gate does fail, the
              uploaded artifact should show the failure, not the lucky sample. */
-          const retryWorst = Math.min(...CATEGORIES.map((c) => retry.lhr.categories[c]?.score ?? 1));
-          const heldWorst = Math.min(...CATEGORIES.map((c) => confirmed.lhr.categories[c]?.score ?? 1));
+          const retryWorst = Math.min(...CATEGORIES.map((c) => retry.lhr.categories[c]?.score ?? 0));
+          const heldWorst = Math.min(...CATEGORIES.map((c) => confirmed.lhr.categories[c]?.score ?? 0));
           if (retryWorst < heldWorst) confirmed = retry;
         }
 
@@ -545,10 +547,10 @@ async function run() {
     console.log('\n--- confirmation samples (page scored below threshold on first pass) ---');
     for (const { pagePath, samples } of retried) {
       for (const cat of CATEGORIES) {
-        const vals = samples[cat].filter((v) => v !== null);
-        if (!vals.length || vals.every((v) => v >= THRESHOLD)) continue;
+        const vals = samples[cat];
+        if (!vals.length || vals.every((v) => v !== null && v >= THRESHOLD)) continue;
         console.log(
-          `  ${pagePath.padEnd(12)} ${cat.padEnd(16)} ${vals.map((v) => `${Math.round(v * 100)}%`).join(' / ')}`
+          `  ${pagePath.padEnd(12)} ${cat.padEnd(16)} ${vals.map((v) => (v === null ? 'N/A' : `${Math.round(v * 100)}%`)).join(' / ')}`
         );
       }
     }
@@ -572,7 +574,7 @@ async function run() {
   */
   for (const { pagePath, scores, diagnostics } of results) {
     const failedHere = CATEGORIES.some(
-      (cat) => scores[cat] !== null && scores[cat] < THRESHOLD,
+      (cat) => scores[cat] === null || scores[cat] < THRESHOLD,
     );
     if (!failedHere || !diagnostics) continue;
     printDiagnostics(pagePath, diagnostics);
