@@ -238,9 +238,19 @@ const heroCtaHref = '#event-details';
 */
 const stageShowsMark = event.stageShowMark === true;
 const stageMarkLogo = event.stageLogo || event.logo;
+const STAGE_MARK_WIDTHS = stageMarkLogo ? cappedWidths(stageMarkLogo, [400, 600, 1040]) : [];
+const stageMarkAt = (w: number) =>
+  stageMarkLogo ? urlFor(stageMarkLogo).width(w).auto('format').url() : '';
 const stageMarkUrl = stageShowsMark && stageMarkLogo
-  ? urlFor(stageMarkLogo).height(520).auto('format').url()
+  ? stageMarkAt(600)
   : null;
+const stageMarkSrcset = stageMarkUrl
+  ? STAGE_MARK_WIDTHS.map((w) => `${stageMarkAt(w)} ${w}w`).join(', ')
+  : '';
+const stageMarkSizes = '(min-width: 820px) 472px, 62vw';
+const heroPreconnect = [stageMarkUrl, heroBackdropMobileUrl].some((u) => u?.includes('cdn.sanity.io'))
+  ? ['https://cdn.sanity.io']
+  : [];
 /*
   NOT A BLURRED BACKDROP, so it is not requested like one.
 
@@ -382,9 +392,10 @@ const breadcrumbs = breadcrumbSchema([
   description={seoDescription}
   image={ogImage}
   type="article"
+  preconnect={heroPreconnect}
   preloadImage={preloadMark ? stageMarkUrl : heroBackdropMobileUrl || undefined}
-  preloadImageSrcset={heroBackdropSrcset && !preloadMark ? heroBackdropSrcset : undefined}
-  preloadImageSizes={event.heroImage && !preloadMark ? heroBackdropSizes : undefined}
+  preloadImageSrcset={heroBackdropSrcset && !preloadMark ? heroBackdropSrcset : stageMarkSrcset || undefined}
+  preloadImageSizes={event.heroImage && !preloadMark ? heroBackdropSizes : stageMarkSrcset ? stageMarkSizes : undefined}
 >
 
   {breadcrumbs && <script slot="head" type="application/ld+json" is:inline set:html={jsonLd(breadcrumbs)} />}  {/*
@@ -660,7 +671,7 @@ const breadcrumbs = breadcrumbSchema([
             >
               {stageMarkUrl ? (
                 /* HARD RULE 6: no filter on the <img>. The glow is on the wrapper. */
-                <img src={stageMarkUrl} alt="" class="hub-stage-mark-img" fetchpriority="high" />
+                <img src={stageMarkUrl} srcset={stageMarkSrcset} sizes={stageMarkSizes} alt="" class="hub-stage-mark-img" fetchpriority="high" />
               ) : stageArtUrl ? (
                 /*
                   TWO COPIES OF ONE FILE. Same src, same srcset, so the

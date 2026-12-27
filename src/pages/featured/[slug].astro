@@ -4,7 +4,7 @@ import { site as siteForCrumbs } from '../../data/site.js';
 import Layout from '../../layouts/Layout.astro';
 import { getArticleItems } from '../../lib/feed-items';
 import { getVideosUnified, getShortsUnified } from '../../lib/videos-source';
-import { getEventsLocal, getFeaturedBrandsLocal, getHubBackdrop, urlFor, HUB_CATEGORY_LABELS, getImageDimensions } from '../../lib/local-content';
+import { getEventsLocal, getFeaturedBrandsLocal, getHubBackdrop, urlFor, HUB_CATEGORY_LABELS, getImageDimensions, cappedWidths } from '../../lib/local-content';
 import SubscribeCTA from '../../components/SubscribeCTA.astro';
 import EventCard from '../../components/EventCard.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
@@ -294,9 +294,19 @@ const heroLockupBox = heroLockupDims ? { width: Math.round((320 * heroLockupDims
 */
 const stageShowsMark = event.stageShowMark === true;
 const stageMarkLogo = event.stageLogo || event.logo;
+const STAGE_MARK_WIDTHS = stageMarkLogo ? cappedWidths(stageMarkLogo, [400, 600, 1040]) : [];
+const stageMarkAt = (w: number) =>
+  stageMarkLogo ? urlFor(stageMarkLogo).width(w).auto('format').url() : '';
 const stageMarkUrl = stageShowsMark && stageMarkLogo
-  ? urlFor(stageMarkLogo).height(520).auto('format').url()
+  ? stageMarkAt(600)
   : null;
+const stageMarkSrcset = stageMarkUrl
+  ? STAGE_MARK_WIDTHS.map((w) => `${stageMarkAt(w)} ${w}w`).join(', ')
+  : '';
+const stageMarkSizes = '(min-width: 820px) 472px, 62vw';
+const heroPreconnect = [stageMarkUrl, heroBackdropMobileUrl].some((u) => u?.includes('cdn.sanity.io'))
+  ? ['https://cdn.sanity.io']
+  : [];
 
 /*
   Crisp, so the ladder is built from the box rather than from the
@@ -385,9 +395,10 @@ const breadcrumbs = breadcrumbSchema([
     ['Videos, articles and event coverage, all in one hub.', 'Videos, articles and event coverage.', 'All in one hub.'],
   )}
   image={heroBackdrop ? urlFor(heroBackdrop.ref).width(1200).height(630).fit('crop').auto('format').url() : undefined}
+  preconnect={heroPreconnect}
   preloadImage={preloadMark ? stageMarkUrl : heroBackdropMobileUrl || undefined}
-  preloadImageSrcset={heroBackdropSrcset && !preloadMark ? heroBackdropSrcset : undefined}
-  preloadImageSizes={heroBackdrop && !preloadMark ? heroBackdropSizes : undefined}
+  preloadImageSrcset={heroBackdropSrcset && !preloadMark ? heroBackdropSrcset : stageMarkSrcset || undefined}
+  preloadImageSizes={heroBackdrop && !preloadMark ? heroBackdropSizes : stageMarkSrcset ? stageMarkSizes : undefined}
 >
   {breadcrumbs && <script slot="head" type="application/ld+json" is:inline set:html={jsonLd(breadcrumbs)} />}
   <main class="event-dashboard" data-story-font="off" style={`--brand-color: ${brandColor}; --brand-rgb: ${brandRgb};`}>
@@ -666,7 +677,7 @@ const breadcrumbs = breadcrumbSchema([
             >
               {stageMarkUrl ? (
                 /* HARD RULE 6: no filter on the <img>. The glow is on the wrapper. */
-                <img src={stageMarkUrl} alt="" class="hub-stage-mark-img" fetchpriority="high" />
+                <img src={stageMarkUrl} srcset={stageMarkSrcset} sizes={stageMarkSizes} alt="" class="hub-stage-mark-img" fetchpriority="high" />
               ) : stageArtUrl ? (
                 /*
                   TWO COPIES OF ONE FILE, same src and srcset, so the browser
