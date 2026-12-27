@@ -8,6 +8,17 @@ export interface Props {
   events: any[];
 }
 const { events } = Astro.props;
+const calendarEvents = (events ?? []).map((e) => ({
+  title: e.title,
+  startDate: e.startDate,
+  ...(e.endDate ? { endDate: e.endDate } : {}),
+  ...(e.brandColor
+    ? { brandColor: typeof e.brandColor === 'string' ? e.brandColor : e.brandColor.hex }
+    : {}),
+  ...(e.slug
+    ? { slug: typeof e.slug === 'string' ? e.slug : e.slug.current }
+    : {}),
+}));
 ---
 
 <dialog id="spanning-calendar-modal" class="fade-in-overlay" aria-label="Events Calendar">
@@ -78,7 +89,7 @@ const { events } = Astro.props;
       independent of the directive used here. Switching to client:idle or
       client:only does not address it and reintroduces the bug above.)
     */}
-    <DesktopCalendar client:visible events={events} />
+    <DesktopCalendar client:visible events={calendarEvents} />
   </div>
 </dialog>
 
