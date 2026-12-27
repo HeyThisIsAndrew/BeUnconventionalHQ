@@ -1348,7 +1348,7 @@
     width: 100%;
     aspect-ratio: 16 / 9;
     /* Short phones: the art gives way first, so all five rows still fit. */
-    max-height: 30svh;
+    max-height: var(--acc-media-max-h, 30svh);
   }
   /* A closed row is one line: its art and its label. */
   .home-v4 .acc-panel:not(.is-open) {
@@ -2443,7 +2443,7 @@
     inset: auto;
     width: 100%;
     aspect-ratio: 16 / 9;
-    max-height: 30svh;
+    max-height: var(--acc-media-max-h, 30svh);
     transform: translateY(calc(var(--row) / 2 - 50%));
   }
   .home-v4 .acc-panel:not(.is-open) .acc-body {
@@ -2466,6 +2466,22 @@
 @media (max-width: 767px) and (orientation: portrait) {
   .home-v4 .hero-acc-track {
     --row: 72px;
+  }
+}
+/* Wide stacked viewports (tablets and 150% desktop zoom, 768–1024px wide
+   with height >= 521px): the 30svh short-phone cap crushes full-width 16:9
+   art into a ~5:1 strip (e.g. 960x180 at 1440x900 @ 150%). Reserve space for
+   the measured navbar (--home-top) and open-panel copy/CTA via
+   --acc-media-max-h so the full open panel fits above the fold without
+   crushing 16:9 artwork, both open and closed panels share one box height
+   inside grid-area: 1 / 1 (0 CLS), and bias framing upward so heads/eyes
+   survive any remaining vertical crop. */
+@media (min-width: 768px) and (max-width: 1024px) and (min-height: 521px) {
+  .home-v4 .hero-acc-track {
+    --acc-media-max-h: max(280px, calc(100svh - var(--home-top) - 160px));
+  }
+  .home-v4 .acc-panel.is-open .acc-media img {
+    object-position: 50% 25%;
   }
 }
 /* On its side: the open story fills the left column and gives every panel its

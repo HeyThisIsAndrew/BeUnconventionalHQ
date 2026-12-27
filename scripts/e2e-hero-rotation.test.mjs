@@ -263,6 +263,84 @@ async function runTests() {
     await touch({ name: 'reduced motion', width: 390, height: 844, reduced: true });
     pass('phone with reduced motion: stays on the first story');
 
+    /* 150% DESKTOP ZOOM (wide stacked viewports: 768-1024px wide, height >= 521px).
+       The 30svh short-phone cap crushed 16:9 hero art into a ~5.1-5.3:1 strip
+       (~180-196px tall). Verify proportional framing, matched open/closed media
+       box heights (grid-area: 1 / 1 parity), and zero-CLS rotation. */
+    for (const v of [
+      { name: '150% zoom 1440x900', width: 960, height: 600, checkSlide: true },
+      { name: '150% zoom 1512x982', width: 1008, height: 655, checkSlide: false },
+    ]) {
+      const z = await browser.newPage();
+      await z.setViewport({ width: v.width, height: v.height, isMobile: false, hasTouch: false });
+      await z.setRequestInterception(true);
+      z.on('request', (r) => (r.url().startsWith(BASE) ? r.continue() : r.abort()));
+      await z.evaluateOnNewDocument(() => {
+        window.__shift = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) window.__shift += entry.value;
+        }).observe({ type: 'layout-shift', buffered: true });
+      });
+      await z.goto(`${BASE}/`, { waitUntil: 'load' });
+      await z.mouse.move(5, 5);
+      await wait(1000);
+
+      const dims = await z.evaluate(() => {
+        const openPanel = document.querySelector('.acc-panel.is-open');
+        const openMedia = openPanel?.querySelector('.acc-media');
+        const openRect = openMedia?.getBoundingClientRect();
+        const openPanelRect = openPanel?.getBoundingClientRect();
+        const heights = [...document.querySelectorAll('.acc-panel .acc-media')].map((el) =>
+          el.getBoundingClientRect().height
+        );
+        return {
+          width: openRect?.width ?? 0,
+          height: openRect?.height ?? 0,
+          openPanelBottom: openPanelRect?.bottom ?? 0,
+          heights,
+        };
+      });
+      assert.ok(dims.height > 0, `${v.name}: open .acc-media has zero height`);
+      const ratio = dims.width / dims.height;
+      assert.ok(
+        ratio <= 3.0,
+        `${v.name}: open .acc-media aspect ratio ${ratio.toFixed(2)}:1 (${Math.round(dims.width)}x${Math.round(dims.height)}) exceeds 3.0:1`
+      );
+      assert.ok(
+        dims.height >= 300,
+        `${v.name}: open .acc-media height ${dims.height.toFixed(1)}px is below 300px`
+      );
+      assert.ok(
+        dims.openPanelBottom <= v.height,
+        `${v.name}: open panel bottom ${dims.openPanelBottom.toFixed(1)}px exceeds viewport height ${v.height}px`
+      );
+      for (const h of dims.heights) {
+        assert.ok(
+          Math.abs(h - dims.height) <= 1,
+          `${v.name}: closed/open .acc-media height mismatch (${h.toFixed(1)}px vs ${dims.height.toFixed(1)}px)`
+        );
+      }
+
+      if (v.checkSlide) {
+        await wait(8000);
+        assert.equal((await state(z)).open, 1, `${v.name}: it should have moved to the second story`);
+        const shift = await z.evaluate(() => window.__shift);
+        assert.ok(shift < 0.01, `${v.name}: an automatic slide shifted the layout by ${shift.toFixed(4)}`);
+        const rows = await z.evaluate(() => {
+          const track = document.querySelector('.hero-acc-track').getBoundingClientRect();
+          return [...document.querySelectorAll('.acc-panel:not(.is-open) .acc-trigger')].map((el) => {
+            const r = el.getBoundingClientRect();
+            return { inside: r.top >= track.top - 1 && r.bottom <= track.bottom + 1, y: Math.round(r.top) };
+          });
+        });
+        assert.equal(new Set(rows.map((r) => r.y)).size, rows.length, `${v.name}: closed rows overlap: ${JSON.stringify(rows)}`);
+        assert.ok(rows.every((r) => r.inside), `${v.name}: every closed row should sit inside the track: ${JSON.stringify(rows)}`);
+      }
+
+      await z.close();
+      pass(`${v.name}: proportional hero framing (${Math.round(dims.width)}x${Math.round(dims.height)}, ${ratio.toFixed(2)}:1), matched media heights${v.checkSlide ? ', and 0-CLS rotation' : ''}`);
+    }
+
     await page.close();
     console.log(`\n✅ Hero Rotation E2E tests passed (${passed} checks).`);
   } catch (error) {
