@@ -928,12 +928,12 @@ html.nav-drawer-open {
   }
 
   #navbar .nav-inner {
-    padding-left: max(6px, env(safe-area-inset-left));
-    padding-right: max(14px, env(safe-area-inset-right));
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
   }
 
   #navbar .nav-top-row {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 6px;
     height: var(--nav-top-h);
     background: transparent;
@@ -1211,7 +1211,7 @@ html.nav-drawer-open {
 /* Tablet / wider portrait phones (480px to 899px portrait): center wordmark optically, slightly larger scale */
 @media (min-width: 480px) and (max-width: 899px) and (orientation: portrait) {
   #navbar .nav-inner {
-    padding-left: max(12px, env(safe-area-inset-left));
+    padding-left: max(16px, env(safe-area-inset-left));
     padding-right: max(16px, env(safe-area-inset-right));
   }
 
