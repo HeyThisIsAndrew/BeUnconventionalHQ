@@ -211,11 +211,22 @@ export function planVideoSync(video, match, existingDoc, now = new Date(), playl
   const playlists = resolvePlaylistMembership(video.id, existingDoc, playlistResults);
   if (playlists.length) syncedFields.playlists = playlists;
 
+  // Premiere / upcoming classification (omitted when false to avoid churn).
+  const isPremiere = Boolean(video.isPremiere || existingDoc?.isPremiere);
+  if (isPremiere) syncedFields.isPremiere = true;
+  const isUpcoming = Boolean(video.isUpcoming || (isPremiere && video.durationSeconds === 0));
+  if (isUpcoming) syncedFields.isUpcoming = true;
+
   // 2. Check for manual type override
   let docType = existingDoc?.manualTypeOverride || null;
+  if (docType === 'video' || docType === 'short') {
+    syncedFields.isLive = false;
+  } else if (docType === 'live') {
+    syncedFields.isLive = true;
+  }
   if (!docType) {
     if (video.isShort) docType = 'short';
-    else if (video.isLive) docType = 'live';
+    else if (syncedFields.isLive) docType = 'live';
     else docType = 'video';
   }
 
@@ -225,10 +236,15 @@ export function planVideoSync(video, match, existingDoc, now = new Date(), playl
   const hubs = manualTaxonomyOverride ? (existingDoc?.hubs ?? []) : match.hubIds;
   const requiresReview = manualTaxonomyOverride ? (existingDoc?.requiresReview ?? false) : match.requiresReview;
 
-  // 4. Determine contentStatus (never overwrite a human's choice; promote if tags fixed)
+  // 4. Determine contentStatus (never overwrite a human's choice; hold
+  //    upcoming Premieres off the site; promote once aired or tags fixed)
   let contentStatus = existingDoc?.contentStatus;
-  if (!contentStatus || contentStatus === 'needs-review') {
-      contentStatus = requiresReview ? 'needs-review' : 'published';
+  if (isUpcoming) {
+    if (contentStatus !== 'archived' && contentStatus !== 'retired') {
+      contentStatus = 'upcoming';
+    }
+  } else if (!contentStatus || contentStatus === 'needs-review' || (contentStatus === 'upcoming' && video.durationSeconds > 0)) {
+    contentStatus = requiresReview ? 'needs-review' : 'published';
   }
 
   return {
@@ -339,6 +355,7 @@ async function run() {
   const yt = createYouTubeClient({
     apiKey: YOUTUBE_API_KEY,
     knownShortIds: new Set(allDocs.filter(d => d.isShort === true).map(d => d.youtubeId)),
+    knownPremiereIds: new Set(allDocs.filter(d => d.isPremiere === true).map(d => d.youtubeId)),
   });
   console.log(`\nFetching uploads for channel ${YOUTUBE_CHANNEL_ID}…`);
   const ids = await collectUploadIds(yt, YOUTUBE_CHANNEL_ID);

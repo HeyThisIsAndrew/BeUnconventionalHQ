@@ -79,3 +79,64 @@ test('a probe that answers stays authoritative over a portrait frame', async () 
   });
   assert.equal((await client.getVideoDetails(['ddddddddddd']))[0].isShort, false);
 });
+
+test('Premiere watch-page probe marks isLiveContent:false as non-live and skips knownPremiereIds', async () => {
+  const premiere = {
+    ...item('LCWiH6a8L0M', 'PT2M21S'),
+    snippet: { title: 'Dune Walkthrough', publishedAt: '2026-12-29T19:00:07Z', liveBroadcastContent: 'none', tags: ['Events'] },
+    liveStreamingDetails: {
+      scheduledStartTime: '2026-12-29T19:00:00Z',
+      actualStartTime: '2026-12-29T19:00:07Z',
+      actualEndTime: '2026-12-29T19:04:26Z',
+    },
+  };
+  const upcoming = {
+    ...item('Jb0NGIuYOAw', 'PT0S'),
+    snippet: { title: 'IMAX HQ Premiere', publishedAt: '2026-12-26T16:53:12Z', liveBroadcastContent: 'upcoming', tags: ['Film'] },
+    liveStreamingDetails: { scheduledStartTime: '2026-12-31T19:00:00Z' },
+  };
+  const watchProbes = [];
+  const client = createYouTubeClient({
+    apiKey: 'fixture',
+    knownPremiereIds: new Set(['LCWiH6a8L0M']),
+    fetchImpl: async url => {
+      const u = String(url);
+      if (u.includes('googleapis.com')) return Response.json({ items: [premiere, upcoming] });
+      if (u.includes('/shorts/')) return new Response(null, { status: 303 });
+      watchProbes.push(u);
+      return new Response('..."isLiveContent":false,"isUpcoming":true...', { status: 200 });
+    },
+  });
+  const [resPremiere, resUpcoming] = await client.getVideoDetails(['LCWiH6a8L0M', 'Jb0NGIuYOAw']);
+  assert.equal(resPremiere.isLive, false);
+  assert.equal(resPremiere.isPremiere, true);
+  assert.equal(resUpcoming.isLive, false);
+  assert.equal(resUpcoming.isPremiere, true);
+  assert.equal(resUpcoming.isUpcoming, true);
+  // Known Premiere skipped the watch-page probe; only upcoming was fetched.
+  assert.deepEqual(watchProbes, ['https://www.youtube.com/watch?v=Jb0NGIuYOAw']);
+});
+
+test('unavailable watch-page probe falls back to Premiere countdown heuristic', async () => {
+  const premiere = {
+    ...item('LCWiH6a8L0M', 'PT2M21S'),
+    snippet: { title: 'Dune Walkthrough', publishedAt: '2026-12-29T19:00:07Z', liveBroadcastContent: 'none', tags: ['Events'] },
+    liveStreamingDetails: {
+      scheduledStartTime: '2026-12-29T19:00:00Z',
+      actualStartTime: '2026-12-29T19:00:07Z',
+      actualEndTime: '2026-12-29T19:04:26Z',
+    },
+  };
+  const client = createYouTubeClient({
+    apiKey: 'fixture',
+    fetchImpl: async url => {
+      const u = String(url);
+      if (u.includes('googleapis.com')) return Response.json({ items: [premiere] });
+      if (u.includes('/shorts/')) return new Response(null, { status: 303 });
+      return new Response('rate limited', { status: 429 });
+    },
+  });
+  const [res] = await client.getVideoDetails(['LCWiH6a8L0M']);
+  assert.equal(res.isLive, false);
+  assert.equal(res.isPremiere, true);
+});

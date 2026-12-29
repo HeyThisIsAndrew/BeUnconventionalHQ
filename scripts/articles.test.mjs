@@ -1221,3 +1221,62 @@ test('CONTENT-007: compound review tags make a Review', () => {
   assert.equal(mapContentType(['TV Reviews']), 'Review');
   assert.equal(mapContentType(['gamereview']), 'Review');
 });
+
+// ── Native Substack video & podcast metadata ────────────────────────────────
+
+test('parsePostsResponse maps optional video/podcast fields cleanly', () => {
+  const [item] = parsePostsResponse([{
+    ...FIXTURE[0],
+    type: 'video',
+    video_upload_id: 'vid-abc-123',
+    podcast_url: 'https://api.substack.com/feed/podcast/123.mp3',
+  }]);
+  assert.equal(item.postType, 'video');
+  assert.equal(item.videoUploadId, 'vid-abc-123');
+  assert.equal(item.podcastUrl, 'https://api.substack.com/feed/podcast/123.mp3');
+
+  const [fallback] = parsePostsResponse([{
+    ...FIXTURE[0],
+    videoUpload: { id: 'nested-vid-456' },
+    audio_url: 'https://example.com/audio.mp3',
+  }]);
+  assert.equal(fallback.videoUploadId, 'nested-vid-456');
+  assert.equal(fallback.podcastUrl, 'https://example.com/audio.mp3');
+});
+
+test('standard newsletter records omit postType/hasVideo/podcastUrl (zero churn)', () => {
+  const record = buildArticleRecord({
+    title: 'Standard Newsletter',
+    link: 'https://x.substack.com/p/standard',
+    guid: 'std-1',
+    pubDate: 'Tue, 05 May 2026 02:08:53 GMT',
+    contentEncoded: `<p>${'word '.repeat(200)}</p>`,
+    postType: 'newsletter',
+    videoUploadId: '',
+    podcastUrl: 'http://insecure.example/audio.mp3',
+  }, NOW);
+  assert.equal('postType' in record, false);
+  assert.equal('hasVideo' in record, false);
+  assert.equal('podcastUrl' in record, false);
+});
+
+test('native video posts preserve metadata and skip short-body truncation check', () => {
+  assert.equal(looksTruncated('<p>Short video caption.</p>'), true);
+  assert.equal(looksTruncated('<p>Short video caption.</p>', { hasVideo: true }), false);
+  assert.equal(looksTruncated('<p>Subscribe to keep reading</p>', { hasVideo: true }), true);
+
+  const record = buildArticleRecord({
+    title: 'Native Video Post',
+    link: 'https://x.substack.com/p/native-video',
+    guid: 'vid-1',
+    pubDate: 'Tue, 05 May 2026 02:08:53 GMT',
+    contentEncoded: '<p>Short video caption.</p>',
+    postType: 'video',
+    videoUploadId: 'vid-abc-123',
+    podcastUrl: 'https://api.substack.com/feed/podcast/123.mp3',
+  }, NOW);
+  assert.equal(record.postType, 'video');
+  assert.equal(record.hasVideo, true);
+  assert.equal(record.podcastUrl, 'https://api.substack.com/feed/podcast/123.mp3');
+  assert.equal(record.hasBody, true);
+});

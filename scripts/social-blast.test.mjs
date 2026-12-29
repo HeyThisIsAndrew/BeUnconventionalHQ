@@ -919,3 +919,19 @@ test('a story marked noSocial after it partly posted: pending retries stop, what
   const record = await store.get(`item:${guid}`);
   assert.equal(record.platforms.bluesky.status, 'posted');
 });
+
+test('runBlast returns a compact non-secret summary with guids and platform outcomes', async () => {
+  const store = await seededStore();
+  const { publishers } = fakePublishers();
+  const env = { ...SECRETS, LIVE_PLATFORMS: 'bluesky,x' };
+  const result = await runBlast(deps({ store, items: [item()], env, templates: approved(), publishers }));
+  assert.equal(result.action, 'processed');
+  assert.ok(Array.isArray(result.summary) && result.summary.length === 1);
+  assert.equal(result.summary[0].guid, item().guid);
+  const byPlatform = Object.fromEntries(result.summary[0].platforms.map((p) => [p.platform, p]));
+  assert.deepEqual(byPlatform.bluesky, { platform: 'bluesky', status: 'posted' });
+  assert.equal(byPlatform.x.status, 'posted');
+  const serialized = JSON.stringify(result.summary);
+  assert.ok(!serialized.includes('text'), 'summary omits post copy text');
+  assert.ok(!serialized.includes(SECRETS.BLUESKY_APP_PASSWORD), 'summary never leaks secrets');
+});

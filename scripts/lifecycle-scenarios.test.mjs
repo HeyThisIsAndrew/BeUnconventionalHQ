@@ -90,7 +90,8 @@ test('7. daylight saving: calendar days stay exact across spring-forward and fal
   const deploy = read('.github/workflows/deploy.yml');
   assert.match(deploy, /cron: '5 7 \* \* \*'/);
   assert.match(deploy, /cron: '5 8 \* \* \*'/);
-  assert.match(deploy, /This is the other DST cron/, 'the companion hour exits cleanly');
+  assert.doesNotMatch(deploy, /This is the other DST cron/, 'brittle hour gate removed in favor of build-date-la');
+  assert.match(deploy, /\[ "\$LIVE" = "\$SHA" \] && \[ "\$LIVE_DATE_LA" = "\$TODAY_LA" \]/, 'second/prior-day run skips cleanly via build-date-la');
 });
 
 test('8. cancelled: never upcoming, no tickets, EventCancelled, bound promo retires, page kept', () => {

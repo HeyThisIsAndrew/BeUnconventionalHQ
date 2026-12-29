@@ -65,7 +65,12 @@ export default {
       method: 'POST', body: JSON.stringify({ source: 'cron', refreshThreads: true }),
     }));
     const result = await response.json();
-    console.log('[social-blast]', JSON.stringify({ action: result.action, problems: result.problems ?? 0, error: result.error }));
+    console.log('[social-blast]', JSON.stringify({
+      action: result.action,
+      problems: result.problems ?? 0,
+      ...(Array.isArray(result.summary) && result.summary.length ? { summary: result.summary } : {}),
+      error: result.error,
+    }));
     if (!result.ok) throw new Error(result.error);
   },
 };

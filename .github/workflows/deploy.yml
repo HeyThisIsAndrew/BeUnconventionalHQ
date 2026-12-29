@@ -22,14 +22,18 @@
 #     and a GITHUB_TOKEN push does NOT trigger `on: push` workflows, so
 #     `workflow_run` is the only way their commits reach production from here;
 #   - daily just after MIDNIGHT IN LOS ANGELES (CMS-003). Two crons, 07:05 and
-#     08:05 UTC, because Los Angeles is UTC-7 in summer and UTC-8 in winter;
-#     the "Is it just after midnight" step lets exactly one of them through
-#     (00:05 local) and the other exits. A single 07:05 UTC cron ran at 23:05
-#     the PREVIOUS day all winter, so expired events and promotions stayed up
-#     for a day. The page carries <meta name="build-date-la">, and any run
-#     rebuilds whenever that is not today in Los Angeles, even if main has not
-#     moved: event status, FYC seasons and shelf rotation are decided at build
-#     time, so "same commit" is not "same site". That also self-heals a missed
+#     08:05 UTC, because Los Angeles is UTC-7 in summer and UTC-8 in winter.
+#     Both crons flow straight into the build-date-la check below rather than
+#     gating on LA hour == 00:
+#       * when on time in winter, 07:05 UTC is 23:05 PST (same LA day → skip)
+#         and 08:05 UTC is 00:05 PST (new LA day → rebuild);
+#       * when GitHub Actions delays crons by 6–10h, whichever run lands first
+#         on the new LA day rebuilds, and the second sees LIVE_DATE_LA = TODAY_LA
+#         and exits cleanly (the old HOUR != "00" gate skipped both runs daily).
+#     The page carries <meta name="build-date-la">, and any run rebuilds
+#     whenever that is not today in Los Angeles, even if main has not moved:
+#     event status, FYC seasons and shelf rotation are decided at build time,
+#     so "same commit" is not "same site". That also self-heals a missed
 #     midnight run at the next content sync.
 #   - by hand (Actions → Deploy production → Run workflow). `force: true`
 #     deploys even when production already matches.
@@ -110,31 +114,21 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # CMS-003: of the two daily crons, only the one landing in the 00:xx
-      # hour in Los Angeles runs. Every other trigger always passes.
-      - name: Is it just after midnight in Los Angeles?
-        id: clock
-        if: steps.token.outputs.ready == 'true'
-        run: |
-          HOUR=$(TZ=America/Los_Angeles date +%H)
-          echo "Los Angeles time: $(TZ=America/Los_Angeles date '+%F %H:%M %Z')"
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$HOUR" != "00" ]; then
-            echo "::notice::This is the other DST cron (LA hour $HOUR). The one at 00:05 local does the rebuild."
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          fi
-
       # Always main's CURRENT head, whatever triggered the run: a sync may have
       # pushed again, and deploying the newest is the point.
+      # CMS-003: scheduled runs rely on the build-date-la check below rather
+      # than an LA hour == 00 gate. GitHub Actions routinely delays crons by
+      # 6–10h, so checking the hour skipped both DST crons every day; checking
+      # LIVE_DATE_LA vs TODAY_LA lets the first run on a new LA day rebuild
+      # (whether on time or delayed) and skips the second (and 23:05 PST).
       - uses: actions/checkout@v4
-        if: steps.clock.outputs.ok == 'true'
+        if: steps.token.outputs.ready == 'true'
         with:
           ref: main
 
       - name: Is production already on this commit?
         id: live
-        if: steps.clock.outputs.ok == 'true'
+        if: steps.token.outputs.ready == 'true'
         run: |
           SHA=$(git rev-parse HEAD)
           TODAY_LA=$(TZ=America/Los_Angeles date +%F)

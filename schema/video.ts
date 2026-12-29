@@ -58,6 +58,8 @@ export default defineType({
     defineField({ name: 'durationSeconds', title: 'Duration (seconds)', type: 'number', fieldset: 'youtube', readOnly: true }),
     defineField({ name: 'isShort', title: 'Is Short (Network Verified)', type: 'boolean', fieldset: 'youtube', readOnly: true }),
     defineField({ name: 'isLive', title: 'Is Live VOD', type: 'boolean', fieldset: 'youtube', readOnly: true }),
+    defineField({ name: 'isPremiere', title: 'Is Premiere', type: 'boolean', fieldset: 'youtube', readOnly: true, description: 'FACTUAL: true when identified as a YouTube Premiere (pre-recorded VOD, not a real livestream).' }),
+    defineField({ name: 'isUpcoming', title: 'Is Upcoming Premiere', type: 'boolean', fieldset: 'youtube', readOnly: true, description: 'FACTUAL: true while a scheduled Premiere has not yet finished airing (holds contentStatus at upcoming).' }),
     defineField({ name: 'isEvent', title: 'Is Event Coverage', type: 'boolean', fieldset: 'youtube', readOnly: true }),
     defineField({ name: 'viewCount', title: 'View Count', type: 'number', fieldset: 'youtube', readOnly: true }),
     defineField({ name: 'publishedAt', title: 'Published At', type: 'datetime', fieldset: 'youtube', readOnly: true }),

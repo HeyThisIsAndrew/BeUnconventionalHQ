@@ -271,7 +271,25 @@ export async function runBlast(deps) {
     entries.push({ item, type, results });
   }
 
-  return { action: entries.length ? 'processed' : 'nothing-new', entries, problems: entries.reduce((n, e) => n + Object.values(e.results).filter(isProblem).length, 0) };
+  return {
+    action: entries.length ? 'processed' : 'nothing-new',
+    entries,
+    problems: entries.reduce((n, e) => n + Object.values(e.results).filter(isProblem).length, 0),
+    summary: summarizeEntries(entries),
+  };
+}
+
+/** Compact non-secret summary for CI/CLI logs: guids and per-platform outcomes only. */
+export function summarizeEntries(entries = []) {
+  return entries.map((entry) => ({
+    guid: entry.item?.guid ?? null,
+    ...(entry.skipped ? { skipped: true } : {}),
+    platforms: Object.entries(entry.results ?? {}).map(([platform, r]) => ({
+      platform,
+      status: r?.status ?? 'unknown',
+      ...(r?.via ? { via: r.via } : {}),
+    })),
+  }));
 }
 
 /**

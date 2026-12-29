@@ -29,6 +29,8 @@ export interface YouTubeClientOptions {
   fetchImpl?: typeof fetch;
   /** Previously verified Shorts, used only when the URL probe is unavailable. */
   knownShortIds?: ReadonlySet<string>;
+  /** Previously verified Premieres, used to skip redundant watch-page probes. */
+  knownPremiereIds?: ReadonlySet<string>;
 }
 
 export interface YouTubeAnalytics {
@@ -57,6 +59,10 @@ export interface YouTubeVideo {
   isShort: boolean;
   isLive: boolean;
   isEvent: boolean;
+  /** True when the video was identified as a YouTube Premiere (not a real livestream). */
+  isPremiere?: boolean;
+  /** True when snippet.liveBroadcastContent === 'upcoming'. */
+  isUpcoming?: boolean;
 }
 
 export interface LiveStatus {
@@ -164,9 +170,58 @@ export function normalizeThumbnailUrl(url: string): string {
   return url.replace(/_live\.jpg(\?|$)/, '.jpg$1');
 }
 
+function hasLiveTag(item: any): boolean {
+  const tags: string[] = Array.isArray(item?.snippet?.tags) ? item.snippet.tags : [];
+  return tags.some((t) => {
+    const normalized = String(t).toLowerCase();
+    return normalized === 'live' || normalized === 'live stream' || normalized === 'lives';
+  });
+}
+
+/**
+ * Parse YouTube's watch-page HTML for `"isLiveContent":(true|false)`.
+ * Real livestreams (live or ended VOD) report `true`; Premieres and ordinary
+ * uploads report `false`. Returns `null` when unavailable or unparseable.
+ */
+export function parseWatchPageLiveContent(html: string): boolean | null {
+  if (typeof html !== 'string' || !html) return null;
+  const match = html.match(/"isLiveContent":(true|false)/);
+  if (!match) return null;
+  return match[1] === 'true';
+}
+
+/**
+ * Fallback Premiere heuristic when the watch-page probe is unavailable.
+ * Matches only ended, scheduled videos with a positive duration whose actual
+ * broadcast window started within 60s of schedule and ran ~90–150s longer than
+ * the video itself (YouTube's ~2-minute Premiere countdown), with no explicit
+ * `live` tag. Returns `false` for real livestreams (e.g. FUTURAMA or
+ * unscheduled mobile lives).
+ */
+export function looksLikePremiere(item: any, durationSeconds = 0): boolean {
+  if (item?.snippet?.liveBroadcastContent !== 'none') return false;
+  if (hasLiveTag(item)) return false;
+  if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) return false;
+
+  const details = item?.liveStreamingDetails;
+  if (!details?.scheduledStartTime || !details?.actualStartTime || !details?.actualEndTime) {
+    return false;
+  }
+
+  const scheduledStart = Date.parse(details.scheduledStartTime);
+  const actualStart = Date.parse(details.actualStartTime);
+  const actualEnd = Date.parse(details.actualEndTime);
+  if (![scheduledStart, actualStart, actualEnd].every(Number.isFinite)) return false;
+
+  if (Math.abs(actualStart - scheduledStart) > 60_000) return false;
+
+  const overheadMs = (actualEnd - actualStart) - durationSeconds * 1000;
+  return overheadMs >= 90_000 && overheadMs <= 150_000;
+}
+
 /**
  * Whether YouTube considers this video a broadcast — live now, scheduled, or
- * long since ended.
+ * long since ended — excluding confirmed YouTube Premieres.
  *
  * This used to be inferred from the creator's own tags (`live`, `live stream`,
  * `lives`), which is a guess about editorial habit rather than a fact about
@@ -180,20 +235,28 @@ export function normalizeThumbnailUrl(url: string): string {
  *   - `liveStreamingDetails` exists at all, which YouTube keeps forever on
  *     anything that was ever streamed, so ENDED broadcasts are caught too
  *
+ * However, YouTube ALSO sets `liveBroadcastContent` and keeps
+ * `liveStreamingDetails` on pre-recorded Premieres. When the caller provides
+ * `opts.isLiveContent === false` (from the watch page) or `opts.isPremiere === true`
+ * (from the countdown fallback), and there is no explicit `live` tag, the
+ * video is classified as NOT live so Premieres reach the site and feeds.
+ *
  * The old tag check is kept as an additional OR rather than dropped: it can
  * only ever add to the result, so nothing a human previously marked live can
  * silently become a normal video.
  */
-export function detectIsLive(item: any): boolean {
+export function detectIsLive(
+  item: any,
+  opts?: { isLiveContent?: boolean | null; isPremiere?: boolean; durationSeconds?: number },
+): boolean {
+  if (hasLiveTag(item)) return true;
+  if (opts?.isLiveContent === false || opts?.isPremiere === true) return false;
+
   const state = item?.snippet?.liveBroadcastContent ?? 'none';
   if (state === 'live' || state === 'upcoming') return true;
   if (item?.liveStreamingDetails) return true;
 
-  const tags: string[] = Array.isArray(item?.snippet?.tags) ? item.snippet.tags : [];
-  return tags.some((t) => {
-    const normalized = String(t).toLowerCase();
-    return normalized === 'live' || normalized === 'live stream' || normalized === 'lives';
-  });
+  return false;
 }
 
 /**
@@ -338,11 +401,62 @@ export function createYouTubeClient(opts: YouTubeClientOptions) {
           console.warn(`[youtube] ${failedChecks.length} Shorts checks unavailable after retry; using prior classifications or duration fallback (first: ${failedChecks[0]}).`);
         }
 
+        // Probe watch pages ONLY for items with liveStreamingDetails so we can
+        // distinguish YouTube Premieres (`isLiveContent: false`) from real
+        // livestreams (`isLiveContent: true`). Previously verified Premieres
+        // skip the network request.
+        const premiereProbeResults = new Map<string, { isLiveContent: boolean | null; isPremiere: boolean }>();
+        const toProbe: { item: any; durationSeconds: number }[] = [];
+        for (const { item } of verifiedItems) {
+          if (!item?.liveStreamingDetails) continue;
+          const durationSeconds = parseISO8601Duration(item.contentDetails?.duration);
+          if (opts.knownPremiereIds?.has(item.id)) {
+            premiereProbeResults.set(item.id, { isLiveContent: false, isPremiere: true });
+          } else {
+            toProbe.push({ item, durationSeconds });
+          }
+        }
+        let probeIndex = 0;
+        const failedLiveChecks: string[] = [];
+        await Promise.all(Array.from({ length: Math.min(4, toProbe.length) }, async () => {
+          while (probeIndex < toProbe.length) {
+            const { item, durationSeconds } = toProbe[probeIndex++];
+            let isLiveContent: boolean | null = null;
+            for (let attempt = 0; attempt < 2; attempt++) {
+              try {
+                const response = await doFetch(`https://www.youtube.com/watch?v=${item.id}`, {
+                  method: 'GET',
+                  signal: AbortSignal.timeout(8000),
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const html = await response.text();
+                isLiveContent = parseWatchPageLiveContent(html);
+                break;
+              } catch {
+                if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 100));
+              }
+            }
+            if (isLiveContent === null) {
+              failedLiveChecks.push(item.id);
+              const isPremiere = looksLikePremiere(item, durationSeconds);
+              premiereProbeResults.set(item.id, { isLiveContent: null, isPremiere });
+            } else {
+              premiereProbeResults.set(item.id, { isLiveContent, isPremiere: isLiveContent === false });
+            }
+          }
+        }));
+        if (failedLiveChecks.length) {
+          console.warn(`[youtube] ${failedLiveChecks.length} Premiere watch-page check(s) unavailable; using countdown fallback (first: ${failedLiveChecks[0]}).`);
+        }
+
         for (const { item, isShort } of verifiedItems) {
           const durationSeconds = parseISO8601Duration(item.contentDetails?.duration);
           const tags = Array.isArray(item.snippet?.tags) ? item.snippet.tags : [];
-          
-          const isLive = detectIsLive(item);
+
+          const probe = premiereProbeResults.get(item.id);
+          const isPremiere = probe?.isPremiere ?? false;
+          const isUpcoming = item?.snippet?.liveBroadcastContent === 'upcoming';
+          const isLive = detectIsLive(item, probe ? { ...probe, durationSeconds } : { durationSeconds });
 
           const isEvent = tags.some((t: string) => {
             const normalized = t.toLowerCase();
@@ -361,6 +475,8 @@ export function createYouTubeClient(opts: YouTubeClientOptions) {
             isShort,
             isLive,
             isEvent,
+            ...(isPremiere ? { isPremiere: true } : {}),
+            ...(isUpcoming ? { isUpcoming: true } : {}),
           });
         }
       }

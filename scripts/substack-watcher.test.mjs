@@ -156,18 +156,19 @@ test('dry runs change no state, create no dispatch and send no alert, including 
   assert.equal(state.values.size, 0);
 });
 
-test('failed polling alerts only after an hour of failure, then once per incident hour, and never advances the baseline', async () => {
+test('failed polling alerts only after 45 minutes of failure, then once per incident hour, and never advances the baseline', async () => {
   const state = storage();
   let alerts = 0;
   const options = { storage: state, requestFeed: async () => { throw new Error('RSS HTTP 429'); }, refreshSource: async () => {}, dispatch: async () => {}, notify: async () => { alerts++; }, now: NOW };
   const first = await watchSubstack(options);
   assert.equal(first.alerted, false, 'one failed tick is not an outage');
   assert.equal(first.alertDeferred, true);
-  assert.equal((await watchSubstack({ ...options, now: NOW + 40 * 60000 })).alerted, false);
+  assert.equal(ALERT_AFTER_MS, 2700000);
+  assert.equal((await watchSubstack({ ...options, now: NOW + 30 * 60000 })).alerted, false);
   const H = ALERT_AFTER_MS;
   assert.equal((await watchSubstack({ ...options, now: NOW + H })).alerted, true);
   assert.equal((await watchSubstack({ ...options, now: NOW + H + 20 * 60000 })).alerted, false);
-  assert.equal((await watchSubstack({ ...options, now: NOW + 2 * H + 1 })).alerted, true);
+  assert.equal((await watchSubstack({ ...options, now: NOW + H + 3600000 + 1 })).alerted, true);
   assert.equal(alerts, 2);
   assert.equal(state.values.has('watcher:published:v1'), false);
 });
@@ -300,4 +301,47 @@ test('a forced test failure still alerts at once', async () => {
   const result = await watchSubstack({ storage: storage(), requestFeed: async () => feed(['first']), refreshSource: async () => {}, dispatch: async () => {}, notify: async () => { alerts++; }, now: NOW, forceFailure: true });
   assert.equal(result.alerted, true);
   assert.equal(alerts, 1);
+});
+
+test('ArticleSource.poll clears stale /posts cache and still dispatches when pre-warm fails', async () => {
+  const data = new Map([
+    ['watcher:published:v1', { seen: ['https://beunconventionalhq.substack.com/p/first'], seededAt: NOW }],
+    ['https://article-source.internal/posts', { savedAt: NOW, body: 'stale', headers: {} }],
+  ]);
+  const state = {
+    get: async key => data.get(key),
+    put: async (key, value) => { data.set(key, value); },
+    list: async ({ prefix }) => new Map([...data].filter(([key]) => key.startsWith(prefix))),
+    delete: async keys => { for (const key of keys) data.delete(key); },
+  };
+  let dispatched = 0;
+  const warnings = [];
+  const origWarn = console.warn;
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    const source = new ArticleSource({ storage: state }, {
+      WEBSUB_SECRET: SECRET,
+      FETCH_UPSTREAM: async () => new Response(feed(['new', 'first'])),
+      HQ_SITE: {
+        fetch: async () => {
+          dispatched++;
+          return Response.json({ ok: true, transport: 'workflow_dispatch' });
+        },
+      },
+    }, { now: () => NOW });
+    source.fetch = async request => {
+      if (new URL(request.url).pathname === '/posts') {
+        return Response.json({ error: 'Substack browser source failed: HTTP 429' }, { status: 502 });
+      }
+      return ArticleSource.prototype.fetch.call(source, request);
+    };
+    const result = await source.poll({});
+    assert.equal(result.ok, true);
+    assert.equal(result.action, 'dispatched');
+    assert.equal(dispatched, 1, 'dispatch must still fire when pre-warm returns 502/429');
+    assert.equal(data.has('https://article-source.internal/posts'), false, 'stale /posts cache must be cleared');
+    assert.ok(warnings.some(w => /pre-warm returned HTTP 502/.test(w)), 'should warn about degraded pre-warm');
+  } finally {
+    console.warn = origWarn;
+  }
 });

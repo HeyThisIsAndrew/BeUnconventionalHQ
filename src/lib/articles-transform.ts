@@ -481,10 +481,21 @@ function firstImage(html: string): string {
  */
 const MIN_BODY_CHARS = 400;
 
-export function looksTruncated(bodyHtml: string): boolean {
+export function looksTruncated(bodyHtml: string, { hasVideo = false }: { hasVideo?: boolean } = {}): boolean {
   const text = toPlainText(bodyHtml);
-  if (text.length < MIN_BODY_CHARS) return true;
+  if (!hasVideo && text.length < MIN_BODY_CHARS) return true;
   return /subscribe to (keep reading|read more)|this post is for (paid|paying)|upgrade to continue/i.test(text);
+}
+
+function validHttpsUrl(value: unknown): string | undefined {
+  const raw = String(value ?? '').trim();
+  if (!raw) return undefined;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'https:' ? parsed.toString() : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export interface RawFeedItem {
@@ -496,6 +507,9 @@ export interface RawFeedItem {
   contentEncoded?: string;
   categories?: string[];
   enclosureUrl?: string;
+  postType?: string;
+  videoUploadId?: string;
+  podcastUrl?: string;
 }
 
 export interface ArticleRecord {
@@ -528,6 +542,12 @@ export interface ArticleRecord {
   tags: string[];
   bodyHtml: string;
   hasBody: boolean;
+  /** Non-newsletter Substack post type (e.g. 'video', 'podcast'), omitted for standard newsletters. */
+  postType?: string;
+  /** True when the Substack post is a native video post or carries a video upload id. */
+  hasVideo?: boolean;
+  /** Validated https:// podcast/audio URL from Substack, when present. */
+  podcastUrl?: string;
   firstSeen: string;
   lastUpdated: string;
 }
@@ -684,6 +704,9 @@ export function buildArticleRecord(item: RawFeedItem, now = new Date()): Article
   const categoriesArray = Array.isArray(rawCategories) ? rawCategories : [rawCategories];
   const tags = categoriesArray.map((t) => String(t).trim()).filter(Boolean);
   const excerptSource = item.description ?? bodyHtml;
+  const postType = String(item.postType ?? '').trim().toLowerCase();
+  const hasVideo = postType === 'video' || Boolean(String(item.videoUploadId ?? '').trim());
+  const podcastUrl = validHttpsUrl(item.podcastUrl);
 
   return {
     guid,
@@ -706,7 +729,10 @@ export function buildArticleRecord(item: RawFeedItem, now = new Date()): Article
     score: extractScore(bodyHtml),
     tags,
     bodyHtml,
-    hasBody: Boolean(bodyHtml) && !looksTruncated(bodyHtml),
+    hasBody: Boolean(bodyHtml) && !looksTruncated(bodyHtml, { hasVideo }),
+    ...(postType && postType !== 'newsletter' ? { postType } : {}),
+    ...(hasVideo ? { hasVideo: true } : {}),
+    ...(podcastUrl ? { podcastUrl } : {}),
     firstSeen: now.toISOString(),
     lastUpdated: now.toISOString(),
   };

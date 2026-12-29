@@ -52,7 +52,7 @@ export default {
  * Handles: titles, headings, links, lists, bold, italic, code,
  * paragraphs, images, and strips the rest.
  */
-function htmlToMarkdown(html) {
+export function htmlToMarkdown(html) {
   let text = html;
 
   // Extract <title>
@@ -78,8 +78,8 @@ function htmlToMarkdown(html) {
   text = text.replace(/<h6[^>]*>([\s\S]*?)<\/h6>/gi, (_, c) => `\n###### ${clean(c)}\n`);
 
   // Bold and italic
-  text = text.replace(/<(strong|b)[^>]*>([\s\S]*?)<\/\1>/gi, (_, c) => `**${clean(c)}**`);
-  text = text.replace(/<(em|i)[^>]*>([\s\S]*?)<\/\1>/gi, (_, c) => `*${clean(c)}*`);
+  text = text.replace(/<(strong|b)[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, c) => `**${clean(c)}**`);
+  text = text.replace(/<(em|i)[^>]*>([\s\S]*?)<\/\1>/gi, (_, _tag, c) => `*${clean(c)}*`);
 
   // Inline code
   text = text.replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, (_, c) => `\`${clean(c)}\``);

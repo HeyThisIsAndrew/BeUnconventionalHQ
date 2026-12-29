@@ -188,8 +188,8 @@ await test('src/pages/api/latest-posts.json.ts exports prerender=true and GET wi
   assert.match(routeSource, /'Access-Control-Allow-Origin':\s*'\*'/, 'must set Access-Control-Allow-Origin: *');
   assert.match(
     routeSource,
-    /'Cache-Control':\s*'public,\s*max-age=3600,\s*stale-while-revalidate=86400'/,
-    'must set Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
+    /'Cache-Control':\s*'public,\s*max-age=300,\s*stale-while-revalidate=3600'/,
+    'must set Cache-Control: public, max-age=300, stale-while-revalidate=3600',
   );
 });
 
@@ -199,8 +199,8 @@ await test('public/_headers configures /api/latest-posts.json correctly', () => 
   assert.match(headersSource, /Access-Control-Allow-Origin:\s*\*/, '_headers must set Access-Control-Allow-Origin: *');
   assert.match(
     headersSource,
-    /Cache-Control:\s*public,\s*max-age=3600,\s*stale-while-revalidate=86400/,
-    '_headers must set Cache-Control: public, max-age=3600, stale-while-revalidate=86400',
+    /Cache-Control:\s*public,\s*max-age=300,\s*stale-while-revalidate=3600/,
+    '_headers must set Cache-Control: public, max-age=300, stale-while-revalidate=3600',
   );
 });
 
