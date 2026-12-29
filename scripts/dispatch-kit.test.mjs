@@ -419,3 +419,18 @@ test('a saved publish date names the issue week, survives a dry run, and is clea
   assert.equal(await store.get('publishDate'), null);
   assert.equal((await store.get('state')).issueWeek, '2026 | WEEK 46');
 });
+
+test('runKitDraft calls planDraft once per preview run', async () => {
+  const store = memoryStore();
+  let nowCalls = 0;
+  const result = await run({
+    store,
+    env: { ...LIVE, CREATE_DRAFTS: 'false' },
+    fetchFeed: async () => feed([story(1)]),
+    fetchImpl: fakeKit().fetchImpl,
+    dryRun: true,
+    now: () => { nowCalls++; return NOW; },
+  });
+  assert.equal(result.action, 'preview');
+  assert.equal(nowCalls, 1, 'planDraft should only be evaluated once on non-empty runs');
+});

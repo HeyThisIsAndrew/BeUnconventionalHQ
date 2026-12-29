@@ -56,7 +56,7 @@ const EDITORIAL = [
   'hubs', 'topics', 'requiresReview', 'hidden', 'order',
   'editorial', 'editorialNotes', 'manualTypeOverride', 'franchises', 'characters',
   'coverageType', 'series', 'featuredSeries', 'seriesAccent', 'sortDate',
-  'badge1', 'customHeroLogo', 'customHeroBrandLabel',
+  'badge1', 'customHeroLogo', 'customHeroBrandLabel', 'isPremiere',
 ];
 
 /*

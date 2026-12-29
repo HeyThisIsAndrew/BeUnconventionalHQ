@@ -128,7 +128,7 @@
 # (SECURITY-005, audit 2026-12-16).
 /api/latest-posts.json
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
 
 # RFC 9727 requires this media type, and the file has no extension for
 # Cloudflare to infer one from, so it would otherwise be served as

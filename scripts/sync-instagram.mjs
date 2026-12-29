@@ -309,7 +309,7 @@ async function fetchInstagramMedia() {
   }
 
   // 1. Get the Facebook Page linked to this account
-  const pageRes = await fetch(`https://graph.facebook.com/v19.0/me/accounts?access_token=${token}`, { signal: AbortSignal.timeout(15000) });
+  const pageRes = await fetch(`https://graph.facebook.com/v20.0/me/accounts?access_token=${token}`, { signal: AbortSignal.timeout(15000) });
   if (!pageRes.ok) throw new Error(`Failed to fetch pages: ${pageRes.statusText}`);
   const pageData = await pageRes.json();
   
@@ -322,7 +322,7 @@ async function fetchInstagramMedia() {
   console.log(`[instagram] Found Page: ${page.name}`);
 
   // 2. Get the linked Instagram Business Account
-  const igRes = await fetch(`https://graph.facebook.com/v19.0/${page.id}?fields=instagram_business_account&access_token=${pageToken}`, { signal: AbortSignal.timeout(15000) });
+  const igRes = await fetch(`https://graph.facebook.com/v20.0/${page.id}?fields=instagram_business_account&access_token=${pageToken}`, { signal: AbortSignal.timeout(15000) });
   if (!igRes.ok) throw new Error(`Failed to fetch Instagram account: ${igRes.statusText}`);
   const igData = await igRes.json();
   
@@ -366,7 +366,7 @@ async function fetchInstagramMedia() {
   const OPTIONAL_FIELDS = 'is_shared_to_feed,media_product_type';
 
   const mediaUrl = (fields) =>
-    `https://graph.facebook.com/v19.0/${igId}/media?fields=${fields}&limit=50&access_token=${pageToken}`;
+    `https://graph.facebook.com/v20.0/${igId}/media?fields=${fields}&limit=50&access_token=${pageToken}`;
 
   let mediaRes = await fetch(mediaUrl(`${BASE_FIELDS},${OPTIONAL_FIELDS}`), { signal: AbortSignal.timeout(15000) });
   if (!mediaRes.ok) {

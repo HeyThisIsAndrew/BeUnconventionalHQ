@@ -9,11 +9,11 @@ const FAILING_KEY = 'watcher:failing-since:v1';
   A single failed tick is not an outage. The browser fallback is rate-limited
   (Cloudflare answered HTTP 429 on 2026-11-29 and 2026-12-01) and the very
   next tick recovered both times, yet each one emailed the owner. Alert only
-  once polling has failed continuously for this long: at the 20-minute cron
+  once polling has failed continuously for this long: at the 15-minute cron
   that is the fourth failed tick in a row. A forced test alert skips the wait,
   and a storage outage still alerts at once because it cannot be timed.
 */
-export const ALERT_AFTER_MS = 3600000;
+export const ALERT_AFTER_MS = 2700000;
 
 /** The public archive avoids RSS CDN delays; keep the existing canonical GUIDs. */
 export function watchArticlesFromPosts(posts) {

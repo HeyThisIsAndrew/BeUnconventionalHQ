@@ -374,8 +374,17 @@ export class ArticleSource {
         await Promise.allSettled([...this.pending.values()]);
         const keys = [...(await this.state.storage.list({ prefix: 'https://article-source.internal/posts' })).keys()];
         if (keys.length) await this.state.storage.delete(keys);
-        const refreshed = await this.fetch(new Request('https://article-source.internal/posts'));
-        if (!refreshed.ok) throw new Error('New article payload could not be prepared; dispatch deferred');
+        // Pre-warm is best-effort: after clearing stale /posts cache, a rate-limited
+        // Browser Run 429 right after archive discovery must not defer dispatch.
+        // sync-articles.yml will fetch fresh /posts once the runner boots.
+        try {
+          const refreshed = await this.fetch(new Request('https://article-source.internal/posts'));
+          if (!refreshed.ok) {
+            console.warn(`[substack-watcher] /posts pre-warm returned HTTP ${refreshed.status}; proceeding to dispatch after clearing stale cache`);
+          }
+        } catch (error) {
+          console.warn(`[substack-watcher] /posts pre-warm failed (${error?.message ?? error}); proceeding to dispatch after clearing stale cache`);
+        }
       },
       dispatch: articles => callGateway(this.env, { action: 'dispatch', articles }),
       notify: alert => {

@@ -1,6 +1,6 @@
 /*
-  CMS-003 (production audit, 2026-12-16): the daily rebuild lands just after
-  midnight in Los Angeles every day of the year, and a quiet day still
+  CMS-003 (production audit, 2026-12-16; updated 2026-12-29): the daily rebuild
+  lands on the new Los Angeles day every day of the year, and a quiet day still
   rebuilds.
 
   The old single cron ('5 7 * * *') fired at 00:05 PDT in summer but 23:05
@@ -8,6 +8,12 @@
   then skipped every quiet day outright. Event status, FYC seasons and shelf
   rotation are decided at BUILD time, so a skipped rebuild left a finished
   event selling tickets for another day.
+
+  The follow-up HOUR != "00" gate skipped BOTH DST crons every day once
+  GitHub Actions began delaying scheduled runs by 6–10 hours. Scheduled runs
+  now flow straight into the LIVE_DATE_LA = TODAY_LA check: the first run to
+  land on a new LA day rebuilds (whether on time or delayed), while 23:05 PST
+  and the duplicate second run see LIVE_DATE_LA = TODAY_LA and exit cleanly.
 */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -32,12 +38,13 @@ check('both DST crons are scheduled', () => {
   assert.match(deploy, /- cron: '5 8 \* \* \*'/);
 });
 
-check('a scheduled run outside the 00:xx LA hour exits', () => {
-  assert.match(deploy, /HOUR=\$\(TZ=America\/Los_Angeles date \+%H\)/);
-  assert.match(deploy, /"\$\{\{ github\.event_name \}\}" = "schedule" \] && \[ "\$HOUR" != "00" \]/);
+check('scheduled runs rely on build-date-la instead of a brittle LA hour == 00 gate', () => {
+  assert.doesNotMatch(deploy, /"\$\{\{ github\.event_name \}\}" = "schedule" \] && \[ "\$HOUR" != "00" \]/);
+  assert.doesNotMatch(deploy, /id:\s*clock/);
+  assert.match(deploy, /if:\s*steps\.token\.outputs\.ready == 'true'/);
 });
 
-check('exactly one of the two crons passes the guard on every day of 2026-2028', () => {
+check('exactly one of the two crons hits hour 00 on every day of 2026-2028 (and 07:05 UTC in winter stays on the prior LA day)', () => {
   const start = Date.UTC(2026, 0, 1);
   for (let d = 0; d < 365 * 3; d++) {
     const day = start + d * 86400000;

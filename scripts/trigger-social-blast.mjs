@@ -34,6 +34,14 @@ if (inspect && result.report) {
   console.log(result.report.subject, '\n');
   console.log(result.report.text);
 } else {
-  console.log(JSON.stringify({ ok: result.ok, action: result.action, problems: result.problems ?? 0, error: result.error, reportError: result.reportError }, null, 2));
+  const output = {
+    ok: result.ok,
+    action: result.action,
+    problems: result.problems ?? 0,
+    ...(Array.isArray(result.summary) && result.summary.length ? { summary: result.summary } : {}),
+    error: result.error,
+    reportError: result.reportError,
+  };
+  console.log(JSON.stringify(output, null, 2));
 }
 if (!response.ok || !result.ok) process.exitCode = 1;

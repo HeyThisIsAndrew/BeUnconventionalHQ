@@ -18,10 +18,13 @@
 import assert from 'node:assert/strict';
 import {
   detectIsLive,
+  parseWatchPageLiveContent,
+  looksLikePremiere,
   pickPublishedAt,
   pickThumbnail,
   normalizeThumbnailUrl,
 } from '../src/lib/platforms/youtube.ts';
+import { planVideoSync } from './sync-youtube.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -263,6 +266,161 @@ test('FUTURAMA would now be typed `live` and dated to its air time', () => {
   assert.equal(docType, 'live', 'must not be typed `video` — that is what put it in Recent Videos');
   assert.equal(pickPublishedAt(FUTURAMA), '2026-08-01T02:55:12Z');
   assert.ok(!pickThumbnail(FUTURAMA.snippet.thumbnails).includes('_live'));
+});
+
+console.log('\nPremiere detection & upcoming guard:');
+
+const FINISHED_PREMIERE = {
+  id: 'LCWiH6a8L0M',
+  snippet: {
+    title: 'Dune: The Experience Full Walkthrough | Every Room in Los Angeles 4K',
+    publishedAt: '2026-12-29T19:00:07Z',
+    liveBroadcastContent: 'none',
+    tags: ['Events', 'Dune The Experience'],
+  },
+  liveStreamingDetails: {
+    scheduledStartTime: '2026-12-29T19:00:00Z',
+    actualStartTime: '2026-12-29T19:00:07Z',
+    actualEndTime: '2026-12-29T19:04:26Z', // 259s window for a 141s video => 118s countdown
+  },
+};
+
+const UPCOMING_PREMIERE = {
+  id: 'Jb0NGIuYOAw',
+  snippet: {
+    title: 'I Went Back to IMAX HQ for The Odyssey in 70mm',
+    publishedAt: '2026-12-26T16:53:12Z',
+    liveBroadcastContent: 'upcoming',
+    tags: ['Movies', 'Film', 'Events'],
+  },
+  liveStreamingDetails: {
+    scheduledStartTime: '2026-12-31T19:00:00Z',
+  },
+};
+
+test('parseWatchPageLiveContent parses true, false, and missing values', () => {
+  assert.equal(parseWatchPageLiveContent('..."isLiveContent":false,"lengthSeconds":"141"...'), false);
+  assert.equal(parseWatchPageLiveContent('..."isLiveContent":true,"lengthSeconds":"3600"...'), true);
+  assert.equal(parseWatchPageLiveContent('<html>blocked</html>'), null);
+  assert.equal(parseWatchPageLiveContent(''), null);
+});
+
+test('finished Premiere with isLiveContent: false is NOT live', () => {
+  assert.equal(detectIsLive(FINISHED_PREMIERE, { isLiveContent: false }), false);
+});
+
+test('upcoming Premiere with isLiveContent: false is NOT live', () => {
+  assert.equal(detectIsLive(UPCOMING_PREMIERE, { isLiveContent: false }), false);
+});
+
+test('explicit live tag still wins even if isLiveContent is false', () => {
+  const tagged = {
+    ...FINISHED_PREMIERE,
+    snippet: { ...FINISHED_PREMIERE.snippet, tags: ['Events', 'live'] },
+  };
+  assert.equal(detectIsLive(tagged, { isLiveContent: false }), true);
+});
+
+test('looksLikePremiere matches finished Premiere countdown fallback only', () => {
+  assert.equal(looksLikePremiere(FINISHED_PREMIERE, 141), true);
+  assert.equal(detectIsLive(FINISHED_PREMIERE, { isPremiere: true }), false);
+  // Real livestream & unscheduled mobile live must NEVER match.
+  assert.equal(looksLikePremiere(FUTURAMA, 2132), false);
+  assert.equal(looksLikePremiere(UNSCHEDULED_MOBILE_LIVE, 568), false);
+  // Upcoming or missing duration must not match.
+  assert.equal(looksLikePremiere(UPCOMING_PREMIERE, 0), false);
+  assert.equal(looksLikePremiere(FINISHED_PREMIERE, 0), false);
+  // Live-tagged video must not match even with countdown timing.
+  const tagged = { ...FINISHED_PREMIERE, snippet: { ...FINISHED_PREMIERE.snippet, tags: ['live'] } };
+  assert.equal(looksLikePremiere(tagged, 141), false);
+  // Outside 90-150s overhead must not match.
+  assert.equal(looksLikePremiere(FINISHED_PREMIERE, 200), false);
+});
+
+test('planVideoSync holds upcoming Premiere at contentStatus "upcoming" even with Tier-1 tags', () => {
+  const video = {
+    id: 'Jb0NGIuYOAw',
+    title: UPCOMING_PREMIERE.snippet.title,
+    description: '',
+    thumbnail: 'https://i.ytimg.com/vi/Jb0NGIuYOAw/maxresdefault.jpg',
+    durationSeconds: 0,
+    isShort: false,
+    isLive: false,
+    isEvent: true,
+    isPremiere: true,
+    isUpcoming: true,
+    viewCount: 0,
+    publishedAt: '2026-12-31T19:00:00Z',
+    tags: ['Film', 'Events'],
+  };
+  const match = { topicIds: ['film', 'events'], hubIds: [], requiresReview: false };
+  const doc = planVideoSync(video, match, { contentStatus: 'published' }, new Date('2026-12-29T19:00:00Z'));
+  assert.equal(doc._type, 'video');
+  assert.equal(doc.isLive, false);
+  assert.equal(doc.isPremiere, true);
+  assert.equal(doc.isUpcoming, true);
+  assert.equal(doc.contentStatus, 'upcoming');
+
+  // Respects manual archive/retire even while upcoming.
+  assert.equal(planVideoSync(video, match, { contentStatus: 'archived' }).contentStatus, 'archived');
+  assert.equal(planVideoSync(video, match, { contentStatus: 'retired' }).contentStatus, 'retired');
+});
+
+test('planVideoSync auto-promotes finished Premiere from upcoming to published (or needs-review)', () => {
+  const airedVideo = {
+    id: 'Jb0NGIuYOAw',
+    title: UPCOMING_PREMIERE.snippet.title,
+    description: '',
+    thumbnail: 'https://i.ytimg.com/vi/Jb0NGIuYOAw/maxresdefault.jpg',
+    durationSeconds: 180,
+    isShort: false,
+    isLive: false,
+    isEvent: true,
+    isPremiere: true,
+    isUpcoming: false,
+    viewCount: 10,
+    publishedAt: '2026-12-31T19:00:00Z',
+    tags: ['Film', 'Events'],
+  };
+  const existing = { contentStatus: 'upcoming', isPremiere: true, isUpcoming: true };
+  const published = planVideoSync(airedVideo, { topicIds: ['film'], hubIds: [], requiresReview: false }, existing);
+  assert.equal(published.contentStatus, 'published');
+  assert.equal(published.isPremiere, true);
+  assert.equal('isUpcoming' in published, false);
+
+  const needsReview = planVideoSync(airedVideo, { topicIds: ['uncategorized'], hubIds: [], requiresReview: true }, existing);
+  assert.equal(needsReview.contentStatus, 'needs-review');
+
+  // Still durationSeconds === 0 stays held as upcoming.
+  const zeroDuration = planVideoSync({ ...airedVideo, durationSeconds: 0 }, { topicIds: ['film'], hubIds: [], requiresReview: false }, existing);
+  assert.equal(zeroDuration.contentStatus, 'upcoming');
+  assert.equal(zeroDuration.isUpcoming, true);
+});
+
+test('planVideoSync clears isLive when manualTypeOverride is video or short', () => {
+  const liveVideo = {
+    id: 'test1234567',
+    title: 'Overridden',
+    description: '',
+    thumbnail: 'https://i.ytimg.com/vi/test1234567/hqdefault.jpg',
+    durationSeconds: 120,
+    isShort: false,
+    isLive: true,
+    isEvent: false,
+    viewCount: 5,
+    publishedAt: '2026-12-29T19:00:00Z',
+    tags: ['Film'],
+  };
+  const match = { topicIds: ['film'], hubIds: [], requiresReview: false };
+  const asVideo = planVideoSync(liveVideo, match, { manualTypeOverride: 'video' });
+  assert.equal(asVideo._type, 'video');
+  assert.equal(asVideo.isLive, false);
+  const asShort = planVideoSync(liveVideo, match, { manualTypeOverride: 'short' });
+  assert.equal(asShort._type, 'short');
+  assert.equal(asShort.isLive, false);
+  const asLive = planVideoSync({ ...liveVideo, isLive: false }, match, { manualTypeOverride: 'live' });
+  assert.equal(asLive._type, 'live');
+  assert.equal(asLive.isLive, true);
 });
 
 console.log(`\n${failed === 0 ? '✅' : '❌'} ${passed} passed, ${failed} failed.`);

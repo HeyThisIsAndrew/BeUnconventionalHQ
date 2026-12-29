@@ -507,8 +507,8 @@ export async function runKitDraft(deps) {
     }
   }
   // Nothing new: stop before asking Kit anything.
-  if (!planDraft(feed, state, env, now())) return { action: 'nothing-new', since: state?.lastPubDate ?? null };
   const plan = planDraft(feed, state, env, now(), { editorNote, featuredPick, publishYmd });
+  if (!plan) return { action: 'nothing-new', since: state?.lastPubDate ?? null };
   if (!live) return { action: 'preview', plan };
   // Kit is READ before any create: its own list is the duplicate check.
   const broadcasts = await listBroadcasts(env, opts);

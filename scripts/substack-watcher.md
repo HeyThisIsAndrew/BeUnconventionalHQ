@@ -1,6 +1,6 @@
 # Substack publish watcher (#279)
 
-The source Worker runs a five-minute Cron Trigger. It checks the public archive
+The source Worker runs a fifteen-minute Cron Trigger. It checks the public archive
 API, whose current metadata avoids Substack's RSS cache lag (the RSS was still
 missing the Batman article over twenty minutes after the API published it).
 Discovery is shared for one minute across repeated checks. Existing canonical
@@ -21,15 +21,17 @@ recovery use; exhausted budgets fail visibly and preserve the last snapshot.
 Aggregate article pages remain cached for five minutes. The binding does not
 need a new API token, paid plan upgrade, or a personal laptop process.
 
-When new articles appear, the watcher first invalidates and warms the full
-article source cache. Only after complete data and GitHub acceptance succeed
-does it record the new GUIDs as dispatched. This prevents a fast trigger from
-syncing an old snapshot and then waiting another hour for the article.
+When new articles appear, the watcher first invalidates the cached `/posts`
+entries and attempts a best-effort pre-warm of the full article source cache.
+If that pre-warm fails (for example, a rate-limited Browser Run HTTP 429 right
+after archive discovery), it logs a warning and still dispatches so the runner
+fetches fresh `/posts` instead of deferring the publish by another tick. Only
+after GitHub acceptance succeeds does it record the new GUIDs as dispatched.
 
 ## Architecture and state
 
 - Worker: `hq-substack-source`, config `scripts/substack-relay.wrangler.jsonc`.
-- Cron: `*/20 * * * *`, UTC. Twenty-minute cadence stays well inside the daily free-plan browser budget while keeping no PT daylight-saving shift.
+- Cron: `*/15 * * * *`, UTC. Fifteen-minute cadence stays well inside the daily free-plan browser budget while keeping no PT daylight-saving shift.
 - State is in the **existing SQLite-backed Durable Object**, rather than a new
   KV namespace. #279 proposed KV; the sync fix already requires this shared
   object for stable upstream fetching and a global cache. Reusing it provides
@@ -56,8 +58,8 @@ The owner selected **email to andrew@beunconventionalhq.com** on October 26,
 2026, including one test alert. The source Worker uses the existing Resend integration directly, independently
 of the website gateway
 and verified `noreply@beunconventionalhq.com` sender. Messages are plain text,
-with a stable idempotency key. An alert goes out only after polling has failed continuously for an hour
-(`ALERT_AFTER_MS`; the fourth failed 20-minute tick): single 429s from the
+with a stable idempotency key. An alert goes out only after polling has failed continuously for 45 minutes
+(`ALERT_AFTER_MS`; the fourth failed 15-minute tick): single 429s from the
 rate-limited browser fallback recovered on the next tick and were emailing
 the owner for nothing. A successful tick resets the clock; a forced test
 alert and a storage outage still alert at once. Identical errors are then
@@ -87,8 +89,8 @@ the site. Email is the deployed choice for this rollout.
    run, and production's `/intel/<slug>` page. Record three consecutive real
    publishes on #280 before closing its acceptance criterion.
 
-Target: detection within five minutes plus GitHub queue/build/deploy time.
-This is a target, not a guarantee of five minutes end to end: both Cron and
+Target: detection within fifteen minutes plus GitHub queue/build/deploy time.
+This is a target, not a guarantee of fifteen minutes end to end: both Cron and
 GitHub scheduling can be delayed. Existing scheduled posts need no board move
 or manual Run workflow press.
 

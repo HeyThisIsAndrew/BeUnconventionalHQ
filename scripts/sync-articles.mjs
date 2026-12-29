@@ -72,6 +72,9 @@ export function parsePostsResponse(json) {
       contentEncoded: safeStr(post.body_html ?? post.contentEncoded ?? post.content),
       categories: mapTags(post).length ? mapTags(post) : (Array.isArray(post.categories) ? post.categories.filter(c => typeof c === 'string') : []),
       enclosureUrl: safeStr(post.cover_image ?? post.enclosureUrl),
+      postType: safeStr(post.type),
+      videoUploadId: safeStr(post.video_upload_id ?? post.videoUpload?.id),
+      podcastUrl: safeStr(post.podcast_url ?? post.audio_url),
     };
   });
 }
