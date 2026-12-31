@@ -4,6 +4,12 @@ How to tag a Substack post so it lands in the right place on beunconventionalhq.
 
 (`docs/` is gitignored in this repo — operator docs live in `scripts/*.md`.)
 
+> **Full site-wide taxonomy (AI Agent reference):** See
+> `scripts/site-taxonomy.md` for the complete list of all site sections/routes,
+> Tier-1 categories, formats, all 18 Featured Brand Hubs, all 19 Event Hubs,
+> FYC seasons/companies/distributors, Title Registry entries, and YouTube +
+> Substack tagging rules.
+
 ---
 
 ## The short version

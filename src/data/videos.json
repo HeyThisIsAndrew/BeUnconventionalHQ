@@ -50,7 +50,7 @@
     "seriesAccent": "",
     "editorialNotes": "",
     "sortDate": "",
-    "badge1": "",
+    "badge1": "HARRY POTTER",
     "customHeroLogo": "",
     "customHeroBrandLabel": "",
     "topics": [
@@ -58,7 +58,8 @@
     ],
     "hubs": [
       "hbo-max",
-      "warner-bros"
+      "warner-bros",
+      "harry-potter"
     ],
     "requiresReview": false,
     "manualTaxonomyOverride": false
@@ -1055,10 +1056,11 @@
       "film"
     ],
     "hubs": [
-      "avengers-doomsday-premiere"
+      "avengers-doomsday-premiere",
+      "marvel-comics"
     ],
     "requiresReview": false,
-    "manualTaxonomyOverride": false
+    "manualTaxonomyOverride": true
   },
   {
     "_id": "youtube-ZFo1hkhRreA",
@@ -11677,7 +11679,9 @@
     "topics": [
       "film"
     ],
-    "hubs": [],
+    "hubs": [
+      "disney"
+    ],
     "requiresReview": false,
     "manualTaxonomyOverride": false
   },
@@ -18188,7 +18192,7 @@
       "current": "dc-comics"
     },
     "title": "DC",
-    "trailerUrl": "https://www.youtube.com/watch?v=6IxPD-jNdwM",
+    "trailerUrl": "https://www.youtube.com/watch?v=gkBKupFHmWc",
     "youtubeSyncKeywords": [
       "dc",
       "dc comics",
@@ -18266,11 +18270,12 @@
       "current": "marvel-comics"
     },
     "title": "Marvel",
-    "trailerUrl": "https://www.youtube.com/watch?v=f17J3AXVK5w",
+    "trailerUrl": "https://www.youtube.com/watch?v=Wb8Tq_HD4E8",
     "youtubeSyncKeywords": [
       "marvel",
       "mcu",
-      "marvel studios"
+      "marvel studios",
+      "marvel cinematic universe"
     ],
     "hubCategory": "universes",
     "description": "From street-level heroes to multiverse-shattering events.",
@@ -18418,7 +18423,7 @@
       "hex": "#E50914"
     },
     "logo": "image-2308a346bb79e9f18bf116e4c862c0102a51b3aa-1080x1080-png",
-    "trailerUrl": "https://youtu.be/qlMSibxFgZ8?is=1Hnn92VMNc9YOxsX",
+    "trailerUrl": "https://www.youtube.com/watch?v=amQoe19QI5E",
     "heroImage": "image-2e95bf21b47188fc96157dce89f8601504ad40c1-1920x1080-jpg"
   },
   {
@@ -18435,7 +18440,9 @@
       "prime video",
       "amazon prime video",
       "amazon original",
-      "amazon studios"
+      "amazon studios",
+      "amazon mgm",
+      "amazon mgm studios"
     ],
     "hubCategory": "streaming",
     "description": "Bloody superhero satires and massive fantasy adaptations.",
@@ -18443,7 +18450,7 @@
       "hex": "#00A8E1"
     },
     "logo": "image-4773abcde7f50dd2af2b7f1f2e66aa8948a7da02-1080x1080-png",
-    "trailerUrl": "https://youtu.be/1f0FfAzzvdE?is=aHfhsIRGLgc8DUXA",
+    "trailerUrl": "https://www.youtube.com/watch?v=8OomIu5JJwQ",
     "heroImage": "image-4c1fb8c8778edde6aa67b7bc36572045b4f0702a-1920x1080-jpg"
   },
   {
@@ -18468,7 +18475,7 @@
     },
     "logo": "image-e750c4323edf1a8524039aab63930bc2c82c16d9-1033x565-svg",
     "heroImage": "image-78b5712f07b992d859f796682e1af498bbf0ff33-1920x1080-png",
-    "trailerUrl": "https://youtu.be/qXpqHpwhCwI?is=LpUqU-TEICU2E9iI"
+    "trailerUrl": "https://www.youtube.com/watch?v=QY84NENe6fA"
   },
   {
     "_id": "drafts.featuredBrand-max",
@@ -18494,7 +18501,7 @@
     },
     "logo": "image-ffda31a595a40bd1166fdc955b04fe2addf52294-1080x1080-png",
     "heroImage": "image-815df11bc464a03be848aecdf8ddb47a2eba706b-1920x1440-jpg",
-    "trailerUrl": "https://www.youtube.com/watch?v=SEJMjYvpzpw"
+    "trailerUrl": "https://www.youtube.com/watch?v=yWuBHh7HMag"
   },
   {
     "_id": "featuredBrand-peacock",
@@ -18519,7 +18526,7 @@
     },
     "logo": "image-aa0ba0fae41c9c9098dc9ec6a5bb155e437a1f30-1080x1080-png",
     "heroImage": "image-deb48327a345cfddac1419849955179149a196ee-1920x1080-jpg",
-    "trailerUrl": "https://www.youtube.com/watch?v=3lZ2ZenuCGc"
+    "trailerUrl": "https://www.youtube.com/watch?v=h2uzQDH6Hm0"
   },
   {
     "_id": "drafts.featuredBrand-apple-tv-plus",
@@ -18535,7 +18542,9 @@
       "apple tv+",
       "apple tv plus",
       "apple original",
-      "apple original films"
+      "apple original films",
+      "apple tv",
+      "apple studios"
     ],
     "hubCategory": "streaming",
     "description": "Prestige storytelling and big budget sci-fi blockbusters.",
@@ -18544,7 +18553,7 @@
     },
     "logo": "image-38eca04df8b4a754940cb3f9b91dd4ab16d5bc42-1080x1080-png",
     "heroImage": "image-ece72e858af2259812726e03dee3d6adf2a4a8c1-1920x1080-jpg",
-    "trailerUrl": "https://www.youtube.com/watch?v=iV0ahV1ivyc"
+    "trailerUrl": "https://www.youtube.com/watch?v=1KooqnG5C00"
   },
   {
     "_id": "drafts.featuredBrand-a24",
@@ -18558,7 +18567,8 @@
     },
     "youtubeSyncKeywords": [
       "a24",
-      "a24 films"
+      "a24 films",
+      "a24 studios"
     ],
     "hubCategory": "studios",
     "description": "Boundary-pushing auteur cinema and elevated horror.",
@@ -18567,7 +18577,7 @@
     },
     "logo": "image-911aab4f2120d40fbc5593b8ed6fe04354ec4bb0-1080x1080-png",
     "heroImage": "image-27ed45a11e98a6c6663b6ec902a6ced099529529-1920x1080-jpg",
-    "trailerUrl": "https://youtu.be/5fHXyqQOKL8"
+    "trailerUrl": "https://www.youtube.com/watch?v=lF9n06SMDPU"
   },
   {
     "_id": "drafts.featuredBrand-warner-bros",
@@ -18584,7 +18594,9 @@
       "warner bros.",
       "warner brothers",
       "warner bros pictures",
-      "warner bros. discovery"
+      "warner bros. discovery",
+      "wb pictures",
+      "wb"
     ],
     "hubCategory": "studios",
     "description": "Epic world-building and century-defining film franchises.",
@@ -18593,7 +18605,7 @@
     },
     "logo": "image-135caa53baa193d54372324910e915de0d76320f-1080x1080-png",
     "heroImage": "image-6ae300f7e9bde499e980c3f510d4083cd69f9a56-1920x1080-jpg",
-    "trailerUrl": "https://youtu.be/NdvqHc56lE0"
+    "trailerUrl": "https://www.youtube.com/watch?v=7-H5jiGZeTM"
   },
   {
     "_id": "drafts.featuredBrand-universal",
@@ -18610,7 +18622,8 @@
       "universal",
       "illumination",
       "dreamworks",
-      "dreamworks animation"
+      "dreamworks animation",
+      "illumination entertainment"
     ],
     "hubCategory": "studios",
     "description": "Legacy monsters, global franchises, and top-tier animation.",
@@ -18618,7 +18631,7 @@
       "hex": "#FFFFFF"
     },
     "logo": "image-501c7f8bd3f16484bbad8d092b6f1b9011d5f030-1080x1080-png",
-    "trailerUrl": "https://youtu.be/_OW0Pbbc3ns",
+    "trailerUrl": "https://www.youtube.com/watch?v=71poQmMpd20",
     "heroImage": "image-93f0da9b27686f941da4a7995c9f5abe59daf424-1920x1080-jpg"
   },
   {
@@ -18644,7 +18657,7 @@
     },
     "logo": "image-e0d37377681632cee6ed49a2262882513e84d937-1080x1080-png",
     "heroImage": "image-9bec148508f4cde23333a7ec2981708d29e02d26-1920x1080-jpg",
-    "trailerUrl": "https://www.youtube.com/watch?v=pb-oXpZb5uI"
+    "trailerUrl": "https://www.youtube.com/watch?v=wBrkvY-mpi0"
   },
   {
     "_id": "drafts.featuredBrand-xbox",
@@ -18669,7 +18682,7 @@
     },
     "logo": "image-5aa033a41fb5e5a15c07160cc9afc310ae0c9e5e-1080x1080-png",
     "heroImage": "image-cc1acd407ce2c84a5d0ed2b62ed89f43400be3dc-1920x1080-jpg",
-    "trailerUrl": "https://www.youtube.com/watch?v=1-INYU6FLgI"
+    "trailerUrl": "https://www.youtube.com/watch?v=YKiN_h38Gzo"
   },
   {
     "_id": "drafts.featuredBrand-nintendo",
@@ -18694,7 +18707,7 @@
     },
     "logo": "image-740ec0aed4ef87fb0e24b3436e1d80b103ef70e7-1080x1080-png",
     "heroImage": "image-f2f9548a6bc3d7202bef0f8aed161f497e727f9d-1920x1080-jpg",
-    "trailerUrl": "https://www.youtube.com/watch?v=yW3DHx51x-o"
+    "trailerUrl": "https://www.youtube.com/watch?v=nij2SeF120M"
   },
   {
     "_id": "drafts.featuredBrand-sony-pictures",
@@ -18710,7 +18723,8 @@
       "sony pictures",
       "columbia pictures",
       "sony pictures animation",
-      "sony pictures entertainment"
+      "sony pictures entertainment",
+      "sony pictures classics"
     ],
     "hubCategory": "studios",
     "description": "Groundbreaking animation and massive blockbuster spectacles.",
@@ -18748,7 +18762,8 @@
       "sith",
       "the acolyte",
       "high republic",
-      "grogu"
+      "grogu",
+      "lucasfilm"
     ],
     "hubCategory": "universes",
     "description": "Galactic conflicts, ancient orders, and epic space fantasy.",
@@ -18757,7 +18772,7 @@
     },
     "logo": "image-93d932de2b36d6dbda68889546a0783000f8822a-1080x1080-png",
     "heroImage": "image-3d549d97b675a7e34bb5725b03bfbeeb4fb258b3-1920x1080-jpg",
-    "trailerUrl": "https://www.youtube.com/watch?v=Fdar7gTQnog"
+    "trailerUrl": "https://www.youtube.com/watch?v=-2--8j4JRcI"
   },
   {
     "_createdAt": "2026-08-23T01:42:54Z",
@@ -18782,6 +18797,11 @@
       "hogwarts",
       "fantastic beasts",
       "hbo harry potter",
+      "harry potter hbo",
+      "harry potter hbo series",
+      "harry potter hbo max",
+      "harry potter series",
+      "harry potter tv show",
       "voldemort",
       "dumbledore"
     ],
@@ -18792,7 +18812,7 @@
     },
     "logo": "image-9d25dc3344f326ac58297c6d8ac3c7af0d08e633-1080x1080-png",
     "heroImage": "image-216e66b79801e0c74badc3df0603bc4f0d187e52-1920x1080-jpg",
-    "trailerUrl": "https://www.youtube.com/watch?v=RIu4sFKGi6E",
+    "trailerUrl": "https://www.youtube.com/watch?v=DgVW9W2AfUk",
     "episodeGuide": {
       "episodes": [
         {
@@ -18848,7 +18868,12 @@
       "walt disney animation studios",
       "disney studios",
       "walt disney studios",
-      "disney live action"
+      "disney live action",
+      "pixar",
+      "pixar animation studios",
+      "disney pixar",
+      "20th century studios",
+      "searchlight pictures"
     ],
     "hubCategory": "studios",
     "description": "Animation, live action tentpoles, and a century of family storytelling.",
@@ -18857,7 +18882,7 @@
     },
     "logo": "image-b1b3850f5663e2bb1990fd8d2342a4a9f60b28b9-1080x1080-png",
     "heroImage": "image-ba390d7d5bdaca41a9d6fb4cbd6339342502a8af-1920x1080-jpg",
-    "trailerUrl": "https://youtu.be/rHgIloGQzWk"
+    "trailerUrl": "https://www.youtube.com/watch?v=RUEoBAXjhls"
   },
   {
     "_id": "local-d9452e75-e559-45d9-b805-cd343c61be98",
@@ -18896,7 +18921,10 @@
     },
     "body": "<p><em>Avengers: Doomsday</em> follows beloved heroes from three distinct universes as they’re set on a deadly collision course and face an existential threat unlike anything they’ve ever encountered.</p>\n<p><strong>Producers:</strong> Kevin Feige, Louis D’Esposito, Jonathan Schwartz<br>\n<strong>Directors:</strong> Joe Russo and Anthony Russo<br>\n<strong>Release Date:</strong> December 18, 2026</p>\n<p><strong>Cast:</strong> Robert Downey Jr., Chris Evans, Chris Hemsworth, Pedro Pascal, Paul Rudd, Anthony Mackie, Florence Pugh, Vanessa Kirby, Ebon Moss-Bachrach, Wyatt Russell, Channing Tatum, Simu Liu, Ian McKellen, Tom Hiddleston, James Marsden, Patrick Stewart, Joseph Quinn, Sebastian Stan, David Harbour, Letitia Wright, Lewis Pullman, Kelsey Grammer, Kathryn Newton, Danny Ramirez, Winston Duke, Alan Cumming, Hannah John-Kamen, Rebecca Romijn, Mabel Cadena, Tenoch Huerta Mejia</p>",
     "forceSpotlightHero": false,
-    "relatedBrandSlug": "marvel-comics"
+    "relatedBrandSlug": "marvel-comics",
+    "excludeCoverage": [
+      "Jb0NGIuYOAw"
+    ]
   },
   {
     "_id": "4e90f448-8d5e-4f18-a80d-381165348b8a",

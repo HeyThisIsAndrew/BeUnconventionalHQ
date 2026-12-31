@@ -192,6 +192,25 @@ test('"nerd culture" is not DC: the DC pattern is anchored', () => {
   }
 });
 
+test('Harry Potter resolves to HARRY POTTER (not HBO Max, Warner Bros, or stray DC tags)', () => {
+  assert.equal(getDisplayTagSlots({ tags: ['Harry Potter', 'HBO Max', 'Warner Bros'] }).brand, 'HARRY POTTER');
+  const hpVideo = videos.find((v) => v._id === 'youtube-RqaB36H9q-4');
+  assert.ok(hpVideo, 'youtube-RqaB36H9q-4 is in the store');
+  assert.equal(getDisplayTagSlots(hpVideo).brand, 'HARRY POTTER');
+});
+
+test('Peacock, Neon, Focus Features, MUBI, and GKIDS resolve cleanly; Universal + Peacock do not clash', () => {
+  assert.equal(getDisplayTagSlots({ tags: ['Peacock'] }).brand, 'PEACOCK');
+  assert.equal(getDisplayTagSlots({ tags: ['NEON'] }).brand, 'NEON');
+  assert.equal(getDisplayTagSlots({ tags: ['NEON Films'] }).brand, 'NEON');
+  assert.equal(getDisplayTagSlots({ tags: ['Focus Features'] }).brand, 'FOCUS FEATURES');
+  assert.equal(getDisplayTagSlots({ tags: ['MUBI'] }).brand, 'MUBI');
+  assert.equal(getDisplayTagSlots({ tags: ['GKIDS'] }).brand, 'GKIDS');
+  const uniPeacock = getDisplayTagSlots({ tags: ['Universal Pictures', 'Peacock'] });
+  assert.equal(uniPeacock.brand, 'UNIVERSAL PICTURES');
+  assert.equal(uniPeacock.house, undefined);
+});
+
 if (ownerDecisions.length) console.log(`\n  Owner decision pending (FYC word outside the coverage types):\n    ${ownerDecisions.join('\n    ')}`);
 console.log(`\n${failed ? '❌' : '✅'} ${passed} passed, ${failed} failed.`);
 if (failed) process.exit(1);

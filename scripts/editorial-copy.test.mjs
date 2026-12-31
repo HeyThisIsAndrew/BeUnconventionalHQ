@@ -68,7 +68,7 @@ const BOILERPLATE = [
   [/https?:\/\//, 'a bare URL'],
   [/amzn\.to|a\.co\/|rwrd\.io|fbuy\.me|inkind\.com|coinbase\.com/i, 'an affiliate link'],
   [/\b(subscribe|patreon|storefront|merch)\b/i, 'a monetisation CTA'],
-  [/\b(chapters?|timestamps?)\b/i, 'a chapter list heading'],
+  [/\b(chapters?|timestamps?)\s*:|^\s*(chapters?|timestamps?)\b/im, 'a chapter list heading'],
   [/[▬━─]{3,}/, 'a horizontal rule'],
   [/[#@][A-Za-z][\w'-]{2,}/, 'a hashtag or handle'],
   [/[👉✅🎥⚬]/u, 'a boilerplate bullet glyph'],
@@ -86,6 +86,14 @@ test('no feed item prints creator-era boilerplate', () => {
       );
     }
   }
+});
+
+test('ordinary prose mentioning "chapters" survives while chapter-list headings are stripped', () => {
+  const hpVideo = videos.find((v) => v._id === 'youtube-RqaB36H9q-4');
+  assert.ok(hpVideo, 'youtube-RqaB36H9q-4 is in the store');
+  const preview = editorialPreview(hpVideo);
+  assert.match(preview, /opening two chapters/i);
+  assert.doesNotMatch(preview, /0:00|Chapters:/i);
 });
 
 test('a preview is short enough to be a standfirst, and never cut mid-word', () => {
