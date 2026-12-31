@@ -67,6 +67,10 @@ const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   /* Anchored: tags are compacted, so a bare DCU substring matched "nerD
      CUlture" and labelled a Hulu review DC. */
   { label: 'DC', regex: /^DC|DCU$|DCEU|BATMAN|SUPERMAN|WONDERWOMAN|JUSTICELEAGUE|JOKER|LANTERNS/ },
+  /* Ahead of WARNER BROS and HBO, matching DC above, so a Harry Potter piece
+     tagged with HBO Max and Warner Bros reads HARRY POTTER and resolveEntity()
+     picks the harry-potter hub over hbo-max/warner-bros. */
+  { label: 'HARRY POTTER', regex: /HARRYPOTTER|HOGWARTS|WIZARDINGWORLD/ },
   { label: 'NETFLIX', regex: /NETFLIX/ },
   { label: 'APPLE TV+', regex: /APPLE/ },
   { label: 'DISNEY', regex: /DISNEY/ },
@@ -97,6 +101,11 @@ const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: 'LIONSGATE', regex: /LIONSGATE/ },
   { label: 'A24', regex: /^A24/ },
   { label: 'PARAMOUNT', regex: /PARAMOUNT/ },
+  { label: 'PEACOCK', regex: /PEACOCK/ },
+  { label: 'NEON', regex: /^NEON(?:FILMS)?$/ },
+  { label: 'FOCUS FEATURES', regex: /FOCUSFEATURES/ },
+  { label: 'MUBI', regex: /^MUBI$/ },
+  { label: 'GKIDS', regex: /GKIDS/ },
 ];
 
 /**
@@ -118,9 +127,10 @@ const BRAND_PATTERNS: Array<{ label: string; regex: RegExp }> = [
 */
 const BRAND_COMPANY: Record<string, string | null> = {
   MARVEL: 'DISNEY', 'STAR WARS': 'DISNEY', DISNEY: 'DISNEY', '20TH CENTURY': 'DISNEY', HULU: 'DISNEY',
-  DC: 'WBD', 'WARNER BROS': 'WBD', HBO: 'WBD',
+  DC: 'WBD', 'WARNER BROS': 'WBD', HBO: 'WBD', 'HARRY POTTER': 'WBD',
   'SONY PICTURES': 'SONY', PLAYSTATION: 'SONY', INSOMNIAC: 'SONY',
   XBOX: 'MICROSOFT', ANIMATION: null,
+  'UNIVERSAL PICTURES': 'NBCU', PEACOCK: 'NBCU',
 };
 
 /*
@@ -147,7 +157,8 @@ const BRAND_COMPANY: Record<string, string | null> = {
 const BRAND_ROLE: Record<string, 'platform' | 'franchise' | 'form'> = {
   NETFLIX: 'platform', 'APPLE TV+': 'platform', HBO: 'platform', 'PRIME VIDEO': 'platform',
   HULU: 'platform', PLAYSTATION: 'platform', XBOX: 'platform', NINTENDO: 'platform',
-  MARVEL: 'franchise', DC: 'franchise', 'STAR WARS': 'franchise',
+  PEACOCK: 'platform',
+  MARVEL: 'franchise', DC: 'franchise', 'STAR WARS': 'franchise', 'HARRY POTTER': 'franchise',
   ANIMATION: 'form',
 };
 const GAME_LABELS = new Set(['PLAYSTATION', 'XBOX', 'NINTENDO', 'INSOMNIAC', 'ROCKSTAR GAMES']);

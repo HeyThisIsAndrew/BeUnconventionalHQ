@@ -50,7 +50,7 @@
     "seriesAccent": "",
     "editorialNotes": "",
     "sortDate": "",
-    "badge1": "",
+    "badge1": "HARRY POTTER",
     "customHeroLogo": "",
     "customHeroBrandLabel": "",
     "topics": [
@@ -58,7 +58,8 @@
     ],
     "hubs": [
       "hbo-max",
-      "warner-bros"
+      "warner-bros",
+      "harry-potter"
     ],
     "requiresReview": false,
     "manualTaxonomyOverride": false
@@ -1055,10 +1056,11 @@
       "film"
     ],
     "hubs": [
-      "avengers-doomsday-premiere"
+      "avengers-doomsday-premiere",
+      "marvel-comics"
     ],
     "requiresReview": false,
-    "manualTaxonomyOverride": false
+    "manualTaxonomyOverride": true
   },
   {
     "_id": "youtube-ZFo1hkhRreA",
@@ -11677,7 +11679,9 @@
     "topics": [
       "film"
     ],
-    "hubs": [],
+    "hubs": [
+      "disney"
+    ],
     "requiresReview": false,
     "manualTaxonomyOverride": false
   },
@@ -18270,7 +18274,8 @@
     "youtubeSyncKeywords": [
       "marvel",
       "mcu",
-      "marvel studios"
+      "marvel studios",
+      "marvel cinematic universe"
     ],
     "hubCategory": "universes",
     "description": "From street-level heroes to multiverse-shattering events.",
@@ -18435,7 +18440,9 @@
       "prime video",
       "amazon prime video",
       "amazon original",
-      "amazon studios"
+      "amazon studios",
+      "amazon mgm",
+      "amazon mgm studios"
     ],
     "hubCategory": "streaming",
     "description": "Bloody superhero satires and massive fantasy adaptations.",
@@ -18535,7 +18542,9 @@
       "apple tv+",
       "apple tv plus",
       "apple original",
-      "apple original films"
+      "apple original films",
+      "apple tv",
+      "apple studios"
     ],
     "hubCategory": "streaming",
     "description": "Prestige storytelling and big budget sci-fi blockbusters.",
@@ -18558,7 +18567,8 @@
     },
     "youtubeSyncKeywords": [
       "a24",
-      "a24 films"
+      "a24 films",
+      "a24 studios"
     ],
     "hubCategory": "studios",
     "description": "Boundary-pushing auteur cinema and elevated horror.",
@@ -18584,7 +18594,9 @@
       "warner bros.",
       "warner brothers",
       "warner bros pictures",
-      "warner bros. discovery"
+      "warner bros. discovery",
+      "wb pictures",
+      "wb"
     ],
     "hubCategory": "studios",
     "description": "Epic world-building and century-defining film franchises.",
@@ -18610,7 +18622,8 @@
       "universal",
       "illumination",
       "dreamworks",
-      "dreamworks animation"
+      "dreamworks animation",
+      "illumination entertainment"
     ],
     "hubCategory": "studios",
     "description": "Legacy monsters, global franchises, and top-tier animation.",
@@ -18710,7 +18723,8 @@
       "sony pictures",
       "columbia pictures",
       "sony pictures animation",
-      "sony pictures entertainment"
+      "sony pictures entertainment",
+      "sony pictures classics"
     ],
     "hubCategory": "studios",
     "description": "Groundbreaking animation and massive blockbuster spectacles.",
@@ -18748,7 +18762,8 @@
       "sith",
       "the acolyte",
       "high republic",
-      "grogu"
+      "grogu",
+      "lucasfilm"
     ],
     "hubCategory": "universes",
     "description": "Galactic conflicts, ancient orders, and epic space fantasy.",
@@ -18782,6 +18797,11 @@
       "hogwarts",
       "fantastic beasts",
       "hbo harry potter",
+      "harry potter hbo",
+      "harry potter hbo series",
+      "harry potter hbo max",
+      "harry potter series",
+      "harry potter tv show",
       "voldemort",
       "dumbledore"
     ],
@@ -18848,7 +18868,12 @@
       "walt disney animation studios",
       "disney studios",
       "walt disney studios",
-      "disney live action"
+      "disney live action",
+      "pixar",
+      "pixar animation studios",
+      "disney pixar",
+      "20th century studios",
+      "searchlight pictures"
     ],
     "hubCategory": "studios",
     "description": "Animation, live action tentpoles, and a century of family storytelling.",
@@ -18896,7 +18921,10 @@
     },
     "body": "<p><em>Avengers: Doomsday</em> follows beloved heroes from three distinct universes as they’re set on a deadly collision course and face an existential threat unlike anything they’ve ever encountered.</p>\n<p><strong>Producers:</strong> Kevin Feige, Louis D’Esposito, Jonathan Schwartz<br>\n<strong>Directors:</strong> Joe Russo and Anthony Russo<br>\n<strong>Release Date:</strong> December 18, 2026</p>\n<p><strong>Cast:</strong> Robert Downey Jr., Chris Evans, Chris Hemsworth, Pedro Pascal, Paul Rudd, Anthony Mackie, Florence Pugh, Vanessa Kirby, Ebon Moss-Bachrach, Wyatt Russell, Channing Tatum, Simu Liu, Ian McKellen, Tom Hiddleston, James Marsden, Patrick Stewart, Joseph Quinn, Sebastian Stan, David Harbour, Letitia Wright, Lewis Pullman, Kelsey Grammer, Kathryn Newton, Danny Ramirez, Winston Duke, Alan Cumming, Hannah John-Kamen, Rebecca Romijn, Mabel Cadena, Tenoch Huerta Mejia</p>",
     "forceSpotlightHero": false,
-    "relatedBrandSlug": "marvel-comics"
+    "relatedBrandSlug": "marvel-comics",
+    "excludeCoverage": [
+      "Jb0NGIuYOAw"
+    ]
   },
   {
     "_id": "4e90f448-8d5e-4f18-a80d-381165348b8a",

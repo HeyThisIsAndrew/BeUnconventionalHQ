@@ -5,15 +5,18 @@
  * Run:  node scripts/taxonomy.test.mjs
  */
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {
   normalizeTag,
   buildTaxonomyDictionary,
   matchVideoTags,
   planVideoSync,
   extractHubSeeds,
+  extractTopicSeeds,
   TIER1_TOPIC_SEEDS,
   UNCATEGORIZED_TOPIC_ID,
 } from './sync-youtube.mjs';
+import { collectHubCoverage } from '../src/lib/hub-coverage.ts';
 
 let passed = 0;
 const test = (name, fn) => {
@@ -205,6 +208,50 @@ test('end-to-end: hub seeds from local docs feed matchVideoTags correctly', () =
   const m = matchVideoTags(['film', 'DC Comics'], dict);
   assert.deepEqual(m.topicIds, ['film']);
   assert.deepEqual(m.hubIds, ['dc-comics']);
+});
+
+// ── live store regression: Harry Potter hub & Episode Guide ─────────────────
+const liveDocs = JSON.parse(fs.readFileSync(new URL('../src/data/videos.json', import.meta.url), 'utf8'));
+const liveDict = buildTaxonomyDictionary({
+  topics: extractTopicSeeds(liveDocs),
+  hubs: extractHubSeeds(liveDocs),
+});
+
+test('live store: taxonomy dictionary has zero keyword collisions', () => {
+  assert.deepEqual(liveDict.collisions, []);
+});
+
+test('live store: Harry Potter HBO video matches harry-potter hub and preserves Episode Guide', () => {
+  const hpBrand = liveDocs.find((d) => d._type === 'featuredBrand' && d.slug?.current === 'harry-potter');
+  const hpVideo = liveDocs.find((d) => d._id === 'youtube-RqaB36H9q-4');
+  assert.ok(hpBrand, 'harry-potter featuredBrand doc exists');
+  assert.ok(hpVideo, 'youtube-RqaB36H9q-4 video doc exists');
+
+  const match = matchVideoTags(hpVideo.youtubeTags, liveDict);
+  assert.ok(match.hubIds.includes('harry-potter'), `expected harry-potter in ${JSON.stringify(match.hubIds)}`);
+  assert.ok(match.hubIds.includes('hbo-max'));
+  assert.ok(match.hubIds.includes('warner-bros'));
+
+  const longFormVideos = liveDocs.filter((d) => d._type === 'video' && !d.isShort && !d.isLive);
+  const coverage = collectHubCoverage({ hub: hpBrand, videos: longFormVideos, articles: [] });
+  assert.ok(coverage.videoCount >= 1, 'harry-potter hub should include at least 1 long-form video');
+  assert.ok(coverage.items.some((i) => i._id === 'youtube-RqaB36H9q-4'));
+  assert.equal(hpBrand.episodeGuide?.episodes?.length, 8, '8-episode guide must remain intact');
+});
+
+test('live store: The Amateur matches disney hub and Odyssey is excluded from avengers-doomsday-premiere', () => {
+  const amateurVideo = liveDocs.find((d) => d._id === 'youtube-LjveDGLGsK4');
+  assert.ok(amateurVideo, 'youtube-LjveDGLGsK4 exists');
+  assert.ok(matchVideoTags(amateurVideo.youtubeTags, liveDict).hubIds.includes('disney'));
+
+  const doomsdayEvent = liveDocs.find((d) => d._type === 'event' && d.slug?.current === 'avengers-doomsday-premiere');
+  const odysseyVideo = liveDocs.find((d) => d._id === 'youtube-Jb0NGIuYOAw');
+  assert.ok(doomsdayEvent && odysseyVideo);
+  assert.equal(
+    collectHubCoverage({ hub: doomsdayEvent, videos: [odysseyVideo], articles: [] }).items.length,
+    0,
+    'Jb0NGIuYOAw must be excluded from avengers-doomsday-premiere via excludeCoverage',
+  );
 });
 
 console.log(
