@@ -578,7 +578,10 @@ try {
     assert.ok(wide.offCentre <= 2, `NAV-007 ${width}px: links sit ${Math.round(wide.offCentre)}px off the wordmark's centre`);
     assert.ok(wide.markOff <= 2, `NAV-007 ${width}px: the wordmark sits ${Math.round(wide.markOff)}px off the bar's centre`);
     assert.ok(wide.barShort <= 20, `NAV-007 ${width}px: the bar stops ${Math.round(wide.barShort)}px short of the window`);
-    assert.ok(wide.left <= 64 && wide.right <= 64, `NAV-007 ${width}px: footer stops ${Math.round(wide.left)}px and ${Math.round(wide.right)}px short`);
+    /* The footer starts on --page-gutter (3.5% of the window, 96px at most),
+       like the page above it. 16px allows for a reserved scrollbar gutter. */
+    const edge = Math.min(width * 0.035, 96) + 16;
+    assert.ok(wide.left <= edge && wide.right <= edge, `NAV-007 ${width}px: footer stops ${Math.round(wide.left)}px and ${Math.round(wide.right)}px short`);
     assert.ok(wide.overflow <= 0, `NAV-007 ${width}px: page scrolls sideways`);
   }
   /* The founder's box spans the same row as the cards under it, on both pages. */
