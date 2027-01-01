@@ -478,15 +478,8 @@ const rotates = slides.length > 1;
   The banner is full bleed with no ceiling, so it is simply the viewport:
   measured 3825 of 3840.
 
-  The panel is NOT 95vw all the way up, which is what this said first. It sits
-  on the hero column, which stops at `--page-max` (2600px), so it tracks the
-  viewport to about 2737px and is flat above that: 957 of 1024, 1434 of 1497,
-  then 2494 at 3840 where a bare 95vw would have claimed 3648. The breakpoint
-  is where 95vw reaches 2600.
-
-  Written as a media condition rather than `min(95vw, 2600px)` on purpose: a
-  browser that does not understand a function in `sizes` discards the whole
-  attribute and falls back to 100vw, and that failure is silent.
+  The panel is the page less one gutter each side, and the page has no cap
+  (layout.css), so it is 95vw at every size: 957 of 1024, 3648 of 3840.
 */
 /* The compact card fills the /links column: 540px beside its twin from 960,
    the 560px single column below that, the phone's width under 600. */
@@ -495,7 +488,7 @@ const artSizes =
     ? '100vw'
     : variant === 'compact'
       ? '(min-width: 960px) 540px, (min-width: 600px) 560px, 100vw'
-      : '(min-width: 2737px) 2600px, 95vw';
+      : '95vw';
 /* On the banner and the /links card a slide's own picture is a screen, not a
    background: words were printed over an event's own name. */
 const onScreen = (slide: { artFocus?: string }) => variant !== 'panel' && slide.artFocus === 'thumbnail';
@@ -945,15 +938,8 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     height: 100%;
     gap: 1rem;
     width: 100%;
-    max-width: var(--page-max, 1536px);
-    margin-inline: auto;
-    /*
-      The SAME expression `.container` uses in modules/layout.css, because the
-      homepage's sections are `.container` and this has to start where their
-      content starts. `.container-page`'s flat 2rem is the other gutter on this
-      site and would sit 13px inboard of the category tiles above.
-    */
-    padding-inline: clamp(1.25rem, calc(0.625rem + 2.5vw), 3rem);
+    /* The page gutter, so the copy starts where the sections around it do. */
+    padding-inline: var(--page-gutter);
     min-width: 0;
   }
 
@@ -1498,9 +1484,7 @@ const artSources = (img: { src: string; srcset?: string }, index: number) =>
     /* Furniture belongs in the column even though the art does not, so it uses
        the same measurements the slide's inner does. */
     width: 100%;
-    max-width: var(--page-max, 1536px);
-    margin-inline: auto;
-    padding-inline: clamp(1.25rem, calc(0.625rem + 2.5vw), 3rem);
+    padding-inline: var(--page-gutter);
   }
 
   /*

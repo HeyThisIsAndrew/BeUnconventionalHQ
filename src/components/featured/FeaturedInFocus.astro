@@ -40,7 +40,7 @@ const metaLine = cluster
       <SectionHead id="hub-in-focus-heading" title={`In Focus: ${cluster.title}`} meta={metaLine} />
       <div class:list={['hub-spread', 'hub-spread--focus', { 'is-solo': rows.length === 1 }]} data-spread data-spread-autoplay>
         {panels.map((item) => (
-          <SpreadPanel item={item} current={item === lead} sizes="(max-width: 699px) 92vw, (max-width: 1699px) 61vw, 1150px">
+          <SpreadPanel item={item} current={item === lead} sizes="(max-width: 699px) 92vw, 61vw">
             {hasTitlePage && (
               <a class="hub-text-link" href={`/titles/${cluster.slug}`} data-titles-link="true">
                 Explore {cluster.title} coverage <span aria-hidden="true">&rarr;</span>

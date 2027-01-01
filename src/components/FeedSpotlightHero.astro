@@ -325,8 +325,6 @@ const heroBadges = heroLinks.badges;
         'w-full',
         'max-w-full',
         'box-border',
-        'lg:!px-20',
-        'xl:!px-24',
         '2xl:!grid-cols-[1fr_1.2fr]',
         '3xl:!grid-cols-[1fr_1.4fr]',
         { 'has-trailer': true },
@@ -1019,13 +1017,9 @@ const heroBadges = heroLinks.badges;
 
   /* Mobile: single column. Source order is copy → trailer → button, so the
      trailer sits above the Event Details button. */
-  /*
-    The page's content width, shared with `.container-page` (modules/layout.css).
-    It was two Tailwind caps on this element, which is how the hero and the rows
-    came to disagree about where the content column is.
-  */
+  /* The hero is a `.container` (modules/layout.css), so its copy starts on the
+     same line as the sections under it. It used to add insets of its own. */
   .hero-grid-container {
-    max-width: var(--page-max);
     display: grid;
     grid-template-columns: 1fr;
     gap: 2rem;
@@ -1159,7 +1153,9 @@ const heroBadges = heroLinks.badges;
       it has a column of its own to fill.
     */
     .hero-grid-container.has-trailer .hero-trailer.hub-stage {
-      max-width: 760px;
+      max-width: var(--stage-max);
+      /* Its right edge is the page's right edge. */
+      margin-inline: auto 0;
     }
     /*
       No `grid-area: cta` here any more. The button is inside .hero-copy, so
@@ -2346,7 +2342,7 @@ const heroBadges = heroLinks.badges;
 
   /* Content */
   .content-container {
-    padding: 4rem 2rem;
+    padding: 4rem var(--page-gutter);
   }
   .content-section {
     margin-bottom: 5rem;

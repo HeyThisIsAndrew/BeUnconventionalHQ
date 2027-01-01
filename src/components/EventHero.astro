@@ -106,7 +106,7 @@ const fallbackLogoSrc = (await getImage({ src: logoImage, height: 360, format: '
 const resolvedLogoSrc = markUrl || fallbackLogoSrc;
 ---
 
-<section class="event-hero event-hero--index" style={`--brand: ${brandColor}; --brand-rgb: ${brandRgb};`}>
+<section class="event-hero event-hero--index" style={`--brand: ${brandColor}; --brand-rgb: ${brandRgb}; --art-ratio: ${heroRatio.toFixed(4)};`}>
   {/* Two layers: the wrapper owns clipping and stays static; the inner layer
       owns the image and the slow push. Animating one element caused edge
       slivers (issue #22). */}
@@ -115,7 +115,7 @@ const resolvedLogoSrc = markUrl || fallbackLogoSrc;
             <img width="1600" height="900"
         src={heroBackdropMobileUrl}
         srcset={heroBackdropSrcset}
-        sizes="100vw"
+        sizes="(min-width: 900px) 78vw, 100vw"
         alt=""
         class="event-hero-bg-animated hero-backdrop-plate"
         loading="eager"
@@ -278,10 +278,25 @@ const resolvedLogoSrc = markUrl || fallbackLogoSrc;
     does not need to know which — where the art reaches the edge it reads as an
     ordinary cinematic vignette instead.
 
-    CROPPING IS STILL WRONG HERE, whatever the aspect. CLAUDE.md: L.A. Comic
-    Con is 2.35:1 and SXSW is 2.70:1, and both set the event's NAME across the
-    full width of the artwork, so cover removes the first and last letters of
-    its own title.
+    That is the PHONE treatment, where the box is as narrow as the art and
+    nothing is left over at the sides. L.A. Comic Con is 2.35:1 and SXSW is
+    2.70:1, both with the event's NAME across the full width, so a crop that
+    takes the sides takes the first and last letters of the title.
+
+    ─── FROM 900px UP THE ART RUNS OFF THE RIGHT-HAND EDGE (owner, 2027-01-01) ─
+
+    Contained and centred in a wide hero, the picture was a slab in the middle
+    with dead ground either side, and at 4K the right of the hero was empty.
+    The hero is still full bleed; the picture now sits against its right edge
+    at its own shape and fades into the ground the copy stands on.
+
+    Stretching it across BOTH sides was tried first. Event art is mostly the
+    event's name, so its lettering ran under the copy and GDC's mark appeared
+    twice, one on top of the other.
+
+    The plate is as wide as its own shape makes it at the hero's height, and
+    never under 62% of the hero. Only art narrower than that (16:9) is covered,
+    which takes a little from its top and bottom; the wide banners are whole.
   */
   .hero-backdrop-plate {
     inset: 0;
@@ -293,6 +308,23 @@ const resolvedLogoSrc = markUrl || fallbackLogoSrc;
        not destroyed — the scrim below does the work of keeping type readable. */
     filter: blur(2px) saturate(1.08) brightness(1.04);
     -webkit-filter: blur(2px) saturate(1.08) brightness(1.04);
+  }
+  @media (min-width: 900px) {
+    .hero-backdrop-plate {
+      inset: 0 0 0 auto;
+      width: auto;
+      min-width: 62%;
+      max-width: 100%;
+      aspect-ratio: var(--art-ratio, 16 / 9);
+      object-fit: cover;
+      transform-origin: right center;
+      filter: saturate(1.08) brightness(1.04);
+      -webkit-filter: saturate(1.08) brightness(1.04);
+      /* On the picture, not the scrim: where its left edge falls depends on
+         its shape, and the fade has to start exactly there. */
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 8%, #000 20%);
+      mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 8%, #000 20%);
+    }
   }
 
   .event-hero-link {
@@ -368,6 +400,23 @@ const resolvedLogoSrc = markUrl || fallbackLogoSrc;
        title legibility. */
     -webkit-backdrop-filter: blur(3px);
     backdrop-filter: blur(3px);
+  }
+  /* The picture stands clear of the copy, so nothing has to darken it but its
+     foot, where the page begins. */
+  @media (min-width: 900px) {
+    .event-hero-scrim {
+      background:
+        linear-gradient(
+          to top,
+          #0a0a0a 0%,
+          rgba(10, 10, 10, 0.3) 20%,
+          transparent 42%,
+          transparent 70%,
+          rgba(0, 0, 0, 0.4) 100%
+        );
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 
   .event-hero-content {
@@ -476,43 +525,17 @@ const resolvedLogoSrc = markUrl || fallbackLogoSrc;
   /*
     ─── INDEX-ONLY: FULL BLEED OUT OF .container-page ────────────────────────
 
-    /events renders this inside `.container-page` (1536px cap, 25.6px gutter),
-    so without this the hero stopped short of the screen on both sides while
-    every other hero on the site runs edge to edge. Same escape the feed rails
-    use: `50%` is half this element's containing block and `50vw` half the
-    viewport, so the negative margin is exactly the distance to the viewport
-    edge at any width.
-
-    Known and accepted, as on the rails: `vw` includes the scrollbar, so this
-    overshoots by about half a scrollbar a side. `body` is `overflow-x: clip`.
+    /events renders this inside `.container-page`, so the page gutter comes off
+    the outside as a negative margin and goes straight back on as padding: the
+    art reaches both edges of the window and the copy starts on the same line
+    as every heading below it. The feed's rails do the same.
   */
   .event-hero--index {
-    margin-inline: calc(50% - 50vw);
-    /*
-      ─── AND THE EXACT SAME DISTANCE PUT BACK AS PADDING ────────────────────
-
-      This pair is the repo's full-bleed idiom (the feed rails use it). Both
-      percentages resolve against the SAME containing block — `.container-page`
-      on /events — so whatever the negative margin takes off the outside, the
-      padding puts back on the inside, and the content box lands exactly on the
-      page's own text column. At every width, with no second max-width to keep
-      in step and no arithmetic that has to know what `--page-max` is.
-
-      It also absorbs the one flaw in a `vw` break-out: `vw` counts the
-      scrollbar and the layout viewport does not, so the margin overshoots by
-      about half a scrollbar a side. Because the padding overshoots by exactly
-      the same amount in the other direction, the copy does not care. Measured
-      with a nested `.container-page` instead: the copy started at 18.1px while
-      every heading below the hero started at 25.6px. With this: both 25.6.
-
-      The overshoot is still there on the ART, which is the intent, and `body`
-      is `overflow-x: clip` so it is clipped rather than scrollable.
-
-      Every background layer is absolutely positioned with `inset: 0`, which
-      resolves against the PADDING box, so they all stay full bleed.
-    */
-    padding-inline: calc(50vw - 50%);
-    min-height: clamp(420px, 52vh, 620px);
+    margin-inline: calc(-1 * var(--page-gutter));
+    /* Every background layer is absolutely positioned with `inset: 0`, which
+       resolves against the PADDING box, so they all stay full bleed. */
+    padding-inline: var(--page-gutter);
+    min-height: clamp(420px, 29vw, 1120px);
     display: flex;
     position: relative;
     isolation: isolate;
@@ -574,6 +597,13 @@ const resolvedLogoSrc = markUrl || fallbackLogoSrc;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+
+  /* Clear of the picture, which starts at 38% of the hero. */
+  @media (min-width: 900px) {
+    .event-hero--index .hero-tagline {
+      max-width: min(52ch, 33vw);
+    }
   }
 
   .event-hero--index .hero-cta-row {

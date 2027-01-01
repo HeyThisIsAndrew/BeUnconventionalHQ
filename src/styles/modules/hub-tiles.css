@@ -197,6 +197,7 @@
 }
 .spread-standfirst {
   margin: 0;
+  max-width: var(--measure, 72ch);
   font-family: var(--type-ui, 'Inter', sans-serif);
   font-size: 14px;
   line-height: 1.5;
@@ -484,6 +485,16 @@
 }
 @media (min-width: 1280px) {
   .tile-grid--four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Past a laptop these grids hold as many as the feed does (--card-cols), and
+   the larger tiles of a plain grid as many as its lead shelf. */
+@media (min-width: 1600px) {
+  .tile-grid--four { grid-template-columns: repeat(var(--card-cols, 5), minmax(0, 1fr)); }
+}
+@media (min-width: 2400px) {
+  .tile-grid:not(.tile-grid--four, .fe-archive-grid) {
+    grid-template-columns: repeat(var(--card-cols-featured, 4), minmax(0, 1fr));
+  }
 }
 
 /* Square, with the tile's own hairline. */
@@ -787,13 +798,6 @@ html.short-open .short-dialog[open] { visibility: visible; }
   .shorts-player-track {
     grid-auto-columns: max(130px, calc((100svh - var(--nav-h, 96px) - 96px) * 9 / 16));
   }
-}
-
-/* The hub's bands line up with the sections between them, which sit in
-   /featured/[slug]'s own 20px phone gutter. */
-@media (max-width: 767px) {
-  .event-dashboard .fe-in-focus-band > .container-page,
-  .event-dashboard > .container-page.hub-module { padding-inline: 1.25rem; }
 }
 
 /* ── Filters (Titles directory, a title's coverage, a hub's archive) ─────────

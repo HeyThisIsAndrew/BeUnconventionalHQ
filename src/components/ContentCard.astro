@@ -855,6 +855,7 @@ if (isVideo && item.youtubeId && !videoSchemaSeen.has(item.youtubeId)) {
      a 1rem bottom margin, plus `margin-top: auto` on the CTA, which is where
      the empty band above "Watch now" came from. */
   .content-card-excerpt {
+    max-width: var(--measure, 72ch);
     font-family: var(--font-body, 'Inter', sans-serif);
     font-size: 0.95rem;
     line-height: 1.5;

@@ -3,14 +3,10 @@
    (src/styles/modules/official-socials.css), shared with /links. */
 
 .contact-socials-section {
-  /* The token, not a hardcoded 1536. This is a structural container, and it was
-     stopping a thousand pixels short of the page around it on a 4K screen while
-     `--page-max` said 2600. The token is 1536px below 1920, so nothing changes
-     at laptop widths. Prose columns and form fields keep their fixed caps: a
-     2600px line length is unreadable. */
-  max-width: var(--page-max, 1536px);
+  /* As wide as the page (layout.css). Prose columns and form fields inside it
+     keep their own caps. */
   margin: 0 auto 2rem;
-  padding: 0 max(1.25rem, env(safe-area-inset-right)) 0 max(1.25rem, env(safe-area-inset-left));
+  padding: 0 max(var(--page-gutter), env(safe-area-inset-right)) 0 max(var(--page-gutter), env(safe-area-inset-left));
   text-align: center;
 }
 
@@ -35,11 +31,4 @@
   font-size: clamp(0.9rem, 0.85rem + 0.2vw, 1rem);
   line-height: 1.55;
   color: rgba(255, 255, 255, 0.72);
-}
-
-@media (min-width: 768px) {
-  .contact-socials-section {
-    padding-left: 2rem;
-    padding-right: 2rem;
-  }
 }

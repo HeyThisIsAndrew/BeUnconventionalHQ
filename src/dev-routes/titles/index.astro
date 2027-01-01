@@ -202,7 +202,7 @@ const breadcrumbSchema = {
                     art={art}
                     logo={getTitleLogo(entry.slug, 52)}
                     format={formatKindLabel(entry.kind)}
-                    sizes="(max-width: 599px) 62vw, (max-width: 899px) 48vw, 32vw"
+                    sizes="(max-width: 599px) 62vw, (max-width: 899px) 48vw, (min-width: 3400px) 19vw, (min-width: 2400px) 24vw, 32vw"
                     eager={group === 0 && index < 3}
                   />
                 </li>

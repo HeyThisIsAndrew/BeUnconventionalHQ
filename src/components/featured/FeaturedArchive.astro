@@ -25,8 +25,8 @@ const archiveArticleCount = items.filter((it) => it.contentType === 'article').l
 const archiveVideoCount = items.filter((it) => it.contentType === 'video').length;
 const showArchiveFilters = allowFilters && archiveArticleCount > 0 && archiveVideoCount > 0;
 const brandContext = brandLabelForName(brandTitle);
-/* 4 columns x 3 rows is the biggest first page; 2 x 3 has the most pages. */
-const FIRST_PAGE = 12;
+/* 8 columns x 3 rows is the biggest first page; 2 x 3 has the most pages. */
+const FIRST_PAGE = 24;
 const totalPages = Math.ceil(items.length / 9);
 const pageNumbers = Array.from({ length: Math.ceil(items.length / 6) }, (_, i) => i + 1);
 ---
@@ -70,7 +70,7 @@ const pageNumbers = Array.from({ length: Math.ceil(items.length / 6) }, (_, i) =
             context={item.contentType === 'video' ? 'hub' : 'default'}
             brandContext={brandContext}
             defer={idx >= FIRST_PAGE}
-            imageSizes="(max-width: 899px) 46vw, (max-width: 1599px) 31vw, 24vw"
+            imageSizes="(max-width: 899px) 46vw, (max-width: 1599px) 31vw, (min-width: 3400px) 12vw, (min-width: 2400px) 15.5vw, 18vw"
           />
         </div>
       ))}
@@ -148,7 +148,7 @@ const pageNumbers = Array.from({ length: Math.ceil(items.length / 6) }, (_, i) =
   }
 
   @media (min-width: 1600px) {
-    .fe-archive-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .fe-archive-grid { grid-template-columns: repeat(var(--card-cols, 5), minmax(0, 1fr)); }
   }
   /* The first page before the script has counted the columns. */
   @media (max-width: 899px) {
@@ -156,6 +156,12 @@ const pageNumbers = Array.from({ length: Math.ceil(items.length / 6) }, (_, i) =
   }
   @media (max-width: 1599px) {
     .fe-archive-grid:not([data-ready]) > :nth-child(n + 10) { display: none; }
+  }
+  @media (max-width: 2399px) {
+    .fe-archive-grid:not([data-ready]) > :nth-child(n + 16) { display: none; }
+  }
+  @media (max-width: 3399px) {
+    .fe-archive-grid:not([data-ready]) > :nth-child(n + 19) { display: none; }
   }
 
   .fe-pager {

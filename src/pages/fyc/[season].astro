@@ -164,7 +164,7 @@ const stripStudios = fycStripStudios(displayItems, companies, otherGroup);
   coverage is on screen. Every piece is server-picked here (newest first, the
   same studio key the filter uses); the script only swaps between them.
 */
-const HERO_CARD_SIZES = '(max-width: 959px) 100vw, 640px';
+const HERO_CARD_SIZES = '(max-width: 959px) 100vw, (min-width: 2000px) 32vw, 640px';
 const heroPiece = (p: FycItem) => {
   const art = p.image ? getCardImageSources(p.image) : null;
   const isVideo = p.kind === 'video' && Boolean(p.youtubeId);
@@ -309,7 +309,7 @@ const fycStructuredData = [
       </div>
 
       <div class="event-hero-overlay flex flex-col justify-center">
-        <div class="container hero-grid-container w-full max-w-full box-border lg:!px-20 xl:!px-24">
+        <div class="container hero-grid-container w-full max-w-full box-border">
           <div class="event-hero-content hero-copy">
             <div class="hero-eyebrow">
               <span class="hero-meta-tag hero-meta-tag--brand">{credentialYear}</span>
@@ -1852,7 +1852,6 @@ const fycStructuredData = [
     padding-bottom: clamp(2.5rem, 2rem + 2vw, 3.5rem);
   }
   .hero-grid-container {
-    max-width: var(--page-max);
     display: grid;
     grid-template-columns: 1fr;
     gap: 1.5rem;
@@ -1882,7 +1881,7 @@ const fycStructuredData = [
   .fyc-hero-card {
     position: relative;
     width: 100%;
-    max-width: 640px;
+    max-width: max(640px, 32vw);
     justify-self: end;
   }
   @media (max-width: 959px) {

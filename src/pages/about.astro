@@ -398,8 +398,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
   }
 
   .masthead-section {
-    padding: 0 2rem;
-    max-width: var(--page-max, 1536px);
+    padding: 0 var(--page-gutter);
     margin: 0 auto var(--space-section) auto;
   }
 
@@ -560,6 +559,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
   }
 
   .founder-text p {
+    max-width: var(--measure, 72ch);
     color: var(--color-white-muted);
     font-size: 1.25rem;
     line-height: 1.6;

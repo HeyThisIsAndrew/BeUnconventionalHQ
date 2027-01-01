@@ -88,7 +88,7 @@ const rowLinks = await Promise.all(highlightedItems.map((item: any) => getItemHu
                 width) from 768px up. Missing renditions are recovered by the
                 global fail-safe in Layout.astro, not an `onerror` here.
               */}
-              <img src={src} srcset={srcset} sizes={srcset ? '(min-width: 768px) min(36vw, 560px), 260px' : undefined} alt="" loading="lazy" decoding="async" />
+              <img src={src} srcset={srcset} sizes={srcset ? '(min-width: 768px) 38vw, 260px' : undefined} alt="" loading="lazy" decoding="async" />
             </div>
             {badges.length === 0 && <span class="tile-format" aria-hidden="true">{formatLabel}</span>}
             <div class="fh-row-info tile-overlay">

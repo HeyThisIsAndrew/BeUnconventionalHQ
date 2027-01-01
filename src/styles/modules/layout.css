@@ -5,139 +5,110 @@
    latest.css while nine interior pages each re-declared their own scoped copy,
    so a layout fix had to land in ten places.
 
-   THREE geometries exist, and they are NOT interchangeable. Verified by
-   measuring computed style on main before this extraction (note that a page
-   has more than one `.container` — the navbar has its own, so measure
-   `main .container`, not the first match):
+   ONE gutter, two reading widths:
 
-     .container        navbar + homepage + shared components
-                       padding-inline: clamp() -> 20px @320, 46px @1440
-     .container-page   feed / events / featured page bodies
-                       padding: 0 2rem -> 32px at every width
-     .container-narrow /press page body, max-width 1000px
+     .container / .container-page   every full-width page and section
+                                    padding-inline: var(--page-gutter)
+     .container-narrow              /press page body, max-width 1000px
 
-   The interior pages carried `class="container"` plus a scoped override that
-   won on max-width and padding but inherited `width: 100%` from the global
-   rule — hence the explicit `width: 100%` on the variants below. Dropping it
-   let /events overflow its viewport by 9px at 320px.
-
-   Unifying the two gutters would change rendering on every interior page, so
-   it is left as an explicit decision rather than folded into this extraction.
+   `.container-page` also zeroes its block margin and padding, which its old
+   shorthands did: pages set their own vertical rhythm on top of it, and some
+   carry Tailwind `py-*` classes that have never applied.
 
    Imported immediately after latest.css to preserve the original cascade
    position of `.container` (import order matters — see global.css).
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
 /*
-  ─── THE SAME WIDTH AS THE PAGE BODY, INCLUDING ON A BIG MONITOR ───────────
+  ─── ONE FLUID GUTTER, NO CAP (owner, 2027-01-01) ──────────────────────────
 
-  `.container` and `.container-page` are the same idea — the page's content
-  column — and they have to be the same number or the furniture stops lining up
-  with the content. This was a hard 1536px while `.container-page` stepped up
-  with the screen, and the navbar is a `.container`: measured on a 3840 display,
-  the nav ran 1145 -> 2681 while the rows under it ran 648 -> 3177. The logo sat
-  497px inboard of the content's left edge and the links clustered in the middle
-  of the screen. Reported as "navbar element positions are too narrowly centered
-  on a 4K monitor".
+  The page used to be a centred column that stepped 1536 / 1920 / 2240 / 2600
+  at three breakpoints. Each step moved the page's left edge: 210px at 1919 and
+  29px at 1920, 341px at 2559 and 185px at 2560. Past 2600 the column simply
+  stopped, so a 3840 screen had 649px of empty ground on the left while the
+  feed's rails ran off the right-hand edge.
 
-  `--page-max` is 1536px at its base step, so nothing below 1920 moves at all.
+  Now the page is the window less one gutter each side. 3.5vw is 50px at 1440,
+  67 at 1920, 90 at 2560, and it stops at 96. There is nothing to step, so
+  nothing jumps. READ THE TOKEN: a section that types its own inset is a
+  section whose edge will not line up with the one above it.
+
+  What must NOT stretch is reading text. Article and event prose carry their
+  own measure (`--measure`, 72 characters), and the policy pages their own cap.
 */
-.container {
+:root {
+  --page-gutter: clamp(20px, 3.5vw, 96px);
+  --page-max: none;
+  --card-gap: 24px;
+  --measure: 72ch;
+
+  /*
+    ─── HOW MANY CARDS A ROW HOLDS ──────────────────────────────────────────
+
+    A COUNT, not a width: the card is whatever an equal share of the row is, so
+    the first card starts on the gutter and the last one ends on it at every
+    window size. 338px at 1920, 377 at 2560, 435 at 3840.
+
+    `--card-cols-featured` is the feed's lead shelf. Fewer and larger, because
+    a shelf that says "start here" cannot be the same size as the rows under it.
+
+    `src/lib/card-images.ts` tells the browser these widths through `sizes`.
+    Change a count here and change it there, or the images go soft.
+    `scripts/card-images.test.mjs` does the arithmetic and fails if they differ.
+  */
+  --card-cols: 4;
+  --card-cols-featured: 3;
+
+  /* The 16:9 stage in the feed, event and hub heroes. 760px up to a 2375px
+     window, then it grows with the page. */
+  --stage-max: max(760px, 32vw);
+
+  --ig-card: 220px;
+}
+
+@media (max-width: 1199.98px) {
+  :root { --card-cols: 3; --card-cols-featured: 2; }
+}
+@media (min-width: 1600px) {
+  :root { --card-cols: 5; }
+}
+@media (min-width: 1920px) {
+  :root { --ig-card: 270px; }
+}
+@media (min-width: 2400px) {
+  :root { --card-cols: 6; --card-cols-featured: 4; }
+}
+@media (min-width: 2560px) {
+  :root { --ig-card: 320px; }
+}
+@media (min-width: 3400px) {
+  :root { --card-cols: 8; --card-cols-featured: 5; --ig-card: 370px; }
+}
+
+.container,
+.container-page {
   width: 100%;
-  max-width: var(--page-max);
+  max-width: none;
   margin-inline: auto;
-  padding-inline: clamp(1.25rem, calc(0.625rem + 2.5vw), 3rem);
+  padding-inline: var(--page-gutter);
+  box-sizing: border-box;
 }
 
 /* Interior content pages: feed, events, featured. */
 .container-page {
-  width: 100%;
-  max-width: var(--page-max);
-  margin: 0 auto;
-  padding: 0 2rem;
+  margin-block: 0;
+  padding-block: 0;
 }
 
 /*
-  ─── ONE WIDTH, AND THE HERO USES IT TOO ───────────────────────────────────
-
-  `--page-max` is the page's content width. It is read here AND by every hero's
-  `.hero-grid-container`, which used to carry its own Tailwind caps
-  (`2xl:!max-w-[1920px]`, `3xl:!max-w-[2400px]`). Two sources for one
-  measurement is how the hero and the rows came to disagree about where the
-  content column is in the first place.
-
-  The ladder exists because a fixed cap is wrong at both ends of the range. At
-  1536 on a 4K screen the page sat in the middle of 2304px of empty ground, and
-  the rails made it worse: a rail is full-bleed and insets its first card to
-  this column, so at 3840 there were 978px of nothing before the first card
-  while the cards ran off the right-hand edge. That asymmetry is what reads as
-  "a ton of empty space on the left side".
-
-  It stops at 2600 rather than filling the screen. These are card rails, but the
-  hero shares the measurement, and past roughly 2600 its copy column starts
-  setting lines too long to read comfortably.
+  The standard card grid (CardGrid.astro). Its one, two and three column steps
+  for small screens are Tailwind classes on the element; from 1600 up it reads
+  the same count as the feed's rails, so a card is one size on both.
 */
-/*
-  ─── CARDS SCALE WITH THE PAGE, SO THE ROW ALWAYS SHOWS ABOUT FIVE ─────────
-
-  `--feed-card` was a flat 320px at every width. On a 4K screen that is ten
-  postage stamps in a row, and with a dozen items per row the rail barely
-  scrolls — the page reads as a lot of empty ground with small pictures on it.
-  Reported as "why are the tiles so small on 4K monitor ... especially since we
-  have so little content".
-
-  Each step is chosen so `--page-max / --feed-card` stays near five:
-
-    1536 / 320 = 4.8      1920 / 380 = 5.1
-    2240 / 440 = 5.1      2600 / 500 = 5.2
-
-  and the featured shelf near three, which is what makes it read as the
-  dominant row rather than just a wider one:
-
-    1536 / 560 = 2.7      1920 / 660 = 2.9
-    2240 / 760 = 2.9      2600 / 860 = 3.0
-
-  A constant COUNT rather than a constant SIZE is the streaming-service model,
-  and it is the only version that looks deliberate at both 1440 and 4K.
-
-  `card-images.ts` mirrors these numbers in its `sizes`. If you change one, the
-  browser starts fetching the wrong rendition and the cards go soft — there is
-  a test that fails when they disagree.
-*/
-:root {
-  --page-max: 1536px;
-  --feed-card: 320px;
-  --feed-card-featured: 560px;
-  --ig-card: 220px;
+.card-grid { gap: var(--card-gap); }
+@media (min-width: 1600px) {
+  .card-grid--fluid { grid-template-columns: repeat(var(--card-cols), minmax(0, 1fr)); }
 }
-
-@media (min-width: 1920px) {
-  :root {
-    --page-max: 1920px;
-    --feed-card: 380px;
-    --feed-card-featured: 660px;
-    --ig-card: 270px;
-  }
-}
-
-@media (min-width: 2560px) {
-  :root {
-    --page-max: 2240px;
-    --feed-card: 440px;
-    --feed-card-featured: 760px;
-    --ig-card: 320px;
-  }
-}
-
-@media (min-width: 3400px) {
-  :root {
-    --page-max: 2600px;
-    --feed-card: 500px;
-    --feed-card-featured: 860px;
-    --ig-card: 370px;
-  }
-}
-
 
 /* Reading-width page: collaborations. */
 .container-narrow {

@@ -420,28 +420,32 @@ export function getCardImageSources(raw: unknown): CardImageSources {
   wrong rendition, which is the failure mode srcset exists to avoid.
 */
 /*
-  ─── THIS ONE STRING SERVES TWO DIFFERENT BOXES ────────────────────────────
+  ─── ONE COUNT, SO ONE WIDTH ───────────────────────────────────────────────
 
-  `CARD_IMAGE_SIZES` describes the 4-up card grid AND the feed's browse rows,
-  and they are not the same width:
+  The card grid and the feed's rows both hold `--card-cols` equal cards
+  (modules/layout.css) across the page less its gutters:
 
-                       1536    1920    2240    2600   (--page-max)
-    4-up grid card      366     462     542     632   ((container - 3 gaps) / 4)
-    feed row card       320     380     440     500   (--feed-card)
+    window            1440    1920    2560    3840
+    cards a row          4       5       6       8
+    card               317     338     377     435
 
-  A `sizes` may safely over-state a box — the browser fetches a slightly larger
-  rendition and the image is sharp. Under-stating it is the bug: it picks a
-  smaller source and the card is visibly soft. So each step is the LARGER of
-  the two consumers, rounded up.
+  The page has no cap, so a card is a share of the window and these are `vw`,
+  each the widest the card gets inside its step, rounded up. A `sizes` may
+  safely over-state a box: the browser fetches a slightly larger file and the
+  image is sharp. Under-stating it picks a smaller one and the card goes soft.
 
-  The widest match wins, so these run LARGEST FIRST. Written the other way round
-  a `(min-width: 1536px)` earlier in the list swallows every wider screen and
-  the 4K steps never apply — a silent soft-image bug, not an error.
+  Below 1280 the grid's own steps apply (1, 2, 3 across). The widest match wins,
+  so the min-widths run LARGEST FIRST; written the other way round an early
+  narrow match swallows every wider screen.
 */
 export const CARD_IMAGE_SIZES =
-  '(max-width: 560px) 90vw, (max-width: 1100px) 47vw, ' +
-  '(min-width: 3400px) 635px, (min-width: 2560px) 545px, (min-width: 1920px) 465px, ' +
-  '(min-width: 1536px) 370px, 23vw';
+  '(max-width: 639px) 90vw, (max-width: 1023px) 47vw, (max-width: 1279px) 31vw, ' +
+  '(min-width: 3400px) 12vw, (min-width: 2400px) 15.5vw, (min-width: 1600px) 18vw, 23vw';
+
+/* A strip of exactly four (`<CardGrid columns="video">`): four across at every
+   desktop width, so its cards keep growing where the grid's split further. */
+export const STRIP_CARD_IMAGE_SIZES =
+  '(max-width: 639px) 90vw, (max-width: 1023px) 47vw, 24vw';
 
 /*
   ─── THE HERO CARD IS NOT IN THE CARD GRID ─────────────────────────────────
@@ -480,22 +484,17 @@ export const HERO_CARD_IMAGE_SIZES =
 /*
   ─── AND THE FEATURED SHELF IS NOT IN THE CARD GRID EITHER ─────────────────
 
-  The tentpole row's cards are `min(90vw, 560px)` — 75% wider than the 320px
-  browse cards, so that the shelf reads as the thing to look at. The `sizes`
-  did not follow: `CARD_IMAGE_SIZES` promises the browser `360px` above 1536,
-  so it fetched a 360px rendition for a 560px box. A 1.56x upscale, 3.1x on a
-  2x display, and the cards looked soft at exactly the size meant to show them
-  off.
+  The lead shelf holds fewer, larger cards than the browse rows
+  (`--card-cols-featured`: 2, 3, 4 then 5), so that it reads as the thing to
+  look at. Its `sizes` once followed the grid's instead and fetched a 360px
+  file for a 560px box: 1.56x upscaled, 3.1x on a 2x display, soft at exactly
+  the size meant to show the art off.
 
-  This is the SECOND time the same mistake has been made — see the hero note
-  above, where a 360px rendition went into a 768px box. Both times the cause was
-  reusing a correct string somewhere it does not describe. A `sizes` is a claim
-  about the CSS; change one and the other is already wrong.
+  That was the SECOND time the same mistake was made; see the hero note above.
+  A `sizes` is a claim about the CSS. Change one and the other is wrong.
 
-  Mirrors `.feed-row--prestige .feed-row-item` in FeedGrid.astro exactly. The
-  breakpoint is 622px because that is where 90vw stops being the smaller of the
-  two (560 / 0.9).
+  Mirrors `.feed-row--prestige .feed-row-item` in FeedGrid.astro.
 */
 export const FEATURED_CARD_IMAGE_SIZES =
-  '(max-width: 622px) 90vw, ' +
-  '(min-width: 3400px) 860px, (min-width: 2560px) 760px, (min-width: 1920px) 660px, 560px';
+  '(max-width: 622px) 90vw, (max-width: 899px) 560px, (max-width: 1199px) 46vw, ' +
+  '(min-width: 3400px) 19vw, (min-width: 2400px) 23.5vw, 31vw';

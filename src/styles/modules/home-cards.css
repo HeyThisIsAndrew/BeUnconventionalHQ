@@ -21,8 +21,8 @@
   position: relative;
   /*
     A RATIO, NOT A FIXED HEIGHT. `min-height: 260px` was fine while the grid
-    was pinned at 1536px and every tile was about 340 wide. Once the grid was
-    routed through `--page-max` the tiles grew to 602px on a 3840 screen and
+    was pinned at 1536px and every tile was about 340 wide. Once the grid grew
+    with the page the tiles reached 602px on a 3840 screen and
     the height did not follow, so they became 602x260 letterboxes and
     `object-fit: cover` on the sketches zoomed to fill the width and cropped
     the crowns straight off the top.
@@ -247,15 +247,6 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.5rem;
   width: 100%;
-  /*
-    THE TOKEN, NOT A HARDCODED 1536. This was a flat `max-width: 1536px` while
-    the rest of the page grid -- the hero column, the spotlight band's content
-    -- runs to `--page-max` (2600px). On a 3840px screen the tiles therefore
-    stopped growing a full 1000px before everything around them did, which is
-    the "tiles are now tiny" report: they were not shrinking, they were the
-    only thing on the page that had stopped.
-  */
-  max-width: var(--page-max, 1536px);
   margin-inline: auto;
 }
 
@@ -801,6 +792,7 @@
   selected, so a long excerpt on the tile only makes the row taller.
 */
 .content-card--cinematic .content-card-excerpt {
+  max-width: var(--measure, 72ch);
   margin: 0.45rem 0 0;
   font-size: 0.85rem;
   line-height: 1.5;

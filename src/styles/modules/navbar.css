@@ -48,8 +48,8 @@ html.nav-drawer-open {
   width: 100%;
   max-width: 100%;
   margin-inline: 0;
-  padding-left: max(32px, env(safe-area-inset-left));
-  padding-right: max(32px, env(safe-area-inset-right));
+  padding-left: max(var(--page-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--page-gutter), env(safe-area-inset-right));
 }
 
 /* Row 1: fixed 72px desktop masthead, never changes height or font size on scroll */
@@ -421,17 +421,16 @@ html.nav-drawer-open {
   width: 100%;
   max-width: 100%;
   margin-inline: 0;
-  padding-left: max(32px, env(safe-area-inset-left));
-  padding-right: max(32px, env(safe-area-inset-right));
+  padding-left: max(var(--page-gutter), env(safe-area-inset-left));
+  padding-right: max(var(--page-gutter), env(safe-area-inset-right));
   display: flex;
   align-items: center;
   justify-content: center;
   height: var(--nav-sub-h);
 }
-/* The row spans the screen. `.container` (layout.css, bundled later) otherwise
-   caps it at --page-max, and an absolutely placed box with `left: 0` cannot be
-   centred by auto margins, so past ~2240px the links sat up to 620px left of
-   the wordmark (seen on a 4K monitor, 2026-12-23). */
+/* The row spans the screen. An absolutely placed box with `left: 0` cannot be
+   centred by auto margins, so any cap here puts the links left of the
+   wordmark on a 4K monitor (seen 2026-12-23). */
 #navbar .nav-subrow-inner {
   max-width: none;
 }

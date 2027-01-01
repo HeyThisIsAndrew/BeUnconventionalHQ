@@ -425,11 +425,11 @@ test('every hero establishes a containing block for its backdrop', () => {
 test('one content width, shared by the hero and the page body', () => {
   const layoutCss = read('src', 'styles', 'modules', 'layout.css');
 
-  assert.match(layoutCss, /--page-max:\s*\d+px/, 'the width has to be named somewhere');
+  assert.match(layoutCss, /--page-gutter:\s*clamp\(/, 'the gutter has to be named somewhere');
   assert.match(
     layoutCss,
-    /\.container-page\s*\{[^}]*max-width:\s*var\(--page-max\)/,
-    'the page body reads the shared width',
+    /\.container-page\s*\{[^}]*padding-inline:\s*var\(--page-gutter\)/,
+    'the page body reads the shared gutter',
   );
 
   for (const rel of [
@@ -446,11 +446,10 @@ test('one content width, shared by the hero and the page body', () => {
       /max-w-\[(1920|2400)px\]/,
       `${name}: a second cap on the hero is how the two came to disagree`,
     );
-    assert.match(
-      src,
-      /\.hero-grid-container\s*\{[\s\S]{0,200}?max-width:\s*var\(--page-max\)/,
-      `${name}: the hero must read the shared width`,
-    );
+    /* The hero's grid sits inside a shared wrapper and adds no inset or cap of
+       its own: its copy started 51px inside the rows at 1440 while it did. */
+    assert.doesNotMatch(src, /(lg|xl):!?px-(20|24)/, `${name}: a second inset on the hero`);
+    assert.match(src, /max-width:\s*var\(--stage-max\)/, `${name}: the stage grows with the page`);
   }
 });
 

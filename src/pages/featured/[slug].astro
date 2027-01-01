@@ -239,7 +239,7 @@ const heroItems = pickHeroItems(unifiedContent);
   leaves room for the widest rail layout.
 */
 const heroItemArt = heroItems.map((item: any) => getCardImageSources(item.image ?? item.thumbnail ?? ''));
-const STAGE_PANE_SIZES = '(max-width: 1023px) 100vw, 760px';
+const STAGE_PANE_SIZES = '(max-width: 1023px) 100vw, (min-width: 2375px) 32vw, 760px';
 const RAIL_THUMB_SIZES = '160px';
 
 /*
@@ -313,12 +313,12 @@ const heroPreconnect = [stageMarkUrl, heroBackdropMobileUrl].some((u) => u?.incl
   small-request convention a BLURRED plate uses: the stage is 760 CSS px at
   its widest and 600 stacked, so it tops out at 1520 for a 2x screen.
 */
-const STAGE_WIDTHS = [600, 760, 1200, 1520];
+const STAGE_WIDTHS = [600, 760, 1200, 1520, 2000, 2460];
 const stageArtAt = (w: number) =>
   heroBackdrop ? urlFor(heroBackdrop.ref).width(w).auto('format').url() : '';
 const stageArtUrl = !stageMarkUrl && heroBackdrop ? stageArtAt(900) : null;
 const stageArtSrcset = stageArtUrl ? STAGE_WIDTHS.map((w) => `${stageArtAt(w)} ${w}w`).join(', ') : '';
-const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw';
+const stageArtSizes = '(min-width: 2375px) 32vw, (min-width: 820px) 760px, (min-width: 660px) 600px, 100vw';
 /*
   WHICH IMAGE IS THE LCP (owner brief P12, 2026-12-17). On a stage that shows
   the event's MARK, the mark is the largest thing painted: Lighthouse named
@@ -442,8 +442,6 @@ const breadcrumbs = breadcrumbSchema([
           class:list={[
             'container',
             'hero-grid-container',
-            'lg:!px-20',
-            'xl:!px-24',
             { 'has-stage': true },
           ]}
         >
@@ -1303,13 +1301,9 @@ const breadcrumbs = breadcrumbSchema([
 
   /* Mobile: single column. Source order is copy → trailer → button, so the
      trailer sits above the Event Details button. */
-  /*
-    The page's content width, shared with `.container-page` (modules/layout.css).
-    It was two Tailwind caps on this element, which is how the hero and the rows
-    came to disagree about where the content column is.
-  */
+  /* The hero is a `.container` (modules/layout.css), so its copy starts on the
+     same line as the sections under it. It used to add insets of its own. */
   .hero-grid-container {
-    max-width: var(--page-max);
     display: grid;
     grid-template-columns: 1fr;
     gap: 2rem;
@@ -1424,7 +1418,9 @@ const breadcrumbs = breadcrumbSchema([
       extra width only when it has a column of its own to fill.
     */
     .hero-grid-container.has-stage .hero-trailer.hub-stage {
-      max-width: 760px;
+      max-width: var(--stage-max);
+      /* Its right edge is the page's right edge. */
+      margin-inline: auto 0;
     }
     .hero-grid-container.has-stage .hero-info-cta {
       grid-area: cta;
@@ -2292,13 +2288,7 @@ const breadcrumbs = breadcrumbSchema([
 
   /* Content */
   .content-container {
-    padding: clamp(2.5rem, 4vw, 3.5rem) 1.25rem;
-  }
-  @media (min-width: 768px) {
-    .content-container {
-      padding-left: 2rem;
-      padding-right: 2rem;
-    }
+    padding: clamp(2.5rem, 4vw, 3.5rem) var(--page-gutter);
   }
   .content-container--archive {
     padding-top: 0;

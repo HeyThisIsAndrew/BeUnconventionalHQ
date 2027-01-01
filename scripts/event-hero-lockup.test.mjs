@@ -237,8 +237,8 @@ test('losing the blur means the request has to match the box', () => {
   for (const rel of HERO_COMPONENTS) {
     const code = heroSource(rel);
 
-    assert.match(code, /const STAGE_WIDTHS = \[600, 760, 1200, 1520\];/,
-      `${rel}: the ladder must reach 2x of the widest stage (760 CSS px)`);
+    assert.match(code, /const STAGE_WIDTHS = \[600, 760, 1200, 1520, 2000, 2460\];/,
+      `${rel}: the ladder must reach 2x of the widest stage (32vw, 1229 CSS px at 3840)`);
     assert.match(code, /srcset=\{stageArtSrcset\}/,
       `${rel}: the stage art needs a srcset now that nothing hides its resolution`);
     assert.match(code, /sizes=\{stageArtSizes\}/,
@@ -580,6 +580,21 @@ test('the event art is never cropped, and never doubled', () => {
   }
 });
 
+test('on a desktop the /events picture runs off the right edge, clear of the copy', () => {
+  /*
+    Contained and centred, it left the right of a wide hero empty. Covering the
+    whole hero put its lettering under the copy, GDC's name twice over. It sits
+    against the right edge at its own shape and fades toward the copy.
+  */
+  const hero = heroSource('EventHero.astro');
+  const desktop = [...hero.matchAll(/@media \(min-width: 900px\) \{\s*\.hero-backdrop-plate \{([^}]*)\}/g)].map((m) => m[1]);
+  assert.equal(desktop.length, 1);
+  assert.match(desktop[0], /inset: 0 0 0 auto;/, 'flush with the right edge');
+  assert.match(desktop[0], /aspect-ratio: var\(--art-ratio/, 'at its own shape, so a wide banner keeps its whole title');
+  assert.match(desktop[0], /mask-image: linear-gradient\(to right, transparent 0%/, 'and fades into the copy side');
+  assert.match(hero, /--art-ratio: \$\{heroRatio/, 'the ratio is the picture\'s own');
+});
+
 test('the /events chips carry the accent that says what the event is', () => {
   /*
     `hero-meta-tag--type` was in the markup and its rule was not: lifting the
@@ -633,9 +648,9 @@ test('the /events hero says what, where and when — each of them once', () => {
 test('the /events hero is flush, and its copy still lands on the page column', () => {
   const root = indexHero.match(/\.event-hero--index \{[^}]*\}/);
   assert.ok(root, 'no index modifier');
-  assert.match(root[0], /margin-inline: calc\(50% - 50vw\);/, 'break out to the viewport');
-  assert.match(root[0], /padding-inline: calc\(50vw - 50%\);/,
-    'and put the SAME distance back, or the copy sits half a scrollbar off the column');
+  assert.match(root[0], /margin-inline: calc\(-1 \* var\(--page-gutter\)\);/, 'break out of the page gutter');
+  assert.match(root[0], /padding-inline: var\(--page-gutter\);/,
+    'and put the SAME distance back, or the copy leaves the page column');
 
   assert.match(indexHero, /\.event-hero--index \.event-hero-content \{[^}]*align-self: stretch;/,
     'align-items: center on the overlay centres a shrink-wrapped copy block');

@@ -89,24 +89,12 @@ const sources = getCardImageSources(image);
 /*
   ─── BOTH LADDERS ARE MEASURED, NOT ESTIMATED ──────────────────────────────
 
-  These were two flat numbers — 720px for the feature, 320px for a rail thumb —
-  from when the page capped at 1536. The page steps up on wide screens now
-  (`--page-max`) and the magazine's proportions rebalance with it, so both
-  boxes grow well past what they claimed, and the browser fetched a rendition
-  for the old size and upscaled it.
-
-  Measured rail thumb widths:
-
-     375   271px   (72vw — the rail is single column here, not the 45vw
-                    two-up the old query assumed)
-     820   339px   (41vw)
-    1440   292px
-    1920   401px
-    2560   516px
-    3840   630px
-
-  So a phone was promised 169px for a 271px box (1.61x) and a 4K display 320px
-  for a 630px box (1.97x). The steps below are those numbers rounded up.
+  These were two flat numbers, 720px for the feature and 320px for a rail
+  thumb, and the browser fetched a rendition for that size and upscaled it on
+  every wider screen. The page has no cap, so both boxes are a share of the
+  window: a rail thumb is 22 to 25vw, a little wider once the spread
+  rebalances at 2560 (modules/intel.css), and 72vw / 41vw in the stacked
+  layouts below 900px.
 
   Largest-first among the min-widths, and the max-width queries ahead of them:
   `sizes` takes the FIRST matching condition, so a narrow query placed after a
@@ -116,18 +104,17 @@ const FEATURE_SIZES = INTEL_FEATURE_SIZES;
 
 const THUMB_SIZES =
   '(max-width: 560px) 75vw, (max-width: 900px) 45vw, ' +
-  '(min-width: 3400px) 640px, (min-width: 2560px) 530px, (min-width: 1920px) 410px, 320px';
+  '(min-width: 2560px) 25vw, 23vw';
 
 /*
   The homepage's compact spread (IntelMagazine `compact`), measured the same
-  way: 390 -> 155px, 700 -> 298, 1024 -> 433, 1440 -> 284, 1920 -> 395,
-  2560 -> 533, 3840 -> 647. THUMB_SIZES claimed 75vw on a phone, so a 155px
-  box fetched a rendition for 293px (x DPR), all eight of them, while the
-  page's LCP image was still loading.
+  way: 155px at 390, 298 at 700, 433 at 1024, then 23 to 25vw. THUMB_SIZES
+  claimed 75vw on a phone, so a 155px box fetched a rendition for 293px (x DPR),
+  all eight of them, while the page's LCP image was still loading.
 */
 const COMPACT_THUMB_SIZES =
   '(max-width: 560px) 42vw, (max-width: 1100px) 45vw, ' +
-  '(min-width: 3400px) 650px, (min-width: 2560px) 540px, (min-width: 1920px) 400px, 300px';
+  '(min-width: 2560px) 26vw, 25vw';
 
 const SIZES = isFeature ? FEATURE_SIZES : compact ? COMPACT_THUMB_SIZES : THUMB_SIZES;
 

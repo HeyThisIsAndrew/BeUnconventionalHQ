@@ -1276,7 +1276,7 @@ test('wide screens: section bodies grow with their column, unchanged up to 1440'
   // The rows the owner found tiny on a 4K monitor: px that never grew.
   assert.match(page, /\.fyc-page \.fyc-pick__thumb \{[^}]*width: calc\(96 \* var\(--fp, 1px\)\);/);
   const cover = readFileSync(join(ROOT, 'src/components/fyc/FycCoverStory.astro'), 'utf8');
-  assert.match(cover, /THUMB_SIZES = '\(min-width: 2560px\) 180px, \(min-width: 1441px\) 7vw, 112px'/);
+  assert.match(cover, /THUMB_SIZES = '\(min-width: 1441px\) 7vw, 112px'/);
 });
 
 test('alternating spreads: Cover Story frame left, Inside Awards Season list left; both picture-first stacked', () => {

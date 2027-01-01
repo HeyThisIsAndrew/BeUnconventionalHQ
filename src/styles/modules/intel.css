@@ -40,8 +40,8 @@
   pictures and bigger headlines rather than empty ground. The lead is still
   clearly the lead: at 3840 the centre is ~1080px against ~735px rails.
 
-  The steps match `--page-max` and the root font ladder, so the container, the
-  type and these proportions all change at the same widths.
+  The steps match the root font ladder, so the type and these proportions
+  change at the same widths.
 */
 @media (min-width: 2560px) {
   .intel-magazine {

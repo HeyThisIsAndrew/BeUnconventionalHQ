@@ -21,11 +21,11 @@
  */
 import ChalkIcon from './ChalkIcon.astro';
 
-/* A rail card is a FIXED width, not the grid's share of the page, so the
-   grid's CARD_IMAGE_SIZES (90vw on a phone, 47vw on a tablet) was wrong for
-   it both ways. Measured: 304-318px up to 1536, 378 at 1920, 438 at 2560,
-   498 at 3840. */
-const RAIL_IMAGE_SIZES = '(min-width: 3400px) 500px, (min-width: 2560px) 440px, (min-width: 1920px) 380px, 320px';
+/* An equal share of the row, which is the page less its gutters, the two
+   arrows and the fades. The same counts as the feed's rows (`--card-cols`,
+   layout.css), a little narrower for the arrows. 320px below that. */
+const RAIL_IMAGE_SIZES =
+  '(min-width: 3400px) 11vw, (min-width: 2400px) 14vw, (min-width: 1600px) 16.5vw, (min-width: 1200px) 21vw, 320px';
 import HomeSectionHeader from './HomeSectionHeader.astro';
 import ContentCard from '../ContentCard.astro';
 
@@ -98,7 +98,7 @@ const { items } = Astro.props;
     /*
       ─── WHOLE CARDS ONLY, FEATHERED AT BOTH EDGES ──────────────────────────
       Reported on desktop: the right-most card was sliced by the edge of the
-      rail. The cards were a fixed --feed-card wide, so how many fitted was
+      rail. The cards were a fixed width, so how many fitted was
       whatever the window allowed and the remainder was cut off. Now the
       script works out the whole number of cards nearest that size and sizes
       them to fill the row exactly (`--rail-w`, px). The track's inline
@@ -111,11 +111,14 @@ const { items } = Astro.props;
       const cs = getComputedStyle(track);
       const gap = parseFloat(cs.columnGap) || 0;
       const room = track.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const base = Math.min(window.innerWidth * 0.85, parseFloat(cs.getPropertyValue('--feed-card')) || 320);
       if (room <= 0) return;
-      /* NEAREST whole count, not floor: floor stretched four cards into
-         three 400px ones at 1512. Rounding keeps them near the feed's size. */
-      const n = Math.max(1, Math.round((room + gap) / (base + gap)));
+      /* From 1200 up the row holds what every other row of cards on the site
+         holds. Below that, the whole count nearest a 320px card: NEAREST, not
+         floor, which stretched cards to fill the remainder. */
+      const base = Math.min(window.innerWidth * 0.85, 320);
+      const n =
+        (window.innerWidth >= 1200 && parseInt(cs.getPropertyValue('--card-cols'), 10)) ||
+        Math.max(1, Math.round((room + gap) / (base + gap)));
       const w = (room - (n - 1) * gap) / n;
       track.style.setProperty('--rail-w', `${w}px`);
       step = n * (w + gap);

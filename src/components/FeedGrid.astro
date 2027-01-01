@@ -558,34 +558,29 @@ const navItems = [
     it, flicking the last card sideways navigates away from the feed.
   */
   /*
-    ─── THE RAIL RUNS EDGE TO EDGE, THE HEADINGS DO NOT ───────────────────────
+    ─── THE RAIL STOPS AT THE SAME GUTTER ON BOTH SIDES ──────────────────────
 
-    `.container-page` gives this page a 25.6px gutter and a 1536px max-width.
-    The section and row headings want both. The rail wants neither: a card
-    should scroll past the edge of the screen, not stop short of it inside an
-    invisible box.
+    It used to run off the right-hand edge of the screen while its first card
+    sat on the page column, so at 3840 a row had 649px of nothing on the left
+    and a sliced card on the right (owner, 2027-01-01).
 
-    `margin-inline: calc(50% - 50vw)` is the break-out. `50%` is half the
-    element's own containing block and `50vw` is half the viewport, so the
-    negative margin is exactly the distance from the container's edge to the
-    viewport's on each side — it works at any width, including above the
-    container's max-width where the gap is much larger than the gutter.
+    The scroller still spans the window: a negative margin takes it out to the
+    edges and the same amount of padding puts the first card back on the
+    heading's line. That leaves room inside the scrollport for a card's focus
+    ring. What the reader SEES is clipped at the gutter on both sides, and a
+    desktop row holds a whole number of cards, so the last one ends exactly
+    where the page does.
 
-    `padding-inline` then puts that distance straight back as PADDING rather
-    than margin, which is the whole trick: the scrollable area now spans the
-    viewport, but the first card still starts on the same vertical line as the
-    heading above it, and the last one can scroll fully off the right edge.
-
-    KNOWN AND ACCEPTED: `vw` includes the scrollbar, 15px here, so the rail
-    overshoots the layout viewport by 7.5px a side. `body` is `overflow-x:
-    clip` (verified: the document's horizontal overflow is 0), so this is
-    clipped rather than scrollable, and it costs about a tenth of the feather
-    width below. Correcting it would mean publishing the scrollbar width from
-    JS and making a layout rule depend on a script having run.
+    `clip-path` as well as the mask below, because a mask only hides: a card
+    faded out in the gutter would still take clicks. `--rail-slack` is the few
+    pixels left open past the gutter for that focus ring. It is narrower than
+    the gap between cards, so no neighbour shows through it.
   */
   .feed-row-rail {
+    --rail-slack: 6px;
+    --rail-edge: calc(var(--page-gutter) - var(--rail-slack));
     display: flex;
-    gap: 1rem;
+    gap: var(--card-gap);
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
@@ -595,7 +590,7 @@ const navItems = [
     -ms-overflow-style: none;
     list-style: none;
     margin-block: 0;
-    margin-inline: calc(50% - 50vw);
+    margin-inline: calc(-1 * var(--page-gutter));
     /*
       ─── ROOM FOR THE HOVER LIFT ──────────────────────────────────────────
 
@@ -608,30 +603,13 @@ const navItems = [
       somewhere to go.
     */
     padding-block: 0.75rem 1.5rem;
-    padding-inline: calc(50vw - 50%);
-
-    /*
-      ─── SNAPPING IGNORES `padding`, SO THE GUTTER HAS TO BE DECLARED TWICE ──
-
-      `scroll-snap-align: start` aligns a card to the SNAPPORT, and the
-      snapport starts at the scroll container's padding-box edge unless
-      `scroll-padding` says otherwise. So the snap engine treated the gutter
-      above as empty space to be scrolled away: the rail loaded at
-      `scrollLeft: 32` on a phone, putting the first card flush against the
-      screen edge, 32px to the left of the heading it is supposed to line up
-      with. It looked like the padding had not applied at all. It had; the
-      scroll position was hiding it.
-
-      It CANNOT be fixed in this rule, which is why it is set from the script
-      below instead. `scroll-padding`'s percentages resolve against the
-      scrollport — this element's own, now full-bleed, padding box — while
-      `padding`'s resolve against the containing block. The identical
-      expression therefore means two different things on the two properties:
-      `calc(50vw - 50%)` computes to 32px as padding here and to exactly 0 as
-      scroll-padding, which is the value that was doing nothing. `sync()` copies
-      the resolved padding across, so the two can never disagree, and it
-      already re-runs on resize.
-    */
+    padding-inline: var(--page-gutter);
+    /* Snapping ignores `padding`: without this the first card snaps flush to
+       the window edge, left of its own heading. The gutter is a plain length,
+       so the two properties agree; the old percentage version did not, and a
+       script had to copy one onto the other. */
+    scroll-padding-inline: var(--page-gutter);
+    clip-path: inset(0 var(--rail-edge));
 
     /*
       ─── THE FEATHER IS SCROLL-AWARE, NOT ALWAYS ON ──────────────────────────
@@ -656,17 +634,17 @@ const navItems = [
     --fade-end: 0px;
     -webkit-mask-image: linear-gradient(
       to right,
-      transparent 0,
-      #000 var(--fade-start),
-      #000 calc(100% - var(--fade-end)),
-      transparent 100%
+      transparent var(--rail-edge),
+      #000 calc(var(--rail-edge) + var(--fade-start)),
+      #000 calc(100% - var(--rail-edge) - var(--fade-end)),
+      transparent calc(100% - var(--rail-edge))
     );
     mask-image: linear-gradient(
       to right,
-      transparent 0,
-      #000 var(--fade-start),
-      #000 calc(100% - var(--fade-end)),
-      transparent 100%
+      transparent var(--rail-edge),
+      #000 calc(var(--rail-edge) + var(--fade-start)),
+      #000 calc(100% - var(--rail-edge) - var(--fade-end)),
+      transparent calc(100% - var(--rail-edge))
     );
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
@@ -675,45 +653,50 @@ const navItems = [
   .feed-row-rail::-webkit-scrollbar { display: none; }
 
   /*
-    `min(85vw, 320px)` is the brief's number and it is the right one: 320px caps
-    the card on desktop, and 85vw keeps a phone showing a sliver of the NEXT
-    card, which is the only affordance saying the rail scrolls at all.
+    PHONES: one card and a sliver of the next, which is the only thing there
+    saying the row scrolls. 86% of the row, not of the window, so the sliver
+    ends at the gutter like everything else.
 
-    `flex: 0 0 auto` matters as much as the width — without it flex would shrink
-    every card to fit the row and nothing would overflow, so nothing would
-    scroll.
+    `flex: 0 0 auto` matters as much as the width: without it flex would shrink
+    every card to fit the row and nothing would scroll.
   */
   .feed-row-item {
+    --cols: var(--card-cols);
     flex: 0 0 auto;
-    /* `--feed-card` steps with `--page-max` (modules/layout.css) so a row shows
-       about five cards at any screen size, instead of four at 1440 and ten on a
-       4K display. 85vw keeps the phone on a near-full-width card. */
-    width: min(85vw, var(--feed-card, 320px));
+    width: min(86%, 320px);
     scroll-snap-align: center;
     display: flex;
   }
 
-  /*
-    ─── THE FEATURED SHELF'S CARDS ARE BIGGER THAN EVERYONE ELSE'S ───────────
-
-    A shelf that is meant to say "start here" cannot be the same size as the
-    browse rows under it. It had the banner and the accent wash and otherwise
-    identical 320px cards, so the only thing marking it out was scenery — and
-    scenery reads as decoration, not as emphasis.
-
-    560 against 320 is a 75% step up in width and a bit over three times the
-    area. 440 was tried first and read as "slightly bigger", which is the worst
-    of both: it spends the vertical space of a decision without making one.
-
-    A cap, not a fixed width. `min()` keeps the phone case on 90vw, where the
-    card is already as wide as the screen allows.
-
-    Scoped to `.feed-row--prestige` so the browse rows keep their density. The
-    point is the CONTRAST between them; making every row bigger would cost the
-    same space and say nothing.
-  */
+  /* The lead shelf: larger cards than the browse rows, at every size. */
   .feed-row--prestige .feed-row-item {
-    width: min(90vw, var(--feed-card-featured, 560px));
+    --cols: var(--card-cols-featured);
+    width: min(90%, 560px);
+  }
+
+  /*
+    DESKTOP: a whole number of equal cards (`--card-cols`, layout.css). They
+    snap by their left edge, because centring a card in an even row would cut
+    one in half at each end. Nothing is left over, so nothing is feathered: the
+    fade would only dim the last whole card.
+  */
+  @media (min-width: 900px) {
+    .feed-row-item,
+    .feed-row--prestige .feed-row-item {
+      width: calc((100% - (var(--cols) - 1) * var(--card-gap)) / var(--cols));
+      scroll-snap-align: start;
+    }
+    .feed-row-rail { --feed-fade: 0px; }
+  }
+
+  /* A tablet has no arrows, so its row must show that there is more: the same
+     count, and about a third of the next card, fading out. */
+  @media (min-width: 900px) and (hover: none), (min-width: 900px) and (pointer: coarse) {
+    .feed-row-item,
+    .feed-row--prestige .feed-row-item {
+      width: calc((100% - var(--cols) * var(--card-gap)) / (var(--cols) + 0.35));
+    }
+    .feed-row-rail { --feed-fade: clamp(28px, 5vw, 96px); }
   }
 
   /*
@@ -1605,9 +1588,8 @@ const navItems = [
     own elements go with the nodes the swap replaces; the two that cannot
     (window resize, the media query) are released by `feedRowsLife` below.
 
-    `scrollBy` gets 90% of the rail's visible width rather than a fixed pixel
-    count, so one press advances by roughly one screenful of cards at any
-    breakpoint, and the snap points do the final alignment.
+    One press moves exactly one row of cards at any breakpoint, and the snap
+    points do the final alignment.
   */
   /*
     THE TWO LISTENERS THAT DO NOT LIVE ON A ROW: window `resize` and the
@@ -1693,25 +1675,13 @@ const navItems = [
         });
       };
 
-      /*
-        Mirror the rail's resolved inline padding onto its scroll padding. See
-        the note on `scroll-padding-inline` in the stylesheet: the snapport
-        otherwise starts at the padding-box edge and the snap engine scrolls
-        the gutter away on load, landing the first card flush against the
-        screen instead of on its heading's line.
-
-        Read from the computed style rather than restated as a number, so the
-        breakpoint that owns the gutter stays the only place it is defined.
-      */
-      const syncScrollPadding = () => {
-        const { paddingLeft } = getComputedStyle(rail);
-        rail.style.scrollPaddingInline = paddingLeft;
-      };
-
       chevrons.forEach((btn) => {
         btn.addEventListener('click', () => {
           const dir = Number(btn.dataset.dir) || 1;
-          stepScroll(rail, dir * rail.clientWidth * 0.9);
+          /* One whole row: the cards' own width plus the gap to the next one. */
+          const cs = getComputedStyle(rail);
+          const row = rail.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+          stepScroll(rail, dir * (row + (parseFloat(cs.columnGap) || 0)));
         });
       });
 
@@ -1780,28 +1750,7 @@ const navItems = [
       });
 
       rail.addEventListener('scroll', sync, { passive: true });
-      window.addEventListener('resize', () => {
-        syncScrollPadding();
-        sync();
-      }, { signal: life.signal });
-
-      syncScrollPadding();
-
-      /*
-        Undo the snap the browser already performed.
-
-        On first layout the scroll-padding above has not been applied yet, so
-        the snap engine treats the rail's inline padding as empty space and
-        scrolls it away to align the first card to the bare padding box. Adding
-        scroll-padding afterwards fixes future snaps but does not re-run that
-        one, which left the rail resting at a non-zero scrollLeft — 32px, then
-        8px once the padding landed mid-pass — with the first card sitting left
-        of the heading it should line up with.
-
-        Init only, deliberately. Doing this on resize would throw away a
-        reader's place in the rail every time a phone rotated.
-      */
-      rail.scrollLeft = 0;
+      window.addEventListener('resize', sync, { signal: life.signal });
 
       sync();
     });

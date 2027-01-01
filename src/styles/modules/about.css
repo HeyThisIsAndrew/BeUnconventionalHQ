@@ -33,12 +33,8 @@
   */
   grid-template-columns: minmax(240px, 1fr) 1.2fr;
   gap: 4rem;
-  /* The token, like the stat cards below it: a fixed 1536 sat squeezed in the
-     middle of a 4K screen while the rows under it ran to 2600 (owner,
-     2026-12-23). */
-  max-width: var(--page-max, 1536px);
   margin: 0 auto var(--space-section);
-  padding: 0 2rem;
+  padding: 0 var(--page-gutter);
   align-items: center;
 }
 
@@ -99,6 +95,8 @@
 }
 
 .about-text {
+  max-width: var(--measure, 72ch);
+  margin-inline: auto;
   color: var(--color-white-muted);
   font-size: 1.25rem;
   line-height: 1.8;
@@ -117,14 +115,10 @@
 }
 
 .stats-section {
-  /* The token, not a hardcoded 1536. This is a structural container, and it was
-     stopping a thousand pixels short of the page around it on a 4K screen while
-     `--page-max` said 2600. The token is 1536px below 1920, so nothing changes
-     at laptop widths. Prose columns and form fields keep their fixed caps: a
-     2600px line length is unreadable. */
-  max-width: var(--page-max, 1536px);
+  /* As wide as the page (layout.css). Prose columns and form fields inside it
+     keep their own caps. */
   margin: 0 auto var(--space-section);
-  padding: 0 2rem;
+  padding: 0 var(--page-gutter);
 }
 
 .stats-grid {
@@ -211,13 +205,8 @@
 .press-kit-section {
   position: relative;
   overflow: hidden;
-  /* The token, not a hardcoded 1536. This is a structural container, and it was
-     stopping a thousand pixels short of the page around it on a 4K screen while
-     `--page-max` said 2600. The token is 1536px below 1920, so nothing changes
-     at laptop widths. Prose columns and form fields keep their fixed caps: a
-     2600px line length is unreadable. */
-  max-width: var(--page-max, 1536px);
-  margin: var(--space-section) auto 2rem;
+  /* A box with a border, so the gutter is its margin and not its padding. */
+  margin: var(--space-section) var(--page-gutter) 2rem;
   padding: 4rem 2rem;
   background: var(--color-surface-elevated, #111112);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -345,8 +334,6 @@
      which is the whole point of the token, so the override is redundant. */
 
   .press-kit-section {
-    margin-left: 1.5rem;
-    margin-right: 1.5rem;
     padding: 3rem 1.5rem;
     width: auto;
   }

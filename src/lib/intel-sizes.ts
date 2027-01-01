@@ -8,10 +8,8 @@
  * different files on a wide screen, so the preload became a second download
  * (the global QA sweep, rule 1, found it on /intel and every topic page).
  *
- * The numbers are the column's measured widths rounded up; they track
- * `--page-max` in modules/layout.css and the `.intel-magazine` proportions in
- * modules/intel.css, which all change at the same breakpoints.
+ * The page has no cap, so the column is a share of the window: 48vw with the
+ * 2.15fr proportions in modules/intel.css, 46vw once they ease at 2560.
  */
 export const INTEL_FEATURE_SIZES =
-  '(max-width: 900px) 92vw, ' +
-  '(min-width: 3400px) 1180px, (min-width: 2560px) 1050px, (min-width: 1920px) 970px, 720px';
+  '(max-width: 1100px) 94vw, (min-width: 2560px) 46vw, 49vw';

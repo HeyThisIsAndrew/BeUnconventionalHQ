@@ -31,7 +31,7 @@ const metaLine = [
     <SectionHead id="hub-latest-heading" title="Latest Coverage" meta={metaLine} />
     <div class:list={['hub-spread', { 'is-solo': isSolo }]} data-spread>
       {stories.map((item, i) => (
-        <SpreadPanel item={item} current={i === 0} sizes="(max-width: 699px) 92vw, (max-width: 1699px) 64vw, 1200px" />
+        <SpreadPanel item={item} current={i === 0} sizes="(max-width: 699px) 92vw, 64vw" />
       ))}
       {!isSolo && (
         <ul class="spread-list" aria-label="Latest stories">

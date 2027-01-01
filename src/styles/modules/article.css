@@ -25,8 +25,8 @@
 /* Reading column. 53rem is 678px against the 80% html scale, which is
    Substack's reading column to within a few pixels, and about 68ch at the
    20px body size. It was 44rem (563px) and read as a thin strip beside the
-   same article on Substack. The site's 1536px container is still far too
-   wide to read at. */
+   same article on Substack. The page itself has no cap, so this is what keeps
+   an article readable: never route it through the page width. */
 .article-column {
   width: 100%;
   max-width: 53rem;
@@ -167,6 +167,9 @@
   font-size: 1.25rem;
   line-height: 1.8;
   color: rgba(240, 240, 240, 0.92);
+  /* The ceiling for reading text anywhere it is set, in characters of its own
+     size, so no wider page can ever stretch it. */
+  max-width: var(--measure, 72ch);
   /* Substack embeds (tweets, YouTube links) sometimes leave a raw URL as the
      only visible text once the sanitizer strips the embed itself — one long
      unbroken token that would otherwise overflow the 53rem reading column. */
@@ -464,6 +467,11 @@
   grid-template-columns: 11rem minmax(0, 56rem) 19rem;
   grid-template-areas: "toc column support";
   justify-content: space-between;
+  /* The page runs to the window's edges; a reading layout must not. Past about
+     2000px the contents and the support rail would drift away from the text
+     they belong to, so the three stay together in the middle. */
+  max-width: max(1800px, 72vw);
+  margin-inline: auto;
   gap: 2rem; /* Fallback gap if screen gets tight right before the 1200px breakpoint */
   align-items: start;
   width: 100%;
