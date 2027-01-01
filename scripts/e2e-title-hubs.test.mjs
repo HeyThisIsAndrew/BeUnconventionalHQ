@@ -417,7 +417,8 @@ try {
 
     check(`${slug} (1440px): clearance, full-width gutters, hero, zero em dashes, square edges, no Cinzel, no overflow`, () => {
       assert.ok(desktop.crumbTop >= 135, `crumbTop=${desktop.crumbTop}`);
-      assert.ok(desktop.gutter >= 20 && desktop.gutter <= 34, `content runs to about 24px from the edge, got ${desktop.gutter}`);
+      /* --page-gutter: 3.5% of the window, the same line every page starts on. */
+      assert.ok(Math.abs(desktop.gutter - 1440 * 0.035) <= 2, `content starts on the page gutter, got ${desktop.gutter}`);
       assert.ok(desktop.title, 'the hero names the title, in type or by its logo\'s alt');
       assert.ok(desktop.highImages <= 1, 'one high-priority image');
       assert.ok(Date.parse(desktop.updated), 'the hub shows its date');

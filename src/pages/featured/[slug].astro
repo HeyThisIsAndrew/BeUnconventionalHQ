@@ -3067,7 +3067,13 @@ const breadcrumbs = breadcrumbSchema([
       stage.dispatchEvent(new CustomEvent('hub:stage-taken'));
       stopStageStart();
       if (frame && frame.src !== 'about:blank') frame.src = 'about:blank';
+      const wasPlaying = stage.classList.contains('is-playing');
       stage.classList.remove('is-playing', 'is-chosen-video');
+      /* Nothing was playing, so nothing ended: an idle stage stays as it is.
+         Announcing "idle" here made the rail hand over to its first story, and
+         the hero's "Watch on YouTube" came up with it, so opening a Short on
+         a phone pushed the whole page down behind the overlay. */
+      if (!wasPlaying) return;
       if (stage.querySelector('.hub-stage-item.active')) stage.classList.add('is-item');
       stage.dispatchEvent(new CustomEvent('hub:stage-idle'));
     };

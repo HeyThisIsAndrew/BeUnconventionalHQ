@@ -27,6 +27,8 @@ const showArchiveFilters = allowFilters && archiveArticleCount > 0 && archiveVid
 const brandContext = brandLabelForName(brandTitle);
 /* 8 columns x 3 rows is the biggest first page; 2 x 3 has the most pages. */
 const FIRST_PAGE = 24;
+/* Past a laptop's first page the script fills the images it shows. */
+const EAGER_IMAGES = 12;
 const totalPages = Math.ceil(items.length / 9);
 const pageNumbers = Array.from({ length: Math.ceil(items.length / 6) }, (_, i) => i + 1);
 ---
@@ -69,7 +71,7 @@ const pageNumbers = Array.from({ length: Math.ceil(items.length / 6) }, (_, i) =
             index={0}
             context={item.contentType === 'video' ? 'hub' : 'default'}
             brandContext={brandContext}
-            defer={idx >= FIRST_PAGE}
+            defer={idx >= EAGER_IMAGES}
             imageSizes="(max-width: 899px) 46vw, (max-width: 1599px) 31vw, (min-width: 3400px) 12vw, (min-width: 2400px) 15.5vw, 18vw"
           />
         </div>

@@ -332,7 +332,7 @@
   .spread-row-art { aspect-ratio: auto; height: 100%; min-height: 0; }
   .spread-row-title { font-size: clamp(14px, 1.45vw, 23px); }
   .hub-spread--focus .spread-row { grid-template-columns: 30% minmax(0, 1fr); }
-  .hub-spread--focus .spread-row-title { font-size: clamp(14px, 1.2vw, 19px); -webkit-line-clamp: 2; line-clamp: 2; }
+  .hub-spread--focus .spread-row-title { font-size: clamp(14px, 1.1vw, 19px); -webkit-line-clamp: 2; line-clamp: 2; }
   .hub-spread--focus .spread-row-copy { padding-block: 0; }
   .spread-standfirst { height: 1.5em; -webkit-line-clamp: 1; line-clamp: 1; }
 }
