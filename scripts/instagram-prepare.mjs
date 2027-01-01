@@ -1,15 +1,16 @@
 /*
   ─── PREPARE ONE STORY'S INSTAGRAM IMAGE, LOCALLY ───────────────────────────
 
-  Draws a story as 1080x1440 (3:4) and 1440x1080 (4:3), marks exactly ONE of
-  them for review, and writes it with its caption to instagram-drafts/ (which
-  git ignores). It is a preview for the owner's eyes:
+  Draws a story as 1080x1350 (4:5) and 1350x1080 (5:4) with the same renderer
+  and the same picture as the real post, marks exactly ONE of them for review,
+  and writes it with its caption to instagram-drafts/ (which git ignores). It
+  is a preview for the owner's eyes:
 
     * it never posts, approves, queues, uploads or contacts anything. The
       social engine runs in memory with no platform live and every network
       door shut, only to write the caption it would write;
-    * it never touches the live 1080x1350 cards, their manifest, the feed or
-      the newsletter. Nothing live imports this file
+    * it never touches the committed cards, their manifest, the feed or the
+      newsletter. Nothing live imports this file
       (scripts/instagram-prepare.test.mjs).
 
   Stories are the ones /dispatch.json lists, by the same selection, minus what
@@ -20,7 +21,7 @@
   Usage:
     npm run preview:instagram                                     # list
     npm run preview:instagram -- --story <slug or YouTube id>     # both sizes
-    npm run preview:instagram -- --story <id> --ratio 4:3         # override
+    npm run preview:instagram -- --story <id> --ratio 4:5         # override
     npm run preview:instagram -- --story <id>                     # reset
   Also: --ratio auto, --art FILE, --title "Headline | Subtitle", --out DIR.
 */
@@ -31,9 +32,10 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import sharp from 'sharp';
 import { currentEntries } from './sync-dispatch-images.mjs';
-import { SIZES, openPostRenderer } from './instagram-post-image.mjs';
+import { openRenderer } from './instagram-image.mjs';
+import { INSTAGRAM_CARD_SIZES as SIZES, cardArtSrc, cardRatio } from '../src/lib/instagram-card.ts';
 import { dispatchImageUrl, dispatchJsonItem } from '../src/lib/dispatch-feed.ts';
-import { workTitleOf } from '../src/lib/work-title.ts';
+import { extraHashtags, workContext, workTitleOf } from '../src/lib/work-title.ts';
 import { site } from '../src/data/site.js';
 import { runBlast } from '../social-blast-worker/blast.mjs';
 
@@ -46,43 +48,33 @@ export const loadStore = () => ({
   docs: readJson('src/data/videos.json'),
   renditions: readJson('src/data/article-images.json'),
   pictures: readJson('src/data/dispatch-images.json'),
+  fyc: readJson('src/data/fyc.json'),
+  registry: readJson('src/data/title-registry.json'),
 });
 
 /** An article's slug or a video's YouTube id: what --story takes. */
 const idOf = (link) => new URL(link).searchParams.get('v') ?? new URL(link).pathname.split('/').pop();
 
-/**
- * The story's whole picture, already on disk, or undefined when none is
- * certain to be whole. The composed newsletter picture is 16:9 with the art
- * fitted inside, so it only IS the art when the art was 16:9: a YouTube
- * thumbnail always is, and an upload says its size in its file name.
- */
+/** The picture the real post would use, as a file, or undefined if not synced yet. */
 function localArt(entry, { renditions, pictures }) {
-  const source = entry.imageSource;
-  if (!source) return undefined;
-  const onDisk = (src) => {
-    const file = src?.startsWith('/') ? path.join(ROOT, 'public', src) : undefined;
-    return file && existsSync(file) ? file : undefined;
-  };
-  const rendition = renditions[source];
-  const widest = onDisk(rendition?.srcset?.split(', ').at(-1)?.split(' ')[0]) ?? onDisk(rendition?.src);
-  if (widest) return widest;
-  const size = /_(\d+)x(\d+)\.\w+$/.exec(source);
-  const is16x9 = entry.kind === 'video' || (size && Math.abs(size[1] / size[2] - 16 / 9) < 0.003);
-  return is16x9 ? onDisk(pictures[source]?.src) : undefined;
+  const src = cardArtSrc(entry.imageSource, { renditions, pictures });
+  const file = src && path.join(ROOT, 'public', src);
+  return file && existsSync(file) ? file : undefined;
 }
 
 /** Every story in HQ's social feed, as { id, item, art, refused }. */
 export function storiesFrom(store, now = Date.now()) {
-  const titles = (type) => store.docs.filter((d) => d._type === type).map((d) => d.title).filter(Boolean);
-  const notAWork = {
-    brands: [...titles('featuredBrand'), site.name, 'be unconventional'],
-    events: titles('event'),
-  };
+  const works = workContext({
+    hubs: store.docs.filter((d) => d._type === 'featuredBrand'),
+    events: store.docs.filter((d) => d._type === 'event'),
+    fyc: store.fyc, registry: store.registry, siteName: site.name,
+    stories: [...store.articles, ...store.docs.filter((d) => d._type === 'video')],
+  });
   return currentEntries(store.articles, store.docs).map((entry) => {
     const item = {
       ...dispatchJsonItem(entry, dispatchImageUrl(entry, store.pictures, site.url)),
-      workTitle: workTitleOf(entry.title, entry.tags, notAWork),
+      workTitle: workTitleOf(entry.title, entry.tags, works),
+      hashtags: extraHashtags(entry, works),
     };
     const refused = item.noSocial ? 'it is a channel original ("channel vlog" or "channel update"), which never goes to social'
       : entry.pubDate.getTime() > now ? 'it is not published yet'
@@ -102,9 +94,10 @@ export function findStory(stories, wanted) {
 
 /** Which size is recommended, which ONE is selected, and which are drawn. */
 export function ratioPlan(kind, { width, height }, ratio = 'both') {
-  const recommended = kind === 'video' && width > height ? '4:3' : '3:4';
+  // --art can hand a video a tall picture; a wide card would waste it.
+  const recommended = width > height ? cardRatio(kind) : '4:5';
   const selected = ratio === 'both' || ratio === 'auto' ? recommended : ratio;
-  if (!Object.hasOwn(SIZES, selected)) throw new Error('Choose --ratio both, auto, 3:4 or 4:3.');
+  if (!Object.hasOwn(SIZES, selected)) throw new Error('Choose --ratio both, auto, 4:5 or 5:4.');
   return { recommended, selected, render: ratio === 'both' ? Object.keys(SIZES) : [selected] };
 }
 
@@ -144,7 +137,7 @@ export async function prepareStory(story, options = {}) {
     throw new Error('Keep drafts out of public/, src/ and dist/: files there can ship with the site.');
   }
   const art = options.art ?? story.art;
-  if (!art) throw new Error(`There is no whole local copy of this story's picture. Give the original with --art FILE.`);
+  if (!art) throw new Error(`This story's picture has not been synced yet. Give the original with --art FILE.`);
   let shape;
   try {
     // The picture actually used, as it is SEEN: after the camera's EXIF turn.
@@ -158,7 +151,7 @@ export async function prepareStory(story, options = {}) {
 
   // Draw everything before writing anything: a failure leaves the last draft whole.
   const jpegs = {};
-  const renderer = await openPostRenderer();
+  const renderer = await openRenderer();
   try {
     for (const ratio of plan.render) {
       jpegs[ratio] = (await renderer.render({ kind: item.kind, title, categories: item.categories }, art, ratio)).jpeg;

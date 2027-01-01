@@ -61,16 +61,18 @@ Posts use the platform's link card: Bluesky gets the composed 1200x675
 dispatch image as the card picture; Threads and Facebook build the card from
 the page's own preview image. Links are the site URL for articles and the
 YouTube watch URL for videos (the same links /dispatch.xml carries).
-Instagram posts the story's **branded 4:5 card** (owner, 2026-12) with the
-text as its caption; captions cannot carry links, so the URL there is plain
-text. The card is 1080x1350: the crown and the story's section (Film,
-TV, Games, Events) small at the top, the
-whole picture edge to edge, the headline in Oswald, the address and "Link in bio"
-at the foot, over a blurred copy of the picture. It fills the feed and
-survives the profile grid's 3:4 crop, which a 16:9 picture does not.
+Instagram posts the story's **branded card** (owner, 2026-12; this design
+2027-01) with the text as its caption. An article is 1080x1350 (4:5), a video
+1350x1080 (5:4): the crown and the story's section (Film, TV, Games, Events)
+at the top, the whole picture edge to edge on a red line, the headline in
+Oswald, the address and "Link in bio" at the foot, over a blurred copy of the
+picture. The sizes are the nearest to the approved 3:4 and 4:3 layouts that
+are sure to post: Meta's API documents a range of 4:5 to 1.91:1, so 3:4 is
+outside it. The profile grid cuts a 3:4 tile from the middle of every post, so
+a 5:4 video card loses the ends of its headline THERE; the post itself is whole.
 `npm run sync:dispatch-cards` (scripts/sync-instagram-images.mjs, design in
 scripts/instagram-image.mjs) draws one per story in headless Chrome, from the
-newsletter image, and commits it to public/dispatch/instagram/ with
+article's own picture (else the newsletter image), and commits it to public/dispatch/instagram/ with
 src/data/instagram-images.json; both nightly syncs run it after the
 newsletter images. /dispatch.json offers it as `instagramImageUrl` only while
 its signature still matches the story's headline, kind and picture, so an
@@ -94,13 +96,19 @@ Buffer shows the error on the post in its dashboard.
   Session campaign = autopost) shows which platform's posts bring readers.
   Video links are YouTube watch pages, which Analytics never sees, so they
   are left untagged. Tags already on a link are never overwritten.
-- **One title hashtag (2026-12), Instagram only (and TikTok, which is parked).** The
-  site works out the movie, show or game a story is about
-  (`workTitle` in `/dispatch.json`, `src/lib/work-title.ts`): a story tag
-  the headline also says, never a brand (any Featured hub, so no #Marvel or
-  #Netflix), an event, our own name or a generic word; trailing format words
-  ("review", "trailer") are dropped. No such tag, no hashtag. It is added on
-  its own line only if it fits the platform's limit.
+- **Hashtags, Instagram only (and TikTok, which is parked).** Three at most,
+  worked out by `src/lib/work-title.ts`, never typed into a template. First the
+  movie, show or game (`workTitle` in `/dispatch.json`): a title the site has a
+  page for that the headline names, tagged or not; else a tag the headline also
+  says; else the name the headline opens on ("The Odyssey | ..."). Then up to
+  two more (`hashtags`): a second title, or a name from the story's own tags
+  that the HQ's own words back up ("Christopher Nolan"). Never a brand (no
+  #Marvel), a company, a venue, an event, a place, FYC or a generic word. None
+  qualifies, no hashtag.
+- **Instagram says "Link in bio." where the link would go** (2027-01): a
+  caption cannot hold a link, so a tracked address there was dead text. Its
+  caption also opens on the story's summary whenever an approved template does
+  that (`pickVariant()`), because only the first line shows in the feed.
 - **Threads gets a TOPIC, not a hashtag** (owner, 2026-12: Threads does not
   use hashtags). The same name goes in the API's `topic_tag` (added July
   2025; one topic per post, 1 to 50 characters, no full stops or
@@ -166,16 +174,16 @@ minutes, so it applies from the next run. No code change.
   Only `{{summary}}` is ever trimmed; a title that does not fit skips the
   template.
 
-## Prepare an Instagram image locally (3:4 and 4:3)
+## Preview an Instagram post locally
 
-A preview for your eyes only. It never posts, approves, queues or uploads, and
-it does not change the live 4:5 cards above. No build or login is needed: it
-reads the committed stories and pictures.
+For your eyes only. It never posts, approves, queues or uploads, and it does
+not touch the committed cards. It uses the same drawing code, picture and
+caption engine as the real post. No build or login is needed.
 
 ```sh
 npm run preview:instagram                                   # the stories you can choose
 npm run preview:instagram -- --story RqaB36H9q-4            # both sizes, one selected
-npm run preview:instagram -- --story RqaB36H9q-4 --ratio 3:4    # choose the other one
+npm run preview:instagram -- --story RqaB36H9q-4 --ratio 4:5    # choose the other one
 ```
 
 `--story` takes an article's slug or a video's YouTube id. The files go in
@@ -186,45 +194,24 @@ the caption and exactly ONE `image`, the selected one.
 | --- | --- | --- |
 | left off, or `both` | both, for comparison | the recommended size |
 | `auto` | one | the recommended size |
-| `3:4` | 1080 x 1440 | that one |
-| `4:3` | 1440 x 1080 | that one |
+| `4:5` | 1080 x 1350 | that one |
+| `5:4` | 1350 x 1080 | that one |
 
-- **Recommended**: 3:4 for every article. For a video, 4:3 when its picture is
-  wider than tall, otherwise 3:4. It goes by the picture really used, after
-  the camera's rotation, so `--art` can change it.
-- **Reset**: run it again without `--ratio`. Nothing is remembered.
-- `--art FILE` uses another original. It is required when there is no whole
-  copy of the picture on disk (the list says so). `--title "Headline | Subtitle"`
-  changes the words on the picture, never the caption. `--out DIR` saves elsewhere.
-- The same label rules as the live card: the crown, then FILM, TV, GAMES or
-  EVENTS. A small page or play mark tells an article from a video.
+- **Recommended**, and what the Worker posts: 4:5 for an article, 5:4 for a
+  video. `--art` with a tall picture recommends 4:5.
+- **Reset**: run it again without `--ratio`. Nothing is remembered, and an
+  override here never changes the real post: for that, post the image by hand.
+- `--art FILE` uses another original. `--title "Headline | Subtitle"` changes
+  the words on the picture, never the caption. `--out DIR` saves elsewhere.
 - A headline too long to read stops with a message and leaves the last draft.
+  In the sync the same story posts its plain 16:9 picture instead.
 - Shorts, live streams, channel originals and future stories are refused. An
   older story can be previewed, but the Worker's 72 hour limit still applies.
-- The caption is the engine's own, with no memory of past posts, so the real
-  run may pick a different approved template.
+- The caption has no memory of past posts, so the real run may pick a
+  different approved template.
 
-Design: `scripts/instagram-post-image.mjs`. Tests: `scripts/instagram-prepare.test.mjs`
-(in `npm test`) and `scripts/e2e-instagram-prepare.test.mjs` (draws them in Chrome).
-
-**Before either size could go live** (not done, needs the owner's go-ahead):
-
-1. **3:4 cannot be posted by the Worker today.** Meta's publishing API says an
-   image "Must be within a 4:5 to 1.91:1 range", and 3:4 is taller than 4:5.
-   Post 3:4 by hand in the app, or keep 4:5 for automatic posts. 4:3 is allowed.
-2. `cardSignature()` in `src/lib/instagram-card.ts` covers the design number,
-   title, section and picture path. It would also need the ratio, article or
-   video, any title override, and a hash of the picture's CONTENT, because
-   replacement art can keep the same path. Bump `INSTAGRAM_CARD_DESIGN` so
-   every card is redrawn.
-3. `instagramCardUrl()` refuses any card that is not 1080x1350, and the
-   manifest holds one card per story. Both must learn the chosen size, and
-   `instagram-card.test.mjs` with them. Until the redraw lands, Instagram
-   falls back to the plain 16:9 picture.
-4. An override would have to be saved with the story (`editorial`, which the
-   syncs preserve), or the next sync would draw the recommended size again.
-5. The profile grid shows a 3:4 tile cut from the middle, so a 4:3 card loses
-   the ends of its headline there.
+Tests: `scripts/instagram-card.test.mjs` and `scripts/instagram-prepare.test.mjs`
+(in `npm test`), `scripts/e2e-instagram-prepare.test.mjs` (draws them in Chrome).
 
 ## Setup (owner, once)
 

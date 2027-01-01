@@ -356,10 +356,12 @@ export interface DispatchJsonItem {
   /** The newsletter's separate fields and what is missing (see NewsletterCopy). */
   newsletter: NewsletterCopy;
   /** The movie/show/game the story is about, or null (src/lib/work-title.ts).
-      The social Worker turns it into one hashtag on Instagram, TikTok and
-      Threads. Set by dispatch.json.ts, which knows the brands to exclude. */
+      The social Worker makes it the first hashtag on Instagram and the topic
+      on Threads. Set by dispatch.json.ts, which knows the brands to exclude. */
   workTitle?: string | null;
-  /** Absolute URL of the story's branded 1080x1350 Instagram card, or null
+  /** Up to two more specific names for Instagram hashtags (extraHashtags()). */
+  hashtags?: string[];
+  /** Absolute URL of the story's branded Instagram card, or null
       when there is no current one (src/lib/instagram-card.ts). The Worker
       posts the plain imageUrl then. */
   instagramImageUrl?: string | null;

@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { workTitleOf } from '../src/lib/work-title.ts';
+import { extraHashtags, workContext, workTitleOf } from '../src/lib/work-title.ts';
 
 const BRANDS = ['Marvel Comics', 'DC Comics', 'Netflix', 'Disney', 'Warner Bros.', 'HBO Max', 'PlayStation', 'Xbox', 'A24'];
 const EVENTS = ['The Game Awards', 'L.A. Comic Con', 'San Diego Comic-Con'];
@@ -49,4 +49,42 @@ test('no brand, event, generic word or tag the headline does not say', () => {
   assert.equal(workTitleOf('Marvel Is Back', ['Marvel'], NOT), null, 'no #Marvel');
   assert.equal(workTitleOf('A Review', [], NOT), null);
   assert.equal(workTitleOf('', ['Dune'], NOT), null);
+});
+
+const SITE = workContext({
+  hubs: [{ title: 'Marvel Comics' }, { title: 'DC Comics' }, { title: 'Harry Potter', episodeGuide: {} }],
+  events: [{ title: 'The Game Awards' }, { title: 'Dune: Part Three Premiere' }],
+  fyc: { companies: [{ label: 'LIONSGATE', tags: ['lionsgate'] }], distributors: [], seasons: [{ titles: [{ title: 'Michael', aliases: ['Michael movie'] }] }] },
+  registry: { titles: { dune: { displayTitle: 'Dune: Part Three' }, doom: { displayTitle: 'Avengers: Doomsday' }, bnd: { displayTitle: 'Spider-Man: Brand New Day' } } },
+  siteName: 'BE Unconventional HQ',
+  stories: [{ title: "The Odyssey Trailer Reaction! This May Be Christopher Nolan's Masterpiece!" }],
+});
+
+test('a title the site knows wins, tagged or not', () => {
+  assert.equal(workTitleOf('Michael Review: I Wish I Had Seen This in IMAX', ['FYC', 'Lionsgate', 'Jaafar Jackson'], SITE), 'Michael');
+  assert.equal(workTitleOf('Jaafar Jackson on 3 Years Preparing for Michael', ['Michael movie', 'Jaafar Jackson'], SITE), 'Michael');
+  assert.equal(workTitleOf('Michael Giacchino Scores Again', ['Film'], SITE), null, 'some other Michael');
+  assert.equal(workTitleOf('Harry Potter HBO Series: Why 2 Hours Already Beats the Movies', ['HBO Max'], SITE), 'Harry Potter', 'a hub with an episode guide is a show');
+});
+
+test('the film, not the prop: and a wider tag stays wide', () => {
+  assert.equal(workTitleOf('I Sat on the Dune Throne', ['Dune throne', 'Dune Part Three'], SITE), 'Dune: Part Three');
+  assert.equal(workTitleOf('2027 Is the Year of Spider-Man', ['Spider-Man', 'Spider-Man Brand New Day'], SITE), 'Spider-Man');
+});
+
+test('an untagged title the headline opens on, never a sentence, company or FYC', () => {
+  assert.equal(workTitleOf('The Odyssey | FYC IMAX HQ Event Experience', ['FYC', 'IMAX'], SITE), 'The Odyssey');
+  assert.equal(workTitleOf('The Accountant 2 - Movie Review | Who Asked For This?', [], SITE), 'The Accountant 2');
+  assert.equal(workTitleOf('Warfare (2025) Movie Review: In 4DX', [], SITE), 'Warfare');
+  for (const title of ['Why I Left | A Story', 'The Game Awards 2026 | Tickets On Sale Now', 'The State of DC Studios Under Skydance']) {
+    assert.equal(workTitleOf(title, ['Skydance', 'FYC'], SITE), null, title);
+  }
+});
+
+test('extras: a second title, then a name the HQ itself says; two at most', () => {
+  assert.deepEqual(extraHashtags({ title: 'Dune: Part Three vs. Avengers: Doomsday', tags: ['Marvel', 'Film'] }, SITE), ['Avengers: Doomsday']);
+  const odyssey = { title: 'The Odyssey in 70mm', tags: ['The Odyssey', 'Christopher Nolan', 'Matt Damon', 'Los Angeles', '70mm film'] };
+  assert.deepEqual(extraHashtags(odyssey, SITE), ['Christopher Nolan'], 'another Odyssey story names them; nobody named Matt Damon');
+  assert.deepEqual(extraHashtags({ title: 'Michael Review', summary: 'How Jaafar Jackson and Nia Long did it', tags: ['Jaafar Jackson', 'Michael movie', 'Nia Long', 'Movie Review'] }, SITE), ['Jaafar Jackson', 'Nia Long']);
+  assert.deepEqual(extraHashtags({ title: 'A Story', tags: ['IMAX', 'Marvel Comics', 'Film'] }, SITE), []);
 });

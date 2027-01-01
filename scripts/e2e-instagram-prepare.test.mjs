@@ -1,6 +1,6 @@
 /**
  * Local Instagram preparation, drawn for real in Chrome
- * (scripts/instagram-prepare.mjs, scripts/instagram-post-image.mjs). Needs the
+ * (scripts/instagram-prepare.mjs, scripts/instagram-image.mjs). Needs the
  * build for one check only: that the stories offered are the feed's own.
  */
 import assert from 'node:assert/strict';
@@ -11,7 +11,8 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { MIN_HEADLINE, SIZES, openPostRenderer } from './instagram-post-image.mjs';
+import { MIN_HEADLINE, openRenderer } from './instagram-image.mjs';
+import { INSTAGRAM_CARD_SIZES as SIZES } from '../src/lib/instagram-card.ts';
 import { loadStore, prepareStory, storiesFrom } from './instagram-prepare.mjs';
 
 const ROOT = new URL('../', import.meta.url);
@@ -40,13 +41,13 @@ async function count(jpeg, [r, g, b]) {
 
 test('the stories offered are exactly what /dispatch.json serves', () => {
   const feed = JSON.parse(readFileSync(new URL('dist/client/dispatch.json', ROOT), 'utf8')).items;
-  const keys = ['guid', 'kind', 'title', 'link', 'summary', 'pubDate', 'categories', 'imageUrl', 'workTitle', 'noSocial'];
+  const keys = ['guid', 'kind', 'title', 'link', 'summary', 'pubDate', 'categories', 'imageUrl', 'workTitle', 'hashtags', 'noSocial'];
   const pick = (item) => Object.fromEntries(keys.map((k) => [k, item[k]]));
   assert.deepEqual(storiesFrom(loadStore()).map((s) => pick(s.item)), feed.map(pick));
 });
 
 test('every shape of art is whole at both sizes, with short, split and long headlines', async (t) => {
-  const renderer = await openPostRenderer();
+  const renderer = await openRenderer();
   t.after(() => renderer.close());
   const long = 'Infinity Vision: Why Marvel and Disney\u2019s Premium Label Backfired on Avengers: Doomsday and What Every Studio Should Learn';
   for (const ratio of Object.keys(SIZES)) {
@@ -61,7 +62,7 @@ test('every shape of art is whole at both sizes, with short, split and long head
       const { jpeg, layout } = await renderer.render({ kind, title, categories: ['Review', 'Film'] }, await edged(width, height), ratio);
       const meta = await sharp(jpeg).metadata();
       assert.deepEqual([meta.format, meta.width, meta.height], ['jpeg', SIZES[ratio].width, SIZES[ratio].height], what);
-      assert.equal(layout.side, ratio === '4:3' && width / height < 1.5, what);
+      assert.equal(layout.side, ratio === '5:4' && width / height < 1.5, what);
       assert.equal(layout.fit, 'contain');
       assert.ok(layout.art.width <= layout.frame.width + 0.01 && layout.art.height <= layout.frame.height + 0.01, what);
       assert.ok(Math.abs(layout.art.width / layout.art.height - width / height) < 0.005, `${what}: stretched`);
@@ -74,14 +75,14 @@ test('every shape of art is whole at both sizes, with short, split and long head
 });
 
 test('a headline that cannot be read stops with what to do, and so does a wrong size or kind', async (t) => {
-  const renderer = await openPostRenderer();
+  const renderer = await openRenderer();
   t.after(() => renderer.close());
   const art = await edged(1600, 900);
   const film = { kind: 'article', categories: ['Film'] };
-  await assert.rejects(renderer.render({ ...film, title: 'Z'.repeat(160) }, art, '3:4'), /too long to read at 3:4.*--title/, 'one unbreakable word: width');
-  await assert.rejects(renderer.render({ ...film, title: 'many words '.repeat(60) }, art, '4:3'), /too long to read at 4:3.*--ratio 3:4/, 'too many lines: height');
-  await assert.rejects(renderer.render({ ...film, title: 'Fine' }, art, '4:5'), /Choose 3:4 or 4:3/);
-  await assert.rejects(renderer.render({ kind: 'short', title: 'Fine' }, art, '3:4'), /article or a video/);
+  await assert.rejects(renderer.render({ ...film, title: 'Z'.repeat(160) }, art, '4:5'), /too long to read at 4:5.*--title/, 'one unbreakable word: width');
+  await assert.rejects(renderer.render({ ...film, title: 'many words '.repeat(60) }, art, '5:4'), /too long to read at 5:4.*--ratio 4:5/, 'too many lines: height');
+  await assert.rejects(renderer.render({ ...film, title: 'Fine' }, art, '1:1'), /Choose 4:5 or 5:4/);
+  await assert.rejects(renderer.render({ kind: 'short', title: 'Fine' }, art, '4:5'), /article or a video/);
 });
 
 test('one image is selected; an override replaces it, and leaving the override off restores it', async (t) => {
@@ -102,14 +103,14 @@ test('one image is selected; an override replaces it, and leaving the override o
   const names = async () => (await readdir(out)).map((f) => f.replace(`video-${story.id}`, '')).sort();
 
   const first = await prepareStory(story, { out, art });
-  assert.deepEqual(await names(), ['-3x4.jpg', '-4x3.jpg', '.draft.json']);
-  assert.deepEqual([first.draft.recommended, first.draft.ratio], ['4:3', '4:3']);
+  assert.deepEqual(await names(), ['-4x5.jpg', '-5x4.jpg', '.draft.json']);
+  assert.deepEqual([first.draft.recommended, first.draft.ratio], ['5:4', '5:4']);
   assert.equal(typeof first.draft.image, 'string');
   assert.deepEqual(JSON.parse(await readFile(first.draftFile, 'utf8')), first.draft);
 
-  const overridden = await prepareStory(story, { out, art, ratio: '3:4' });
-  assert.deepEqual(await names(), ['-3x4.jpg', '.draft.json'], 'the size not drawn is not left behind looking current');
-  assert.deepEqual([overridden.draft.recommended, overridden.draft.ratio], ['4:3', '3:4']);
+  const overridden = await prepareStory(story, { out, art, ratio: '4:5' });
+  assert.deepEqual(await names(), ['-4x5.jpg', '.draft.json'], 'the size not drawn is not left behind looking current');
+  assert.deepEqual([overridden.draft.recommended, overridden.draft.ratio], ['5:4', '4:5']);
   assert.equal((await sharp(overridden.draft.image).metadata()).width, 1080);
 
   const reset = await prepareStory(story, { out, art });
@@ -118,7 +119,7 @@ test('one image is selected; an override replaces it, and leaving the override o
   // A phone photo stored 900x600 but turned by its EXIF flag is SEEN as 600x900.
   const turned = await sharp(await edged(900, 600)).withMetadata({ orientation: 6 }).jpeg().toBuffer();
   const replaced = await prepareStory(story, { out, art: turned, title: 'New words | For the picture' });
-  assert.deepEqual([replaced.draft.recommended, replaced.draft.ratio], ['3:4', '3:4'], 'the replacement picture decides');
+  assert.deepEqual([replaced.draft.recommended, replaced.draft.ratio], ['4:5', '4:5'], 'the replacement picture decides');
   assert.equal(replaced.draft.caption, first.draft.caption, '--title changes the picture, never the caption');
 
   // A failure leaves the last good draft exactly as it was.

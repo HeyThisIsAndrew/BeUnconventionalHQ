@@ -1,18 +1,18 @@
 /*
   ─── BUILD THE INSTAGRAM CARDS, ONCE, AHEAD OF TIME ─────────────────────────
 
-  For every story /dispatch.json lists, draw its branded 1080x1350 Instagram
-  card (scripts/instagram-image.mjs), write it to public/dispatch/instagram/,
+  For every story /dispatch.json lists, draw its branded Instagram card (an
+  article 1080x1350, a video 1350x1080) (scripts/instagram-image.mjs), write it to public/dispatch/instagram/,
   and record it in src/data/instagram-images.json, keyed by the story's guid
   (its link) with the signature of what is drawn on it
   (src/lib/instagram-card.ts). The social Worker posts the card on Instagram;
   /dispatch.json only offers a card whose signature still matches the story,
   so an edited headline is never posted on a stale card.
 
-  The card is drawn from the story's COMPOSED newsletter picture
-  (public/dispatch/images/, built by sync-dispatch-images.mjs, which must run
-  first): the whole picture, already 16:9, already on disk. So this needs no
-  network, only Chrome.
+  The card is drawn from the whole picture already on disk (cardArtSrc): the
+  article's rendition (public/article-images/), else the composed newsletter
+  picture (public/dispatch/images/). Their syncs must run first. So this needs
+  no network, only Chrome.
 
   Unlike the newsletter images, old cards ARE pruned: Instagram copies the
   picture when it posts, so nothing points at a card after that, and a card
@@ -36,9 +36,10 @@ import fs from 'node:fs/promises';
 import { currentEntries } from './sync-dispatch-images.mjs';
 import { openRenderer } from './instagram-image.mjs';
 import {
-  INSTAGRAM_CARD_WIDTH,
-  INSTAGRAM_CARD_HEIGHT,
   INSTAGRAM_CARD_PUBLIC_PATH,
+  INSTAGRAM_CARD_SIZES,
+  cardArtSrc,
+  cardRatio,
   cardSignature,
 } from '../src/lib/instagram-card.ts';
 
@@ -46,6 +47,7 @@ const ROOT = new URL('../', import.meta.url);
 const ARTICLES_PATH = new URL('src/data/articles.json', ROOT);
 const VIDEOS_PATH = new URL('src/data/videos.json', ROOT);
 const PICTURES_PATH = new URL('src/data/dispatch-images.json', ROOT);
+const RENDITIONS_PATH = new URL('src/data/article-images.json', ROOT);
 const MANIFEST_PATH = new URL('src/data/instagram-images.json', ROOT);
 const CARD_DIR = new URL(`public${INSTAGRAM_CARD_PUBLIC_PATH}/`, ROOT);
 
@@ -62,16 +64,16 @@ const readJson = async (url, fallback) => {
 const exists = (url) => fs.access(url).then(() => true, () => false);
 
 /**
- * What the feed needs: [{ guid, story, pictureSrc, sig }] for every story with
- * a composed picture. Exported for the tests.
+ * What the feed needs: [{ guid, story, artSrc, sig }] for every story with a
+ * picture. Exported for the tests.
  */
-export function plannedCards(entries, pictures) {
+export function plannedCards(entries, manifests) {
   const out = [];
   for (const entry of entries) {
-    const pictureSrc = entry.imageSource ? pictures[entry.imageSource]?.src : null;
-    if (!pictureSrc) continue;
-    const story = { title: entry.title, categories: entry.categories };
-    out.push({ guid: entry.link, story, pictureSrc, sig: cardSignature(story, pictureSrc) });
+    const artSrc = cardArtSrc(entry.imageSource, manifests);
+    if (!artSrc) continue;
+    const story = { kind: entry.kind, title: entry.title, categories: entry.categories };
+    out.push({ guid: entry.link, story, artSrc, sig: cardSignature(story, artSrc) });
   }
   return out;
 }
@@ -80,11 +82,12 @@ async function run() {
   const articles = await readJson(ARTICLES_PATH, []);
   const videos = await readJson(VIDEOS_PATH, []);
   const pictures = await readJson(PICTURES_PATH, {});
+  const renditions = await readJson(RENDITIONS_PATH, {});
   const manifest = await readJson(MANIFEST_PATH, {});
   const before = JSON.stringify(manifest);
 
   const entries = currentEntries(Array.isArray(articles) ? articles : [], Array.isArray(videos) ? videos : []);
-  const planned = plannedCards(entries, pictures);
+  const planned = plannedCards(entries, { renditions, pictures });
   const todo = [];
   for (const card of planned) {
     const current = manifest[card.guid];
@@ -110,14 +113,14 @@ async function run() {
     try {
       for (const card of todo) {
         try {
-          const picture = await fs.readFile(new URL(`public${card.pictureSrc}`, ROOT));
-          const jpeg = await renderer.render(card.story, picture);
+          const ratio = cardRatio(card.story.kind);
+          const art = await fs.readFile(new URL(`public${card.artSrc}`, ROOT));
+          const { jpeg } = await renderer.render(card.story, art, ratio);
           const filename = `${card.sig}.jpg`;
           await fs.writeFile(new URL(filename, CARD_DIR), jpeg);
           manifest[card.guid] = {
             src: `${INSTAGRAM_CARD_PUBLIC_PATH}/${filename}`,
-            width: INSTAGRAM_CARD_WIDTH,
-            height: INSTAGRAM_CARD_HEIGHT,
+            ...INSTAGRAM_CARD_SIZES[ratio],
             sig: card.sig,
           };
           drawn++;

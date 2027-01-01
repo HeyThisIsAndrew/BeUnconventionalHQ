@@ -33,6 +33,17 @@ features unless the owner asks.
   (`<meta name="build-sha">`) and FAILS unless production serves it
   afterwards. Runbook: `scripts/deploy.md`.
 
+## Tagging and taxonomy: read the guide first
+
+**Before you suggest, write or change any tag, category, format, hub, event or
+title, read `scripts/site-taxonomy.md` and use its exact names** (owner,
+2027-01). Tags are matched exactly, so a near miss is a story missing from its
+hub. In short: one category (Film, TV, Games, Events), ONE format, the hub's
+bare name ("Harry Potter", never only "Harry Potter HBO"), the exact title, an
+event's tag WITH its year, and no studio or franchise the piece is not about.
+Articles and videos are tagged on Substack and YouTube: fix it there, never in
+`videos.json` or `articles.json`, which the next sync overwrites.
+
 ## Hard rules (learned the expensive way)
 
 1. **Calendar dates are `YYYY-MM-DD` strings.** Never `new Date("YYYY-MM-DD")` —
@@ -407,6 +418,13 @@ featuredBrand `logo`/`heroImage` are real Sanity asset references; `urlFor()` in
   these are hardcoded in `src/pages/featured/index.astro` any more; adding a
   hub is a data edit. Adding a *category* is still a code change, by design —
   the four rows are a design decision, not editor content.
+- **A series hub's episode guide** (`episodeGuide` on the hub's doc,
+  `src/lib/episode-guide.ts`, `EpisodeGuide.astro`): each release opens its
+  review. A weekly review attaches itself when its headline says "Episode 3"
+  (or a tag is exactly that) and it was published on or after the air date;
+  `review` on an episode (a YouTube id or article slug) is the owner's pick
+  and wins. Eight episodes with a double premiere fill 3, 6 or 8 columns
+  exactly, so check the last row when a season has another shape.
 - **Hub backdrops:** `getHubBackdrop()` (`src/lib/local-content.ts`) returns the
   ONE image behind a hub — its `backdrops[0]` override if set, else its
   `heroImage`, else nothing. It is blurred past any detail and drifts slowly, so
@@ -651,10 +669,13 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   skips it on every platform (`src/lib/channel-original.ts`,
   `scripts/channel-original.test.mjs`). Never widen the marker to "BE
   Unconventional HQ" or "behind the scenes": coverage carries both.
-- **`npm run preview:instagram` is local only**: it draws a story at 3:4 and
-  4:3 into git-ignored `instagram-drafts/` for the owner to review. The live
-  card stays 1080x1350, and nothing live may import it (Meta's API refuses
-  3:4). `scripts/social-blast.md`, `scripts/instagram-prepare.test.mjs`.
+- **The Instagram card is 4:5 for an article, 5:4 for a video** (owner,
+  2027-01), one renderer (`scripts/instagram-image.mjs`) for the real card and
+  for `npm run preview:instagram`. Never 3:4 or 4:3 "to match the mockups":
+  Meta's API documents 4:5 to 1.91:1, and a post that fails is worse than a
+  slightly shorter one. An Instagram caption says "Link in bio.", never a URL,
+  and its hashtags come from `src/lib/work-title.ts` (the title, then two
+  more at most), never a brand, company or venue. `scripts/social-blast.md`.
 - **One story, one post per platform**: social state is a Durable Object, not
   KV, and an in-flight post that never answered is reported, never retried.
 - Worker `compatibility_date` must stay on or before 2026-09-04 while

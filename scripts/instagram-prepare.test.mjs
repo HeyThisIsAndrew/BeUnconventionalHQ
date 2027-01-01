@@ -11,33 +11,33 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { captionFor, findStory, loadStore, prepareStory, ratioPlan, storiesFrom } from './instagram-prepare.mjs';
-import { isSideBySide, postHeadline } from './instagram-post-image.mjs';
+import { isSideBySide, postHeadline } from './instagram-image.mjs';
 
 const wide = { width: 1600, height: 900 };
 const square = { width: 800, height: 800 };
 const tall = { width: 800, height: 1200 };
 
-test('articles are recommended 3:4, a video 4:3 only when its art is wider than tall', () => {
+test('articles are recommended 4:5, a video 5:4 only when its art is wider than tall', () => {
   for (const [kind, art, recommended] of [
-    ['article', wide, '3:4'], ['article', square, '3:4'], ['article', tall, '3:4'],
-    ['video', wide, '4:3'], ['video', square, '3:4'], ['video', tall, '3:4'],
+    ['article', wide, '4:5'], ['article', square, '4:5'], ['article', tall, '4:5'],
+    ['video', wide, '5:4'], ['video', square, '4:5'], ['video', tall, '4:5'],
   ]) {
     const plan = ratioPlan(kind, art);
-    assert.deepEqual(plan, { recommended, selected: recommended, render: ['3:4', '4:3'] }, `${kind} ${art.width}x${art.height}`);
+    assert.deepEqual(plan, { recommended, selected: recommended, render: ['4:5', '5:4'] }, `${kind} ${art.width}x${art.height}`);
     assert.deepEqual(ratioPlan(kind, art, 'both'), plan, 'both is the default, and the way back to it');
     assert.deepEqual(ratioPlan(kind, art, 'auto'), { recommended, selected: recommended, render: [recommended] });
-    for (const ratio of ['3:4', '4:3']) {
+    for (const ratio of ['4:5', '5:4']) {
       assert.deepEqual(ratioPlan(kind, art, ratio), { recommended, selected: ratio, render: [ratio] });
     }
   }
-  for (const bad of ['1:1', '4:5', '', 'toString']) assert.throws(() => ratioPlan('video', wide, bad), /Choose --ratio/);
+  for (const bad of ['1:1', '3:4', '', 'toString']) assert.throws(() => ratioPlan('video', wide, bad), /Choose --ratio/);
 });
 
 test('art sits beside the headline only on a landscape canvas, and only when it is not wide', () => {
-  for (const art of [wide, square, tall]) assert.equal(isSideBySide('3:4', art), false);
-  assert.equal(isSideBySide('4:3', wide), false);
-  assert.equal(isSideBySide('4:3', square), true);
-  assert.equal(isSideBySide('4:3', tall), true);
+  for (const art of [wide, square, tall]) assert.equal(isSideBySide('4:5', art), false);
+  assert.equal(isSideBySide('5:4', wide), false);
+  assert.equal(isSideBySide('5:4', square), true);
+  assert.equal(isSideBySide('5:4', tall), true);
 });
 
 test('a headline splits only at a spaced bar, and an empty one stops', () => {
@@ -76,19 +76,15 @@ test('only what HQ would post can be prepared: no Short, stream, draft, vlog, st
   }
   assert.throws(() => findStory(stories, 'eeeeeeeeeee'), /channel original/);
   assert.throws(() => findStory(stories, 'tomorrow'), /not published yet/);
-  await assert.rejects(prepareStory(findStory(stories, 'good-read'), {}), /--art FILE/, 'no certain picture: ask, never guess');
+  await assert.rejects(prepareStory(findStory(stories, 'good-read'), {}), /--art FILE/, 'no picture on disk: ask');
 });
 
-test('a picture is used only when the copy on disk is certain to be the whole original', () => {
+test('the preview draws from the picture the real post uses', () => {
   const real = loadStore();
-  const composed = Object.values(real.pictures)[0].src;
-  const withImage = (image) => storiesFrom({
-    ...store, articles: [article('a', { image })], docs: [], pictures: { [image]: { src: composed } },
-  }, NOW)[0].art;
-  assert.ok(withImage('https://cdn.test/x_1920x1080.jpeg')?.endsWith(composed), '16:9 fills its 16:9 frame: nothing was added');
-  assert.equal(withImage('https://cdn.test/x_1086x1609.png'), undefined, 'tall art has blurred sides baked into that copy');
-  assert.equal(withImage('https://cdn.test/unknown.jpeg'), undefined);
   for (const story of storiesFrom(real)) if (story.art) assert.ok(existsSync(story.art), story.id);
+  const [source, { src }] = Object.entries(real.pictures)[0];
+  const [found] = storiesFrom({ ...store, articles: [article('a', { image: source })], docs: [], pictures: { [source]: { src } } }, NOW);
+  assert.ok(found.art?.endsWith(src));
 });
 
 test('the caption is the live engine\'s own wording for that story, from an approved template', async () => {
@@ -109,7 +105,7 @@ test('drafts can never land where the site would ship them', async () => {
   assert.match(readFileSync(new URL('../.gitignore', import.meta.url), 'utf8'), /^\/instagram-drafts\/$/m);
 });
 
-test('nothing live knows these files exist: not the site, the Workers, the syncs or a workflow', () => {
+test('nothing live runs the preview: not the site, the Workers, the syncs or a workflow', () => {
   const root = new URL('../', import.meta.url);
   const files = ['src', 'social-blast-worker', 'dispatch-kit-worker', '.github/workflows'].flatMap((dir) =>
     readdirSync(new URL(`${dir}/`, root), { recursive: true }).map((f) => `${dir}/${f}`));
@@ -117,6 +113,6 @@ test('nothing live knows these files exist: not the site, the Workers, the syncs
     .filter((f) => /\.(mjs|js|ts|tsx|astro|ya?ml)$/.test(f) && !f.includes('node_modules'));
   assert.ok(code.length > 100);
   for (const file of code) {
-    assert.doesNotMatch(readFileSync(new URL(file, root), 'utf8'), /instagram-(prepare|post-image|drafts)|preview:instagram/, file);
+    assert.doesNotMatch(readFileSync(new URL(file, root), 'utf8'), /instagram-(prepare|drafts)|preview:instagram/, file);
   }
 });
