@@ -651,6 +651,10 @@ protection refuses datacenter IPs). Runbooks: `scripts/hq-dispatch.md`,
   skips it on every platform (`src/lib/channel-original.ts`,
   `scripts/channel-original.test.mjs`). Never widen the marker to "BE
   Unconventional HQ" or "behind the scenes": coverage carries both.
+- **`npm run preview:instagram` is local only**: it draws a story at 3:4 and
+  4:3 into git-ignored `instagram-drafts/` for the owner to review. The live
+  card stays 1080x1350, and nothing live may import it (Meta's API refuses
+  3:4). `scripts/social-blast.md`, `scripts/instagram-prepare.test.mjs`.
 - **One story, one post per platform**: social state is a Durable Object, not
   KV, and an in-flight post that never answered is reported, never retried.
 - Worker `compatibility_date` must stay on or before 2026-09-04 while

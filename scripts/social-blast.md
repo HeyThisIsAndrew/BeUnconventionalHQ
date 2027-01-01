@@ -166,6 +166,66 @@ minutes, so it applies from the next run. No code change.
   Only `{{summary}}` is ever trimmed; a title that does not fit skips the
   template.
 
+## Prepare an Instagram image locally (3:4 and 4:3)
+
+A preview for your eyes only. It never posts, approves, queues or uploads, and
+it does not change the live 4:5 cards above. No build or login is needed: it
+reads the committed stories and pictures.
+
+```sh
+npm run preview:instagram                                   # the stories you can choose
+npm run preview:instagram -- --story RqaB36H9q-4            # both sizes, one selected
+npm run preview:instagram -- --story RqaB36H9q-4 --ratio 3:4    # choose the other one
+```
+
+`--story` takes an article's slug or a video's YouTube id. The files go in
+`instagram-drafts/`, which git ignores: the JPEGs, and a `.draft.json` holding
+the caption and exactly ONE `image`, the selected one.
+
+| `--ratio` | Draws | Selected |
+| --- | --- | --- |
+| left off, or `both` | both, for comparison | the recommended size |
+| `auto` | one | the recommended size |
+| `3:4` | 1080 x 1440 | that one |
+| `4:3` | 1440 x 1080 | that one |
+
+- **Recommended**: 3:4 for every article. For a video, 4:3 when its picture is
+  wider than tall, otherwise 3:4. It goes by the picture really used, after
+  the camera's rotation, so `--art` can change it.
+- **Reset**: run it again without `--ratio`. Nothing is remembered.
+- `--art FILE` uses another original. It is required when there is no whole
+  copy of the picture on disk (the list says so). `--title "Headline | Subtitle"`
+  changes the words on the picture, never the caption. `--out DIR` saves elsewhere.
+- The same label rules as the live card: the crown, then FILM, TV, GAMES or
+  EVENTS. A small page or play mark tells an article from a video.
+- A headline too long to read stops with a message and leaves the last draft.
+- Shorts, live streams, channel originals and future stories are refused. An
+  older story can be previewed, but the Worker's 72 hour limit still applies.
+- The caption is the engine's own, with no memory of past posts, so the real
+  run may pick a different approved template.
+
+Design: `scripts/instagram-post-image.mjs`. Tests: `scripts/instagram-prepare.test.mjs`
+(in `npm test`) and `scripts/e2e-instagram-prepare.test.mjs` (draws them in Chrome).
+
+**Before either size could go live** (not done, needs the owner's go-ahead):
+
+1. **3:4 cannot be posted by the Worker today.** Meta's publishing API says an
+   image "Must be within a 4:5 to 1.91:1 range", and 3:4 is taller than 4:5.
+   Post 3:4 by hand in the app, or keep 4:5 for automatic posts. 4:3 is allowed.
+2. `cardSignature()` in `src/lib/instagram-card.ts` covers the design number,
+   title, section and picture path. It would also need the ratio, article or
+   video, any title override, and a hash of the picture's CONTENT, because
+   replacement art can keep the same path. Bump `INSTAGRAM_CARD_DESIGN` so
+   every card is redrawn.
+3. `instagramCardUrl()` refuses any card that is not 1080x1350, and the
+   manifest holds one card per story. Both must learn the chosen size, and
+   `instagram-card.test.mjs` with them. Until the redraw lands, Instagram
+   falls back to the plain 16:9 picture.
+4. An override would have to be saved with the story (`editorial`, which the
+   syncs preserve), or the next sync would draw the recommended size again.
+5. The profile grid shows a 3:4 tile cut from the middle, so a 4:3 card loses
+   the ends of its headline there.
+
 ## Setup (owner, once)
 
 1. **GitHub secrets** (repo → Settings → Secrets and variables → Actions).
