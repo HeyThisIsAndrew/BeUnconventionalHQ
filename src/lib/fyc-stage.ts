@@ -10,8 +10,8 @@
  *
  *  - Starts through playWhenReady() (hard rule 11): no autoplay=1, the
  *    jsapi playVideo command waits for the player's onReady.
- *  - One video at a time across the whole edition: starting a stage stops
- *    every other FYC stage, and switching a section's selection stops its own.
+ *  - One video at a time across the whole page: starting a stage stops every
+ *    other player, the Shorts row's included (the site's shared signal), and switching a section's selection stops its own.
  *  - Never `src = ''` (hard rule 4): about:blank, then the frame is removed.
  *  - The host must not clip (hard rule 3): `.fyc-stage` carries no overflow.
  *  - Each stage has a "Watch on YouTube" link (`.fyc-stage-watch`) that is
@@ -21,8 +21,7 @@
  */
 import { playWhenReady } from './youtube-start';
 import { getYouTubeEmbedUrl } from './youtube-url';
-
-const PLAY_EVENT = 'fyc:stage-play';
+import { announcePlayerStart, onOtherPlayerStart } from './inline-player';
 
 /**
  * What the stage's player is doing, from YouTube's own messages (the
@@ -134,13 +133,13 @@ export function createFycStage(host: HTMLElement, opts: FycStageOptions = {}): F
     if (frame && frameId === youtubeId) {
       if (state === 'ended') command('seekTo', [0, true]);
       if (state === 'paused' || state === 'ended') {
-        document.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: host }));
+        announcePlayerStart(host);
         command('playVideo');
       }
       return;
     }
     stop();
-    document.dispatchEvent(new CustomEvent(PLAY_EVENT, { detail: host }));
+    announcePlayerStart(host);
     const f = document.createElement('iframe');
     f.className = 'fyc-stage-iframe';
     f.title = title;
@@ -156,13 +155,7 @@ export function createFycStage(host: HTMLElement, opts: FycStageOptions = {}): F
     opts.onChange?.(true);
   };
 
-  document.addEventListener(
-    PLAY_EVENT,
-    (ev) => {
-      if ((ev as CustomEvent<HTMLElement>).detail !== host) stop();
-    },
-    { signal: life.signal },
-  );
+  life.signal.addEventListener('abort', onOtherPlayerStart(host, stop), { once: true });
 
   window.addEventListener(
     'message',

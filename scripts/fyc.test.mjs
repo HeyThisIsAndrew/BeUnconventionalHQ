@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import {
   seasonInfo,
   seasonState, activeSeason, endedSeasons, datedSeasons, formatYmd, formatShortYmd,
-  formatDuration, extractArticleParagraphs, buildEditorialEdition,
+  formatDuration, extractArticleParagraphs, buildEditorialEdition, sortNewestFirst,
   companyFor, collectSeasonCoverage, countByCompany,
   groupByCompany, companiesWithCoverage, fycRedirectTarget, isMockEnabled,
   fycMeta, fycStudioMark, fycPreviewText, FYC_PREVIEW_CAPS,
@@ -171,6 +171,20 @@ test('coverage is the exact season tag, never a looser one', () => {
     shorts: [video({ youtubeId: 's1', link: 'https://www.youtube.com/shorts/s1' })],
   });
   assert.deepEqual(items.map((i) => i.id).sort(), ['article:a-review', 'article:spaced', 'video:abc123']);
+});
+
+test('a Short shows in the Shorts row and in no other section, even as the newest piece', () => {
+  const season = { ...OSCARS, coverStoryId: undefined, picks: ['loose', 's1'] };
+  const items = collectSeasonCoverage(season, {
+    companies: COMPANIES,
+    articles: [article({ slug: 'loose', tags: [] })],
+    videos: [],
+    shorts: [video({ youtubeId: 's1', link: 'https://www.youtube.com/shorts/s1', publishedAt: '2026-12-31T18:00:00Z' })],
+  });
+  assert.equal(sortNewestFirst(items)[0].id, 'video:s1', 'the Short is the newest piece');
+  const { shorts, ...rest } = buildEditorialEdition(items, season, COMPANIES);
+  assert.deepEqual(shorts.map((i) => i.id), ['video:s1']);
+  assert.ok(!JSON.stringify(rest).includes('video:s1'), 'no other section holds it');
 });
 
 test('picks bring in an item by slug or YouTube id, including a Short', () => {
@@ -412,7 +426,7 @@ test('a season can carry its own lineup (Emmys networks); every caller resolves 
 
 test('every filtered element answers to its studio AND its tile; the archive stays granular', () => {
   const read = (f) => readFileSync(join(ROOT, f), 'utf8');
-  for (const f of ['FycCoverStory', 'FycBehindTheFilm', 'FycFilmCollection', 'FycAwardsDesk', 'FycSeasonArchive']) {
+  for (const f of ['FycCoverStory', 'FycBehindTheFilm', 'FycFilmCollection', 'FycAwardsDesk', 'FycShorts', 'FycSeasonArchive']) {
     const src = read(`src/components/fyc/${f}.astro`);
     const company = (src.match(/data-fyc-company/g) ?? []).length;
     const nav = (src.match(/data-fyc-nav/g) ?? []).length;
@@ -422,7 +436,7 @@ test('every filtered element answers to its studio AND its tile; the archive sta
   assert.match(page, /const isStudio = \(el: HTMLElement, key: string\) => el\.dataset\.fycCompany === key \|\| el\.dataset\.fycNav === key;/);
   /* The one single-attribute read left is the archive-pick lookup that finds
      which tile a granular studio sits under. */
-  const filters = page.replace(/const isStudio[^\n]*/, '').replace(/archiveRows\.find\(\(r\) => r\.dataset\.fycCompany === key\)\?\.dataset\.fycNav/, '');
+  const filters = page.replace(/const isStudio[^\n]*/, '').replace(/pieces\.find\(\(r\) => r\.dataset\.fycCompany === key\)\?\.dataset\.fycNav/, '');
   assert.ok(!/dataset\.fycCompany (?:!==|===) key/.test(filters), 'no filter compares one attribute alone');
   const archive = read('src/components/fyc/FycSeasonArchive.astro');
   assert.match(archive, /r\.dataset\.fycCompany !== s\.studio && r\.dataset\.fycNav !== s\.studio/);
@@ -439,7 +453,7 @@ test('a studio with no coverage is shown but never filters, and the hero never m
   assert.match(page, /role="status" data-fyc-studio-live/, 'the refusal is announced');
   assert.ok(!/data-hero-none/.test(page), 'the hero no longer keeps a piece under another studio\'s name');
   assert.match(page, /const logo = key && piece \? data\.logos\[key\] : undefined/, 'the hero logo only ever names the piece shown');
-  assert.match(page, /fycStripStudios\(displayItems, companies, otherGroup\)/);
+  assert.match(page, /fycStripStudios\(seasonItems, companies, otherGroup\)/);
 });
 
 test('the edition on live data: Hexed covers, every title is in the Film Collection A to Z, the archive holds everything', () => {

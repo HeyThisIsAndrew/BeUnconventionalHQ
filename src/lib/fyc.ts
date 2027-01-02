@@ -12,6 +12,11 @@
  * `picks`. Shorts get in only by `picks`: the hub is for prestige, not
  * volume. Nothing is inferred from a title, a date or a description.
  *
+ * A Short has ONE place on the hub: its own Shorts row (the owner,
+ * 2027-01-02). It never leads the hero, the Cover Story, Inside Awards
+ * Season, a film or the archive: a vertical video in a wide frame reads as a
+ * mistake, and the newest piece is often a Short.
+ *
  * `tagAliases` are the owner's other spellings of the season tag, matched
  * the same exact way. The page shows live coverage only (2026-12-11, the
  * owner's call): there is no mock content.
@@ -327,6 +332,8 @@ export interface FycItem {
   href: string;
   external: boolean;
   kind: 'article' | 'video';
+  /** A vertical Short: shown in the Shorts row and nowhere else. */
+  isShort?: boolean;
   youtubeId?: string;
   typeLabel: string;
   /** YYYY-MM-DD in Los Angeles time, or '' when the item has no date. */
@@ -918,6 +925,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
       href: v.link,
       external: /^https?:\/\//.test(v.link),
       kind: 'video',
+      ...(short ? { isShort: true } : {}),
       ...(yt ? { youtubeId: yt } : {}),
       typeLabel,
       ymd,
@@ -1104,6 +1112,12 @@ export interface FycFilmDossier {
   categories: string[];
 }
 
+/** The season's pieces, and its Shorts. Order is kept. */
+export function splitShorts(items: FycItem[]): { longForm: FycItem[]; shorts: FycItem[] } {
+  const all = items ?? [];
+  return { longForm: all.filter((i) => !i.isShort), shorts: all.filter((i) => i.isShort) };
+}
+
 export interface FycEditorialEdition {
   coverStory: FycItem | null;
   coverStill: string;
@@ -1121,6 +1135,8 @@ export interface FycEditorialEdition {
   /** Which title the Film Collection's flagship opens on. */
   filmLeadIndex: number;
   seasonArchive: FycItem[];
+  /** The Shorts row, newest first. No other section ever holds one. */
+  shorts: FycItem[];
 }
 
 /**
@@ -1134,7 +1150,7 @@ export function buildEditorialEdition(
   season?: FycSeason,
   companies: FycCompany[] = [],
 ): FycEditorialEdition {
-  const ordered = sortNewestFirst(items);
+  const { longForm: ordered, shorts } = splitShorts(sortNewestFirst(items));
 
   // I. Cover Story
   const byFilmCount = new Map<string, number>();
@@ -1226,6 +1242,7 @@ export function buildEditorialEdition(
     filmCollection,
     filmLeadIndex,
     seasonArchive: ordered,
+    shorts,
   };
 }
 
@@ -1306,7 +1323,7 @@ export function buildFilmCollection(
   season?: Pick<FycSeason, 'titles'>,
   companies: FycCompany[] = [],
 ): FycFilmDossier[] {
-  const ordered = sortNewestFirst(items);
+  const ordered = sortNewestFirst(splitShorts(items).longForm);
   const map = new Map<string, FycFilmDossier>();
   const keyByTitle = new Map<string, string>();
   const companyByKey = new Map(companies.map((c) => [c.key, c]));

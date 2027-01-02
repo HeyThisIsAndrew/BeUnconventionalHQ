@@ -1,0 +1,89 @@
+---
+/**
+ * The season's Shorts (owner, 2027-01-02: "similar to how the titles page
+ * has"). The one place on the hub a Short appears; buildEditorialEdition()
+ * keeps them out of everything else. It is the titles pages' own row
+ * (ShortsPlayerRail), under this page's heading, and it follows the studio
+ * picker. No Shorts, no section.
+ */
+import '../../styles/modules/hub-tiles.css';
+import ShortsPlayerRail from '../tiles/ShortsPlayerRail.astro';
+import { cleanShortTitle, formatDuration, getShortThumbSources } from '../featured/featured-helpers';
+import { formatShortYmd, fycNavKey, fycStudioKey, type FycItem } from '../../lib/fyc.ts';
+
+interface Props {
+  shorts: FycItem[];
+  label: string;
+}
+const { shorts, label } = Astro.props;
+const count = (n: number) => `${n} ${n === 1 ? 'Short' : 'Shorts'}`;
+const tiles = shorts.filter((s) => s.youtubeId).map((s) => ({
+  youtubeId: s.youtubeId!,
+  title: cleanShortTitle(s.title),
+  date: formatShortYmd(s.ymd),
+  duration: formatDuration(s.durationSeconds),
+  ...getShortThumbSources(s.image),
+  attrs: { 'data-fyc-short': '', 'data-fyc-company': fycStudioKey(s), 'data-fyc-nav': fycNavKey(s) },
+}));
+---
+
+{tiles.length > 0 && (
+  <section
+    class="fyc-ed-section fyc-ed-section--surface fyc-shorts-section"
+    data-fyc-section="shorts"
+    aria-labelledby="fyc-shorts-heading"
+  >
+    <div class="container-page fyc-ed-wrap">
+      <ShortsPlayerRail id="fyc-shorts" heading="Shorts" label={label} meta={count(tiles.length)} shorts={tiles} />
+    </div>
+  </section>
+)}
+
+<script>
+  import { stopInline } from '../../lib/inline-player';
+
+  /* After a studio pick (the page has already hidden the other tiles): the
+     count and the link speak for the tiles on screen, and a Short that was
+     just hidden stops playing. */
+  function bindFycShorts() {
+    const section = document.querySelector<HTMLElement>('[data-fyc-section="shorts"]');
+    if (!section || section.dataset.shortsInit === '1') return;
+    section.dataset.shortsInit = '1';
+    const tiles = [...section.querySelectorAll<HTMLElement>('[data-fyc-short]')];
+    const track = section.querySelector<HTMLElement>('[data-shorts-track]');
+    const meta = section.querySelector<HTMLElement>('.hub-sec-meta');
+    const watch = section.querySelector<HTMLAnchorElement>('[data-shorts-watch]');
+    section.addEventListener('fyc:filter-change', () => {
+      for (const t of tiles) if (t.hidden && t.classList.contains('is-current')) stopInline(t);
+      const shown = tiles.filter((t) => !t.hidden);
+      if (!shown.length) return;
+      if (meta) meta.textContent = `${shown.length} ${shown.length === 1 ? 'Short' : 'Shorts'}`;
+      const lead = shown.find((t) => t.classList.contains('is-current')) ?? shown[0];
+      const href = lead.querySelector<HTMLAnchorElement>('[data-short-link]')?.href;
+      if (watch && href) watch.href = href;
+      /* The rail works its arrows out on scroll. */
+      if (track) {
+        track.scrollLeft = 0;
+        track.dispatchEvent(new Event('scroll'));
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', bindFycShorts, { once: true });
+  document.addEventListener('astro:page-load', bindFycShorts);
+</script>
+
+<style>
+  /* The page's heading face (.fyc-ed-folio__title) and the section's own
+     padding, in place of the hub pages'. */
+  .fyc-shorts-section :global(.shorts-player) { margin-bottom: 0; }
+  .fyc-shorts-section :global(.hub-sec-title) {
+    padding-left: 0;
+    border-left: 0;
+    font-family: var(--font-fyc-display);
+    font-weight: 400;
+    font-size: clamp(calc(1.35 * var(--fr, 1rem)), 1.9vw, calc(1.8 * var(--fr, 1rem)));
+    letter-spacing: 0.07em;
+    line-height: 1.2;
+    text-transform: none;
+  }
+</style>

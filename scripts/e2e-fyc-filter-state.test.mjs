@@ -156,6 +156,45 @@ async function run() {
           `${tag}: Back did not restore the filtered page ${JSON.stringify(back)}`);
       }
 
+      /* Shorts: their own row, never a wide frame (owner, 2027-01-02). Which
+         studios have one is read from the page. */
+      await page.goto(`http://localhost:4321${PATH}`, { waitUntil: 'load' });
+      await sleep(300);
+      const shorts = await page.evaluate(() => {
+        const tiles = [...document.querySelectorAll('[data-fyc-short]')];
+        const ids = tiles.map((t) => t.dataset.short);
+        const hero = JSON.parse(document.querySelector('[data-hero-data]').textContent);
+        return {
+          ids,
+          studios: [...new Set(tiles.map((t) => t.dataset.fycNav))],
+          heroShorts: [hero.all, ...Object.values(hero.studios)].filter((p) => ids.includes(p.youtubeId)).length,
+          elsewhere: [...document.querySelectorAll('.fyc-page [data-fyc-section]:not([data-fyc-section="shorts"])')].filter((s) => ids.some((i) => s.innerHTML.includes(i))).map((s) => s.dataset.fycSection),
+          bare: [...document.querySelectorAll('[data-fyc-chip]:not([aria-disabled])')].map((c) => c.dataset.fycChip).find((k) => !tiles.some((t) => t.dataset.fycNav === k)),
+        };
+      });
+      check(shorts.heroShorts === 0, `${tag}: a Short leads the hero`);
+      check(shorts.elsewhere.length === 0, `${tag}: a Short is also in ${shorts.elsewhere}`);
+      if (shorts.ids.length) {
+        await press(shorts.studios[0]);
+        await sleep(400);
+        const on = await snap(page);
+        check(on.sections.shorts === shorts.studios[0], `${tag}: the Shorts row shows ${on.sections.shorts} for ${shorts.studios[0]}`);
+        /* One player at a time, across the two kinds of player. */
+        await page.evaluate(() => document.querySelector('[data-fyc-short]:not([hidden]) [data-short-link]').click());
+        await sleep(700);
+        const playing = await page.evaluate(() => document.querySelectorAll('.inline-player-frame').length);
+        check(playing === 1, `${tag}: a press on a Short started ${playing} players`);
+        await page.evaluate(() => document.dispatchEvent(new CustomEvent('hq:player-start', { detail: { owner: document.body } })));
+        await sleep(500);
+        const left = await page.evaluate(() => ({ frames: document.querySelectorAll('.inline-player-frame').length, open: document.querySelector('[data-short-dialog]').open }));
+        check(left.frames === 0 && !left.open, `${tag}: a Short keeps playing when another video starts`);
+        if (shorts.bare) {
+          await press(shorts.bare);
+          await sleep(400);
+          check((await snap(page)).sections.shorts === 'hidden', `${tag}: ${shorts.bare} has no Shorts but the row stays`);
+        }
+      }
+
       /* 6. Contents jumps land each heading below the sticky chrome. */
       await page.goto(`http://localhost:4321${PATH}`, { waitUntil: 'load' });
       await sleep(400);
