@@ -22,7 +22,7 @@
         { "key": "dune-part-three", "title": "Dune: Part Three", "kind": "film", "match": "dune:?\\s*part\\s*three" },
         { "key": "coyote-vs-acme", "title": "Coyote vs. Acme", "kind": "film", "match": "coyote\\s*vs\\.?\\s*acme" },
         { "key": "the-invite", "title": "The Invite", "kind": "film", "match": "^the invite\\b|\\bthe invite (movie|film|review)\\b" },
-        { "key": "the-odyssey", "title": "The Odyssey", "kind": "film", "match": "\\bthe odyssey\\b", "titlePage": false }
+        { "key": "the-odyssey", "title": "The Odyssey", "kind": "film", "match": "\\bthe odyssey\\b" }
       ],
       "startDate": "2026-12-07",
       "endDate": "2027-03-14",

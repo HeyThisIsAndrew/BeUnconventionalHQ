@@ -159,6 +159,11 @@ function applyExclusions(items: any[], hub: any): any[] {
   return items.filter((item) => !coverageIdentity(item).some((id) => excluded.has(id)));
 }
 
+/** Whether a hub names this item in its `excludeCoverage`. */
+export function isExcludedFromHub(item: any, hub: any): boolean {
+  return applyExclusions([item], hub).length === 0;
+}
+
 export function matchArticlesByTags(articles: any[], tags: string[]): any[] {
   if (!tags.length) return [];
   return (articles ?? []).filter((article) =>

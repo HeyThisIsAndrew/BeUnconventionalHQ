@@ -59,8 +59,8 @@ One resolver for the hub, the badge, every card and the newsletter
   (flagged) the headline's first clause. Never substring-match a one-word
   title: Michael is recognised by "Michael movie", "Michael FYC screening" and
   the like, or a headline opening "Michael review", never by "Michael".
-  `"titlePage": false` keeps an entry off /titles (The Odyssey: whether it gets
-  a page there is the owner's call).
+  `"titlePage": false` keeps an entry off /titles. No entry uses it now: The
+  Odyssey got its page on 2027-01-02, at the owner's word.
 - **Studio** (precedence): `editorial.fycOutlet`, then the title's
   `studioKey` (the studio the site DISPLAYS; the title's `distributors` keeps
   every verified distributor on record), then exactly one company in the
