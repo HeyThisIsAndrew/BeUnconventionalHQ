@@ -384,6 +384,9 @@ const progressLine = (p: { done: number; total: number }) => `${p.done} of ${p.t
     });
   }
 
+  /* Before the pictures, not after: astro:page-load waits for every image, and
+     a press before then did nothing. Each binding runs once (its own guard). */
+  document.addEventListener('DOMContentLoaded', init, { once: true });
   document.addEventListener('astro:page-load', init);
   /* A dialog left open must not survive a client-side navigation. */
   document.addEventListener('astro:before-swap', () => {

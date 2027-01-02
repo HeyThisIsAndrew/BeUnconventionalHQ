@@ -366,7 +366,11 @@ try {
   ].filter(Boolean);
 
   for (const r of routes) {
-    await page.goto(BASE + r, { waitUntil: 'networkidle0' });
+    /* The header's own state, never a silent network: one slow picture on an
+       outside host timed the whole sweep out on CI (2027-01-01). */
+    await page.goto(BASE + r, { waitUntil: 'domcontentloaded' });
+    await waitForNavState(page, { scrolled: false, navBottom: 117, navVisibleH: 117 });
+    await page.evaluate(() => document.fonts.ready.then(() => true));
     await waitMs(120);
     const nav = await getNavMetrics(page);
     assert.equal(nav.navBottom, 117, `NAV-005 ${r} navBottom=${nav.navBottom}`);

@@ -869,6 +869,9 @@ const clientData = {
     }
   }
 
+  /* Before the pictures, not after: astro:page-load waits for every image, and
+     a press before then did nothing. Each binding runs once (its own guard). */
+  document.addEventListener('DOMContentLoaded', initFycFilmCollection, { once: true });
   document.addEventListener('astro:page-load', initFycFilmCollection);
 </script>
 

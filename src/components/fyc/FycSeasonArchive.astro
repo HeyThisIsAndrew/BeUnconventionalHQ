@@ -502,6 +502,9 @@ const initialCountLabel = rows.length > FYC_ARCHIVE_PAGE_SIZE
 
     render();
   }
+  /* Before the pictures, not after: astro:page-load waits for every image, and
+     a press before then did nothing. Each binding runs once (its own guard). */
+  document.addEventListener('DOMContentLoaded', bindFycArchive, { once: true });
   document.addEventListener('astro:page-load', bindFycArchive);
 </script>
 

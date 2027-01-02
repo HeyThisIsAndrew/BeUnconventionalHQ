@@ -399,6 +399,16 @@ html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .found
   line-height: 1.65;
 }
 
+/* Large monitors: About and the founder's box span the page, so their words grow
+   with it (owner, 2027-01-01). Below 1920 nothing changes. */
+@media (min-width: 1920px) {
+  html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .about-hero .about-story h1.about-title-main { font-size: clamp(42px, 1.6vw, 64px); }
+  html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .about-text,
+  html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .founder-text p { font-size: clamp(17px, 0.78vw, 32px); }
+  html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .founder-text p.founder-disclosure { font-size: clamp(17px, 0.62vw, 26px); }
+  html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .masthead-section .masthead-bio .founder-name { font-size: clamp(34px, 1.6vw, 64px); }
+}
+
 /* Never render Syne's Q glyph (resembles gender symbol) in "BE Unconventional HQ" */
 html[data-typo="e"] main:not(.home-v4):not(.feed-page):not(.article-page) .about-text strong {
   font-family: var(--type-ui);

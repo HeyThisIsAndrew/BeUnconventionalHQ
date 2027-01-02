@@ -718,6 +718,9 @@ const fycStructuredData = [
       slot?.classList.toggle('is-studio', on);
     });
   }
+  /* Before the pictures, not after: astro:page-load waits for every image, and
+     a press before then did nothing. Each binding runs once (its own guard). */
+  document.addEventListener('DOMContentLoaded', bindFycHero, { once: true });
   document.addEventListener('astro:page-load', bindFycHero);
 
   function bindFycPage() {
@@ -988,6 +991,7 @@ const fycStructuredData = [
     }
   }
 
+  document.addEventListener('DOMContentLoaded', bindFycPage, { once: true });
   document.addEventListener('astro:page-load', bindFycPage);
 
 

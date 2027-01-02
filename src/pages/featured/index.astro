@@ -3883,11 +3883,14 @@ ${activeFonts
        THE ROW FILLS THE PAGE, GUTTER TO GUTTER (owner, 2027-01-01). The card
        was centred, and on a wide screen its height stops it long before its
        width does, so at 3840 it began 850px in from the edge while its heading
-       sat at the far left. Now the front card starts on the heading's line and
-       stays a whole, uncropped 16:9, and the cards behind it fan out across
-       whatever width is left: the last one's right edge is the page's right
-       edge. `--peek` is that leftover shared between them, so there is nothing
-       to retune at another size.
+       sat at the far left. Now the front card starts on the heading's line, a
+       whole 16:9, and the last card ends on the page's right edge.
+
+       Where the front card leaves real room beside it, the next two stand
+       there WHOLE, side by side (the container query below). Fanned out behind
+       it they showed cropped logos through each other. Where it leaves only a
+       sliver (a phone), they peek out by `--peek`, the sliver shared. Either
+       way a card is solid: a veil dims it, never opacity.
 
        Grid replaces the absolute + negative-margin centring it used to need:
        every card occupies the same cell, which leaves `transform` free for the
@@ -3923,7 +3926,7 @@ ${activeFonts
       top: auto;
       left: auto;
       margin-top: 0;
-      --card-w: min(100cqw - var(--deck-peeks, 2) * 4cqw, 167cqh);
+      --card-w: min(100cqw - var(--deck-peeks, 2) * max(4cqw, 24px), 167cqh);
       --peek: calc((100cqw - var(--card-w)) / var(--deck-peeks, 2));
       width: var(--card-w);
     }
@@ -3950,13 +3953,60 @@ ${activeFonts
       transform: translateX(calc(11% + 2 * var(--peek))) scale(0.78);
     }
 
+    .deck-card.next-1,
+    .deck-card.next-2 { opacity: 1; }
+    .deck-card-overlay { transition: opacity 0.3s ease, background-color 0.3s ease; }
+    .deck-card.next-2 .deck-card-overlay { background: rgba(0, 0, 0, 0.5); }
+    @media (hover: hover) {
+      .deck-card.next-1:hover .deck-card-overlay,
+      .deck-card.next-2:hover .deck-card-overlay { background: rgba(0, 0, 0, 0.1); }
+    }
+    /* The crisp mark sat hidden behind a centred card. Nothing covers the
+       middle of the row now, so it would stand between the cards. */
+    .brand-stage-mark:not(:has(.fyc-stage-slate)) { display: none; }
+
+    /* Exactly the sliver that shows, so a name is never cut by the card in front. */
     .peeking-spine {
-      width: 34px;
+      width: min(34px, var(--peek));
     }
 
     .spine-text {
       font-size: 1rem;
       letter-spacing: 0.05em;
+    }
+
+    @container (min-aspect-ratio: 5 / 2) {
+      .deck-stack:not(.deck-stack--solo) .deck-card {
+        --side-w: min((100cqw - var(--card-w)) / var(--deck-peeks, 2) - clamp(12px, 0.8cqw, 28px), var(--card-w));
+        /* Whatever is left over goes between the cards, so the row ends flush. */
+        --deck-gap: calc((100cqw - var(--card-w)) / var(--deck-peeks, 2) - var(--side-w));
+        transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s ease;
+      }
+      .deck-stack:not(.deck-stack--solo) .deck-card:not(.active) { width: var(--side-w); }
+      .deck-stack:not(.deck-stack--solo) .deck-card.next-1 {
+        transform: translateX(calc(var(--card-w) + var(--deck-gap)));
+      }
+      .deck-stack:not(.deck-stack--solo) .deck-card.next-2 {
+        transform: translateX(calc(var(--card-w) + var(--side-w) + 2 * var(--deck-gap)));
+      }
+      .deck-stack:not(.deck-stack--solo) .deck-card.hidden {
+        transform: translateX(calc(var(--card-w) + (var(--deck-peeks, 2) - 1) * var(--side-w) + var(--deck-peeks, 2) * var(--deck-gap))) scale(0.9);
+      }
+      /* A whole card is named along its foot, not up its edge. */
+      .peeking-spine {
+        inset: auto 0 0 0;
+        width: auto;
+        padding: 2.5rem 1rem 0.9rem;
+        justify-content: flex-start;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
+      }
+      .spine-text {
+        writing-mode: horizontal-tb;
+        transform: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .deck-stack:not(.deck-stack--solo) .deck-card { transition: none; }
+      }
     }
 
     .deck-nav-track {

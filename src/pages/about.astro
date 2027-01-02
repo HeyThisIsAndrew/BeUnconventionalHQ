@@ -837,13 +837,21 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
   .about-facts-list strong { color: var(--color-white); }
   .about-facts-note, .about-facts-source { font-family: var(--type-ui); font-size: 0.85rem; color: var(--color-white-muted); }
 
-  /* 4K: the box spans the same row as everything under it, so who he is sits
+  /* Large monitors: the box spans the same row as everything under it, so who he is sits
      on the left and the bio on the right, never one 200-character line. */
-  @media (min-width: 2560px) {
-    .masthead-image-wrapper {
-      width: 280px;
-      height: 280px;
+  @media (min-width: 1920px) {
+    .masthead-container {
+      align-items: center;
+      gap: 2.5vw;
+      padding: clamp(3rem, 2vw, 5rem);
     }
+    .masthead-image-wrapper {
+      width: clamp(220px, 11vw, 440px);
+      height: clamp(220px, 11vw, 440px);
+    }
+    /* The bio's type grows with the box (typo-e.css), or it is a small note
+       in an empty half. */
+    .founder-text p { max-width: 76ch; }
     .masthead-bio {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
@@ -853,6 +861,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
     .masthead-bio > * {
       grid-column: 1;
       justify-self: start;
+      align-self: start;
     }
     .masthead-bio > .founder-text {
       grid-column: 2;

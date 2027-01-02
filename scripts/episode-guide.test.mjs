@@ -20,7 +20,7 @@ t('the Harry Potter guide is the owner-supplied schedule: 8 episodes, 2 on Dec 2
   assert.equal(g.days.length, 7);
   assert.deepEqual(g.days[0], {
     airDate: '2026-12-25', label: 'Fri, Dec 25, 2026', shortLabel: 'Fri, Dec 25', premiere: true, state: 'next', review: null,
-    episodes: [{ number: 1, title: 'Episode 1', hasTitle: false }, { number: 2, title: 'Episode 2', hasTitle: false }],
+    episodes: [{ number: 1, title: 'The Boy Who Lived', hasTitle: true }, { number: 2, title: 'The Sorting Hat', hasTitle: true }],
   });
   assert.deepEqual(g.days.slice(1).map((d) => d.label), [
     'Sun, Jan 3, 2027', 'Sun, Jan 10, 2027', 'Sun, Jan 17, 2027', 'Sun, Jan 24, 2027', 'Sun, Jan 31, 2027', 'Sun, Feb 7, 2027',
@@ -28,9 +28,11 @@ t('the Harry Potter guide is the owner-supplied schedule: 8 episodes, 2 on Dec 2
   assert.equal(g.summary, 'Premieres Friday, Dec 25, 2026 with two episodes. Eight episodes in all, then weekly on Sundays through Feb 7, 2027.');
 });
 
-t('no invented titles: the data carries none, every row reads "Episode N"', () => {
-  assert.ok(hp.episodeGuide.episodes.every((e) => !('title' in e)));
-  assert.ok(buildEpisodeGuide(hp).days.flatMap((d) => d.episodes).every((e) => e.title === `Episode ${e.number}`));
+t('no invented titles: HBO has named the first two, and the rest read "Episode N"', () => {
+  const titled = Object.fromEntries(hp.episodeGuide.episodes.filter((e) => e.title).map((e) => [e.number, e.title]));
+  assert.equal(titled[1], 'The Boy Who Lived');
+  assert.equal(titled[2], 'The Sorting Hat');
+  for (const e of buildEpisodeGuide(hp).days.flatMap((d) => d.episodes)) assert.equal(e.title, titled[e.number] ?? `Episode ${e.number}`);
 });
 
 t('a title, once added, replaces "Episode N"', () => {

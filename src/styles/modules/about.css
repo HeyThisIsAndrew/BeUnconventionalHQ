@@ -53,19 +53,22 @@
   object-fit: contain;
 }
 
-/* Large monitors: the row is wider, so the logo and the copy grow with it.
-   The larger type keeps a line near 90 characters. */
+/* Large monitors: the row spans the page, so the mark fills its half and the
+   copy grows with the screen. Left at laptop size they drift apart, with empty
+   space between them and beside them (owner, 2027-01-01). The type's share of the
+   window is in typo-e.css; the measure holds a line near 90 characters. */
 @media (min-width: 1920px) {
   .about-hero {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5vw;
   }
 
   .about-profile-img {
-    max-width: min(100%, 40vw, 1000px);
+    max-width: 100%;
   }
 
   .about-hero .about-text {
-    font-size: 1.45rem;
+    max-width: 76ch;
   }
 }
 

@@ -382,6 +382,24 @@ test('FYC-009: Real-browser pagination, disclaimer width, View All Coverage & de
     assert.deepEqual(errors, []);
     await desktop.close();
 
+    // 1b. The controls answer while pictures are still arriving. astro:page-load
+    // waits for every image, so on a slow connection a press did nothing.
+    const slow = await browser.newPage();
+    await slow.setViewport({ width: 1440, height: 900 });
+    await slow.setRequestInterception(true);
+    const held = [];
+    slow.on('request', (r) => { if (r.resourceType() === 'image') held.push(r); else r.continue(); });
+    await slow.goto(`${baseUrl}/fyc/oscars-2026`, { waitUntil: 'domcontentloaded' });
+    const early = await slow.evaluate(() => {
+      const loading = document.readyState !== 'complete';
+      document.querySelector('[data-fyc-dossier][data-film="hexed"] [data-dossier-more]').click();
+      return { loading, rows: [...document.querySelectorAll('[data-fyc-archive-row]')].filter((r) => !r.hidden).length };
+    });
+    held.forEach((r) => r.abort().catch(() => {}));
+    await slow.close();
+    assert.equal(early.loading, true, 'the check only means something before load');
+    assert.equal(early.rows, Math.min(pieces('hexed'), FYC_ARCHIVE_PAGE_SIZE), 'View All Coverage works before the pictures are in');
+
     // 2. Tablet 768px: the collection pages, disclaimer full container width
     const tablet = await browser.newPage();
     await tablet.setViewport({ width: 768, height: 1024 });

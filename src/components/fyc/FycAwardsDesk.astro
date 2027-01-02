@@ -557,6 +557,9 @@ const firstTab = tabs.find((t) => t.id === firstCat);
   function initAll() {
     document.querySelectorAll<HTMLElement>('[data-fyc-awards]').forEach(initAwardsDesk);
   }
+  /* Before the pictures, not after: astro:page-load waits for every image, and
+     a press before then did nothing. Each binding runs once (its own guard). */
+  document.addEventListener('DOMContentLoaded', initAll, { once: true });
   document.addEventListener('astro:page-load', initAll);
 </script>
 

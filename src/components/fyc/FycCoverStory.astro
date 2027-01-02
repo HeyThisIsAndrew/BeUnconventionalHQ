@@ -313,6 +313,9 @@ const lead = pieces[0];
     });
   }
 
+  /* Before the pictures, not after: astro:page-load waits for every image, and
+     a press before then did nothing. Each binding runs once (its own guard). */
+  document.addEventListener('DOMContentLoaded', initFycCoverStory, { once: true });
   document.addEventListener('astro:page-load', initFycCoverStory);
 </script>
 
