@@ -38,7 +38,15 @@ try {
           if (!section.classList.contains('expanded')) section.querySelector('.accordion-header').click();
           const thumbs = section.querySelectorAll('.deck-nav-thumb');
           (which === 'first' ? thumbs[0] : thumbs[thumbs.length - 1])?.click();
-          await new Promise((r) => setTimeout(r, 1500));
+          /* Until the cards stop, never a fixed time: at 4K on CI they were
+             still sliding after 1.5 seconds. */
+          const moving = () => section.getAnimations({ subtree: true })
+            .some((a) => a.playState === 'running' && a.effect.getTiming().iterations !== Infinity);
+          const deadline = performance.now() + 20000;
+          for (let still = 0; still < 3 && performance.now() < deadline;) {
+            await new Promise((r) => setTimeout(r, 150));
+            still = moving() ? 0 : still + 1;
+          }
           const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, ratio: r.width / r.height }; };
           const stack = section.querySelector('.deck-stack');
           const mark = section.querySelector('.brand-info-panel.active .brand-stage-mark:not(:has(.fyc-stage-slate))');
@@ -52,8 +60,8 @@ try {
         }, row, which);
         if (deck.solo) continue;
         const at = `/featured ${width}px row ${row + 1}, ${which} hub`;
-        assert.ok(Math.abs(deck.cards[0].left - deck.stack.left) <= 2, `${at}: the front card starts on the gutter`);
-        assert.ok(Math.abs(deck.cards.at(-1).right - deck.stack.right) <= 2, `${at}: the last card ends on the gutter`);
+        assert.ok(Math.abs(deck.cards[0].left - deck.stack.left) <= 2, `${at}: the front card starts ${Math.round(deck.cards[0].left - deck.stack.left)}px off the gutter`);
+        assert.ok(Math.abs(deck.cards.at(-1).right - deck.stack.right) <= 2, `${at}: the last card ends ${Math.round(deck.cards.at(-1).right - deck.stack.right)}px off the gutter`);
         deck.cards.forEach((c, i) => {
           assert.equal(c.opacity, 1, `${at}: card ${i + 1} is solid`);
           assert.ok(Math.abs(c.ratio - 16 / 9) < 0.03, `${at}: card ${i + 1} is a whole 16:9`);
