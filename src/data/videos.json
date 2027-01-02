@@ -19166,11 +19166,15 @@
       "episodes": [
         {
           "number": 1,
-          "airDate": "2026-12-25"
+          "title": "The Boy Who Lived",
+          "airDate": "2026-12-25",
+          "review": "RqaB36H9q-4"
         },
         {
           "number": 2,
-          "airDate": "2026-12-25"
+          "title": "The Sorting Hat",
+          "airDate": "2026-12-25",
+          "review": "RqaB36H9q-4"
         },
         {
           "number": 3,

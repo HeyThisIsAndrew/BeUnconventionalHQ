@@ -214,9 +214,8 @@ export function instagramPicture(item) {
 
 /**
  * A single-image feed post with the text as its caption. The picture is the
- * story's branded 1080x1350 (4:5) card when the feed has a current one
- * (`instagramImageUrl`, owner 2026-12: it fills the feed and survives the
- * profile grid's 3:4 crop), else the composed 1200x675 dispatch image (16:9
+ * story's branded card when the feed has a current one (`instagramImageUrl`:
+ * 4:5 for an article, 5:4 for a video, src/lib/instagram-card.ts), else the composed 1200x675 dispatch image (16:9
  * sits inside Instagram's 1.91:1 limit). Both are JPEG, the only format
  * Instagram accepts. Meta FETCHES the image from its URL, so it must be
  * public. Captions cannot carry links, so the URL in the text is plain.

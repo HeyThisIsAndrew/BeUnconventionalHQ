@@ -22,20 +22,22 @@ import {
 import { createBoxRenderer } from '../lib/dispatch-boxes.ts';
 import { topicOf, selectUpcomingEvent, eventImageSource, eventFactsLine } from '../lib/dispatch-topics.ts';
 import { getEventsLocal, getFeaturedBrandsLocal } from '../lib/local-content.ts';
-import { workTitleOf } from '../lib/work-title.ts';
+import { extraHashtags, workContext, workTitleOf } from '../lib/work-title.ts';
 import postTemplate from '../../email/hq-dispatch/post-template.liquid.html?raw';
 import alsoTemplate from '../../email/hq-dispatch/also-this-week.liquid.html?raw';
 import issueMarkerTemplate from '../../email/hq-dispatch/issue-marker.liquid.html?raw';
 import editorNoteTemplate from '../../email/hq-dispatch/editor-note.liquid.html?raw';
 import fycTemplate from '../../email/hq-dispatch/fyc-module.liquid.html?raw';
 import fycConfig from '../data/fyc.json';
+import titleRegistry from '../data/title-registry.json';
 import { collectSeasonCoverage, sortNewestFirst, fycPreviewText, seasonInfo, seasonLineup, type FycSeason, type FycConfig } from '../lib/fyc.ts';
 import { refMatches } from '../lib/awards.ts';
 import { newsletterSeason, type FycDispatchBlock } from '../lib/dispatch-fyc.ts';
 import { toYMD } from '../lib/events.ts';
 import manifest from '../data/dispatch-images.json';
 import instagramCards from '../data/instagram-images.json';
-import { instagramCardUrl, type InstagramCardManifest } from '../lib/instagram-card.ts';
+import renditions from '../data/article-images.json';
+import { cardArtSrc, instagramCardUrl, type InstagramCardManifest } from '../lib/instagram-card.ts';
 import { site } from '../data/site.js';
 
 export async function GET(context: { site?: URL | string }) {
@@ -54,22 +56,23 @@ export async function GET(context: { site?: URL | string }) {
     fyc: fycTemplate,
   });
 
-  /* Names that must never become the hashtag: brands (every Featured hub),
-     events, and our own name. See src/lib/work-title.ts. */
-  const notAWork = {
-    brands: [...getFeaturedBrandsLocal().map((b: any) => b.title), site.name, 'be unconventional'].filter(Boolean),
-    events: getEventsLocal().map((e: any) => e.title).filter(Boolean),
-  };
+  /* The titles the site knows, and the names that must never become a hashtag:
+     brands, companies, events and our own name. See src/lib/work-title.ts. */
+  const works = workContext({
+    hubs: getFeaturedBrandsLocal(), events: getEventsLocal(), fyc: fycConfig, registry: titleRegistry, siteName: site.name,
+    stories: [...articles, ...videos],
+  });
 
   const items = [];
   for (const entry of entries) {
     const imageUrl = dispatchImageUrl(entry, images, siteUrl);
     items.push({
       ...dispatchJsonItem(entry, imageUrl),
-      workTitle: workTitleOf(entry.title, entry.tags, notAWork),
+      workTitle: workTitleOf(entry.title, entry.tags, works),
+      hashtags: extraHashtags(entry, works),
       instagramImageUrl: instagramCardUrl(
-        { guid: entry.link, title: entry.title, categories: entry.categories },
-        entry.imageSource ? images[entry.imageSource]?.src : null,
+        { guid: entry.link, kind: entry.kind, title: entry.title, categories: entry.categories },
+        cardArtSrc(entry.imageSource, { renditions, pictures: images }),
         instagramCards as InstagramCardManifest,
         siteUrl,
       ),

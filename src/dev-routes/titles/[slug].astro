@@ -30,7 +30,7 @@ import {
   pieceMayStandFor,
   getTitleRelatedLinks,
   getVerifiedTitleMeta,
-  getTitleThumbSources,
+  getTitleStageSources,
   getVideoMetaMap,
   pieceBadge,
   sanitizeDisplayCopy,
@@ -117,7 +117,7 @@ const stageItems: StageItemPayload[] = allPieces.map((piece) => {
         : `https://www.youtube.com/watch?v=${encodeURIComponent(ytId)}`)
     : '';
 
-  const thumbSources = getTitleThumbSources(piece);
+  const thumbSources = getTitleStageSources(piece);
   return {
     id: piece.id,
     contentType: isShort ? 'short' : (isVideo ? 'video' : 'article'),
@@ -326,7 +326,7 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
                   <img
                     src={still.src}
                     srcset={`${still.src.replace('-1600.', '-800.')} 800w, ${still.src} 1600w`}
-                    sizes="(max-width: 699px) 94vw, (max-width: 1199px) 550px, 780px"
+                    sizes="(max-width: 699px) 94vw, (max-width: 1199px) 550px, (min-width: 3000px) 26vw, 780px"
                     width="1600"
                     height="1119"
                     alt=""
@@ -676,6 +676,7 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
 
   .title-intro {
     margin: 14px 0 0;
+    max-width: var(--measure, 72ch);
     font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
     font-size: 18px;
     font-weight: 400;
@@ -1097,6 +1098,7 @@ const HERO_ART_SIZES = '(min-width: 900px) min(54vw, 1100px), (orientation: land
 
   .title-stage-excerpt {
     margin: 0;
+    max-width: var(--measure, 72ch);
     font-family: var(--type-trade-serif, 'Source Serif 4', Georgia, serif);
     font-size: 16.5px;
     line-height: 1.6;

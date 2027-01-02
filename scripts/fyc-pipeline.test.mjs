@@ -115,6 +115,17 @@ test('future Michael coverage groups under ONE dossier; the bare word "Michael" 
   /* An article tagged with the person, not the film's own tag, became a film of
      its own named after the headline (2026-12-24). */
   assert.equal(titleFor('Michael and The Secret AI Dubbing', ['Michael', 'michael jackson', 'Lionsgate'], OSCARS.titles)?.key, 'michael');
+  /* His review carries the studio and the actor but no Michael tag, and stood
+     in the Film Collection as a second film called "Michael Review" (2027-01-01). */
+  assert.equal(titleFor('Michael Review: I Wish I Had Seen This in IMAX', ['Lionsgate', 'Jaafar Jackson', 'FYC 2026'], OSCARS.titles)?.key, 'michael');
+});
+
+test('the film a headline names outranks the films its tags mention', () => {
+  const tags = ['The Odyssey', 'Dune Part Three', 'Avengers Doomsday', 'universal pictures', 'FYC 2026'];
+  assert.equal(titleFor('I Went Back to IMAX HQ for The Odyssey in 70mm', tags, OSCARS.titles)?.key, 'the-odyssey');
+  assert.equal(titleFor('Dune: Part Three Review', tags, OSCARS.titles)?.key, 'dune-part-three');
+  const [m] = cover([video({ title: 'I Went Back to IMAX HQ for The Odyssey in 70mm', youtubeTags: tags, hubs: ['universal'] })]);
+  assert.equal(m.filmTitle, 'The Odyssey');
 });
 
 test('a genuine multi-studio comparison stays neutral (no hub, no title): the house rule holds', () => {

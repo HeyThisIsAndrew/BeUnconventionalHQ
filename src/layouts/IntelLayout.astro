@@ -37,6 +37,7 @@ import FeedLayout from './FeedLayout.astro';
 import IntelFilters from '../components/IntelFilters.astro';
 import IntelMagazine from '../components/IntelMagazine.astro';
 import SectionHeading from '../components/SectionHeading.astro';
+import { STRIP_CARD_IMAGE_SIZES } from '../lib/card-images';
 import CardGrid from '../components/CardGrid.astro';
 import ContentCard from '../components/ContentCard.astro';
 import Pagination from '../components/Pagination.astro';
@@ -217,7 +218,7 @@ const isEmpty = !hasMagazine && !hasArchive;
         />
         <CardGrid columns="video">
           {videos.map((video: any, index: number) => (
-            <ContentCard item={video} index={index} />
+            <ContentCard item={video} index={index} imageSizes={STRIP_CARD_IMAGE_SIZES} />
           ))}
         </CardGrid>
       </section>

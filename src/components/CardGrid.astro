@@ -16,12 +16,14 @@
  *     sm:grid-cols-2     → 2 columns from 640px up
  *     lg:grid-cols-3     → 3 columns from 1024px up
  *     xl:grid-cols-4     → 4 columns from 1280px up
- * `gap-6` is the space between cards (6 = 1.5rem). `gap-8` would be roomier.
+ * Above 1600px the standard grid takes `--card-cols` (5, then 6, then 8), and
+ * the space between cards is `--card-gap`. Both are in styles/modules/layout.css.
  *
  * ─── HOW TO USE IT ────────────────────────────────────────────────────────
- *     <CardGrid>            ...cards...  </CardGrid>   // default, up to 4 wide
+ *     <CardGrid>            ...cards...  </CardGrid>   // default, 4 wide, more on big screens
  *     <CardGrid columns={3}>...cards...  </CardGrid>   // caps at 3 wide
- *     <CardGrid columns="video">...</CardGrid>         // the 4-up video strip
+ *     <CardGrid columns="video">...</CardGrid>         // a strip of exactly four, always one full row
+ *                                                      // (give its cards imageSizes={STRIP_CARD_IMAGE_SIZES})
  */
 
 interface Props {
@@ -42,7 +44,7 @@ interface Props {
 // ─── THE ONE PLACE COLUMN COUNTS ARE DEFINED ──────────────────────────────
 const COLUMNS = {
   // The standard content grid: feed, article archive, category pages.
-  4: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+  4: 'card-grid--fluid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
   // Narrower pages (event and brand hubs) stop at 3 so cards stay large.
   3: 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
   // The video break strip: jumps straight from 2 to 4, no 3-up step, so the
@@ -59,7 +61,7 @@ const columnClasses = COLUMNS[columns] ?? COLUMNS[4];
   column count and are not something a stylesheet can rely on. It is what the
   mobile full-bleed rule in styles/modules/home-cards.css selects.
 */
-const classes = ['card-grid', 'grid', columnClasses, 'gap-6', 'w-full', className]
+const classes = ['card-grid', 'grid', columnClasses, 'w-full', className]
   .filter(Boolean)
   .join(' ');
 ---

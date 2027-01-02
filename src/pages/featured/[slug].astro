@@ -239,7 +239,7 @@ const heroItems = pickHeroItems(unifiedContent);
   leaves room for the widest rail layout.
 */
 const heroItemArt = heroItems.map((item: any) => getCardImageSources(item.image ?? item.thumbnail ?? ''));
-const STAGE_PANE_SIZES = '(max-width: 1023px) 100vw, 760px';
+const STAGE_PANE_SIZES = '(max-width: 1023px) 100vw, (min-width: 2375px) 32vw, 760px';
 const RAIL_THUMB_SIZES = '160px';
 
 /*
@@ -313,12 +313,12 @@ const heroPreconnect = [stageMarkUrl, heroBackdropMobileUrl].some((u) => u?.incl
   small-request convention a BLURRED plate uses: the stage is 760 CSS px at
   its widest and 600 stacked, so it tops out at 1520 for a 2x screen.
 */
-const STAGE_WIDTHS = [600, 760, 1200, 1520];
+const STAGE_WIDTHS = [600, 760, 1200, 1520, 2000, 2460];
 const stageArtAt = (w: number) =>
   heroBackdrop ? urlFor(heroBackdrop.ref).width(w).auto('format').url() : '';
 const stageArtUrl = !stageMarkUrl && heroBackdrop ? stageArtAt(900) : null;
 const stageArtSrcset = stageArtUrl ? STAGE_WIDTHS.map((w) => `${stageArtAt(w)} ${w}w`).join(', ') : '';
-const stageArtSizes = '(min-width: 820px) 760px, (min-width: 660px) 600px, 100vw';
+const stageArtSizes = '(min-width: 2375px) 32vw, (min-width: 820px) 760px, (min-width: 660px) 600px, 100vw';
 /*
   WHICH IMAGE IS THE LCP (owner brief P12, 2026-12-17). On a stage that shows
   the event's MARK, the mark is the largest thing painted: Lighthouse named
@@ -332,7 +332,8 @@ const preloadMark = !!stageMarkUrl;
 
 import { getItemHubLinks } from '../../lib/hub-badges';
 import { buildEpisodeGuide } from '../../lib/episode-guide';
-const episodeGuide = buildEpisodeGuide(event as any);
+import EpisodeGuide from '../../components/featured/EpisodeGuide.astro';
+const episodeGuide = buildEpisodeGuide(event as any, { coverage: unifiedContent });
 const videoPageMap = getVideoPageMap();
 /* Every kind of coverage dates the hub, Shorts included (latest-coverage.ts). */
 const latestDate = formatCoverageDay(getLatestCoverageDate([...unifiedContent, ...matchedShorts]));
@@ -442,8 +443,6 @@ const breadcrumbs = breadcrumbSchema([
           class:list={[
             'container',
             'hero-grid-container',
-            'lg:!px-20',
-            'xl:!px-24',
             { 'has-stage': true },
           ]}
         >
@@ -981,26 +980,7 @@ const breadcrumbs = breadcrumbSchema([
         </section>
       )}
 
-      {episodeGuide && (
-        /* A series hub's schedule (src/lib/episode-guide.ts): air dates only,
-           as the owner supplied them, and "Episode N" until a title is added.
-           A list, not a filter: nothing here is a `.filter-btn`. */
-        <section class="content-section hub-episodes" id="hub-episodes" data-contents="Episode Guide" aria-labelledby="hub-episodes-heading">
-          <SectionHeading title="Episode Guide" id="hub-episodes-heading" />
-          <p class="hub-episodes-summary">{episodeGuide.summary}</p>
-          <ol class="hub-episodes-list">
-            {episodeGuide.days.map((day) => (
-              <li class:list={['hub-episodes-day', { 'is-premiere': day.premiere }]}>
-                <time class="hub-episodes-date" datetime={day.airDate}>{day.label}</time>
-                <span class="hub-episodes-names">
-                  {day.episodes.map((e) => <span class="hub-episodes-name">{e.title}</span>)}
-                </span>
-                {day.premiere && <span class="hub-episodes-tag">Premiere</span>}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
+      {episodeGuide && <EpisodeGuide guide={episodeGuide} videoPageMap={videoPageMap} />}
 
       {unifiedContent.length > 0 ? (
         <FeaturedLatest
@@ -1303,13 +1283,9 @@ const breadcrumbs = breadcrumbSchema([
 
   /* Mobile: single column. Source order is copy → trailer → button, so the
      trailer sits above the Event Details button. */
-  /*
-    The page's content width, shared with `.container-page` (modules/layout.css).
-    It was two Tailwind caps on this element, which is how the hero and the rows
-    came to disagree about where the content column is.
-  */
+  /* The hero is a `.container` (modules/layout.css), so its copy starts on the
+     same line as the sections under it. It used to add insets of its own. */
   .hero-grid-container {
-    max-width: var(--page-max);
     display: grid;
     grid-template-columns: 1fr;
     gap: 2rem;
@@ -1424,7 +1400,9 @@ const breadcrumbs = breadcrumbSchema([
       extra width only when it has a column of its own to fill.
     */
     .hero-grid-container.has-stage .hero-trailer.hub-stage {
-      max-width: 760px;
+      max-width: var(--stage-max);
+      /* Its right edge is the page's right edge. */
+      margin-inline: auto 0;
     }
     .hero-grid-container.has-stage .hero-info-cta {
       grid-area: cta;
@@ -2292,13 +2270,7 @@ const breadcrumbs = breadcrumbSchema([
 
   /* Content */
   .content-container {
-    padding: clamp(2.5rem, 4vw, 3.5rem) 1.25rem;
-  }
-  @media (min-width: 768px) {
-    .content-container {
-      padding-left: 2rem;
-      padding-right: 2rem;
-    }
+    padding: clamp(2.5rem, 4vw, 3.5rem) var(--page-gutter);
   }
   .content-container--archive {
     padding-top: 0;
@@ -2307,65 +2279,6 @@ const breadcrumbs = breadcrumbSchema([
     margin-bottom: clamp(2.5rem, 4vw, 3.5rem);
   }
 
-  /* Episode guide: one ruled row per air date, the date in a fixed column so
-     the episodes line up; stacks under 640px. */
-  .hub-episodes-summary {
-    margin: 0 0 1.25rem;
-    max-width: 60ch;
-    color: var(--color-white-muted, #888);
-    font-size: 0.95rem;
-    line-height: 1.6;
-  }
-  .hub-episodes-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  .hub-episodes-day {
-    display: grid;
-    grid-template-columns: 11rem 1fr auto;
-    align-items: center;
-    gap: 0.5rem 1.5rem;
-    padding: 0.85rem 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  .hub-episodes-date {
-    font-family: var(--font-body, Inter, sans-serif);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.7);
-  }
-  .hub-episodes-names {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.25rem;
-    color: #fff;
-    font-weight: 600;
-  }
-  .hub-episodes-tag {
-    padding: 2px 8px;
-    border: 1px solid var(--brand-color, #e60000);
-    border-radius: 0;
-    font-size: 0.65rem;
-    font-weight: 700;
-    line-height: 1.5;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: #fff;
-  }
-  @media (max-width: 639px) {
-    .hub-episodes-day {
-      grid-template-columns: 1fr auto;
-      grid-template-areas: 'date tag' 'names names';
-    }
-    .hub-episodes-date { grid-area: date; }
-    .hub-episodes-names { grid-area: names; }
-    .hub-episodes-tag { grid-area: tag; }
-  }
-  
   /* Filter Controls */
   /*
     The same track floor `.event-grid` uses on /events, so an EventCard is the
@@ -3154,7 +3067,13 @@ const breadcrumbs = breadcrumbSchema([
       stage.dispatchEvent(new CustomEvent('hub:stage-taken'));
       stopStageStart();
       if (frame && frame.src !== 'about:blank') frame.src = 'about:blank';
+      const wasPlaying = stage.classList.contains('is-playing');
       stage.classList.remove('is-playing', 'is-chosen-video');
+      /* Nothing was playing, so nothing ended: an idle stage stays as it is.
+         Announcing "idle" here made the rail hand over to its first story, and
+         the hero's "Watch on YouTube" came up with it, so opening a Short on
+         a phone pushed the whole page down behind the overlay. */
+      if (!wasPlaying) return;
       if (stage.querySelector('.hub-stage-item.active')) stage.classList.add('is-item');
       stage.dispatchEvent(new CustomEvent('hub:stage-idle'));
     };

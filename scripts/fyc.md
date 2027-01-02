@@ -7,7 +7,7 @@ a full-bleed rotating slide inside the homepage `HomeSpotlightBar` carousel).
 | Where | What |
 |---|---|
 | `/fyc` | Forwards to the running season, or to `/fyc/archive` outside one. |
-| `/fyc/oscars-2026` | The 2026–2027 awards-season hub (the slug and its tag `FYC Oscars 2026` are kept for stable URLs; the eligibility year is 2026). Dark palette, HQ red the only accent, upright `Cinzel` via `--font-fyc-display`. Hero: `OSCARS 2026`, `2026–2027 SEASON`, eyebrow THE ROAD TO THE OSCARS, the owner's deck, CTAs, and the season tracker (current stage, a segmented bar of every dated stage, the full timeline in a sheet) read from the season's schedule. Then, in order: studio carousel, Cover Story (`FycCoverStory.astro`), Best Picture Race and Major Categories (both `FycAwardsDesk.astro`, each only when it has something honest to show; Category Spotlights was removed on 2026-12-12, owner's call, and its approved entries stay in `fyc.json`), Inside Awards Season (`FycBehindTheFilm.astro`, anchor `#behind-the-film` kept), Film Collection (`FycFilmCollection.astro`), Season Archive (`FycSeasonArchive.astro`, with film, category and type filters), Press & Publicity (`FycPressDesk.astro`), then the closing bridge to `/events/oscars-2027`. |
+| `/fyc/oscars-2026` | The 2026–2027 awards-season hub (the slug and its tag `FYC Oscars 2026` are kept for stable URLs; the eligibility year is 2026). Dark palette, HQ red the only accent, upright `Cinzel` via `--font-fyc-display`. Hero: `OSCARS 2026`, `2026–2027 SEASON`, eyebrow THE ROAD TO THE OSCARS, the owner's deck, CTAs, and the season tracker (current stage, a segmented bar of every dated stage, the full timeline in a sheet) read from the season's schedule. Then, in order: studio carousel, Cover Story (`FycCoverStory.astro`), Best Picture Race and Major Categories (both `FycAwardsDesk.astro`, each only when it has something honest to show; Category Spotlights was removed on 2026-12-12, owner's call, and its approved entries stay in `fyc.json`), Inside Awards Season (`FycBehindTheFilm.astro`, anchor `#behind-the-film` kept), Film Collection (`FycFilmCollection.astro`), Shorts (`FycShorts.astro`, the titles pages' row, only when the season has one), Season Archive (`FycSeasonArchive.astro`, with film, category and type filters), Press & Publicity (`FycPressDesk.astro`), then the closing bridge to `/events/oscars-2027`. |
 | `/fyc/archive` | A plain list of ended seasons. Noindex and out of the sitemap until one has ended. |
 | `/featured` | While a season runs, the top `Awards Season` row (labelled `FYC` until 2026-12-12, the owner renamed it) opens on a full-width 16:9 `Hexed` key-art card with Concept 3 season mark (`heroMark`, `FYC/26`) centerpiece and links to `/fyc/<season>`. |
 | Homepage carousel | While a season runs, the FYC/26 slide rotates inside `HomeSpotlightBar` alongside Lanterns and the other featured tiles using the exact same full-bleed `keyart` slide treatment (`Hexed` background, inline Concept 3 monogram from `heroMark`, and outlined `See the coverage` button). No separate FYC bar or strip. |
@@ -52,12 +52,15 @@ Either of these, per piece:
 One resolver for the hub, the badge, every card and the newsletter
 (`collectSeasonCoverage()` in src/lib/fyc.ts):
 
-- **Film**: an editor's `editorial.fycFilm` (a `titles` key), else a season
-  `titles` entry whose `aliases` match one of the piece's tags EXACTLY, or
-  whose `match` pattern fits its headline or tags, else the legacy list, else
+- **Film**: an editor's `editorial.fycFilm` (a `titles` key), else the one
+  `titles` entry whose `match` the HEADLINE fits (a headline says what a piece
+  is about, tags what it mentions), else a `titles` entry whose `aliases` match one of the piece's tags EXACTLY, or
+  whose `match` pattern fits its tags, else the legacy list, else
   (flagged) the headline's first clause. Never substring-match a one-word
   title: Michael is recognised by "Michael movie", "Michael FYC screening" and
-  the like, never by "Michael".
+  the like, or a headline opening "Michael review", never by "Michael".
+  `"titlePage": false` keeps an entry off /titles. No entry uses it now: The
+  Odyssey got its page on 2027-01-02, at the owner's word.
 - **Studio** (precedence): `editorial.fycOutlet`, then the title's
   `studioKey` (the studio the site DISPLAYS; the title's `distributors` keeps
   every verified distributor on record), then exactly one company in the
@@ -95,6 +98,16 @@ Q&A included); a video with none takes the type its cards show, and plain
 "Video" only when there is none. So the archive's
 Videos filter catches video reviews and Q&As, and Review catches both
 formats.
+
+### Shorts have one place (owner, 2027-01-02)
+
+A Short that belongs to the season shows in the Shorts row and nowhere else:
+never the hero, the Cover Story, Inside Awards Season, a film or the archive.
+`buildEditorialEdition()` and `buildFilmCollection()` split them out
+(`splitShorts()`), so a new section cannot show one by accident. Getting one on
+the hub is unchanged: the FYC playlist or `picks`, never its tag alone. The row
+follows the studio picker, and a studio whose only coverage is a Short still
+filters to it, with the season's own hero card left as it is.
 
 ## Company logos and filtering
 

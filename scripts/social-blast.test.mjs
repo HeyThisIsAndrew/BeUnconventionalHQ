@@ -207,6 +207,8 @@ test('one story gets a different variant on each platform', () => {
   const used = new Set();
   for (const platform of ALL_PLATFORMS) {
     const pick = pickVariant(TEMPLATES, item(), platform, { usedNow: used });
+    // Instagram may share one: opening on the story matters more there.
+    if (platform === 'instagram') continue;
     assert.ok(!used.has(pick.template.id), `${platform} reused ${pick.template.id}`);
     used.add(pick.template.id);
   }
@@ -307,13 +309,15 @@ test('LIVE_PLATFORMS switches on only the platforms it names', async () => {
   assert.deepEqual([...livePlatforms({ LIVE_PLATFORMS: 'x,youtube,facebook,instagram,substack' })], ['x', 'facebook', 'instagram', 'substack']);
 });
 
-test('Instagram, X and Substack go live like the others; the link is in the text on all three', async () => {
+test('Instagram, X and Substack go live like the others; X and Substack carry the link', async () => {
   const store = await seededStore();
   const { calls, publishers } = fakePublishers();
   const env = { ...SECRETS, LIVE_PLATFORMS: 'instagram,x,substack' };
   const result = await runBlast(deps({ store, items: [item()], env, templates: approved(), publishers }));
   assert.deepEqual(calls.map((c) => c.platform), ['instagram', 'x', 'substack']);
-  for (const c of calls) assert.ok(c.text.includes(item().link), `${c.platform} text carries the link`);
+  for (const c of calls) assert.equal(c.text.includes(item().link), c.platform !== 'instagram', `${c.platform} text and the link`);
+  assert.match(calls[0].text, /Link in bio\./, 'an Instagram caption cannot hold a link, so it says where it is');
+  assert.doesNotMatch(calls[0].text, /https?:/);
   // Substack keeps its link card (Buffer's linkAttachment) AND has the link in
   // its text (owner, 2026-12: a Note with no link in it was reported).
   const vars = { title: 'T', url: 'https://x.test/a' };
@@ -681,7 +685,7 @@ test('UTM: every platform posts its own tagged link, in the card and in the text
   assert.equal(calls.length, 7);
   for (const c of calls) {
     assert.equal(c.link, `${item().link}?utm_source=${c.platform}&utm_medium=social&utm_campaign=autopost`, c.platform);
-    if (['instagram', 'x', 'linkedin'].includes(c.platform)) assert.ok(c.text.includes(c.link), `${c.platform} text carries the tagged link`);
+    if (['x', 'linkedin'].includes(c.platform)) assert.ok(c.text.includes(c.link), `${c.platform} text carries the tagged link`);
   }
 });
 
@@ -709,6 +713,21 @@ test('hashtag: none without a work title, and never past the limit', () => {
   assert.equal(withHashtag('Text', item({ workTitle: 'Dune' }), 'bluesky'), 'Text');
   const full = 'x'.repeat(PLATFORM_LIMITS.threads - 3);
   assert.equal(withHashtag(full, item({ workTitle: 'Dune' }), 'threads'), full, 'does not fit, left off');
+});
+
+test('Instagram: three hashtags at most, and it opens on the story, never a stock line', async () => {
+  const dune = item({ workTitle: 'Dune: Part Three', hashtags: ['Avengers: Doomsday', 'Dune: Part Three', 'James Gunn', 'One More'] });
+  assert.equal(withHashtag('T', dune, 'instagram'), 'T\n\n#DunePartThree #AvengersDoomsday #JamesGunn');
+  const doc = JSON.parse(readFileSync(new URL('../social-blast-worker/templates.json', import.meta.url), 'utf8'));
+  for (const categories of [['Review', 'Film'], ['Analysis', 'TV'], ['News', 'Games'], ['News', 'Events'], ['Editorial', 'Film']]) {
+    const story = item({ categories, summary: 'A plain standfirst about the story.' });
+    const { text, template } = pickVariant(doc, story, 'instagram', { live: true });
+    assert.equal(template.approved, true);
+    assert.ok(text.startsWith(story.summary), `${categories}: ${text.slice(0, 60)}`);
+    const again = pickVariant(doc, story, 'instagram', { live: true, lastUsed: template.id });
+    assert.notEqual(again.template.id, template.id, 'the rotation still never repeats one back to back');
+  }
+  assert.ok(pickVariant(doc, item({ summary: '' }), 'instagram', { live: true }).text, 'no summary: another approved template');
 });
 
 test('LinkedIn via Buffer: a text post on its own channel, link in the text, no metadata', async () => {

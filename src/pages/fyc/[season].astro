@@ -13,7 +13,7 @@
  * The edition, in order (FYC-040; no section numbering on the page):
  *   hero + season tracker, studio carousel, The Cover Story, The Best Picture Race,
  *   The Major Categories, Inside Awards Season, The Film
- *   Collection, The Season Archive, then Press & Publicity.
+ *   Collection, Shorts (only when there are some), The Season Archive, then Press & Publicity.
  * The awards sections are ONE component (FycAwardsDesk, the old Editorial
  * Desk repurposed) over the awards model (src/lib/awards.ts); Inside Awards
  * Season is Behind the Film repurposed; the Screening Room's job (playing a
@@ -33,6 +33,7 @@ import FycAwardsDesk from '../../components/fyc/FycAwardsDesk.astro';
 import FycPressDesk from '../../components/fyc/FycPressDesk.astro';
 import FycBehindTheFilm from '../../components/fyc/FycBehindTheFilm.astro';
 import FycFilmCollection from '../../components/fyc/FycFilmCollection.astro';
+import FycShorts from '../../components/fyc/FycShorts.astro';
 import FycSeasonArchive from '../../components/fyc/FycSeasonArchive.astro';
 import FycMeta from '../../components/fyc/FycMeta.astro';
 import FycSeasonTracker from '../../components/fyc/FycSeasonTracker.astro';
@@ -90,7 +91,7 @@ const shorts = await getShortsUnified();
   `picks`. The preview-only mock coverage that used to be merged in is gone,
   so the preview and production show the same pieces.
 */
-const displayItems = sortNewestFirst(collectSeasonCoverage(season, {
+const seasonItems = sortNewestFirst(collectSeasonCoverage(season, {
   articles,
   videos: longFormVideos,
   shorts,
@@ -100,7 +101,11 @@ const displayItems = sortNewestFirst(collectSeasonCoverage(season, {
   allowMock: false,
 }));
 
-const edition = buildEditorialEdition(displayItems, season, companies);
+/* Shorts live in their own row and nowhere else (owner, 2027-01-02): the
+   newest piece is often a Short, and Inside Awards Season stood a vertical
+   video on its wide stage. Everything below reads displayItems, which holds none. */
+const edition = buildEditorialEdition(seasonItems, season, companies);
+const displayItems = edition.seasonArchive;
 
 /*
   FYC-042 to FYC-044: the awards sections show only what the owner associated
@@ -154,7 +159,7 @@ const titleNoun = season.titleKind === 'show' ? 'show' : 'film';
 /* The brands row (the owner's amendment, 2026-12-13): the curated lineup,
    then ONE "Independent & Other" tile for every studio outside it, counted
    on the same key every section's data-fyc-nav carries. */
-const stripStudios = fycStripStudios(displayItems, companies, otherGroup);
+const stripStudios = fycStripStudios(seasonItems, companies, otherGroup);
 
 /*
   THE HERO CARD (owner, 2026-12-12): the hero shows the season's LATEST piece
@@ -164,7 +169,7 @@ const stripStudios = fycStripStudios(displayItems, companies, otherGroup);
   coverage is on screen. Every piece is server-picked here (newest first, the
   same studio key the filter uses); the script only swaps between them.
 */
-const HERO_CARD_SIZES = '(max-width: 959px) 100vw, 640px';
+const HERO_CARD_SIZES = '(max-width: 959px) 100vw, (min-width: 2000px) 32vw, 640px';
 const heroPiece = (p: FycItem) => {
   const art = p.image ? getCardImageSources(p.image) : null;
   const isVideo = p.kind === 'video' && Boolean(p.youtubeId);
@@ -309,7 +314,7 @@ const fycStructuredData = [
       </div>
 
       <div class="event-hero-overlay flex flex-col justify-center">
-        <div class="container hero-grid-container w-full max-w-full box-border lg:!px-20 xl:!px-24">
+        <div class="container hero-grid-container w-full max-w-full box-border">
           <div class="event-hero-content hero-copy">
             <div class="hero-eyebrow">
               <span class="hero-meta-tag hero-meta-tag--brand">{credentialYear}</span>
@@ -500,7 +505,7 @@ const fycStructuredData = [
           </div>
         </div>
 
-        <div class="fyc-empty-row" id="fyc-empty-notice" hidden={displayItems.length > 0 ? true : undefined}>
+        <div class="fyc-empty-row" id="fyc-empty-notice" hidden={seasonItems.length > 0 ? true : undefined}>
           <div class="container-page fyc-bar-inner">
             <p class="fyc-empty-row__text" data-fyc-empty-text>
               No FYC coverage published yet.
@@ -520,7 +525,7 @@ const fycStructuredData = [
       </div>
 
       <!-- Six Distinct Editorial Magazine Components -->
-      <div class="fyc-edition-body" data-fyc-edition-body hidden={displayItems.length === 0 ? true : undefined}>
+      <div class="fyc-edition-body" data-fyc-edition-body hidden={seasonItems.length === 0 ? true : undefined}>
         {edition.coverStory && (
           <FycCoverStory
             item={edition.coverStory}
@@ -569,6 +574,8 @@ const fycStructuredData = [
           synopses={filmSynopses}
           titleNoun={titleNoun}
         />
+
+        <FycShorts shorts={edition.shorts} label={`${awardName} Shorts`} />
 
         <FycSeasonArchive
           items={edition.seasonArchive}
@@ -718,6 +725,9 @@ const fycStructuredData = [
       slot?.classList.toggle('is-studio', on);
     });
   }
+  /* Before the pictures, not after: astro:page-load waits for every image, and
+     a press before then did nothing. Each binding runs once (its own guard). */
+  document.addEventListener('DOMContentLoaded', bindFycHero, { once: true });
   document.addEventListener('astro:page-load', bindFycHero);
 
   function bindFycPage() {
@@ -744,6 +754,10 @@ const fycStructuredData = [
     const dossiers = [...root.querySelectorAll<HTMLElement>('[data-fyc-dossier]')];
     const archiveSection = root.querySelector<HTMLElement>('[data-fyc-section="archive"]');
     const archiveRows = [...root.querySelectorAll<HTMLElement>('[data-fyc-archive-row]')];
+    const shortsSection = root.querySelector<HTMLElement>('[data-fyc-section="shorts"]');
+    const shortTiles = [...root.querySelectorAll<HTMLElement>('[data-fyc-short]')];
+    /* Every piece of the season, once: the archive's rows and the Shorts. */
+    const pieces = [...archiveRows, ...shortTiles];
 
     let activeKey: string | null = null;
 
@@ -782,7 +796,7 @@ const fycStructuredData = [
        it would empty the page, and the old hero kept the season's latest
        piece under the studio's name (the brief, 2026-12-13). The page stays
        exactly as it was and the status line says why. */
-    const coverageOf = (key: string) => archiveRows.filter((r) => isStudio(r, key)).length;
+    const coverageOf = (key: string) => pieces.filter((r) => isStudio(r, key)).length;
     const hideNote = () => {
       if (noteRow) noteRow.hidden = true;
     };
@@ -808,14 +822,14 @@ const fycStructuredData = [
          presses the tile it sits under ("Independent & Other"). */
       const tile = key === null ? null
         : chips.some((c) => c.dataset.fycChip === key) ? key
-        : archiveRows.find((r) => r.dataset.fycCompany === key)?.dataset.fycNav ?? null;
+        : pieces.find((r) => r.dataset.fycCompany === key)?.dataset.fycNav ?? null;
       for (const chip of chips) {
         chip.setAttribute('aria-pressed', String(tile !== null && chip.dataset.fycChip === tile));
       }
 
       /* Ground truth: the season's pieces for this studio (the archive's own
          film/category/type filters are its business, not the page's). */
-      const visibleCount = archiveRows.filter((r) => key === null || isStudio(r, key)).length;
+      const visibleCount = pieces.filter((r) => key === null || isStudio(r, key)).length;
 
       if (editionBody) {
         editionBody.hidden = visibleCount === 0;
@@ -859,8 +873,13 @@ const fycStructuredData = [
         collectionSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
       }
 
+      if (shortsSection) {
+        shortsSection.hidden = filterGroup(shortTiles, key).length === 0;
+        shortsSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
+      }
+
       if (archiveSection) {
-        archiveSection.hidden = visibleCount === 0;
+        archiveSection.hidden = !archiveRows.some((r) => key === null || isStudio(r, key));
         archiveSection.dispatchEvent(new CustomEvent('fyc:filter-change', { detail: { key } }));
       }
 
@@ -988,6 +1007,7 @@ const fycStructuredData = [
     }
   }
 
+  document.addEventListener('DOMContentLoaded', bindFycPage, { once: true });
   document.addEventListener('astro:page-load', bindFycPage);
 
 
@@ -1852,7 +1872,6 @@ const fycStructuredData = [
     padding-bottom: clamp(2.5rem, 2rem + 2vw, 3.5rem);
   }
   .hero-grid-container {
-    max-width: var(--page-max);
     display: grid;
     grid-template-columns: 1fr;
     gap: 1.5rem;
@@ -1882,7 +1901,7 @@ const fycStructuredData = [
   .fyc-hero-card {
     position: relative;
     width: 100%;
-    max-width: 640px;
+    max-width: max(640px, 32vw);
     justify-self: end;
   }
   @media (max-width: 959px) {

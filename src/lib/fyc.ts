@@ -12,6 +12,11 @@
  * `picks`. Shorts get in only by `picks`: the hub is for prestige, not
  * volume. Nothing is inferred from a title, a date or a description.
  *
+ * A Short has ONE place on the hub: its own Shorts row (the owner,
+ * 2027-01-02). It never leads the hero, the Cover Story, Inside Awards
+ * Season, a film or the archive: a vertical video in a wide frame reads as a
+ * mistake, and the newest piece is often a Short.
+ *
  * `tagAliases` are the owner's other spellings of the season tag, matched
  * the same exact way. The page shows live coverage only (2026-12-11, the
  * owner's call): there is no mock content.
@@ -74,6 +79,8 @@ export interface FycTitle {
    */
   aliases?: string[];
   match?: string;
+  /** false keeps a season film off /titles: a page there is the owner's call. */
+  titlePage?: boolean;
   /**
    * Every company with a verified distribution role, by company key, for
    * the record. `studioKey` is the ONE the site displays (the owner's call
@@ -327,6 +334,8 @@ export interface FycItem {
   href: string;
   external: boolean;
   kind: 'article' | 'video';
+  /** A vertical Short: shown in the Shorts row and nowhere else. */
+  isShort?: boolean;
   youtubeId?: string;
   typeLabel: string;
   /** YYYY-MM-DD in Los Angeles time, or '' when the item has no date. */
@@ -572,8 +581,11 @@ export type FilmResolution = 'override' | 'title-data' | 'legacy-list' | 'headli
 
 /**
  * The season title a piece is about, from the season's `titles` data:
- * an editor's `fycFilm` key first, then an exact alias tag, then a title's
- * own `match` pattern. Null when nothing in the data claims it.
+ * an editor's `fycFilm` key first, then the one title the HEADLINE names, then
+ * an exact alias tag, then a `match` pattern anywhere in the tags. Null when
+ * nothing in the data claims it. The headline outranks the tags because tags
+ * name what a piece mentions: a vlog about The Odyssey is also tagged
+ * "Dune Part Three", and was filed under Dune.
  */
 export function titleFor(
   headline: string,
@@ -586,15 +598,17 @@ export function titleFor(
     const hit = list.find((t) => t.key === overrideKey);
     if (hit) return hit;
   }
+  const naming = (text: string) => list.filter((t) => {
+    if (!t.match) return false;
+    try { return new RegExp(t.match, 'i').test(text); } catch { return false; }
+  });
+  const byHeadline = naming(headline);
+  if (byHeadline.length === 1) return byHeadline[0];
   const own = new Set((tags ?? []).map(compactTag).filter(Boolean));
   const byAlias = list.filter((t) => (t.aliases ?? []).some((a) => own.has(compactTag(a))));
   if (byAlias.length === 1) return byAlias[0];
   if (byAlias.length > 1) return null; // two titles claimed: a comparison, not one film
-  const hay = [headline, ...(tags ?? []).map(String)].join(' ');
-  const byPattern = list.filter((t) => {
-    if (!t.match) return false;
-    try { return new RegExp(t.match, 'i').test(hay); } catch { return false; }
-  });
+  const byPattern = naming([headline, ...(tags ?? []).map(String)].join(' '));
   return byPattern.length === 1 ? byPattern[0] : null;
 }
 
@@ -918,6 +932,7 @@ export function collectSeasonCoverage(season: FycSeason, input: CoverageInput): 
       href: v.link,
       external: /^https?:\/\//.test(v.link),
       kind: 'video',
+      ...(short ? { isShort: true } : {}),
       ...(yt ? { youtubeId: yt } : {}),
       typeLabel,
       ymd,
@@ -1104,6 +1119,12 @@ export interface FycFilmDossier {
   categories: string[];
 }
 
+/** The season's pieces, and its Shorts. Order is kept. */
+export function splitShorts(items: FycItem[]): { longForm: FycItem[]; shorts: FycItem[] } {
+  const all = items ?? [];
+  return { longForm: all.filter((i) => !i.isShort), shorts: all.filter((i) => i.isShort) };
+}
+
 export interface FycEditorialEdition {
   coverStory: FycItem | null;
   coverStill: string;
@@ -1121,6 +1142,8 @@ export interface FycEditorialEdition {
   /** Which title the Film Collection's flagship opens on. */
   filmLeadIndex: number;
   seasonArchive: FycItem[];
+  /** The Shorts row, newest first. No other section ever holds one. */
+  shorts: FycItem[];
 }
 
 /**
@@ -1134,7 +1157,7 @@ export function buildEditorialEdition(
   season?: FycSeason,
   companies: FycCompany[] = [],
 ): FycEditorialEdition {
-  const ordered = sortNewestFirst(items);
+  const { longForm: ordered, shorts } = splitShorts(sortNewestFirst(items));
 
   // I. Cover Story
   const byFilmCount = new Map<string, number>();
@@ -1226,6 +1249,7 @@ export function buildEditorialEdition(
     filmCollection,
     filmLeadIndex,
     seasonArchive: ordered,
+    shorts,
   };
 }
 
@@ -1306,7 +1330,7 @@ export function buildFilmCollection(
   season?: Pick<FycSeason, 'titles'>,
   companies: FycCompany[] = [],
 ): FycFilmDossier[] {
-  const ordered = sortNewestFirst(items);
+  const ordered = sortNewestFirst(splitShorts(items).longForm);
   const map = new Map<string, FycFilmDossier>();
   const keyByTitle = new Map<string, string>();
   const companyByKey = new Map(companies.map((c) => [c.key, c]));

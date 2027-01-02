@@ -393,6 +393,27 @@
       "status": "draft",
       "reviewStatus": "needs-review",
       "releaseYear": 2026
+    },
+    "the-odyssey": {
+      "id": "title:the-odyssey",
+      "slug": "the-odyssey",
+      "displayTitle": "The Odyssey",
+      "kind": "film",
+      "alternateNames": [],
+      "aliases": [],
+      "match": "\\bthe odyssey\\b",
+      "relatedHubs": [],
+      "relatedEvents": [],
+      "status": "draft",
+      "reviewStatus": "needs-review",
+      "art": {
+        "src": "/assets/titles/the-odyssey-art-1600.webp",
+        "credit": "Universal Pictures, The Odyssey official site key art",
+        "kind": "official-key-art"
+      },
+      "releaseDate": "2026-07-17",
+      "seoTitle": "The Odyssey in IMAX 70mm, FYC Event and Trailer Reaction",
+      "seoDescription": "Inside IMAX HQ for Christopher Nolan's The Odyssey in 70mm: read the FYC event experience, watch the vlog and Short, and see our trailer reaction."
     }
   }
 }

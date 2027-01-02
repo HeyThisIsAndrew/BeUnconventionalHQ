@@ -93,7 +93,7 @@ function buildCatalog(): TitleDefinition[] {
   // 1. FYC season titles from src/data/fyc.json
   for (const season of (fycConfig as any).seasons ?? []) {
     for (const t of season.titles ?? []) {
-      if (!t?.key || !t?.title || seen.has(t.key)) continue;
+      if (!t?.key || !t?.title || t.titlePage === false || seen.has(t.key)) continue;
       seen.add(t.key);
       defs.push({
         slug: t.key,

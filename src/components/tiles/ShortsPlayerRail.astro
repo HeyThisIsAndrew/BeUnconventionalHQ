@@ -23,6 +23,8 @@ export interface ShortTile {
   duration: string;
   src: string;
   srcset: string;
+  /** Extra attributes for the tile, such as what a page's filter matches on. */
+  attrs?: Record<string, string>;
 }
 interface Props {
   id: string;
@@ -58,7 +60,7 @@ const TILE_SIZES = '(max-width: 899px) 62vw, 270px';
       aria-label={label}
     >
       {shorts.map((short) => (
-        <li class="short-tile" data-short={short.youtubeId} data-short-title={short.title} data-inline-host>
+        <li class="short-tile" data-short={short.youtubeId} data-short-title={short.title} data-inline-host {...(short.attrs ?? {})}>
           <a
             class="short-tile-link"
             href={watchHref(short.youtubeId)}

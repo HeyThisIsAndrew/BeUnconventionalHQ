@@ -120,25 +120,10 @@ const featureFyc = featureLinks.fyc;
 */
 const featureSources = feature?.image ? getCardImageSources(feature.image) : null;
 
-/* Measured render size: 720x405 desktop, 326x183 mobile. The srcset offers
-   400/600/900/1200, so this lets the browser take ~900 on a retina desktop and
-   ~400-600 on a phone instead of one 1456px original for both. */
-/*
-  ─── THE LEAD COLUMN IS NOT 720px ANY MORE ─────────────────────────────────
-
-  This was a flat 720px, which was the centre column's width while the page
-  capped at 1536. The page steps up on wide screens now (`--page-max`) and the
-  spread rebalances with it, so the column runs 957px at 1920 and 1162px at
-  3840 — and the browser, told 720, fetched a 720px rendition for a 1162px box.
-  Measured: a 1.61x upscale, on the largest picture on the page.
-
-  Largest-first, like every other `sizes` on the site: written the other way
-  round an earlier narrow match swallows every wider screen.
-
-  The numbers are the column's measured widths rounded up, and they track
-  `--page-max` in modules/layout.css together with the `.intel-magazine`
-  proportions in modules/intel.css. All three change at the same breakpoints.
-*/
+/* The lead column is a share of the window, 46 to 49vw on a desktop. This was a
+   flat 720px once, and a 1162px box at 3840 fetched a 720px file: a 1.61x
+   upscale on the largest picture on the page. The numbers live in
+   lib/intel-sizes.ts and follow the proportions in modules/intel.css. */
 const FEATURE_SIZES = INTEL_FEATURE_SIZES;
 
 /*

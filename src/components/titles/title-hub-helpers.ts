@@ -5,6 +5,7 @@ import { getCardImageSources, type CardImageSources } from '../../lib/card-image
 import { TITLE_CATALOG, getTitlePages, type TitleDefinition, type TitleKind, type TitlePageEntry, type TitlePiece } from '../../lib/title-pages';
 import { mayStandFor, pickArtPiece, type RegistryArt, type TitleArtKind } from '../../lib/title-art';
 import { getFeaturedBrandsLocal, getEventsLocal, urlFor, getImageDimensions, isSanityImageRef } from '../../lib/local-content';
+import { isExcludedFromHub } from '../../lib/hub-coverage';
 import { getLatestCoverageDate } from '../../lib/latest-coverage';
 import titleRegistry from '../../data/title-registry.json';
 
@@ -374,6 +375,10 @@ export function getTitleRelatedLinks(
     if (piece.youtubeId) {
       const meta = videoMeta.get(piece.youtubeId);
       for (const hubSlug of meta?.hubs ?? []) {
+        /* A hub that names this video in `excludeCoverage` is not related to
+           it, whatever its tags say: the Odyssey vlog mentions Doomsday. */
+        const hub = brandsBySlug.get(hubSlug) ?? eventsBySlug.get(hubSlug);
+        if (isExcludedFromHub({ youtubeId: piece.youtubeId }, hub)) continue;
         recordSlug(hubSlug, 1);
       }
     }
@@ -388,6 +393,22 @@ export function getTitleRelatedLinks(
     .map((x) => x.link);
 
   return { brands, events };
+}
+
+/**
+ * The same picture for the stage, which spans more than half the window. A
+ * committed article rendition stops at 1440, sized for the reading column, so
+ * on a large screen an article leading its title went soft. The CDN's wider
+ * files join the ladder, and only a screen that needs one fetches it. A
+ * rendition that stops short of 1440 has stopped at its original.
+ */
+export function getTitleStageSources(piece: Pick<TitlePiece, 'thumbnail' | 'youtubeId'>): CardImageSources {
+  const own = getTitleThumbSources(piece);
+  if (!own.src.startsWith('/article-images/') || !/ 1440w$/.test(own.srcset)) return own;
+  const wider = getCardImageSources(piece.thumbnail)
+    .srcset.split(', ')
+    .filter((c) => Number(c.match(/ (\d+)w$/)?.[1]) > 1440);
+  return { src: own.src, srcset: [own.srcset, ...wider].join(', ') };
 }
 
 /**

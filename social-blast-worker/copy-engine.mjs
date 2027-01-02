@@ -13,7 +13,8 @@
  *     BLOCKED and the run reports it. It never guesses a value.
  *   - Rotation: never the template used last time on the same platform for
  *     the same content type, and, where there are enough templates, never
- *     the same template on two platforms for one story.
+ *     the same template on two platforms for one story. Instagram may share
+ *     one, because opening on the story matters more there (pickVariant).
  *   - LIVE posts use approved templates only. Unapproved ones are good for
  *     dry-run previews and draft emails, nothing else.
  */
@@ -62,16 +63,18 @@ export function trackedLink(link, platform, siteUrl) {
 }
 
 /**
- * The ONE optional hashtag (owner, 2026-12): the movie or show the story is
- * about, on Instagram and TikTok only (TikTok is parked, so in practice
- * Instagram). Threads does not use hashtags: it gets the same name as its
+ * The hashtags: the movie or show the story is about (owner, 2026-12), then up
+ * to two more specific names the site found in the story itself ("better
+ * hashtags", owner, 2027-01), on Instagram and TikTok only (TikTok is parked,
+ * so in practice Instagram). Threads does not use hashtags: it gets the same name as its
  * post's TOPIC (threadsTopic, below). YouTube Community and the rest get
- * neither, and no template writes one. The site decides the name
- * (`workTitle` in /dispatch.json, src/lib/work-title.ts, which already
- * excludes brands like Marvel); this only spells it as a hashtag. No name, no
+ * neither, and no template writes one. The site decides the names
+ * (`workTitle` and `hashtags` in /dispatch.json, src/lib/work-title.ts, which
+ * already excludes brands like Marvel); this only spells them. No name, no
  * hashtag; it is never guessed here.
  */
 export const HASHTAG_PLATFORMS = new Set(['instagram', 'tiktok']);
+export const MAX_HASHTAGS = 3;
 
 /**
  * The Threads topic for a story (owner, 2026-12): Threads files a post under
@@ -105,12 +108,14 @@ export function titleHashtag(name) {
   return `#${tag}`;
 }
 
-/** Adds the hashtag on its own line when the platform takes one and it fits. */
+/** Adds the hashtags on one line of their own when the platform takes them and they fit. */
 export function withHashtag(text, item, platform) {
   if (!HASHTAG_PLATFORMS.has(platform)) return text;
-  const tag = titleHashtag(item?.workTitle);
-  if (!tag || text.includes(tag)) return text;
-  const tagged = `${text}\n\n${tag}`;
+  const tags = [...new Set([item?.workTitle, ...(item?.hashtags ?? [])].map(titleHashtag))]
+    .filter((tag) => tag && !text.includes(tag))
+    .slice(0, MAX_HASHTAGS);
+  if (!tags.length) return text;
+  const tagged = `${text}\n\n${tags.join(' ')}`;
   return platformLength(platform, tagged) <= PLATFORM_LIMITS[platform] ? tagged : text;
 }
 
@@ -118,10 +123,16 @@ export function withHashtag(text, item, platform) {
  * Platforms that render the link as a preview card, so the URL need not be in
  * the text (Substack Notes get theirs as Buffer's link attachment). Everywhere
  * else the URL is added at the end: X and LinkedIn make it a link (X builds
- * its own card); an Instagram caption shows it as plain, unclickable text
- * (Instagram allows no links in captions; nor does TikTok, if unparked).
+ * its own card). Instagram is the exception (LINK_IN_BIO).
  */
 export const CARD_PLATFORMS = new Set(['bluesky', 'threads', 'facebook']);
+
+/**
+ * An Instagram caption cannot hold a link, so a long tracked address there was
+ * dead text (owner, 2027-01). It says where the link is instead: the profile's,
+ * which opens /links.
+ */
+export const LINK_IN_BIO = 'Link in bio.';
 
 /**
  * A platform that posts ANOTHER platform's text instead of picking its own
@@ -300,6 +311,7 @@ export function pickVariant(doc, item, platform, { lastUsed = null, usedNow = ne
   const type = contentTypeOf(item, doc);
   const vars = itemVariables(item);
   if (!vars.title || !vars.url) return { blocked: 'the story has no title or link', type };
+  if (platform === 'instagram') vars.url = LINK_IN_BIO;
   // Paused (owner, 2026-12-22): resting until it is rewritten, approval kept.
   const all = (doc.templates[type] ?? []).filter((t) => !t.retired && !t.paused);
   const own = all.filter((t) => t.platforms?.includes(platform));
@@ -311,6 +323,12 @@ export function pickVariant(doc, item, platform, { lastUsed = null, usedNow = ne
   // Start just after the last one used, so the set is walked in order.
   const start = (pool.findIndex((t) => t.id === lastUsed) + 1) % pool.length;
   const ordered = [...pool.slice(start), ...pool.slice(0, start)];
+  /* Instagram shows only a caption's first line until "more" is tapped, so it
+     opens on the story's own summary, not "I've got a lot of thoughts" (owner,
+     2027-01). Same approved templates, no new wording; the rest are the
+     fallback for a story with no summary. */
+  const opensWith = (name) => (platform === 'instagram' && vars.summary ? ordered.filter((t) => t.text.startsWith(`{{${name}}}`)) : []);
+  const opensOnStory = [...opensWith('summary'), ...opensWith('title')];
   const passes = [
     (t) => t.id !== lastUsed && !usedNow.has(t.id),
     (t) => t.id !== lastUsed,
@@ -318,8 +336,10 @@ export function pickVariant(doc, item, platform, { lastUsed = null, usedNow = ne
     // the story lacks): repeating it beats posting nothing.
     () => true,
   ];
-  for (const allowed of passes) {
-    for (const template of ordered) {
+  const tries = passes.map((allowed) => [allowed, ordered]);
+  if (opensOnStory.length) tries.unshift([passes[0], opensOnStory], [passes[1], opensOnStory]);
+  for (const [allowed, list] of tries) {
+    for (const template of list) {
       if (!allowed(template)) continue;
       const text = renderTemplate(template, vars, platform);
       if (text) return { template, text: withHashtag(text, item, platform), type };

@@ -355,6 +355,12 @@ unless the piece is genuinely about that show.
   *(Lands on: `tv` category, `REACTION` format, hubs `harry-potter`, `hbo-max`, `warner-bros`, badge `HARRY POTTER`, clickable `Harry Potter` hub chip.)*
   *(Do NOT add `Lanterns`, `Superman`, or `DC` — even if you briefly compare them inside the video!)*
 
+- **Weekly Harry Potter Episode Review**
+  ```
+  TV, Review, Harry Potter, HBO Max, Warner Bros, Harry Potter HBO Series, Episode 3, BE Unconventional HQ
+  ```
+  *(Put the episode in the HEADLINE, e.g. `Harry Potter Episode 3 Review: ...`, or `Episodes 3 & 4`. That is what links the review to its episode in the guide on `/featured/harry-potter`. The `Episode 3` tag does the same job when the headline leaves the number out.)*
+
 - **Movie Review — Major Studio Release (e.g., Warner Bros. *Dune: Part Three*)**
   ```
   Film, Review, Warner Bros, WB Pictures, Dune: Part Three, IMAX, BE Unconventional HQ

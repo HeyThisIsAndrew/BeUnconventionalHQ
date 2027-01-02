@@ -8,6 +8,7 @@ import { getArticleFeedItems } from '../../lib/articles';
 import { getVideoItems } from '../../lib/feed-items';
 import { DEFAULT_BYLINE } from '../../data/sections.js';
 import { pageTitle } from '../../data/content.js';
+import { STRIP_CARD_IMAGE_SIZES } from '../../lib/card-images';
 import CardGrid from '../../components/CardGrid.astro';
 import ContentCard from '../../components/ContentCard.astro';
 import SectionHeading from '../../components/SectionHeading.astro';
@@ -164,9 +165,9 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
     {latestArticles.length > 0 && (
       <section class="highlights-section" id="latest-articles" data-contents="Latest Articles">
         <SectionHeading title="LATEST ARTICLES" />
-        <CardGrid columns={4}>
+        <CardGrid columns="video">
           {latestArticles.map((item: any, index: number) => (
-            <ContentCard item={item} index={index} />
+            <ContentCard item={item} index={index} imageSizes={STRIP_CARD_IMAGE_SIZES} />
           ))}
         </CardGrid>
         {moreArticles.length > 0 && (
@@ -188,9 +189,9 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
     {reviews.length > 0 && (
       <section class="highlights-section" id="film-tv-reviews" data-contents="Film & TV Reviews">
         <SectionHeading title="FILM & TV REVIEWS" />
-        <CardGrid columns={4}>
+        <CardGrid columns="video">
           {topReviews.map((item: any, index: number) => (
-            <ContentCard item={item} index={index} />
+            <ContentCard item={item} index={index} imageSizes={STRIP_CARD_IMAGE_SIZES} />
           ))}
         </CardGrid>
         {olderReviews.length > 0 && (
@@ -212,9 +213,9 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
     {latestVideos.length > 0 && (
       <section class="highlights-section" id="latest-videos" data-contents="Latest Videos">
         <SectionHeading title="LATEST VIDEOS" />
-        <CardGrid columns={4}>
+        <CardGrid columns="video">
           {latestVideos.map((item: any, index: number) => (
-            <ContentCard item={item} index={index} />
+            <ContentCard item={item} index={index} imageSizes={STRIP_CARD_IMAGE_SIZES} />
           ))}
         </CardGrid>
       </section>
@@ -230,8 +231,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
   }
 
   .masthead-section {
-    padding: 2rem 2rem 4rem 2rem;
-    max-width: var(--page-max, 1536px);
+    padding: 2rem var(--page-gutter) 4rem;
     margin: 0 auto;
   }
 
@@ -382,6 +382,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
   }
 
   .founder-text p {
+    max-width: var(--measure, 72ch);
     color: var(--color-white-muted);
     font-size: 1.25rem;
     line-height: 1.6;
@@ -441,8 +442,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
   }
 
   .highlights-section {
-    padding: 0 2rem;
-    max-width: var(--page-max, 1536px);
+    padding: 0 var(--page-gutter);
     margin: 0 auto 4rem auto;
   }
 
@@ -517,13 +517,21 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
     margin: 0.5rem 0 1rem;
   }
 
-  /* 4K: the box spans the same row as everything under it, so who he is sits
+  /* Large monitors: the box spans the same row as everything under it, so who he is sits
      on the left and the bio on the right, never one 200-character line. */
-  @media (min-width: 2560px) {
-    .masthead-image-wrapper {
-      width: 280px;
-      height: 280px;
+  @media (min-width: 1920px) {
+    .masthead-container {
+      align-items: center;
+      gap: 2.5vw;
+      padding: clamp(3rem, 2vw, 5rem);
     }
+    .masthead-image-wrapper {
+      width: clamp(220px, 11vw, 440px);
+      height: clamp(220px, 11vw, 440px);
+    }
+    /* The bio's type grows with the box (typo-e.css), or it is a small note
+       in an empty half. */
+    .founder-text p { max-width: 76ch; }
     .masthead-bio {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
@@ -533,6 +541,7 @@ import { foundedDisplay, SONY_DISCLOSURE, PRESS_EMAIL, hasAudience, AUDIENCE, CR
     .masthead-bio > * {
       grid-column: 1;
       justify-self: start;
+      align-self: start;
     }
     .masthead-bio > .founder-text {
       grid-column: 2;

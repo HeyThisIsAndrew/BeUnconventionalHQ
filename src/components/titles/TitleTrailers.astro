@@ -41,7 +41,7 @@ const items: SpreadItem[] = trailers.map((t) => {
     <SectionHead id="title-trailers-heading" title="Official Trailers" />
     <div class:list={['hub-spread', { 'is-solo': items.length === 1 }]} data-spread>
       {items.map((item, i) => (
-        <SpreadPanel item={item} current={i === 0} sizes="(max-width: 699px) 92vw, (max-width: 1699px) 64vw, 1200px" />
+        <SpreadPanel item={item} current={i === 0} sizes="(max-width: 699px) 92vw, 64vw" />
       ))}
       {items.length > 1 && (
         <ul class="spread-list" aria-label="Trailers">

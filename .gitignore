@@ -56,3 +56,6 @@ analytics-setup-instructions.md
 # Visual parity captures (scripts/visual-parity.mjs)
 .visual-parity/
 .lighthouse-reports-desktop/
+
+# Local Instagram previews (npm run preview:instagram), never published
+/instagram-drafts/

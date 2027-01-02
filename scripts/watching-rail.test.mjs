@@ -61,6 +61,6 @@ const track = css.slice(css.indexOf('.home-v4 .rail-track {'), css.indexOf('.hom
 assert.match(track, /padding: 0\.75rem var\(--rail-fade\) 1\.5rem;/, 'the fade is the track\'s inline padding');
 assert.match(track, /scroll-padding-inline: var\(--rail-fade\)/, 'snaps land a card inside the fade');
 assert.match(track, /mask-image: linear-gradient\(\s*to right,\s*transparent 0,/, 'both edges feathered');
-assert.match(css, /width: var\(--rail-w, min\(85vw, var\(--feed-card, 320px\)\)\)/, 'cards read the fitted width');
+assert.match(css, /width: var\(--rail-w, min\(85vw, 320px\)\)/, 'cards read the fitted width');
 
 console.log('✅ Watching rail: clones born visible, flings clean, whole cards with feathered edges.');

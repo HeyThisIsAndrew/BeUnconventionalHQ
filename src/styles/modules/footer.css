@@ -5,13 +5,13 @@
 .site-footer {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   background: var(--color-surface);
-  padding: 2.5rem 2rem 1.75rem;
+  padding: 2.5rem var(--page-gutter) 1.75rem;
   margin-top: 4rem;
   --footer-logo-size: 165px;
 }
 
 /* Edge to edge at every width, like the navbar's top row (owner, 2026-12-23):
-   capped at --page-max it stopped two thirds of the way across a 4K monitor. */
+   capped, it stopped two thirds of the way across a 4K monitor. */
 .footer-shell {
   max-width: none;
   display: flex;
@@ -283,7 +283,7 @@
 /* ── Phone: logo+motto, then icons in up to 2 rows, then 2 columns side-by-side, then bottom line ── */
 @media (max-width: 768px) {
   .site-footer {
-    padding: 2rem 1.25rem 1.5rem;
+    padding: 2rem var(--page-gutter) 1.5rem;
   }
 
   .footer-top {

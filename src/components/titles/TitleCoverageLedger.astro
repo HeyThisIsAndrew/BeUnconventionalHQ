@@ -95,7 +95,7 @@ const showFilterBar = filterButtons.length > 1;
               format={pieceBadge(piece)}
               meta={[formatCoverageDay(coverageDay(piece)), duration].filter(Boolean).join(' | ')}
               verb={isVideo ? 'Play' : ''}
-              sizes="(max-width: 899px) 46vw, (max-width: 1279px) 32vw, 24vw"
+              sizes="(max-width: 899px) 46vw, (max-width: 1279px) 32vw, (min-width: 3400px) 12vw, (min-width: 2400px) 15.5vw, (min-width: 1600px) 18vw, 24vw"
             />
           </li>
         );
@@ -231,7 +231,15 @@ const showFilterBar = filterButtons.length > 1;
         if (sec.dataset.coverageBound) return;
         sec.dataset.coverageBound = '1';
 
-        var pageSize = Math.max(1, Number(sec.getAttribute('data-ledger-page-size')) || 12);
+        var basePageSize = Math.max(1, Number(sec.getAttribute('data-ledger-page-size')) || 12);
+        var grid = sec.querySelector('.tile-grid');
+        /* Past four across, three full rows, so the last row still reaches the
+           right-hand edge. */
+        function readPageSize() {
+          var cols = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 0;
+          return cols > 4 ? cols * 3 : basePageSize;
+        }
+        var pageSize = readPageSize();
         var items = Array.prototype.slice.call(sec.querySelectorAll('[data-ledger-item]'));
         var filterBtns = Array.prototype.slice.call(sec.querySelectorAll('[data-coverage-filter]'));
         var countEl = sec.querySelector('[data-ledger-count]');
@@ -288,6 +296,13 @@ const showFilterBar = filterButtons.length > 1;
 
         if (prevBtn) prevBtn.addEventListener('click', function () { currentPage -= 1; render(true); });
         if (nextBtn) nextBtn.addEventListener('click', function () { currentPage += 1; render(true); });
+        window.addEventListener('resize', function () {
+          var next = readPageSize();
+          if (next === pageSize) return;
+          currentPage = Math.floor(((currentPage - 1) * pageSize) / next) + 1;
+          pageSize = next;
+          render(false);
+        });
         render(false);
       });
     }

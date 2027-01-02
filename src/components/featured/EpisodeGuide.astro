@@ -1,0 +1,249 @@
+---
+/**
+ * A series hub's episode guide (owner, 2027-01): one panel per release, never a
+ * ruled list. A release with a review wears that review's picture and opens it:
+ * a video plays on the hub's stage (or opens its own page), an article opens.
+ * The rest are type on black, the next one marked in red.
+ *
+ * Which review belongs to which episode is decided in src/lib/episode-guide.ts.
+ * The columns are chosen so a season of eight with a double premiere fills its
+ * rows: 3 on a phone, 6 from 700px (the premiere is half of it, two rows
+ * tall), 8 in a single row from 2400px.
+ */
+import '../../styles/modules/hub-tiles.css';
+import SectionHead from '../tiles/SectionHead.astro';
+import CinematicPlayMark from '../CinematicPlayMark.astro';
+import type { EpisodeGuideView } from '../../lib/episode-guide';
+import { toSpreadItem } from './featured-helpers';
+
+interface Props {
+  guide: EpisodeGuideView;
+  videoPageMap: Record<string, string>;
+}
+const { guide, videoPageMap } = Astro.props;
+
+const panels = guide.days.map((day) => {
+  const review = day.review ? toSpreadItem(day.review, videoPageMap) : null;
+  const playsOnStage = Boolean(review?.videoId && !review.pageHref);
+  return {
+    day,
+    review,
+    numbers: day.episodes.map((e) => e.number).join(' & '),
+    label: day.episodes.length > 1 ? 'Episodes' : 'Episode',
+    /* Official titles only; an episode without one is just its number. */
+    titles: day.episodes.filter((e) => e.hasTitle).map((e) => e.title),
+    status: day.state === 'next' ? 'Next' : day.premiere ? 'Premiere' : '',
+    Tag: !review ? ('div' as const) : playsOnStage ? ('button' as const) : ('a' as const),
+    link: !review
+      ? {}
+      : playsOnStage
+        ? { type: 'button' as const, 'data-hub-play': review.videoId, 'data-type': 'video', 'data-title': review.title }
+        : { href: review.href },
+  };
+});
+---
+
+<section class="content-section hub-episodes" id="hub-episodes" data-contents="Episode Guide" aria-labelledby="hub-episodes-heading">
+  <SectionHead id="hub-episodes-heading" title="Episode Guide" meta={`${guide.aired} of ${guide.count} aired`} />
+  <p class="eg-summary">{guide.summary}</p>
+  <ol class="eg-grid">
+    {panels.map(({ day, review, numbers, label, titles, status, Tag, link }) => (
+      <li class:list={['eg-cell', { 'is-premiere': day.premiere }]}>
+        <Tag {...link} class:list={['eg-panel', `is-${day.state}`, { 'has-review': !!review }]}>
+          {review?.src && (
+            <span class="eg-art" aria-hidden="true">
+              <img
+                src={review.src}
+                srcset={review.srcset || undefined}
+                sizes={day.premiere ? '(min-width: 2400px) 25vw, (min-width: 700px) 50vw, 100vw' : '(min-width: 2400px) 24vw, (min-width: 700px) 17vw, 34vw'}
+                alt=""
+                width="640"
+                height="360"
+                loading="lazy"
+                decoding="async"
+              />
+              {review.videoId && <CinematicPlayMark variant="card" />}
+            </span>
+          )}
+          <span class="eg-top">
+            <time class="eg-date" datetime={day.airDate}>{day.shortLabel}</time>
+            {status && <span class="eg-status">{status}</span>}
+          </span>
+          <span class="eg-words">
+            <span class="eg-label">{label}</span>{' '}
+            <span class="eg-number">{numbers}</span>
+            {(titles.length > 0 || review) && (
+              <span class="eg-copy">
+                {titles.length > 0 && (
+                  <span class="eg-names">{titles.map((title, i) => <>{i > 0 && ' '}<span>&ldquo;{title}&rdquo;</span></>)}</span>
+                )}
+                {review && <span class="eg-title"><span class="sr-only">{review.videoId ? 'Watch' : 'Read'}: </span>{review.title}</span>}
+                {review && <span class="eg-action" aria-hidden="true">{review.videoId ? 'Watch' : 'Read'} the {review.format === 'REVIEW' || review.videoId ? 'review' : 'story'}</span>}
+              </span>
+            )}
+          </span>
+        </Tag>
+      </li>
+    ))}
+  </ol>
+</section>
+
+<style>
+  /* The hub page's own section gap is scoped to that file, so it stops here. */
+  .hub-episodes { margin-bottom: clamp(2.5rem, 4vw, 5rem); }
+  .eg-summary {
+    margin: 0 0 1.25rem;
+    max-width: var(--measure, 72ch);
+    color: rgba(240, 240, 240, 0.8);
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+  .eg-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .eg-cell { min-width: 0; display: grid; }
+  .eg-cell.is-premiere { grid-column: 1 / -1; }
+  .eg-panel {
+    container: eg-panel / inline-size;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 150px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 0;
+    background: linear-gradient(200deg, #1c1c1c 0%, #0d0d0d 55%);
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+  }
+  .eg-panel.is-next {
+    border-color: var(--color-accent, #cc0000);
+    background: linear-gradient(200deg, #4a0505 0%, #140606 60%, #0d0d0d 100%);
+  }
+  .eg-panel.has-review { cursor: pointer; }
+  .eg-panel:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* The review's picture, whole, with the words UNDER it: these covers carry
+     their own lettering. Only its own box clips; there is no frame in here. */
+  .eg-art { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; }
+  .eg-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .eg-top,
+  .eg-words { padding: 10px; }
+  .eg-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 10px;
+    font: 700 11px/1.4 var(--type-ui, 'Inter', sans-serif);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .eg-status { color: var(--color-accent-text, #ef4444); }
+  .eg-words { display: grid; justify-items: start; margin-top: auto; }
+  /* The premiere is wide: its number stands beside the headline. */
+  .is-premiere .has-review .eg-words {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: clamp(16px, 4cqi, 36px);
+    padding-top: 0;
+  }
+  .is-premiere .has-review .eg-label { grid-column: 1 / -1; }
+  .is-premiere .has-review .eg-copy { align-self: center; }
+  .eg-copy { display: grid; justify-items: start; min-width: 0; }
+  /* The episode's own title leads; the review's headline is the line under it. */
+  .eg-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5em;
+    margin-top: 4px;
+    font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
+    font-size: clamp(15px, 9cqi, 30px);
+    font-weight: 600;
+    line-height: 1.16;
+  }
+  .is-premiere .eg-names { margin-top: 0; font-size: clamp(19px, 4cqi, 38px); }
+  .eg-names + .eg-title { color: rgba(255, 255, 255, 0.78); font-weight: 500; }
+  .eg-label {
+    font: 600 11px/1.3 var(--type-ui, 'Inter', sans-serif);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .eg-number {
+    font-family: var(--type-cinematic, 'Oswald', sans-serif);
+    font-size: clamp(52px, 46cqi, 190px);
+    font-weight: 700;
+    line-height: 1.04;
+    white-space: nowrap;
+  }
+  .is-premiere .eg-number { font-size: clamp(52px, 13cqi, 116px); }
+  .eg-panel.is-upcoming .eg-number { color: rgba(255, 255, 255, 0.55); }
+  .eg-title {
+    margin-top: 6px;
+    font-family: var(--type-trade-condensed, 'Barlow Condensed', 'Oswald', sans-serif);
+    font-size: clamp(16px, 7cqi, 26px);
+    font-weight: 600;
+    line-height: 1.14;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+  }
+  .is-premiere .eg-title { font-size: clamp(16px, 2.8cqi, 27px); }
+  .eg-action {
+    margin-top: 8px;
+    padding-bottom: 3px;
+    background: linear-gradient(var(--color-accent, #cc0000), var(--color-accent, #cc0000)) no-repeat 0 100% / 0% 2px;
+    font: 700 11px/1.4 var(--type-ui, 'Inter', sans-serif);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color 0.3s ease, background-size 0.3s ease;
+  }
+  /* A narrow panel keeps its number and date; the headline is still read out. */
+  @container eg-panel (max-width: 190px) {
+    .eg-action { display: none; }
+    .eg-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .eg-number { font-size: 56px; }
+  }
+  @media (hover: hover) {
+    .eg-panel.has-review:hover { border-color: var(--color-accent, #cc0000); }
+    .eg-panel.has-review:hover .eg-art img { transform: scale(1.02); }
+    .eg-panel.has-review:hover .eg-action { color: var(--color-accent-text, #ef4444); background-size: 100% 2px; }
+  }
+
+  @media (min-width: 700px) {
+    .eg-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .eg-cell.is-premiere { grid-column: span 3; grid-row: span 2; }
+  }
+  @media (min-width: 1200px) {
+    .eg-grid { gap: 16px; }
+    .eg-top, .eg-words { padding: 14px 16px; }
+  }
+  @media (min-width: 2400px) {
+    .eg-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--card-gap, 24px); }
+    .eg-cell.is-premiere { grid-column: span 2; grid-row: auto; }
+    .eg-top, .eg-words { padding: 18px 22px; }
+    .eg-top, .eg-label, .eg-action { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .eg-art img { transition: none; }
+  }
+</style>

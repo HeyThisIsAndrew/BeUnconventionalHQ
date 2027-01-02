@@ -45,8 +45,8 @@ interface Props {
 }
 
 const { dossiers, leadIndex = 0, synopses = {}, titleNoun = 'film' } = Astro.props;
-const FLAGSHIP_SIZES = '(max-width: 959px) 100vw, (min-width: 2560px) 1300px, (min-width: 1441px) 50vw, 620px';
-const CELL_SIZES = '(max-width: 639px) 120px, (max-width: 959px) 112px, (min-width: 2560px) 300px, (min-width: 1441px) 11.5vw, 160px';
+const FLAGSHIP_SIZES = '(max-width: 959px) 100vw, (min-width: 1400px) 50vw, 620px';
+const CELL_SIZES = '(max-width: 639px) 120px, (max-width: 959px) 112px, (min-width: 1441px) 11.5vw, 160px';
 /** The most entries shown inline per title; View All Coverage appears only when more exist. */
 const ROWS = 2;
 const DESKTOP_PAGE_SIZE = FYC_COLLECTION_PAGE_SIZE.desktop;
@@ -869,6 +869,9 @@ const clientData = {
     }
   }
 
+  /* Before the pictures, not after: astro:page-load waits for every image, and
+     a press before then did nothing. Each binding runs once (its own guard). */
+  document.addEventListener('DOMContentLoaded', initFycFilmCollection, { once: true });
   document.addEventListener('astro:page-load', initFycFilmCollection);
 </script>
 

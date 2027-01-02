@@ -81,8 +81,8 @@ if (nomineeMode) {
     if (rel.length) relatedByCat[g.category.id] = rel.map(coverageLink);
   }
 }
-const READER_SIZES = '(max-width: 899px) 100vw, (min-width: 2560px) 1500px, (min-width: 1441px) 57vw, 820px';
-const THUMB_SIZES = '(min-width: 2560px) 180px, (min-width: 1441px) 7vw, 112px';
+const READER_SIZES = '(max-width: 899px) 100vw, (min-width: 1441px) 57vw, 820px';
+const THUMB_SIZES = '(min-width: 1441px) 7vw, 112px';
 const uid = sectionKey.replace(/[^a-z0-9-]/gi, '');
 
 const entries = groups.flatMap((g) =>
@@ -557,6 +557,9 @@ const firstTab = tabs.find((t) => t.id === firstCat);
   function initAll() {
     document.querySelectorAll<HTMLElement>('[data-fyc-awards]').forEach(initAwardsDesk);
   }
+  /* Before the pictures, not after: astro:page-load waits for every image, and
+     a press before then did nothing. Each binding runs once (its own guard). */
+  document.addEventListener('DOMContentLoaded', initAll, { once: true });
   document.addEventListener('astro:page-load', initAll);
 </script>
 

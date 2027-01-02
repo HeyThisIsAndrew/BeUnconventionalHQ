@@ -76,6 +76,15 @@ if (titlesOn) {
     }
   });
 
+  check('TITLE-011: a title never lists an event that excludes the piece tying them together', () => {
+    /* The Odyssey vlog is tagged for Avengers: Doomsday, and the Doomsday
+       premiere names it in excludeCoverage. Its page linked there anyway. */
+    const html = readFileSync(join(DIST, 'titles', 'the-odyssey', 'index.html'), 'utf8');
+    const related = html.slice(html.indexOf('id="title-related"'));
+    assert.match(related, /href="\/featured\/universal"/);
+    assert.doesNotMatch(related.slice(0, related.indexOf('</section>')), /avengers-doomsday-premiere/);
+  });
+
   check('TITLE-002 (on): the sitemap lists exactly the /titles pages that were built', () => {
     const listed = sitemapFiles.flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<loc>https:\/\/[^/]+(\/titles[^<]*?)\/?<\/loc>/g)].map((m) => m[1]));
     const built = titleHtmlFiles.map((f) => f.slice(DIST.length).replace(/\/index\.html$/, ''));

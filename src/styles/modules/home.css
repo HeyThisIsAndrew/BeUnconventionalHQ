@@ -29,7 +29,7 @@
   --home-rule: #1a1a1a;
   --home-chalk: #ece8df;
   --home-muted: #9a9a9a;
-  --home-gutter: clamp(16px, 4vw, 48px);
+  --home-gutter: var(--page-gutter);
   --home-gap: 64px;
   /* Clears the fixed navbar, which sits over the top of this page: its
      MEASURED height (`--nav-h`, published by Navbar.astro), so the hero sits
@@ -73,8 +73,6 @@
 
 .home-v4 .home-container {
   width: 100%;
-  max-width: calc(var(--page-max, 1536px) + 2 * var(--home-gutter));
-  margin-inline: auto;
   padding-inline: var(--home-gutter);
 }
 
@@ -2277,8 +2275,8 @@
      card is the feed's card at the feed's size. */
   flex: 0 0 auto;
   /* `--rail-w` is set by WatchingRail's fit(): the width at which a whole
-     number of cards fills the row. The fallback is the feed's own size. */
-  width: var(--rail-w, min(85vw, var(--feed-card, 320px)));
+     number of cards fills the row. The fallback is a phone's size. */
+  width: var(--rail-w, min(85vw, 320px));
   display: flex;
   scroll-snap-align: start;
 }
@@ -2330,7 +2328,7 @@
 }
 .home-v4 .home-slot .instagram-feed-section {
   margin-bottom: 0;
-  max-width: calc(var(--page-max, 1536px) + 2 * var(--home-gutter));
+  max-width: none;
   padding-inline: var(--home-gutter);
 }
 

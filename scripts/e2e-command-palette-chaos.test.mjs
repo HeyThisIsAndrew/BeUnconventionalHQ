@@ -59,6 +59,22 @@ async function runTests() {
     assert.equal(scrollAfterBtn, '', 'Body scroll must be unlocked after close-btn click');
     console.log('  ✓ B5.2: Close button click closes palette and restores scroll');
 
+    // The field stays where it is while the results change under it. Centred on
+    // its own height, it moved up and down as you typed (2027-01-01).
+    await openPalette();
+    await new Promise((r) => setTimeout(r, 500));
+    const fieldTop = () => page.$eval('#cmd-palette-input', (el) => Math.round(el.getBoundingClientRect().top));
+    const tops = [await fieldTop()];
+    for (const letter of 'Harry Potter zzqx') {
+      await page.keyboard.type(letter);
+      await new Promise((r) => setTimeout(r, 150));
+      tops.push(await fieldTop());
+    }
+    assert.ok(Math.max(...tops) - Math.min(...tops) <= 1, `the search field moved while typing: ${tops.join(', ')}`);
+    await page.click('#command-palette .close-btn');
+    await page.waitForFunction(() => !document.getElementById('command-palette')?.open);
+    console.log('  ✓ B5.2b: the field holds still while results change');
+
     // B5.3 Close via backdrop click (clicking the <dialog> outside content)
     await openPalette();
     await page.evaluate(() => {

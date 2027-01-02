@@ -250,7 +250,8 @@ async function runTests() {
       };
     });
     assert.ok(
-      alignmentHome4k.rightGap <= 80,
+      /* --page-gutter tops out at 96px; 16px allows for a scrollbar gutter. */
+      alignmentHome4k.rightGap <= 96 + 16,
       `At 3840px, Subscribe action should stay on the far right (got rightGap=${alignmentHome4k.rightGap}px)`
     );
     assert.equal(alignmentHome4k.hasStandaloneContents, false, 'Standalone Contents button must not exist on /');
