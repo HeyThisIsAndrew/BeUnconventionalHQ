@@ -15,12 +15,14 @@
           "kind": "film",
           "studioKey": "lionsgate",
           "distributors": ["lionsgate"],
-          "aliases": ["Michael movie", "Michael 2026", "Michael Jackson", "Michael Jackson movie", "Michael Jackson biopic", "Michael FYC screening", "Michael FYC"]
+          "aliases": ["Michael movie", "Michael 2026", "Michael Jackson", "Michael Jackson movie", "Michael Jackson biopic", "Michael FYC screening", "Michael FYC"],
+          "match": "^michael (movie|film|review)\\b"
         },
         { "key": "hexed", "title": "Hexed", "kind": "film", "match": "\\bhexed\\b" },
         { "key": "dune-part-three", "title": "Dune: Part Three", "kind": "film", "match": "dune:?\\s*part\\s*three" },
         { "key": "coyote-vs-acme", "title": "Coyote vs. Acme", "kind": "film", "match": "coyote\\s*vs\\.?\\s*acme" },
-        { "key": "the-invite", "title": "The Invite", "kind": "film", "match": "^the invite\\b|\\bthe invite (movie|film|review)\\b" }
+        { "key": "the-invite", "title": "The Invite", "kind": "film", "match": "^the invite\\b|\\bthe invite (movie|film|review)\\b" },
+        { "key": "the-odyssey", "title": "The Odyssey", "kind": "film", "match": "\\bthe odyssey\\b", "titlePage": false }
       ],
       "startDate": "2026-12-07",
       "endDate": "2027-03-14",

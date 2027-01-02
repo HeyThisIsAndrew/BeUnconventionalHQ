@@ -79,6 +79,8 @@ export interface FycTitle {
    */
   aliases?: string[];
   match?: string;
+  /** false keeps a season film off /titles: a page there is the owner's call. */
+  titlePage?: boolean;
   /**
    * Every company with a verified distribution role, by company key, for
    * the record. `studioKey` is the ONE the site displays (the owner's call
@@ -579,8 +581,11 @@ export type FilmResolution = 'override' | 'title-data' | 'legacy-list' | 'headli
 
 /**
  * The season title a piece is about, from the season's `titles` data:
- * an editor's `fycFilm` key first, then an exact alias tag, then a title's
- * own `match` pattern. Null when nothing in the data claims it.
+ * an editor's `fycFilm` key first, then the one title the HEADLINE names, then
+ * an exact alias tag, then a `match` pattern anywhere in the tags. Null when
+ * nothing in the data claims it. The headline outranks the tags because tags
+ * name what a piece mentions: a vlog about The Odyssey is also tagged
+ * "Dune Part Three", and was filed under Dune.
  */
 export function titleFor(
   headline: string,
@@ -593,15 +598,17 @@ export function titleFor(
     const hit = list.find((t) => t.key === overrideKey);
     if (hit) return hit;
   }
+  const naming = (text: string) => list.filter((t) => {
+    if (!t.match) return false;
+    try { return new RegExp(t.match, 'i').test(text); } catch { return false; }
+  });
+  const byHeadline = naming(headline);
+  if (byHeadline.length === 1) return byHeadline[0];
   const own = new Set((tags ?? []).map(compactTag).filter(Boolean));
   const byAlias = list.filter((t) => (t.aliases ?? []).some((a) => own.has(compactTag(a))));
   if (byAlias.length === 1) return byAlias[0];
   if (byAlias.length > 1) return null; // two titles claimed: a comparison, not one film
-  const hay = [headline, ...(tags ?? []).map(String)].join(' ');
-  const byPattern = list.filter((t) => {
-    if (!t.match) return false;
-    try { return new RegExp(t.match, 'i').test(hay); } catch { return false; }
-  });
+  const byPattern = naming([headline, ...(tags ?? []).map(String)].join(' '));
   return byPattern.length === 1 ? byPattern[0] : null;
 }
 

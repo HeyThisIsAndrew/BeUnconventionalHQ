@@ -5,7 +5,12 @@
     "avengers-doomsday": {
       "titleHubs": ["avengers-doomsday-premiere"],
       "include": [],
-      "exclude": []
+      "exclude": [
+        {
+          "id": "video:Jb0NGIuYOAw",
+          "reason": "A vlog about seeing The Odyssey in IMAX 70mm; Avengers: Doomsday is named once in passing. The premiere event already excludes it."
+        }
+      ]
     },
     "clayface": {
       "include": [],

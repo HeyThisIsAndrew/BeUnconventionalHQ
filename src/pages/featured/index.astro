@@ -623,10 +623,7 @@ ${activeFonts
                        })}
                     </div>
 
-                    <div
-                      class:list={['deck-stack', { 'deck-stack--solo': categoryBrands.length === 1 }]}
-                      style={`--deck-peeks: ${Math.max(1, Math.min(2, categoryBrands.length - 1))};`}
-                    >
+                    <div class="deck-stack">
                       {categoryBrands.map((brand: Brand, bIndex: number) => {
                         /*
                           An OPEN deck card's key art is the largest unblurred
@@ -671,7 +668,7 @@ ${activeFonts
                                 <img width="1600" height="900"
                                   src={brand.fyc.heroSrc}
                                   srcset={brand.fyc.heroSrcset || undefined}
-                                  sizes="95vw"
+                                  sizes="(max-width: 1024px) 100vw, 50vw"
                                   alt=""
                                   loading={bIndex === 0 ? 'eager' : 'lazy'}
                                   fetchpriority={bIndex === 0 ? (isExpanded ? 'high' : 'low') : 'auto'}
@@ -2154,7 +2151,7 @@ ${activeFonts
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    padding: 0 var(--page-gutter);
+    padding: 0 5vw;
     cursor: pointer;
   }
 
@@ -2167,7 +2164,7 @@ ${activeFonts
 
   .accordion-section.expanded .accordion-header {
     height: auto;
-    padding: 1.5rem var(--page-gutter) 1rem;
+    padding: 1.5rem 5vw 1rem 5vw;
     background: transparent;
     cursor: default;
   }
@@ -2249,7 +2246,7 @@ ${activeFonts
     the middle of its row.
 
     The horizontal start is unchanged: `.accordion-header` still centres its
-    contents vertically and pads the page gutter from the left, so the label keeps its
+    contents vertically and pads 5vw from the left, so the label keeps its
     original left edge and simply shrinks in place.
 
     Wide tracking is doing the work that size used to. At this scale a
@@ -2377,6 +2374,7 @@ ${activeFonts
     display: flex;
     width: 100%;
     height: 100%;
+    padding: 0 0 0 5vw; /* Full bleed on right and bottom */
   }
 
   .deck-column {
@@ -2677,10 +2675,27 @@ ${activeFonts
     gap: 12px;
     align-items: center;
     overflow-x: auto;
-    /* Starts where the front card and the heading start. It used to be centred,
-       because the poster above it was; the poster starts at the gutter now, and
-       flex-start also keeps every thumbnail reachable once a row overflows. */
-    justify-content: flex-start;
+    /*
+      CENTRED, BUT ONLY WHILE IT FITS.
+
+      The rail defaulted to flex-start, so a category with two or three hubs
+      left its thumbnails jammed against the far left of a wide screen with the
+      poster centred above them — the rail read as belonging to nothing.
+
+      `safe center` is the whole trick. Plain `center` on a scrolling flex row
+      is a known trap: once the contents overflow, the overflowing items are
+      pushed past the container's START edge, and that direction is
+      unscrollable, so the first thumbnails become permanently unreachable.
+      `safe` falls back to flex-start at exactly the moment overflow begins,
+      which is also the moment centring stops mattering.
+
+      Declared twice on purpose. A browser without `safe` support drops the
+      second declaration and keeps plain `center`, which is the right
+      degradation: the rows that overflow are the ones with many hubs, and
+      those are the rows this site does not have yet.
+    */
+    justify-content: center;
+    justify-content: safe center;
     padding: 10px 5%; 
     z-index: 2; /* above glow */
 
@@ -3831,8 +3846,7 @@ ${activeFonts
      ══════════════════════════════════════════════════════════════════════ */
     .deck-view-container {
       flex-direction: column;
-      /* The heading's own gutter, so the card starts where the heading does. */
-      padding: 0 var(--page-gutter);
+      padding: 0;
       position: relative;
     }
 
@@ -3876,25 +3890,15 @@ ${activeFonts
        footer.
 
        So the stack becomes a size container and the card takes whichever of
-       the two limits binds first: the stack's width less the peeks, or the
-       width that makes it 94% of the stack's HEIGHT (94 x 16/9 = 167). One
+       the two limits binds first: 94% of the stack's width, or the width
+       that makes it 94% of the stack's HEIGHT (94 x 16/9 = 167). One
        declaration, correct in both orientations, no second breakpoint.
 
-       THE ROW FILLS THE PAGE, GUTTER TO GUTTER (owner, 2027-01-01). The card
-       was centred, and on a wide screen its height stops it long before its
-       width does, so at 3840 it began 850px in from the edge while its heading
-       sat at the far left. Now the front card starts on the heading's line, a
-       whole 16:9, and the last card ends on the page's right edge.
-
-       Where the front card leaves real room beside it, the next two stand
-       there WHOLE, side by side (the container query below). Fanned out behind
-       it they showed cropped logos through each other. Where it leaves only a
-       sliver (a phone), they peek out by `--peek`, the sliver shared. Either
-       way a card is solid: a veil dims it, never opacity.
-
        Grid replaces the absolute + negative-margin centring it used to need:
-       every card occupies the same cell, which leaves `transform` free for the
-       deck offsets. */
+       every card occupies the same cell and `place-items: center` holds them
+       there, which leaves `transform` free for the deck offsets instead of
+       having it fight a `margin-top` that had to be recomputed by hand
+       whenever the width changed. */
     .deck-stack {
       /*
         NO `aspect-ratio` HERE, however tempting.
@@ -3914,7 +3918,7 @@ ${activeFonts
       container-type: size;
       display: grid;
       grid-template: 1fr / 1fr;
-      place-items: center start;
+      place-items: center;
       /* The right-edge feather aimed at a column that is no longer there. */
       -webkit-mask-image: none;
       mask-image: none;
@@ -3926,87 +3930,30 @@ ${activeFonts
       top: auto;
       left: auto;
       margin-top: 0;
-      --card-w: min(100cqw - var(--deck-peeks, 2) * max(4cqw, 24px), 167cqh);
-      --peek: calc((100cqw - var(--card-w)) / var(--deck-peeks, 2));
-      width: var(--card-w);
+      width: min(94cqw, 167cqh);
     }
 
-    /* One hub in the row (FYC) has nothing to fan out, so its card IS the row. */
-    .deck-stack--solo .deck-card {
-      --card-w: 100cqw;
-      --peek: 0px;
-      aspect-ratio: auto;
-      height: min(94cqh, 56.25cqw);
-    }
-
-    /* Each card shows exactly one `--peek` past the one in front. The percentage
-       is what its scale takes off its right edge: half of 1 minus the scale. */
+    /* Compressed spread: the desktop 25% / 45% offsets push the second and
+       third cards off a 390px screen entirely. */
     .deck-card.next-1 {
-      transform: translateX(calc(4% + var(--peek))) scale(0.92);
+      transform: translateX(14%) scale(0.92);
     }
 
     .deck-card.next-2 {
-      transform: translateX(calc(7.5% + 2 * var(--peek))) scale(0.85);
+      transform: translateX(25%) scale(0.85);
     }
 
     .deck-card.hidden {
-      transform: translateX(calc(11% + 2 * var(--peek))) scale(0.78);
+      transform: translateX(36%) scale(0.78);
     }
 
-    .deck-card.next-1,
-    .deck-card.next-2 { opacity: 1; }
-    .deck-card-overlay { transition: opacity 0.3s ease, background-color 0.3s ease; }
-    .deck-card.next-2 .deck-card-overlay { background: rgba(0, 0, 0, 0.5); }
-    @media (hover: hover) {
-      .deck-card.next-1:hover .deck-card-overlay,
-      .deck-card.next-2:hover .deck-card-overlay { background: rgba(0, 0, 0, 0.1); }
-    }
-    /* The crisp mark sat hidden behind a centred card. Nothing covers the
-       middle of the row now, so it would stand between the cards. */
-    .brand-stage-mark:not(:has(.fyc-stage-slate)) { display: none; }
-
-    /* Exactly the sliver that shows, so a name is never cut by the card in front. */
     .peeking-spine {
-      width: min(34px, var(--peek));
+      width: 34px;
     }
 
     .spine-text {
       font-size: 1rem;
       letter-spacing: 0.05em;
-    }
-
-    @container (min-aspect-ratio: 5 / 2) {
-      .deck-stack:not(.deck-stack--solo) .deck-card {
-        --side-w: min((100cqw - var(--card-w)) / var(--deck-peeks, 2) - clamp(12px, 0.8cqw, 28px), var(--card-w));
-        /* Whatever is left over goes between the cards, so the row ends flush. */
-        --deck-gap: calc((100cqw - var(--card-w)) / var(--deck-peeks, 2) - var(--side-w));
-        transition: width 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s ease;
-      }
-      .deck-stack:not(.deck-stack--solo) .deck-card:not(.active) { width: var(--side-w); }
-      .deck-stack:not(.deck-stack--solo) .deck-card.next-1 {
-        transform: translateX(calc(var(--card-w) + var(--deck-gap)));
-      }
-      .deck-stack:not(.deck-stack--solo) .deck-card.next-2 {
-        transform: translateX(calc(var(--card-w) + var(--side-w) + 2 * var(--deck-gap)));
-      }
-      .deck-stack:not(.deck-stack--solo) .deck-card.hidden {
-        transform: translateX(calc(var(--card-w) + (var(--deck-peeks, 2) - 1) * var(--side-w) + var(--deck-peeks, 2) * var(--deck-gap))) scale(0.9);
-      }
-      /* A whole card is named along its foot, not up its edge. */
-      .peeking-spine {
-        inset: auto 0 0 0;
-        width: auto;
-        padding: 2.5rem 1rem 0.9rem;
-        justify-content: flex-start;
-        background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
-      }
-      .spine-text {
-        writing-mode: horizontal-tb;
-        transform: none;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .deck-stack:not(.deck-stack--solo) .deck-card { transition: none; }
-      }
     }
 
     .deck-nav-track {
@@ -4038,7 +3985,7 @@ ${activeFonts
       */
       height: auto;
       margin-top: 0.5rem;
-      padding: 10px 0;
+      padding: 10px 4%;
       gap: 12px;
       flex: 0 0 auto;
     }
@@ -4153,8 +4100,13 @@ ${activeFonts
       padding-top: max(64px, var(--nav-h, 64px));
     }
 
+    .accordion-header {
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
+    }
+
     .accordion-section.expanded .accordion-header {
-      padding: 0.75rem var(--page-gutter) 0.5rem;
+      padding: 0.75rem 1.25rem 0.5rem;
     }
 
     .accordion-title {

@@ -52,12 +52,15 @@ Either of these, per piece:
 One resolver for the hub, the badge, every card and the newsletter
 (`collectSeasonCoverage()` in src/lib/fyc.ts):
 
-- **Film**: an editor's `editorial.fycFilm` (a `titles` key), else a season
-  `titles` entry whose `aliases` match one of the piece's tags EXACTLY, or
-  whose `match` pattern fits its headline or tags, else the legacy list, else
+- **Film**: an editor's `editorial.fycFilm` (a `titles` key), else the one
+  `titles` entry whose `match` the HEADLINE fits (a headline says what a piece
+  is about, tags what it mentions), else a `titles` entry whose `aliases` match one of the piece's tags EXACTLY, or
+  whose `match` pattern fits its tags, else the legacy list, else
   (flagged) the headline's first clause. Never substring-match a one-word
   title: Michael is recognised by "Michael movie", "Michael FYC screening" and
-  the like, never by "Michael".
+  the like, or a headline opening "Michael review", never by "Michael".
+  `"titlePage": false` keeps an entry off /titles (The Odyssey: whether it gets
+  a page there is the owner's call).
 - **Studio** (precedence): `editorial.fycOutlet`, then the title's
   `studioKey` (the studio the site DISPLAYS; the title's `distributors` keeps
   every verified distributor on record), then exactly one company in the

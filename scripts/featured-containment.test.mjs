@@ -1460,23 +1460,25 @@ test('a hidden hub leaves the live site but stays visible in dev', () => {
     'the accordion must size from the rows that survive, not a constant');
 });
 
-test('the hub rail starts where the card and heading do, and strands nothing', () => {
+test('the hub rail centres, and cannot strand its first thumbnail', () => {
   /*
-    The rail was centred while the poster above it was. The poster starts on
-    the page gutter now, under its heading, so the rail does too. flex-start is
-    also the one alignment that keeps every thumbnail reachable: a centred
-    scrolling row pushes its overflow past the START edge, which cannot be
-    scrolled to.
+    The rail defaulted to flex-start, so a category with two or three hubs left
+    its thumbnails jammed against the far left of a wide screen while the
+    poster sat centred above them. Measured after the fix: rail group centre
+    within 1px of the poster centre at 430, 1512 and 2000 wide.
+
+    `safe center` is load-bearing, not a flourish. Plain `center` on a
+    scrolling flex row is a known trap: once the contents overflow, the
+    overflow is pushed past the container's START edge, and that direction
+    cannot be scrolled to — the first thumbnails become permanently
+    unreachable. `safe` reverts to flex-start exactly when overflow begins.
   */
   const i = src.indexOf('.deck-nav-track {');
   const decl = src.slice(i, src.indexOf('\n  }', i));
-  assert.match(decl, /justify-content: flex-start/, 'the rail starts at the gutter');
+  assert.match(decl, /justify-content: safe center/, 'the rail must centre safely');
+  assert.match(decl, /justify-content: center;[\s\S]*justify-content: safe center/,
+    'plain center must be declared FIRST as the fallback for browsers without `safe`');
   assert.match(decl, /overflow-x: auto/, 'the rail still scrolls when it overflows');
-});
-
-test('headings, cards and thumbnails share the page gutter', () => {
-  assert.match(src, /\.deck-view-container \{[^}]*padding: 0 var\(--page-gutter\)/);
-  assert.match(src, /\.accordion-header \{[^}]*var\(--page-gutter\)/);
 });
 
 test('the hub hero is the deck page\'s stage, and keeps its own height', () => {

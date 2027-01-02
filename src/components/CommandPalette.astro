@@ -723,9 +723,11 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
 <style is:global>
   .cmd-palette {
     position: fixed;
-    top: 50%;
+    /* Held by its TOP, where the full list (80vh) sits when centred. Centred on
+       its own height, the field jumped up and down as the results changed. */
+    top: 10vh;
     left: 50%;
-    transform: translate(-50%, -50%);
+    transform: translateX(-50%);
     width: 90%;
     max-width: 600px;
     background: transparent;
@@ -766,13 +768,13 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
 
   .cmd-palette[open] {
     opacity: 1;
-    transform: translate(-50%, -50%);
+    transform: translateX(-50%);
   }
 
   @starting-style {
     .cmd-palette[open] {
       opacity: 0;
-      transform: translate(-50%, -45%) scale(0.95);
+      transform: translate(-50%, 2%) scale(0.95);
     }
   }
 
@@ -851,7 +853,7 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
     /*
       ─── AND THE OPEN STATE, OR THE LINE ABOVE NEVER APPLIES ────────────────
 
-      `.cmd-palette[open]` sets `transform: translate(-50%, -50%)`. A media query 
+      `.cmd-palette[open]` sets `transform: translateX(-50%)`. A media query 
       adds NO specificity, so `[open]` (0,2,0) beats the bare `.cmd-palette` (0,1,0).
     */
     .cmd-palette[open] {
@@ -1019,7 +1021,9 @@ const fallbackImage = await getImage({ src: logoMark, format: 'webp', width: 192
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 0.5rem;
+    /* Taller than the field, so it must not set the row's height: it appears
+       with the first letter, and the field dropped 2px when it did. */
+    margin: -0.25rem 0.5rem -0.25rem 0;
     transition: color 0.2s ease, transform 0.2s ease;
   }
   .clear-search-btn:hover {
